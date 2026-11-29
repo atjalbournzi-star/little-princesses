@@ -17,6 +17,17 @@ function JobCardTailoringBlock({ job = {}, specs = {} }) {
     shoulder_cm: 'الكتف',
     sleeve_cm: 'الكم',
   };
+  const fmtBoth = (cmVal) => {
+    if (cmVal === undefined || cmVal === null || cmVal === '') return '—';
+    const n = Number(cmVal);
+    if (isNaN(n)) return '—';
+    return `${Math.round(n * 10) / 10} سم / ${Math.round((n / 2.54) * 10) / 10} إنش`;
+  };
+  const fmtAdj = (adjCm) => {
+    const n = Number(adjCm || 0);
+    const s = n > 0 ? '+' : '';
+    return `${s}${Math.round(n * 10) / 10} سم / ${s}${Math.round((n / 2.54) * 10) / 10} إنش`;
+  };
 
   if (!isStd && !matSrc && !cmtNo) return null;
 
@@ -51,12 +62,12 @@ function JobCardTailoringBlock({ job = {}, specs = {} }) {
             return (
               <div key={k} className={`p-1.5 rounded-lg border ${isChanged ? 'bg-amber-100 border-amber-500 ring-1 ring-amber-400' : 'bg-white border-slate-200'}`}>
                 <div className="text-[9.5px] font-bold text-slate-600">{lbl}</div>
-                <div className={`font-mono font-black text-xs ${isChanged ? 'text-amber-950' : 'text-slate-900'}`}>
-                  {val !== undefined && val !== null ? `${val} سم` : '—'}
+                <div className={`font-mono font-black text-[11px] leading-tight ${isChanged ? 'text-amber-950' : 'text-slate-900'}`}>
+                  {fmtBoth(val)}
                 </div>
                 {isChanged && (
-                  <div className="text-[9px] font-mono font-bold text-rose-700">
-                    أصلي: {chg.original ?? '—'} ({Number(chg.adjustment) > 0 ? `+${chg.adjustment}` : chg.adjustment})
+                  <div className="text-[9px] font-mono font-bold text-rose-700 leading-tight mt-0.5">
+                    أصلي: {fmtBoth(chg.original)} ({fmtAdj(chg.adjustment)})
                   </div>
                 )}
               </div>

@@ -34,11 +34,15 @@
         const token = localStorage.getItem('erp_auth_token');
         if (!token) return null;
         const resp = await fetch('/api/auth/me', {
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: { 'Authorization': `Bearer ${token}` },
+          timeoutMs: 8000,
+          skipDedup: true
         });
         if (!resp.ok) {
           localStorage.removeItem('erp_active_user');
           localStorage.removeItem('erp_auth_token');
+          localStorage.removeItem('lp_erp_token');
+          localStorage.removeItem('erp_token');
           return null;
         }
         const res = await resp.json();

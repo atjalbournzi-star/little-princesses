@@ -162,7 +162,7 @@ function PaymentVoucherModal({
 
               <div>
                 <label className="block text-[11px] font-bold text-gray-300 mb-1">المبلغ المطلوب صرفه *</label>
-                <input type="number" step="any" value={amount} onChange={e => setAmount(e.target.value)} dir="ltr" className="w-full h-9 px-3 rounded-xl border border-[#374151] bg-[#111827] text-[#00E5FF] font-mono font-bold text-xs outline-none text-left" />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" value={amount} onChange={e => setAmount(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className="w-full h-9 px-3 rounded-xl border border-[#374151] bg-[#111827] text-[#00E5FF] font-mono font-bold text-xs outline-none text-left" />
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-gray-300 mb-1">العملة</label>
@@ -173,7 +173,7 @@ function PaymentVoucherModal({
 
               <div>
                 <label className="block text-[11px] font-bold text-gray-300 mb-1">سعر الصرف (مقابل YER)</label>
-                <input type="number" step="any" value={exchangeRate} onChange={e => setExchangeRate(e.target.value)} dir="ltr" className="w-full h-9 px-3 rounded-xl border border-[#374151] bg-[#111827] text-amber-400 font-mono font-bold text-xs outline-none text-left" />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" value={exchangeRate} onChange={e => setExchangeRate(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className="w-full h-9 px-3 rounded-xl border border-[#374151] bg-[#111827] text-amber-400 font-mono font-bold text-xs outline-none text-left" />
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-gray-300 mb-1">طريقة الدفع</label>

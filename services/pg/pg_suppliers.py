@@ -4,6 +4,7 @@
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, execute_query
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context
+from services.security.input_validator import validate_phone
 
 
 def get_suppliers(params=None):
@@ -40,10 +41,8 @@ def add_supplier(payload):
     name = clean_str(data.get('name') or data.get('supplier_name'))
     if not name:
         raise ValueError("اسم المورد مطلوب")
-    phone = clean_str(data.get('phone') or data.get('supplier_phone') or '')
-    if not phone:
-        raise ValueError("رقم الهاتف الأساسي للمورد مطلوب للتحقق ومنع الازدواجية")
-    phone_alt = clean_str(data.get('phone_alt') or '')
+    phone = validate_phone(clean_str(data.get('phone') or data.get('supplier_phone') or ''), required=True)
+    phone_alt = validate_phone(clean_str(data.get('phone_alt') or ''), required=False)
     email = clean_str(data.get('email') or '')
     city = clean_str(data.get('city') or 'صنعاء')
     address = clean_str(data.get('address') or '')

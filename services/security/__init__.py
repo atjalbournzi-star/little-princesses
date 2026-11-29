@@ -27,6 +27,7 @@ from .rbac import (
     ROLE_TAILOR
 )
 from .idempotency import idempotent_op
+from .input_validator import validate_phone, normalize_digits
 
 __all__ = [
     "FiscalPeriodLockedError",
@@ -49,4 +50,6 @@ __all__ = [
     "ROLE_DATA_ENTRY",
     "ROLE_TAILOR",
     "idempotent_op",
+    "validate_phone",
+    "normalize_digits",
 ]

@@ -1,0 +1,112 @@
+/* src/styles/light-theme.css — Light-Mode Unified Brand Gradient (Dark Mode Untouched 100%) */
+
+@media screen {
+  /* 1. Top Header Bar & Brand Logo Section: Light Mode Gradient vs Dark Mode Exact Restore */
+  html:not(.dark) .lp-sidebar-header {
+    background-image: var(--brand-light-gradient) !important;
+    background-size: 100vw 100% !important;
+    background-position: right top !important;
+    background-repeat: no-repeat !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 2px 10px rgba(162, 28, 175, 0.18) !important;
+  }
+  html:not(.dark) .lp-top-header {
+    background-image: var(--brand-light-gradient) !important;
+    background-size: 100vw 100% !important;
+    background-position: left top !important;
+    background-repeat: no-repeat !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 2px 10px rgba(162, 28, 175, 0.18) !important;
+  }
+
+  html.dark .lp-sidebar-header {
+    background-image: none !important;
+    background-color: #0F172A !important;
+    border-bottom: 1px solid #263248 !important;
+    box-shadow: none !important;
+  }
+  html.dark .lp-top-header {
+    background-image: none !important;
+    background-color: #1e293b !important;
+    border-bottom: 1px solid #263248 !important;
+    box-shadow: none !important;
+  }
+
+  /* 2. Active Sidebar Item in Light Mode */
+  html:not(.dark) aside nav .nav-item.bg-rose-50 {
+    background-image: linear-gradient(to left, rgba(219, 39, 119, 0.13) 0%, rgba(162, 28, 175, 0.06) 100%) !important;
+    background-color: transparent !important;
+    border-color: #a21caf !important;
+    color: #9d174d !important;
+  }
+  html:not(.dark) aside nav .nav-item.w-full.bg-rose-50 {
+    border-right: 3px solid #a21caf !important;
+  }
+  html:not(.dark) aside nav .nav-item.bg-rose-50 svg,
+  html:not(.dark) aside nav .nav-item.bg-rose-50 span {
+    color: #9d174d !important;
+  }
+  html:not(.dark) aside nav .nav-item.bg-rose-50 > span.rounded-full {
+    background-image: var(--brand-light-gradient) !important;
+    background-color: #a21caf !important;
+  }
+
+  /* 3. Unified Fuchsia-Purple Brand Gradient for Primary CTAs & Active Tabs/Filters (Light Mode Only) */
+  html:not(.dark) button.lp-brand-cta,
+  html:not(.dark) button.lp-brand-active,
+  html:not(.dark) button.bg-\[\#E11D48\],
+  html:not(.dark) button.bg-\[\#B0005A\],
+  html:not(.dark) button.bg-\[\#D00070\],
+  html:not(.dark) button.bg-pink-600,
+  html:not(.dark) button.bg-fuchsia-700,
+  html:not(.dark) button.bg-fuchsia-600,
+  html:not(.dark) button.bg-teal-600,
+  html:not(.dark) button.bg-amber-600,
+  html:not(.dark) button[class*="from-pink-600"],
+  html:not(.dark) button[class*="from-\[\#8F2A87\]"] {
+    background-image: var(--brand-light-gradient) !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 8px -2px rgba(162, 28, 175, 0.24) !important;
+  }
+
+  html:not(.dark) button.lp-brand-cta *,
+  html:not(.dark) button.lp-brand-active *,
+  html:not(.dark) button.bg-\[\#E11D48\] *,
+  html:not(.dark) button.bg-\[\#B0005A\] *,
+  html:not(.dark) button.bg-\[\#D00070\] *,
+  html:not(.dark) button.bg-pink-600 *,
+  html:not(.dark) button.bg-fuchsia-700 *,
+  html:not(.dark) button.bg-fuchsia-600 *,
+  html:not(.dark) button.bg-teal-600 *,
+  html:not(.dark) button.bg-amber-600 *,
+  html:not(.dark) button[class*="from-pink-600"] *,
+  html:not(.dark) button[class*="from-\[\#8F2A87\]"] * {
+    color: #FFFFFF !important;
+  }
+
+  /* Keep badge pills inside active tabs readable when they use bg-white */
+  html:not(.dark) button.lp-brand-active span.bg-white,
+  html:not(.dark) button.bg-\[\#B0005A\] span.bg-white,
+  html:not(.dark) button[class*="from-pink-600"] span.bg-white {
+    color: #a21caf !important;
+  }
+
+  /* Hover state: slightly deeper gradient + soft matching shadow */
+  html:not(.dark) button.lp-brand-cta:not(:disabled):hover,
+  html:not(.dark) button.lp-brand-active:not(:disabled):hover,
+  html:not(.dark) button.bg-\[\#E11D48\]:not(:disabled):hover,
+  html:not(.dark) button.bg-\[\#B0005A\]:not(:disabled):hover,
+  html:not(.dark) button.bg-\[\#D00070\]:not(:disabled):hover,
+  html:not(.dark) button.bg-pink-600:not(:disabled):hover,
+  html:not(.dark) button.bg-fuchsia-700:not(:disabled):hover,
+  html:not(.dark) button.bg-fuchsia-600:not(:disabled):hover,
+  html:not(.dark) button.bg-teal-600:not(:disabled):hover,
+  html:not(.dark) button.bg-amber-600:not(:disabled):hover,
+  html:not(.dark) button[class*="from-pink-600"]:not(:disabled):hover,
+  html:not(.dark) button[class*="from-\[\#8F2A87\]"]:not(:disabled):hover {
+    background-image: var(--brand-light-gradient-hover) !important;
+    box-shadow: var(--brand-light-shadow) !important;
+  }
+}

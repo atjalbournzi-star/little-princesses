@@ -86,8 +86,8 @@ function ProductCostingMatrix({ actions }) {
                   </span>
                 </div>
                 <input
-                  type="number" min="0" step="0.5" value={val}
-                  onChange={e => actions.setStageWage ? actions.setStageWage(wKey, e.target.value) : null}
+                  type="number" min="0" step="0.5" inputMode="decimal" data-numeric="decimal" value={val}
+                  onChange={e => actions.setStageWage ? actions.setStageWage(wKey, window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value) : null}
                   className={wageInputCls}
                 />
               </div>
@@ -109,13 +109,14 @@ function ProductCostingMatrix({ actions }) {
                 </div>
               </div>
               <input
-                type="number" min="0" step="0.5"
+                type="number" min="0" step="0.5" inputMode="decimal" data-numeric="decimal"
                 value={actions.packagingCost !== undefined && actions.packagingCost !== null ? actions.packagingCost : (actions.getStageWage ? actions.getStageWage('packaging_cost') : '')}
                 onChange={e => {
-                  if (actions.setPackagingCost) actions.setPackagingCost(e.target.value);
+                  const cleanVal = window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value;
+                  if (actions.setPackagingCost) actions.setPackagingCost(cleanVal);
                   if (actions.setStageWage) {
-                    actions.setStageWage('packaging_cost', e.target.value);
-                    actions.setStageWage('packager_wage', e.target.value);
+                    actions.setStageWage('packaging_cost', cleanVal);
+                    actions.setStageWage('packager_wage', cleanVal);
                   }
                 }}
                 className={wageInputCls + " border-purple-600/70 focus:border-purple-400 text-purple-200"}

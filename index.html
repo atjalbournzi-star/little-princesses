@@ -169,7 +169,8 @@
   <link href="/static/vendor/fonts/fonts.css" rel="stylesheet" />
   
   <!-- System-Wide Luxury Micro-Interactions & Styling -->
-  <link rel="stylesheet" href="./src/index.css?v=710" />
+  <link rel="stylesheet" href="./src/index.css?v=826" />
+  <link rel="stylesheet" href="./src/styles/light-theme.css?v=826" />
   <link rel="stylesheet" href="./src/styles/motion.css?v=730" />
   
   <!-- Tailwind CSS (Local Vendor) -->
@@ -611,8 +612,11 @@
 <body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-rose-100 selection:text-[#E11D48]">
   <div id="root">
     <div id="app-loading-screen" class="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-[#F8FAFC] dark:bg-[#0f172a] text-[#0F172A] dark:text-[#f8fafc]" style="font-family: 'Cairo', sans-serif;" dir="rtl">
-      <div style="width: 72px; height: 72px; border-radius: 20px; background: rgba(225, 29, 72, 0.1); border: 1px solid rgba(225, 29, 72, 0.25); display: flex; align-items: center; justify-content: center; font-size: 36px; margin-bottom: 20px;">
-        🏢
+      <div style="width: 72px; height: 72px; border-radius: 20px; background: rgba(208, 0, 112, 0.1); border: 1px solid rgba(208, 0, 112, 0.25); display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-11 h-11 text-[#B0005A]">
+          <path d="M10 56 C18 32 42 28 54 46 C64 62 52 78 39 71 C28 64 34 38 56 28 C74 20 94 34 87 60" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M32 84 L61.6 32.4 L70.5 17.9 C71.8 15.8 75.8 18.4 74.5 20.5 L65.4 34.8 Z M71.5 20.8 Q66.8 24.5 65.5 30.4 Q70.2 26.7 71.5 20.8 Z" fill="currentColor"/>
+        </svg>
       </div>
       <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">
         نظام الإدارة المتكامل — ERP Master
@@ -670,7 +674,8 @@
   </script>
 
   <!-- 1. Config & Services -->
-  <script src="./src/services/brandService.js?v=660"></script>
+  <script src="./src/utils/inputSanitizers.js?v=780"></script>
+  <script src="./src/services/brandService.js?v=750"></script>
   <script src="./src/services/currency/currencyRates.js?v=550"></script>
   <script src="./src/services/currency/currencyConverter.js?v=196"></script>
   <script src="./src/services/currencyService.js?v=196"></script>
@@ -701,7 +706,7 @@
   <script src="./src/services/api/networkResilience.js?v=640"></script>
   <script src="./src/services/api/apiCore.js?v=640"></script>
   <script src="./src/services/api/dataLoader.js?v=381"></script>
-  <script src="./src/services/api/authApi.js?v=630"></script>
+  <script src="./src/services/api/authApi.js?v=740"></script>
   <script src="./src/services/api/customersApi.js?v=219"></script>
   <script src="./src/services/api/ordersApi.js?v=621"></script>
   <script src="./src/services/api/inventoryApi.js?v=194"></script>
@@ -722,25 +727,25 @@
   <script type="text/babel" src="./src/components/Icons.jsx?v=294"></script>
   <script src="./src/config/navigationTabs.js?v=631"></script>
   <script type="text/babel" src="./src/components/Toast.jsx?v=730"></script>
-  <script type="text/babel" src="./src/components/LoginModal.jsx?v=660"></script>
+  <script type="text/babel" src="./src/components/LoginModal.jsx?v=751"></script>
   <script type="text/babel" src="./src/components/users/UserFormModal.jsx?v=193"></script>
   <script type="text/babel" src="./src/components/users/UserPermissionsTable.jsx?v=193"></script>
   <script type="text/babel" src="./src/components/UsersModal.jsx?v=631"></script>
-  <script type="text/babel" src="./src/components/Sidebar.jsx?v=660"></script>
+  <script type="text/babel" src="./src/components/Sidebar.jsx?v=751"></script>
   <script src="./src/components/header/headerUtils.js?v=193"></script>
   <script type="text/babel" src="./src/components/header/BrandHeader.jsx?v=193"></script>
-  <script type="text/babel" src="./src/components/header/HeaderNotificationCenter.jsx?v=660"></script>
-  <script type="text/babel" src="./src/components/header/HeaderCurrencySelector.jsx?v=193"></script>
+  <script type="text/babel" src="./src/components/header/HeaderNotificationCenter.jsx?v=790"></script>
+  <script type="text/babel" src="./src/components/header/HeaderCurrencySelector.jsx?v=790"></script>
   <script type="text/babel" src="./src/components/header/UserProfileDropdown.jsx?v=193"></script>
-  <script type="text/babel" src="./src/components/Header.jsx?v=660"></script>
+  <script type="text/babel" src="./src/components/Header.jsx?v=825"></script>
   <script type="text/babel" src="./src/components/MobileNav.jsx?v=193"></script>
-  <script type="text/babel" src="./src/components/tailoring/OrderStandardSizePicker.jsx?v=700"></script>
-  <script type="text/babel" src="./src/components/tailoring/OrderTailoringAxesBar.jsx?v=730"></script>
-  <script type="text/babel" src="./src/components/tailoring/JobCardTailoringBlock.jsx?v=700"></script>
+  <script type="text/babel" src="./src/components/tailoring/OrderStandardSizePicker.jsx?v=770"></script>
+  <script type="text/babel" src="./src/components/tailoring/OrderTailoringAxesBar.jsx?v=780"></script>
+  <script type="text/babel" src="./src/components/tailoring/JobCardTailoringBlock.jsx?v=770"></script>
   <script type="text/babel" src="./src/components/tailoring/CmtStickerPrintModal.jsx?v=700"></script>
   <script type="text/babel" src="./src/components/tailoring/FactoryTailoringBadges.jsx?v=700"></script>
   <script type="text/babel" src="./src/components/tailoring/FactoryTailoringModals.jsx?v=710"></script>
-  <script type="text/babel" src="./src/components/tailoring/SizeMatricesTab.jsx?v=700"></script>
+  <script type="text/babel" src="./src/components/tailoring/SizeMatricesTab.jsx?v=780"></script>
   <script type="text/babel" src="./src/components/tailoring/OrderProfitabilityReportView.jsx?v=700"></script>
   <script type="text/babel" src="./src/components/print/ThermalReceiptTemplate.jsx?v=700"></script>
   <script type="text/babel" src="./src/components/print/JobTicketTemplate.jsx?v=700"></script>
@@ -750,9 +755,9 @@
   <script type="text/babel" src="./src/components/app/AppModals.jsx?v=193"></script>
   <script type="text/babel" src="./src/components/app/useAppData.js?v=660"></script>
   <script type="text/babel" src="./src/components/app/ErrorBoundary.jsx?v=650"></script>
-  <script type="text/babel" src="./src/components/layout/AppSidebar.jsx?v=660"></script>
-  <script type="text/babel" src="./src/components/layout/AppTopbar.jsx?v=660"></script>
-  <script type="text/babel" src="./src/components/AppLayout.jsx?v=660"></script>
+  <script type="text/babel" src="./src/components/layout/AppSidebar.jsx?v=751"></script>
+  <script type="text/babel" src="./src/components/layout/AppTopbar.jsx?v=825"></script>
+  <script type="text/babel" src="./src/components/AppLayout.jsx?v=825"></script>
   <script type="text/babel" src="./src/components/MainLayout.jsx?v=237"></script>
 
   <!-- Dashboard Modular Architecture -->
@@ -779,9 +784,9 @@
   <script type="text/babel" src="./src/features/customers/components/CustomerTable.jsx?v=700"></script>
   <script type="text/babel" src="./src/features/customers/components/CustomerList.jsx?v=254"></script>
   <script type="text/babel" src="./src/features/customers/components/UnifiedCustomerModalLayout.jsx?v=710"></script>
-  <script type="text/babel" src="./src/features/customers/components/CustomerModal.jsx?v=710"></script>
+  <script type="text/babel" src="./src/features/customers/components/CustomerModal.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/customers/components/CustomerBasicInfoModal.jsx?v=254"></script>
-  <script type="text/babel" src="./src/features/customers/components/CustomerMeasurementsForm.jsx?v=710"></script>
+  <script type="text/babel" src="./src/features/customers/components/CustomerMeasurementsForm.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/customers/components/CustomerMeasurementsModal.jsx?v=710"></script>
   <script type="text/babel" src="./src/features/customers/components/CustomerFinancialLedgerBar.jsx?v=710"></script>
   <script type="text/babel" src="./src/features/customers/components/CustomerHistoryOrdersTable.jsx?v=397"></script>
@@ -796,9 +801,9 @@
   <script type="text/babel" src="./src/features/products/components/ProductImageUploader.jsx?v=432"></script>
   <script type="text/babel" src="./src/features/products/components/ProductQrModal.jsx?v=660"></script>
   <script type="text/babel" src="./src/features/products/components/ProductBasicInfoForm.jsx?v=710"></script>
-  <script type="text/babel" src="./src/features/products/components/ProductBomMatrix.jsx?v=530"></script>
-  <script type="text/babel" src="./src/features/products/components/ProductCostingMatrix.jsx?v=531"></script>
-  <script type="text/babel" src="./src/features/products/components/ProductPricingMatrix.jsx?v=530"></script>
+  <script type="text/babel" src="./src/features/products/components/ProductBomMatrix.jsx?v=780"></script>
+  <script type="text/babel" src="./src/features/products/components/ProductCostingMatrix.jsx?v=780"></script>
+  <script type="text/babel" src="./src/features/products/components/ProductPricingMatrix.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/products/components/BOMFooter.jsx?v=710"></script>
   <script type="text/babel" src="./src/features/products/components/ProductModal.jsx?v=730"></script>
   <script type="text/babel" src="./src/features/products/components/ProductsHeader.jsx?v=530"></script>
@@ -818,7 +823,7 @@
   <script type="text/babel" src="./src/features/orders/components/OrdersTable.jsx?v=621"></script>
   <script type="text/babel" src="./src/features/orders/components/OrderCard.jsx?v=256"></script>
   <script type="text/babel" src="./src/features/orders/components/OrderDetailModal.jsx?v=621"></script>
-  <script type="text/babel" src="./src/features/orders/components/OrderFormModal.jsx?v=710"></script>
+  <script type="text/babel" src="./src/features/orders/components/OrderFormModal.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/orders/components/HangtagPrintModal.jsx?v=630"></script>
   <script type="text/babel" src="./src/features/orders/components/POSVariantPicker.jsx?v=621"></script>
   <script type="text/babel" src="./src/features/orders/components/POSExchangeModal.jsx?v=620"></script>
@@ -841,7 +846,7 @@
   <script type="text/babel" src="./src/features/inventory/hooks/useInventoryData.js?v=640"></script>
   <script type="text/babel" src="./src/features/inventory/hooks/useInventoryActions.js?v=613"></script>
   <script type="text/babel" src="./src/features/inventory/components/InventoryHeader.jsx?v=620"></script>
-  <script type="text/babel" src="./src/features/inventory/components/InventoryFilterBar.jsx?v=220"></script>
+  <script type="text/babel" src="./src/features/inventory/components/InventoryFilterBar.jsx?v=826"></script>
   <script type="text/babel" src="./src/features/inventory/components/InventoryTable.jsx?v=620"></script>
   <script type="text/babel" src="./src/features/inventory/components/InventoryPurchasesTable.jsx?v=211"></script>
   <script type="text/babel" src="./src/features/inventory/components/InventoryMovementsTable.jsx?v=212"></script>
@@ -858,12 +863,12 @@
   <script type="text/babel" src="./src/features/purchases/hooks/usePurchasesData.js?v=640"></script>
   <script type="text/babel" src="./src/features/purchases/hooks/usePurchaseActions.js?v=552"></script>
   <script type="text/babel" src="./src/features/purchases/components/PurchasesHeader.jsx?v=221"></script>
-  <script type="text/babel" src="./src/features/purchases/components/SupplierQuickAddModal.jsx?v=219"></script>
+  <script type="text/babel" src="./src/features/purchases/components/SupplierQuickAddModal.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/purchases/components/PurchaseSupplierSelect.jsx?v=219"></script>
-  <script type="text/babel" src="./src/features/purchases/components/PurchaseHeaderForm.jsx?v=226"></script>
-  <script type="text/babel" src="./src/features/purchases/components/PurchaseItemsTable.jsx?v=230"></script>
+  <script type="text/babel" src="./src/features/purchases/components/PurchaseHeaderForm.jsx?v=780"></script>
+  <script type="text/babel" src="./src/features/purchases/components/PurchaseItemsTable.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/purchases/components/PurchaseInvoiceModal.jsx?v=230"></script>
-  <script type="text/babel" src="./src/features/purchases/components/PurchaseModal.jsx?v=230"></script>
+  <script type="text/babel" src="./src/features/purchases/components/PurchaseModal.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/purchases/components/PurchasesFilterBar.jsx?v=221"></script>
   <script type="text/babel" src="./src/features/purchases/components/PurchasesTable.jsx?v=222"></script>
   <script type="text/babel" src="./src/features/Purchases.jsx?v=230"></script>
@@ -871,7 +876,7 @@
   <script type="text/babel" src="./src/features/accounts/hooks/accountHelpers.js?v=388"></script>
   <script type="text/babel" src="./src/features/accounts/hooks/useAccountsData.js?v=421"></script>
   <script type="text/babel" src="./src/features/accounts/hooks/useAccountActions.js?v=387"></script>
-  <script type="text/babel" src="./src/features/accounts/components/AccountsHeader.jsx?v=427"></script>
+  <script type="text/babel" src="./src/features/accounts/components/AccountsHeader.jsx?v=826"></script>
   <script type="text/babel" src="./src/features/accounts/components/AccountsFilterBar.jsx?v=420"></script>
   <script type="text/babel" src="./src/features/accounts/components/AccountsTreeView.jsx?v=427"></script>
   <script type="text/babel" src="./src/features/accounts/components/AccountsTable.jsx?v=650"></script>
@@ -941,8 +946,8 @@
   <script type="text/babel" src="./src/features/vouchers/components/VouchersTable.jsx?v=650"></script>
   <script type="text/babel" src="./src/features/vouchers/components/VoucherViewModal.jsx?v=257"></script>
   <script type="text/babel" src="./src/features/vouchers/components/VoucherReversalModal.jsx?v=257"></script>
-  <script type="text/babel" src="./src/features/vouchers/components/ReceiptVoucherModal.jsx?v=631"></script>
-  <script type="text/babel" src="./src/features/vouchers/components/PaymentVoucherModal.jsx?v=640"></script>
+  <script type="text/babel" src="./src/features/vouchers/components/ReceiptVoucherModal.jsx?v=780"></script>
+  <script type="text/babel" src="./src/features/vouchers/components/PaymentVoucherModal.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/vouchers/components/JournalVoucherModal.jsx?v=631"></script>
   <script type="text/babel" src="./src/features/Vouchers.jsx?v=606"></script>
   <!-- Expenses Modular Architecture -->
@@ -960,21 +965,21 @@
 
   <!-- Journal Modular Architecture v2.0 -->
   <script type="text/babel" src="./src/features/journal/utils/journalUtils.js?v=193"></script>
-  <script type="text/babel" src="./src/features/journal/hooks/useJournalData.js?v=392"></script>
+  <script type="text/babel" src="./src/features/journal/hooks/useJournalData.js?v=730"></script>
   <script type="text/babel" src="./src/features/journal/hooks/useJournalActions.js?v=640"></script>
   <script type="text/babel" src="./src/features/journal/components/JournalHeader.jsx?v=193"></script>
   <script type="text/babel" src="./src/features/journal/components/JournalEntriesTab.jsx?v=650"></script>
   <script type="text/babel" src="./src/features/journal/components/JournalLedgerTab.jsx?v=393"></script>
   <script type="text/babel" src="./src/features/journal/components/JournalTrialBalanceTab.jsx?v=392"></script>
-  <script type="text/babel" src="./src/features/journal/components/JournalEditModal.jsx?v=193"></script>
-  <script type="text/babel" src="./src/features/journal/components/JournalCompoundModal.jsx?v=193"></script>
+  <script type="text/babel" src="./src/features/journal/components/JournalEditModal.jsx?v=780"></script>
+  <script type="text/babel" src="./src/features/journal/components/JournalCompoundModal.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/Journal.jsx?v=640"></script>
   <!-- Reports & Analytics Modular Architecture -->
   <script type="text/babel" src="./src/features/reports/utils/reportUtils.js?v=610"></script>
   <script type="text/babel" src="./src/features/reports/hooks/useReportsData.js?v=611"></script>
   <script type="text/babel" src="./src/features/reports/hooks/useReportExport.js?v=395"></script>
   <script type="text/babel" src="./src/features/reports/components/ReportsPrintHeader.jsx?v=660"></script>
-  <script type="text/babel" src="./src/features/reports/components/ReportsHeader.jsx?v=700"></script>
+  <script type="text/babel" src="./src/features/reports/components/ReportsHeader.jsx?v=826"></script>
   <script type="text/babel" src="./src/features/reports/components/ReportsFilterBar.jsx?v=610"></script>
   <script type="text/babel" src="./src/features/reports/components/FinancialBalanceSheetView.jsx?v=650"></script>
   <script type="text/babel" src="./src/features/reports/components/FinancialStatementsView.jsx?v=650"></script>
@@ -1007,7 +1012,7 @@
   <script type="text/babel" src="./src/features/hr/components/HRFilterBar.jsx?v=435"></script>
   <script type="text/babel" src="./src/features/hr/components/EmployeeTable.jsx?v=436"></script>
   <script type="text/babel" src="./src/features/hr/components/AddRoleModal.jsx?v=435"></script>
-  <script type="text/babel" src="./src/features/hr/components/EmployeeModal.jsx?v=435"></script>
+  <script type="text/babel" src="./src/features/hr/components/EmployeeModal.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/hr/components/PayrollFilterBar.jsx?v=292"></script>
   <script type="text/babel" src="./src/features/hr/components/PayrollView.jsx?v=640"></script>
   <script type="text/babel" src="./src/features/hr/components/AdvancesModal.jsx?v=393"></script>
@@ -1034,7 +1039,7 @@
   <script type="text/babel" src="./src/features/feedback/utils/qualityProfiles.js?v=420"></script>
   <script type="text/babel" src="./src/features/feedback/hooks/useFeedbackData.js?v=420"></script>
   <script type="text/babel" src="./src/features/feedback/hooks/useFeedbackActions.js?v=421"></script>
-  <script type="text/babel" src="./src/features/feedback/components/FeedbackHeader.jsx?v=420"></script>
+  <script type="text/babel" src="./src/features/feedback/components/FeedbackHeader.jsx?v=826"></script>
   <script type="text/babel" src="./src/features/feedback/components/FeedbackFilterBar.jsx?v=420"></script>
   <script type="text/babel" src="./src/features/feedback/components/FeedbackStatsView.jsx?v=420"></script>
   <script type="text/babel" src="./src/features/feedback/components/FeedbackList.jsx?v=420"></script>
@@ -1058,18 +1063,18 @@
   <script type="text/babel" src="./src/features/settings/hooks/useSettingsData.js?v=660"></script>
   <script type="text/babel" src="./src/features/settings/hooks/useSettingsActions.js?v=552"></script>
   <script type="text/babel" src="./src/features/settings/components/SettingsHeader.jsx?v=700"></script>
-  <script type="text/babel" src="./src/features/settings/components/CompanyProfileTab.jsx?v=660"></script>
+  <script type="text/babel" src="./src/features/settings/components/CompanyProfileTab.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/settings/components/UsersPermissionsTab.jsx?v=425"></script>
   <script type="text/babel" src="./src/features/settings/components/CurrenciesSettingsTab.jsx?v=425"></script>
   <script type="text/babel" src="./src/features/settings/components/PrintTemplatesTab.jsx?v=660"></script>
-  <script type="text/babel" src="./src/features/settings/components/IntegrationsSettingsTab.jsx?v=660"></script>
+  <script type="text/babel" src="./src/features/settings/components/IntegrationsSettingsTab.jsx?v=780"></script>
   <script type="text/babel" src="./src/features/settings/components/BackupDatabaseTab.jsx?v=425"></script>
   <script type="text/babel" src="./src/features/settings/components/AuditLogsModal.jsx?v=425"></script>
   <script type="text/babel" src="./src/features/settings/components/IntegrityRadarTab.jsx?v=551"></script>
   <script type="text/babel" src="./src/features/Settings.jsx?v=700"></script>
 
   <!-- 4. Main App Entry Point -->
-  <script type="text/babel" src="./src/App.jsx?v=660"></script>
+  <script type="text/babel" src="./src/App.jsx?v=740"></script>
 </body>
 </html>
 

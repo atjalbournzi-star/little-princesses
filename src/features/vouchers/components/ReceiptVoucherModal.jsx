@@ -144,7 +144,7 @@ function ReceiptVoucherModal({
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-gray-300 mb-1">هاتف الواتساب 📱</label>
-                <input type="text" value={phone} onChange={e => setPhone(e.target.value)} dir="ltr" className="w-full h-9 px-3 rounded-xl border border-[#374151] bg-[#111827] text-white text-xs font-mono outline-none text-left" />
+                <input type="tel" inputMode="numeric" maxLength={15} data-numeric="phone" value={phone} onChange={e => setPhone(window.InputSanitizers ? window.InputSanitizers.sanitizePhone(e.target.value) : e.target.value)} dir="ltr" className="w-full h-9 px-3 rounded-xl border border-[#374151] bg-[#111827] text-white text-xs font-mono outline-none text-left" />
               </div>
 
               <div>
@@ -155,7 +155,7 @@ function ReceiptVoucherModal({
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-gray-300 mb-1">سعر الصرف (مقابل YER)</label>
-                <input type="number" step="any" value={exchangeRate} onChange={e => setExchangeRate(e.target.value)} dir="ltr" className="w-full h-9 px-3 rounded-xl border border-[#374151] bg-[#111827] text-amber-400 font-mono font-bold text-xs outline-none text-left" />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" value={exchangeRate} onChange={e => setExchangeRate(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className="w-full h-9 px-3 rounded-xl border border-[#374151] bg-[#111827] text-amber-400 font-mono font-bold text-xs outline-none text-left" />
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-gray-300 mb-1">الحساب المقابل (الدائن)</label>
@@ -181,7 +181,7 @@ function ReceiptVoucherModal({
                     </select>
                   </div>
                   <div className="col-span-4">
-                    <input type="number" step="any" value={p.amount} onChange={e => handlePaymentChange(idx, 'amount', e.target.value)} dir="ltr" className="w-full h-8 px-2 rounded-lg border border-[#374151] bg-[#181d2a] text-[#00E5FF] font-mono font-bold text-xs outline-none text-left" />
+                    <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" value={p.amount} onChange={e => handlePaymentChange(idx, 'amount', window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className="w-full h-8 px-2 rounded-lg border border-[#374151] bg-[#181d2a] text-[#00E5FF] font-mono font-bold text-xs outline-none text-left" />
                   </div>
                   <div className="col-span-1 text-center">
                     <button type="button" onClick={() => handleRemovePayment(idx)} className="text-rose-400 hover:text-rose-300 text-xs p-1 cursor-pointer">🗑️</button>

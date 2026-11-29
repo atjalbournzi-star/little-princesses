@@ -25,7 +25,7 @@ function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
   const [brandProfile, setBrandProfile] = useState(() => (
     (typeof window !== 'undefined' && window.BrandService)
       ? window.BrandService.getProfile()
-      : { name: 'نظام الإدارة المتكامل', shortName: 'ERP Master', systemIcon: '🏢' }
+      : { name: 'نظام الإدارة المتكامل', shortName: 'ERP Master', systemIcon: '🪡' }
   ));
 
   useEffect(() => {
@@ -74,8 +74,13 @@ function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
           <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-[#E11D48] flex items-center justify-center text-xl shadow-md text-white overflow-hidden">
             {brandProfile.logoUrl ? (
               <img src={brandProfile.logoUrl} alt="Logo" className="w-full h-full object-cover p-1" />
+            ) : (!brandProfile.systemIcon || brandProfile.systemIcon === '🏢' || brandProfile.systemIcon === '🪡') ? (
+              <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-white">
+                <path d="M10 56 C18 32 42 28 54 46 C64 62 52 78 39 71 C28 64 34 38 56 28 C74 20 94 34 87 60" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
+                <path fillRule="evenodd" clipRule="evenodd" d="M32 84 L61.6 32.4 L70.5 17.9 C71.8 15.8 75.8 18.4 74.5 20.5 L65.4 34.8 Z M71.5 20.8 Q66.8 24.5 65.5 30.4 Q70.2 26.7 71.5 20.8 Z" fill="currentColor"/>
+              </svg>
             ) : (
-              <span>{brandProfile.systemIcon || '🏢'}</span>
+              <span>{brandProfile.systemIcon}</span>
             )}
           </div>
           <h2 className="text-base font-bold text-[#0F172A] dark:text-white tracking-wide">تسجيل الدخول للنظام الموحد</h2>

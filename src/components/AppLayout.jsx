@@ -97,16 +97,18 @@ function AppLayout({
       {isMobile && mobileOpen && (
         <div className="fixed inset-0 bg-black/55 backdrop-blur-[2px]" style={{ zIndex: 35 }} onClick={() => setMobileOpen(false)} />
       )}
-      <aside style={{ width: asideWidth, zIndex: isMobile ? 45 : 40 }} className={`${isMobile ? (mobileOpen ? 'translate-x-0' : 'translate-x-full') : 'translate-x-0'} ${isCollapsed ? 'w-16 min-w-[64px]' : 'w-64 min-w-[256px]'} h-screen fixed right-0 top-0 bottom-0 flex flex-col bg-white dark:bg-[#0F172A] border-l border-[#E2E8F0] dark:border-[#263248] select-none transition-all duration-200 ease-in-out`}>
-        <div className={`h-11 py-1 flex items-center border-b border-[#E2E8F0] dark:border-[#263248] flex-shrink-0 ${isCollapsed ? 'justify-center px-1.5' : 'px-3 gap-2'}`}>
+      <aside style={{ width: asideWidth, zIndex: isMobile ? 45 : 40 }} className={`${isMobile ? (mobileOpen ? 'translate-x-0' : 'translate-x-full') : 'translate-x-0'} ${isCollapsed ? 'w-16 min-w-[64px]' : 'w-64 min-w-[256px]'} h-screen fixed right-0 top-0 bottom-0 flex flex-col bg-white dark:bg-[#0F172A] dark:border-l dark:border-[#263248] select-none transition-all duration-200 ease-in-out`}>
+        <div className={`lp-sidebar-header h-11 min-h-[44px] py-1 flex items-center bg-gradient-to-r from-pink-600 to-fuchsia-700 border-b border-white/15 flex-shrink-0 ${isCollapsed ? 'justify-center px-1.5' : 'px-3 gap-2'}`}>
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-[#E11D48] flex items-center justify-center text-white text-xs shadow-xs shrink-0 overflow-hidden">
-              {brand.logoUrl ? <img src={brand.logoUrl} alt="Logo" className="w-full h-full object-cover p-0.5" /> : (brand.systemIcon || '🏢')}
+            <div className="w-7 h-7 rounded-xl bg-white/15 border border-white/25 dark:bg-[#E11D48] dark:border-transparent flex items-center justify-center text-white text-xs shadow-xs shrink-0 overflow-hidden">
+              {brand.logoUrl ? <img src={brand.logoUrl} alt="Logo" className="w-full h-full object-cover p-0.5" /> : (!brand.systemIcon || brand.systemIcon === '🏢' || brand.systemIcon === '🪡') ? (
+                <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-white" style={{ color: '#FFFFFF' }}><path d="M10 56 C18 32 42 28 54 46 C64 62 52 78 39 71 C28 64 34 38 56 28 C74 20 94 34 87 60" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/><path fillRule="evenodd" clipRule="evenodd" d="M32 84 L61.6 32.4 L70.5 17.9 C71.8 15.8 75.8 18.4 74.5 20.5 L65.4 34.8 Z M71.5 20.8 Q66.8 24.5 65.5 30.4 Q70.2 26.7 71.5 20.8 Z" fill="#FFFFFF"/></svg>
+              ) : brand.systemIcon}
             </div>
-            {!isCollapsed && (<div className="flex flex-col min-w-0 overflow-hidden"><span className="text-xs font-bold text-[#0F172A] dark:text-white truncate leading-tight">{brand.shortName || 'ERP Master'}</span><span className="text-[10px] font-semibold text-[#E11D48] dark:text-pink-400 truncate leading-tight">{brand.name || 'نظام الإدارة المتكامل'}</span></div>)}
+            {!isCollapsed && (<div className="flex flex-col min-w-0 overflow-hidden"><span className="lp-brand-title text-xs font-bold text-[#FFFFFF] dark:text-white truncate leading-tight">{brand.shortName || 'ERP Master'}</span><span className="text-[10px] font-semibold text-white/85 dark:text-pink-400 truncate leading-tight">{brand.name || 'نظام الإدارة المتكامل'}</span></div>)}
           </div>
         </div>
-        <nav className={`flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar ${isCollapsed ? 'px-1' : 'px-2'} py-2 space-y-0.5`}>
+        <nav className={`flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar border-l border-[#E2E8F0] dark:border-l-0 ${isCollapsed ? 'px-1' : 'px-2'} py-2 space-y-0.5`}>
           {navSections.map((section, sIdx) => {
             const visible = section.items.filter(it => (!it.phase2 || enablePhase2) && (!it.roles || it.roles.includes(role)));
             if (!visible.length) return null;
@@ -135,7 +137,7 @@ function AppLayout({
             );
           })}
         </nav>
-        <div className={`h-10 px-3 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'} border-t border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#0B132B]/50 flex-shrink-0`}>
+        <div className={`h-10 px-3 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'} border-t border-l border-slate-200 dark:border-slate-800 dark:border-l-0 bg-slate-50/60 dark:bg-[#0B132B]/50 flex-shrink-0`}>
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-6 h-6 rounded-md bg-[#B0005A]/20 text-pink-600 dark:text-pink-300 font-bold flex items-center justify-center text-[10px] border border-pink-500/30 shrink-0" title={isCollapsed ? (currentUser?.full_name || 'المدير التنفيذي') : undefined}>{currentUser?.full_name ? currentUser.full_name[0] : '👤'}</div>
             {!isCollapsed && (<div className="flex flex-col min-w-0 overflow-hidden"><span className="text-[11px] font-bold text-slate-900 dark:text-white truncate leading-tight">{currentUser?.full_name || 'المدير التنفيذي'}</span><span className="text-[9.5px] text-slate-500 dark:text-slate-200 truncate leading-tight">{role === 'admin' ? 'الإدارة العامة' : (currentUser?.role_label || 'مستخدم')}</span></div>)}
@@ -144,15 +146,21 @@ function AppLayout({
         </div>
       </aside>
       <div style={{ marginRight: SW }} className="flex-1 min-w-0 flex flex-col min-h-screen h-screen overflow-hidden transition-[margin-right] duration-200 ease-in-out">
-        <header className="h-11 min-h-[44px] px-2 sm:px-3 bg-white dark:bg-[#0B132B]/95 backdrop-blur border-b border-[#E2E8F0] dark:border-[#263248] flex items-center justify-between gap-2 shrink-0 z-30 select-none">
+        <header className="lp-top-header h-11 min-h-[44px] px-2 sm:px-3 bg-gradient-to-r from-pink-600 to-fuchsia-700 border-b border-white/15 flex items-center justify-between gap-2 shrink-0 z-30 select-none">
           <div className="flex items-center gap-2 min-w-0 shrink-0">
             <button
               type="button"
               onClick={toggleSidebar}
-              className="w-[30px] h-[30px] flex items-center justify-center rounded-lg bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white transition cursor-pointer text-sm font-bold shrink-0"
+              className="w-[30px] h-[30px] flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer text-sm font-bold shrink-0"
               title={isMobile ? (mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة') : (isCollapsed ? 'توسيع القائمة' : 'طي القائمة')}
             >
-              <span>{isMobile ? (mobileOpen ? '✕' : '☰') : (isCollapsed ? '←' : '→')}</span>
+              <span>{isMobile && mobileOpen ? '✕' : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" className="w-5 h-5">
+                  <line x1="4" y1="6" x2="20" y2="6" />
+                  <line x1="8" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="18" x2="20" y2="18" />
+                </svg>
+              )}</span>
             </button>
           </div>
 
@@ -161,7 +169,7 @@ function AppLayout({
               <button
                 type="button"
                 onClick={() => setActiveTab('orders')}
-                className="h-[30px] px-2.5 sm:px-3 text-xs font-semibold bg-[#E11D48] hover:bg-[#BE123C] text-white rounded-lg shadow-sm flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="h-[30px] px-2.5 sm:px-3 text-xs font-bold bg-[#FFFFFF] hover:bg-rose-50 text-[#9A0F56] dark:bg-[#E11D48] dark:hover:bg-[#BE123C] dark:text-white dark:font-semibold rounded-lg shadow-sm flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap shrink-0"
                 title="إنشاء طلب مبيعات جديد"
               >
                 <span>+</span>
@@ -169,17 +177,17 @@ function AppLayout({
               </button>
             )}
 
-            <button type="button" onClick={toggleTheme} className="w-[30px] h-[30px] rounded-lg bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] flex items-center justify-center text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white transition cursor-pointer text-xs" title="تبديل المظهر">🌓</button>
+            <button type="button" onClick={toggleTheme} className="w-[30px] h-[30px] rounded-lg bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] flex items-center justify-center text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer text-xs" title="تبديل المظهر">🌓</button>
 
             <div className="relative">
-              <button type="button" onClick={() => setCurrencyDropdown(!currencyDropdown)} className="h-7 px-2 text-[10.5px] font-mono font-bold text-[#0F172A] dark:text-slate-300 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] rounded-lg flex items-center gap-1 cursor-pointer transition">
+              <button type="button" onClick={() => setCurrencyDropdown(!currencyDropdown)} className="lp-currency-btn h-7 px-2 text-[10.5px] font-mono font-bold text-[#FFFFFF] dark:text-slate-300 bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] rounded-lg flex items-center gap-1 cursor-pointer transition">
                 <span>{currentCurr.code || currentCurr.display}</span>
-                <span className="text-[9px] text-[#475569] dark:text-slate-400">▼</span>
+                <span className="text-[9px] text-[#FFFFFF] dark:text-slate-400">▼</span>
               </button>
               {currencyDropdown && (
                 <div className="absolute left-0 mt-1 w-36 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] rounded-xl shadow-xl p-1 z-50 text-xs space-y-1">
                   {currencyOpts.map(c => (
-                    <button key={c.code} type="button" onClick={() => handleSelectCurrency(c)} className={`w-full text-right px-2.5 py-1.5 rounded-lg cursor-pointer flex items-center justify-between ${currentCurr.code === c.code ? 'text-[#E11D48] dark:text-pink-400 font-bold bg-rose-50 dark:bg-slate-800' : 'text-[#475569] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                    <button key={c.code} type="button" onClick={() => handleSelectCurrency(c)} className={`w-full text-right px-2.5 py-1.5 rounded-lg cursor-pointer flex items-center justify-between ${currentCurr.code === c.code ? 'text-[#E11D48] dark:text-pink-400 font-bold bg-rose-50 dark:bg-slate-800' : 'text-[#0F172A] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                       <span>{c.label}</span>
                       <span className="font-mono text-[10px] opacity-70">{c.code}</span>
                     </button>
@@ -188,7 +196,7 @@ function AppLayout({
               )}
             </div>
 
-            <button type="button" onClick={() => setActiveTab('factory')} className="w-[30px] h-[30px] rounded-lg bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] flex items-center justify-center text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white transition cursor-pointer text-xs" title="التنبيهات">🔔</button>
+            <button type="button" onClick={() => setActiveTab('factory')} className="w-[30px] h-[30px] rounded-lg bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] flex items-center justify-center text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer text-xs" title="التنبيهات">🔔</button>
           </div>
         </header>
         <main className={`flex-1 overflow-y-auto custom-scrollbar flex flex-col min-h-0 overflow-x-hidden ${activeTab === 'dashboard' ? 'px-2.5 pb-2 pt-0' : activeTab === 'orders' ? 'p-0 overflow-hidden' : activeTab === 'products' ? 'p-2 overflow-hidden' : activeTab === 'measurement' ? 'p-2 overflow-hidden' : activeTab === 'hr' ? 'p-0 overflow-hidden' : 'p-4 sm:p-6'}`}>

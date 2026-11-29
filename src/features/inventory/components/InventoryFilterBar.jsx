@@ -77,7 +77,7 @@ function InventoryFilterBar({
             type="button"
             onClick={() => setActiveTab('movements')}
             className={`h-6 px-2 rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-              activeTab === 'movements' ? 'bg-slate-800 text-white font-bold shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              activeTab === 'movements' ? 'lp-brand-active bg-slate-800 text-white font-bold shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>

@@ -9,6 +9,7 @@ from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, flush_audit_events, get_active_user_context
 from .pg_customer_financials import save_customer_financials as _save_customer_financials
 from .pg_customer_measurements import save_meas_and_children as _save_meas_and_children
+from services.security.input_validator import validate_phone
 
 
 def _resolve_user_id(cur, user_val):
@@ -36,8 +37,8 @@ def add_customer(payload):
     raw_uid = clean_str(data.get('created_by') or data.get('user_id') or '')
     resolved_user = raw_uid or get_active_user_context('admin')
 
-    cust_id, name, phone = clean_str(data.get('id') or data.get('customer_id')), clean_str(data.get('name') or data.get('customer_name') or ''), clean_str(data.get('phone') or data.get('phone_number') or '')
-    phone_alt = clean_str(data.get('phone_alt') or data.get('alternative_phone')) or None
+    cust_id, name, phone = clean_str(data.get('id') or data.get('customer_id')), clean_str(data.get('name') or data.get('customer_name') or ''), validate_phone(clean_str(data.get('phone') or data.get('phone_number') or ''), required=True)
+    phone_alt = validate_phone(clean_str(data.get('phone_alt') or data.get('alternative_phone')), required=False) or None
     platform, handle, category = clean_str(data.get('platform') or ''), clean_str(data.get('handle') or ''), clean_str(data.get('category') or '')
     city, street, notes = clean_str(data.get('city') or ''), clean_str(data.get('street') or ''), clean_str(data.get('notes') or '')
     children_cnt, reg_date = int(clean_num(data.get('children_count') or 0)), _clean_date(data.get('reg_date') or data.get('created_at'))

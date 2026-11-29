@@ -28,13 +28,13 @@ function HeaderCurrencySelector({ currentCurrency, setCurrentCurrency }) {
       <button
         type="button"
         onClick={() => setCurrencyDropdown(!currencyDropdown)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#FAFAFB] dark:bg-slate-900 hover:bg-white dark:hover:bg-slate-800 border border-[#E8E5EA] dark:border-slate-800 text-[#25232A] dark:text-slate-200 text-xs font-bold transition-all shadow-2xs hover:border-[#B0005A] cursor-pointer"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-slate-800 text-white dark:text-slate-200 text-xs font-bold transition-all shadow-2xs cursor-pointer"
         title="تبديل عملة العرض الرئيسية للنظام (الريال اليمني الأساس / السعودي / الدولار)"
       >
         <span className="text-sm">{currentCurrency.code === 'YER' ? '🇾🇪' : (currentCurrency.code === 'SAR' ? '🇸🇦' : '🇺🇸')}</span>
         <span className="font-mono text-xs">{currentCurrency.code}</span>
-        <span className="text-[10px] text-[#6F6B75] dark:text-slate-400">{currentCurrency.symbol}</span>
-        <Icons.ChevronDown className="w-3.5 h-3.5 text-[#6F6B75] dark:text-slate-400" />
+        <span className="text-[10px] text-white/90 dark:text-slate-400">{currentCurrency.symbol}</span>
+        <Icons.ChevronDown className="w-3.5 h-3.5 text-white/90 dark:text-slate-400" />
       </button>
 
       {currencyDropdown && (

@@ -36,7 +36,7 @@ function ReportsHeader({ activeTab, setActiveTab, handleExportExcel, handlePrint
                 onClick={() => setActiveTab(tab.id)}
                 className={`h-5 px-2 rounded transition flex items-center gap-1 cursor-pointer font-medium whitespace-nowrap ${
                   isActive
-                    ? 'bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 font-bold shadow-xs'
+                    ? 'lp-brand-active bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 font-bold shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >

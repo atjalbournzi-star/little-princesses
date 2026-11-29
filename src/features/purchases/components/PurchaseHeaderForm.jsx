@@ -84,9 +84,9 @@ function PurchaseHeaderForm(props) {
             </select>
             {isForeign && (
               <input
-                type="number" step="0.01" className={inputCls + " font-mono font-bold text-fuchsia-400 w-24 shrink-0 text-center"}
+                type="number" step="0.01" min="0" inputMode="decimal" data-numeric="decimal" className={inputCls + " font-mono font-bold text-fuchsia-400 w-24 shrink-0 text-center"}
                 value={headerData.exchange_rate || (window.CurrencyService ? window.CurrencyService.getRate(headerData.currency) : 1)}
-                onChange={e => setHeaderData(p => ({ ...p, exchange_rate: e.target.value }))}
+                onChange={e => setHeaderData(p => ({ ...p, exchange_rate: window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value }))}
                 title="سعر الصرف مقابل الريال اليمني"
               />
             )}

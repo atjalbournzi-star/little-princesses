@@ -39,7 +39,7 @@ html.dark button:hover svg {
 }
 html:not(.dark) .nav-item:hover svg,
 html:not(.dark) .nav-item:hover i {
-  color: #E11D48 !important;
+  color: #a21caf !important;
   transition: all 0.2s ease-in-out;
 }
 
@@ -86,10 +86,34 @@ html:not(.dark) .border-slate-700\/80,
 html:not(.dark) .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
   border-color: #CBD5E1 !important;
 }
-html:not(.dark) .text-white:not([class*="bg-[#E11D48]"]):not([class*="bg-pink-"]):not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-indigo-"]):not([class*="bg-teal-"]):not([class*="bg-amber-"]),
+html:not(.dark) .text-white:not([class*="bg-[#E11D48]"]):not([class*="bg-[#B0005A]"]):not([class*="bg-[#D00070]"]):not([class*="bg-pink-"]):not([class*="bg-rose-"]):not([class*="bg-fuchsia-"]):not([class*="bg-emerald-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-indigo-"]):not([class*="bg-teal-"]):not([class*="bg-amber-"]):not([class*="bg-gradient-to-"]):not(.lp-brand-cta):not(.lp-brand-active),
 html:not(.dark) .text-slate-100,
 html:not(.dark) .text-slate-200 {
   color: #0F172A !important;
+}
+html:not(.dark) .text-white[class*="bg-[#B0005A]"],
+html:not(.dark) .text-white[class*="bg-[#D00070]"],
+html:not(.dark) .text-white[class*="bg-[#E11D48]"],
+html:not(.dark) .text-white[class*="bg-pink-"],
+html:not(.dark) .text-white[class*="bg-rose-"],
+html:not(.dark) .text-white[class*="bg-fuchsia-"],
+html:not(.dark) .text-white[class*="bg-indigo-"],
+html:not(.dark) .text-white[class*="bg-emerald-"],
+html:not(.dark) .text-white[class*="bg-blue-"],
+html:not(.dark) .text-white[class*="bg-teal-"],
+html:not(.dark) .text-white[class*="bg-gradient-to-"] {
+  color: #FFFFFF !important;
+}
+/* 4c. Unified Brand Gradient Token (Light Mode Only) — Header & CTA rules in light-theme.css */
+html:not(.dark) {
+  --brand-light-gradient: linear-gradient(to right, #db2777 0%, #a21caf 100%);
+  --brand-light-gradient-hover: linear-gradient(to right, #be185d 0%, #86198f 100%);
+  --brand-light-shadow: 0 4px 12px -2px rgba(162, 28, 175, 0.28);
+}
+html:not(.dark) .lp-sidebar-header .lp-brand-title,
+html:not(.dark) .lp-top-header .lp-currency-btn,
+html:not(.dark) .lp-top-header .lp-currency-btn span {
+  color: #FFFFFF !important;
 }
 html:not(.dark) .text-slate-300,
 html:not(.dark) .text-slate-400 {

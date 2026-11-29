@@ -72,11 +72,13 @@ function PurchaseItemsTable({
               type="number"
               step="any"
               min="0"
+              inputMode="decimal"
+              data-numeric="decimal"
               dir="ltr"
               placeholder="0.00"
               className={inputCls + " text-center font-mono font-bold px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"}
               value={itemData.qty}
-              onChange={e => handleQtyChange(e.target.value)}
+              onChange={e => handleQtyChange(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)}
             />
           </div>
           <div className="col-span-1 sm:col-span-1 lg:col-span-2">
@@ -85,11 +87,13 @@ function PurchaseItemsTable({
               type="number"
               step="any"
               min="0"
+              inputMode="decimal"
+              data-numeric="decimal"
               dir="ltr"
               placeholder="0.00"
               className={inputCls + " text-center font-mono font-bold text-pink-300 px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"}
               value={itemData.price}
-              onChange={e => handlePriceChange(e.target.value)}
+              onChange={e => handlePriceChange(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)}
             />
           </div>
           <div className="col-span-1 sm:col-span-1 lg:col-span-2">
@@ -98,10 +102,12 @@ function PurchaseItemsTable({
               type="number"
               step="any"
               min="0"
+              inputMode="decimal"
+              data-numeric="decimal"
               dir="ltr"
               className="w-full h-8 px-2 rounded-lg border border-slate-700 bg-slate-950 text-emerald-400 text-xs font-bold font-mono text-center shadow-inner cursor-default outline-none transition [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               value={itemData.total}
-              onChange={e => handleTotalChange(e.target.value)}
+              onChange={e => handleTotalChange(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)}
             />
           </div>
           <div className="col-span-2 sm:col-span-2 lg:col-span-1">

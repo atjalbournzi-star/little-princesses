@@ -78,19 +78,19 @@ function PurchaseModal({
               </div>
               <div>
                 <label className={labelCls}>الكمية *</label>
-                <input type="number" step="any" min="0" dir="ltr" placeholder="0.00" className={inputCls + " text-center font-mono font-bold px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"} value={editRecord.qty || ''} onChange={e => handleEditRecordChange('qty', e.target.value)} />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" dir="ltr" placeholder="0.00" className={inputCls + " text-center font-mono font-bold px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"} value={editRecord.qty || ''} onChange={e => handleEditRecordChange('qty', window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} />
               </div>
               <div>
                 <label className={labelCls}>السعر الإفرادي</label>
-                <input type="number" step="any" min="0" dir="ltr" placeholder="0.00" className={inputCls + " text-center font-mono font-bold text-pink-300 px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"} value={editRecord.price || ''} onChange={e => handleEditRecordChange('price', e.target.value)} />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" dir="ltr" placeholder="0.00" className={inputCls + " text-center font-mono font-bold text-pink-300 px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"} value={editRecord.price || ''} onChange={e => handleEditRecordChange('price', window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} />
               </div>
               <div>
                 <label className={labelCls}>الخصم والتخفيض</label>
-                <input type="number" step="any" min="0" dir="ltr" placeholder="0.00" className={inputCls + " text-center font-mono font-bold text-rose-400 px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"} value={editRecord.discount || ''} onChange={e => handleEditRecordChange('discount', e.target.value)} />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" dir="ltr" placeholder="0.00" className={inputCls + " text-center font-mono font-bold text-rose-400 px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"} value={editRecord.discount || ''} onChange={e => handleEditRecordChange('discount', window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} />
               </div>
               <div>
                 <label className={labelCls}>الإجمالي</label>
-                <input type="number" step="any" min="0" dir="ltr" className={inputCls + " text-center font-mono font-bold text-emerald-400 bg-slate-900 px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"} value={editRecord.total || ''} onChange={e => handleEditRecordChange('total', e.target.value)} />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" dir="ltr" className={inputCls + " text-center font-mono font-bold text-emerald-400 bg-slate-900 px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"} value={editRecord.total || ''} onChange={e => handleEditRecordChange('total', window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} />
               </div>
               <div>
                 <label className={labelCls}>اسم المورد</label>
@@ -98,7 +98,7 @@ function PurchaseModal({
               </div>
               <div>
                 <label className={labelCls}>رقم هاتف المورد 📱</label>
-                <input type="text" className={inputCls + " font-mono"} value={editRecord.supplier_phone || ''} onChange={e => handleEditRecordChange('supplier_phone', e.target.value)} />
+                <input type="tel" inputMode="numeric" dir="ltr" maxLength={15} data-numeric="phone" className={inputCls + " font-mono text-left"} value={editRecord.supplier_phone || ''} onChange={e => handleEditRecordChange('supplier_phone', window.InputSanitizers ? window.InputSanitizers.sanitizePhone(e.target.value) : e.target.value)} />
               </div>
               <div>
                 <label className={labelCls}>رقم الحوالة</label>

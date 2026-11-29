@@ -177,7 +177,7 @@ function CustomerMeasurementsForm({
                 <span className="truncate">{lbl}</span>
                 <span className="text-[8.5px] text-[#64748B] dark:text-slate-400 font-mono">{sub}</span>
               </div>
-              <input type="number" step="0.1" lang="en" dir="ltr" value={val ?? ''} onChange={e => onUpdate(activeChildIdx, f, e.target.value)}
+              <input type="number" step="0.1" min="0" inputMode="decimal" data-numeric="decimal" lang="en" dir="ltr" value={val ?? ''} onChange={e => onUpdate(activeChildIdx, f, window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)}
                 className="h-5 w-full text-center text-xs font-mono font-bold text-[#0F172A] dark:text-white bg-transparent outline-none focus:border-pink-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
             </div>
           );

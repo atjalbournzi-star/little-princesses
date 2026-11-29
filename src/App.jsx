@@ -65,28 +65,29 @@ function App() {
   }, [currentUser, activeTab]);
 
   useEffect(() => {
+    let bootTimer = null;
     const token = localStorage.getItem('erp_auth_token');
     if (!token) {
-      setIsAuthenticated(false);
-      setLoginModalOpen(true);
-      setAuthChecked(true);
+      setIsAuthenticated(false); setLoginModalOpen(true); setAuthChecked(true);
     } else if (window.authAPI?.getCurrentUser) {
-      window.authAPI.getCurrentUser().then(u => {
+      bootTimer = setTimeout(() => setAuthChecked(true), 9000);
+      Promise.resolve(window.authAPI.getCurrentUser()).then(u => {
         if (u) {
-          setCurrentUser(u);
-          setIsAuthenticated(true);
-          setLoginModalOpen(false);
-          window.BrandService?.syncFromBackend?.();
+          setCurrentUser(u); setIsAuthenticated(true); setLoginModalOpen(false);
+          Promise.resolve(window.BrandService?.syncFromBackend?.()).catch(() => {});
         } else {
-          setIsAuthenticated(false);
-          setLoginModalOpen(true);
+          setIsAuthenticated(false); setLoginModalOpen(true);
         }
-      }).catch(() => { setIsAuthenticated(false); setLoginModalOpen(true); }).finally(() => setAuthChecked(true));
+      }).catch(() => { setIsAuthenticated(false); setLoginModalOpen(true); })
+        .finally(() => { if (bootTimer) clearTimeout(bootTimer); setAuthChecked(true); });
     } else {
       setAuthChecked(true);
     }
 
-    const onUnauth = () => { setIsAuthenticated(false); setCurrentUser(null); setLoginModalOpen(true); };
+    const onUnauth = () => {
+      if (bootTimer) clearTimeout(bootTimer);
+      setIsAuthenticated(false); setCurrentUser(null); setLoginModalOpen(true); setAuthChecked(true);
+    };
     const onNetErr = (e) => { const m = e?.detail?.message || window.LP_OFFLINE_MSG; if (m) showToast(m, 'error'); };
     const onCurr = (e) => { const f = CURRENCY_OPTS.find(c => c.code === e.detail?.code); if (f) setSystemCurrency(f); };
     const onBrand = (e) => { if (e.detail) setBrandProfile(e.detail); };

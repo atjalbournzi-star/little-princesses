@@ -117,7 +117,7 @@ def translate_shield_error(exc):
     # Extract clean Arabic message if ValueError or DB trigger already produced one
     base_msg = msg.split('\nCONTEXT:')[0].split('CONTEXT:')[0].strip()
     ar_match = re.search(
-        r'[\u0600-\u06FF][\u0600-\u06FFA-Za-z0-9\s\(\)\[\]\{\}\.\:\-\_\/\\,،؛!؟%+\*\'\"«»]+',
+        r'[\u0600-\u06FF][\u0600-\u06FFA-Za-z0-9\s\(\)\[\]\{\}\.\:\-\_\u2013\u2014\/\\,،؛!؟%+\*\'\"«»]+',
         base_msg
     )
     if ar_match and (isinstance(exc, ValueError) or len(ar_match.group(0).strip()) > 10):

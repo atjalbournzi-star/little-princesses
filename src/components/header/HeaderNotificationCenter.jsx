@@ -15,8 +15,8 @@ function HeaderNotificationCenter({ watchdogData, totalAlerts, setActiveTab }) {
         onClick={() => setWatchdogDropdown(!watchdogDropdown)}
         className={`p-2 rounded-xl border transition shadow-2xs cursor-pointer flex items-center justify-center relative ${
           totalAlerts > 0
-            ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 animate-pulse'
-            : 'bg-[#FAFAFB] dark:bg-slate-900 border-[#E8E5EA] dark:border-slate-800 text-[#25232A] dark:text-slate-200 hover:text-[#B0005A] dark:hover:text-purple-400 hover:bg-white'
+            ? 'bg-white/20 hover:bg-white/30 dark:bg-rose-950/40 border-white/40 dark:border-rose-800 text-white dark:text-rose-400 animate-pulse'
+            : 'bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border-white/25 dark:border-slate-800 text-white dark:text-slate-200 dark:hover:text-purple-400'
         }`}
         title="رادار ومواعيد تسليم المشغل والبروفات (Atelier Radar & Due Dates)"
       >

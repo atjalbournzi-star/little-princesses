@@ -64,12 +64,12 @@ function JournalEditModal({ editingEntry, editFormData, setEditFormData, handleS
             </div>
             <div>
               <label className={labelCls}>المبلغ <span className="text-[#D64545] font-bold">*</span></label>
-              <input type="number" step="any" required className={inputCls + " font-mono font-bold"} value={editFormData.amount} onChange={e => setEditFormData({...editFormData, amount: e.target.value})} />
+              <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" required className={inputCls + " font-mono font-bold"} value={editFormData.amount} onChange={e => setEditFormData({...editFormData, amount: window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value})} />
             </div>
             {isEditForeign && (
               <div>
                 <label className={labelCls}>سعر الصرف (مقابل YER) <span className="text-[#D64545] font-bold">*</span></label>
-                <input type="number" step="any" required className={inputCls + " font-mono font-bold text-[#8F2A87]"} value={editFormData.exchange_rate} onChange={e => setEditFormData({...editFormData, exchange_rate: e.target.value})} />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" required className={inputCls + " font-mono font-bold text-[#8F2A87]"} value={editFormData.exchange_rate} onChange={e => setEditFormData({...editFormData, exchange_rate: window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value})} />
               </div>
             )}
             <div>

@@ -44,7 +44,7 @@ function AccountsHeader({
               onClick={() => setViewMode('tree')}
               className={`h-5 px-1.5 rounded transition flex items-center gap-1 cursor-pointer font-medium ${
                 viewMode === 'tree'
-                  ? 'bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 font-bold shadow-xs'
+                  ? 'lp-brand-active bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 font-bold shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
               title="عرض الهيكل الشجري"
@@ -59,7 +59,7 @@ function AccountsHeader({
               onClick={() => setViewMode('table')}
               className={`h-5 px-1.5 rounded transition flex items-center gap-1 cursor-pointer font-medium ${
                 viewMode === 'table'
-                  ? 'bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 font-bold shadow-xs'
+                  ? 'lp-brand-active bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 font-bold shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
               title="عرض جدولي"
@@ -74,7 +74,7 @@ function AccountsHeader({
           <button
             type="button"
             onClick={handleAdd}
-            className="h-6 px-2 text-[10.5px] font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-md shadow-xs flex items-center gap-1 transition cursor-pointer"
+            className="lp-brand-cta h-6 px-2 text-[10.5px] font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-md shadow-xs flex items-center gap-1 transition cursor-pointer"
             title="إضافة حساب جديد"
           >
             <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

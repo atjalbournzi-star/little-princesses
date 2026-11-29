@@ -21,7 +21,7 @@
     taxNumber: '',
     commercialRegister: '',
     logoUrl: '',
-    systemIcon: '🏢',
+    systemIcon: '🪡',
     footerNote: ''
   };
 
@@ -36,7 +36,7 @@
             shortName: parsed.shortName || DEFAULT_PROFILE.shortName,
             tagline: parsed.tagline || DEFAULT_PROFILE.tagline,
             logoUrl: parsed.logoUrl || '',
-            systemIcon: parsed.systemIcon || '🏢'
+            systemIcon: (parsed.systemIcon && parsed.systemIcon !== '🏢') ? parsed.systemIcon : '🪡'
           });
         }
       }
@@ -51,7 +51,7 @@
         shortName: profile.shortName || DEFAULT_PROFILE.shortName,
         tagline: profile.tagline || DEFAULT_PROFILE.tagline,
         logoUrl: profile.logoUrl || '',
-        systemIcon: profile.systemIcon || '🏢'
+        systemIcon: (profile.systemIcon && profile.systemIcon !== '🏢') ? profile.systemIcon : '🪡'
       }));
     } catch(e) {}
   }
@@ -134,7 +134,7 @@
             taxNumber: comp.tax_id || comp.taxNumber || '',
             commercialRegister: comp.cr_number || comp.commercialRegister || '',
             logoUrl: comp.logo_url || comp.logoUrl || '',
-            systemIcon: comp.systemIcon || '🏢',
+            systemIcon: (comp.systemIcon && comp.systemIcon !== '🏢') ? comp.systemIcon : '🪡',
             footerNote: comp.footerNote || ''
           };
           cacheDisplayProfile(_currentProfile);

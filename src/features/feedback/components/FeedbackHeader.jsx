@@ -44,7 +44,7 @@ function FeedbackHeader({
                 onClick={() => setTimeframe(t.id)}
                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition cursor-pointer whitespace-nowrap ${
                   timeframe === t.id
-                    ? 'bg-white dark:bg-[#111C38] text-pink-600 dark:text-pink-400 font-bold shadow-xs'
+                    ? 'lp-brand-active bg-white dark:bg-[#111C38] text-pink-600 dark:text-pink-400 font-bold shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >

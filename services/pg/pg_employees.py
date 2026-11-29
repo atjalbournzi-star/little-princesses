@@ -2,6 +2,7 @@ import logging
 from .db_pool import get_db_cursor, clean_num, clean_str, today_str
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context
+from services.security.input_validator import validate_phone
 
 logger = logging.getLogger("LittlePrincesses_PG_Employees")
 
@@ -85,7 +86,7 @@ def add_employee(payload):
     role = clean_str(data.get('role') or data.get('position') or 'خياط')
     emp_type = clean_str(data.get('type') or data.get('employment_type') or 'راتب شهري')
     employment_type = clean_str(data.get('employment_type') or emp_type)
-    phone = clean_str(data.get('phone') or '')
+    phone = validate_phone(clean_str(data.get('phone') or ''), required=False)
     salary = clean_num(data.get('salary') or data.get('baseSalary') or data.get('base_salary'))
     currency = clean_str(data.get('currency') or 'YER')
     hire_date = clean_str(data.get('hire_date') or data.get('hireDate')) or today_str()

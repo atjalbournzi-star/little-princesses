@@ -140,10 +140,14 @@ function IntegrationsSettingsTab({
         <div className="flex items-center gap-1.5">
           <span className="font-bold text-slate-700 dark:text-slate-300 text-[10.5px]">هاتف التجربة:</span>
           <input
-            type="text"
+            type="tel"
+            inputMode="numeric"
+            dir="ltr"
+            maxLength={15}
+            data-numeric="phone"
             value={testPhone}
-            onChange={e => setTestPhone(e.target.value)}
-            className="h-6 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C38] font-mono text-[11px] outline-none text-slate-900 dark:text-white"
+            onChange={e => setTestPhone(window.InputSanitizers ? window.InputSanitizers.sanitizePhone(e.target.value) : e.target.value)}
+            className="h-6 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C38] font-mono text-[11px] outline-none text-slate-900 dark:text-white text-left"
             placeholder="776773458"
           />
         </div>

@@ -83,8 +83,12 @@ function ProductPricingMatrix({
                 <span className="block text-[9.5px] font-semibold text-slate-300 mb-0.5 text-right">سعر البيع:</span>
                 <input
                   type="number"
+                  min="0"
+                  step="any"
+                  inputMode="decimal"
+                  data-numeric="decimal"
                   value={pricesMatrix[sz] || ""}
-                  onChange={e => handlePriceChange(sz, e.target.value)}
+                  onChange={e => handlePriceChange(sz, window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)}
                   className="h-7 w-full text-center font-mono font-black text-sm text-pink-300 bg-slate-900 border-2 border-pink-500/40 rounded-lg outline-none focus:border-pink-500 shadow-inner"
                 />
               </div>

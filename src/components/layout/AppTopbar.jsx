@@ -69,15 +69,19 @@ function AppTopbar({
   const canCreateOrder = ['admin', 'data_entry', 'sales_rep', 'cashier'].includes(role);
 
   return (
-    <header className="h-11 min-h-[44px] px-3 bg-white dark:bg-[#0B132B]/95 backdrop-blur border-b border-[#E2E8F0] dark:border-[#263248] flex items-center justify-between shrink-0 z-30 select-none">
+    <header className="lp-top-header h-11 min-h-[44px] px-3 bg-gradient-to-r from-pink-600 to-fuchsia-700 border-b border-white/15 flex items-center justify-between shrink-0 z-30 select-none">
       <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={toggleSidebar}
-          className="w-[30px] h-[30px] flex items-center justify-center rounded-lg bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white transition cursor-pointer text-sm font-bold"
+          className="w-[30px] h-[30px] flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer text-sm font-bold"
           title={isCollapsed ? "توسيع القائمة" : "طي القائمة"}
         >
-          <span>{isCollapsed ? "←" : "→"}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" className="w-5 h-5">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="8" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
         </button>
       </div>
 
@@ -87,7 +91,7 @@ function AppTopbar({
           <button
             type="button"
             onClick={() => setActiveTab && setActiveTab('orders')}
-            className="h-7.5 px-3 text-xs font-semibold bg-[#E11D48] hover:bg-[#BE123C] text-white rounded-lg shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
+            className="h-7.5 px-3 text-xs font-bold bg-[#FFFFFF] hover:bg-rose-50 text-[#9A0F56] dark:bg-[#E11D48] dark:hover:bg-[#BE123C] dark:text-white dark:font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
             title="إنشاء طلب مبيعات جديد"
           >
             <span>+</span>
@@ -95,17 +99,17 @@ function AppTopbar({
           </button>
         )}
 
-        <button type="button" onClick={toggleTheme} className="w-[30px] h-[30px] rounded-lg bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] flex items-center justify-center text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white transition cursor-pointer text-xs" title="تبديل المظهر">🌓</button>
+        <button type="button" onClick={toggleTheme} className="w-[30px] h-[30px] rounded-lg bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] flex items-center justify-center text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer text-xs" title="تبديل المظهر">🌓</button>
 
         <div className="relative">
-          <button type="button" onClick={() => setCurrencyDropdown(!currencyDropdown)} className="h-7 px-2 text-[10.5px] font-mono font-bold text-[#0F172A] dark:text-slate-300 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] rounded-lg flex items-center gap-1 cursor-pointer transition">
+          <button type="button" onClick={() => setCurrencyDropdown(!currencyDropdown)} className="lp-currency-btn h-7 px-2 text-[10.5px] font-mono font-bold text-[#FFFFFF] dark:text-slate-300 bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] rounded-lg flex items-center gap-1 cursor-pointer transition">
             <span>{currentCurr.display || currentCurr.code}</span>
-            <span className="text-[9px] text-[#475569] dark:text-slate-400">▼</span>
+            <span className="text-[9px] text-[#FFFFFF] dark:text-slate-400">▼</span>
           </button>
           {currencyDropdown && (
             <div className="absolute left-0 mt-1 w-36 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] rounded-xl shadow-xl p-1 z-50 text-xs space-y-1">
               {currencyOpts.map(c => (
-                <button key={c.code} type="button" onClick={() => handleSelectCurrency(c)} className={`w-full text-right px-2.5 py-1.5 rounded-lg cursor-pointer flex items-center justify-between ${currentCurr.code === c.code ? 'text-[#E11D48] dark:text-pink-400 font-bold bg-rose-50 dark:bg-slate-800' : 'text-[#475569] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                <button key={c.code} type="button" onClick={() => handleSelectCurrency(c)} className={`w-full text-right px-2.5 py-1.5 rounded-lg cursor-pointer flex items-center justify-between ${currentCurr.code === c.code ? 'text-[#E11D48] dark:text-pink-400 font-bold bg-rose-50 dark:bg-slate-800' : 'text-[#0F172A] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                   <span>{c.label}</span>
                   <span className="font-mono text-[10px] opacity-70">{c.code}</span>
                 </button>
@@ -114,7 +118,7 @@ function AppTopbar({
           )}
         </div>
 
-        <button type="button" onClick={() => setActiveTab && setActiveTab('factory')} className="w-[30px] h-[30px] rounded-lg bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-[#263248] flex items-center justify-center text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white transition cursor-pointer text-xs" title="التنبيهات">🔔</button>
+        <button type="button" onClick={() => setActiveTab && setActiveTab('factory')} className="w-[30px] h-[30px] rounded-lg bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] flex items-center justify-center text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer text-xs" title="التنبيهات">🔔</button>
       </div>
     </header>
   );

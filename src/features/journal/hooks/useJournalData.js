@@ -20,7 +20,7 @@ function useJournalData({ journal, accounts }) {
   React.useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3500);
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
 
     const fetchLedger = async () => {
       setIsLedgerLoading(true);
@@ -56,7 +56,7 @@ function useJournalData({ journal, accounts }) {
   React.useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3500);
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
 
     const fetchTB = async () => {
       setIsTrialLoading(true);

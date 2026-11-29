@@ -142,8 +142,10 @@ function ProductBomMatrix({
                       type="number"
                       step="0.05"
                       min="0"
+                      inputMode="decimal"
+                      data-numeric="decimal"
                       value={val}
-                      onChange={e => handleFabricBracketChange && handleFabricBracketChange(fab.id, sz, e.target.value)}
+                      onChange={e => handleFabricBracketChange && handleFabricBracketChange(fab.id, sz, window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)}
                       className="w-full h-6 text-center font-mono font-bold text-white bg-slate-900 border border-slate-700 rounded-md outline-none focus:border-pink-500 text-xs px-0.5 pl-5"
                       title={`استهلاك مقاس ${sz} (${fab.unit || 'متر'})`}
                     />

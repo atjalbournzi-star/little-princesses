@@ -194,13 +194,13 @@ function OrderFormModal({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-purple-50/50 dark:bg-slate-800/40 border border-[#E5CEE7] dark:border-slate-700">
           <div><label className={labelCls}>طريقة دفع رسوم التوصيل 🚚</label><select value={deliveryPaymentMode} onChange={e => setDeliveryPaymentMode(e.target.value)} className={inputCls}><option value="DIRECT_TO_COURIER">🛵 دفع مباشر للسائق عند الاستلام (لا يضاف للفاتورة)</option><option value="PREPAID_VIA_ATELIER">🚚 مدفوع مسبقاً للأتيليه (يضاف لإجمالي الفاتورة)</option></select></div>
-          <div><label className={labelCls}>رسوم التوصيل ({currencyDisplay})</label><input type="number" step="0.01" min="0" value={deliveryFee} onChange={e => setDeliveryFee(e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
+          <div><label className={labelCls}>رسوم التوصيل ({currencyDisplay})</label><input type="number" step="0.01" min="0" inputMode="decimal" data-numeric="decimal" value={deliveryFee} onChange={e => setDeliveryFee(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
         </div>
 
         <div className="grid grid-cols-3 gap-4">
-          <div><label className={labelCls}>الكمية (عدد)</label><input type="number" min="1" value={qty} onChange={e => setQty(e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
-          <div><label className={labelCls}>الإجمالي الكلي ({currencyDisplay})</label><input type="number" step="0.01" min="0" value={total} onChange={e => setTotal(e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
-          <div><label className={labelCls}>المدفوع / العربون ({currencyDisplay})</label><input type="number" step="0.01" min="0" value={paid} onChange={e => setPaid(e.target.value)} className={inputCls + " text-center font-mono font-bold text-[#007F8C]"} /></div>
+          <div><label className={labelCls}>الكمية (عدد)</label><input type="number" min="1" inputMode="numeric" data-numeric="int" value={qty} onChange={e => setQty(window.InputSanitizers ? window.InputSanitizers.sanitizeInteger(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
+          <div><label className={labelCls}>الإجمالي الكلي ({currencyDisplay})</label><input type="number" step="0.01" min="0" inputMode="decimal" data-numeric="decimal" value={total} onChange={e => setTotal(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
+          <div><label className={labelCls}>المدفوع / العربون ({currencyDisplay})</label><input type="number" step="0.01" min="0" inputMode="decimal" data-numeric="decimal" value={paid} onChange={e => setPaid(window.InputSanitizers ? window.InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold text-[#007F8C]"} /></div>
         </div>
         {(totalNum > 0 || paidNum > 0) && (
           <div className={`flex items-center justify-between px-5 py-3 rounded-xl font-bold text-xs border ${remainingNum === 0 ? "bg-[#E2F5F7] border-[#C5ECF0] text-[#007F8C]" : "bg-[#FFF1DC] border-[#FFE4B9] text-[#C97300]"}`}>
