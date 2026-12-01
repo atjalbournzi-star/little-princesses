@@ -1,0 +1,135 @@
+# services/measurement-studio/routes.py
+# Flask Blueprint for Measurement Studio Satellite Microservice
+# Architectural Standards: Strictly <= 220 lines per file
+
+import base64
+import os
+from flask import Blueprint, request, jsonify, g, send_from_directory
+from security import require_studio_roles, STUDIO_ALLOWED_ROLES, STUDIO_APPROVE_ROLES
+from repository import save_studio_session, get_session_by_order, get_recent_sessions, mark_session_approved
+from storage import get_studio_media_dir
+from erp_sync_client import sync_measurements_to_erp_core
+from subpixel_a4_detector import detect_a4_corners_subpixel
+
+studio_bp = Blueprint('studio_bp', __name__)
+
+
+@studio_bp.route('/api/v1/studio/health', methods=['GET'])
+@studio_bp.route('/health', methods=['GET'])
+def studio_health():
+    return jsonify({
+        'status': 'ok',
+        'service': 'measurement-studio',
+        'version': '2.0.0',
+        'schema': 'studio',
+        'auth': 'RS256-JWKS',
+    }), 200
+
+
+@studio_bp.route('/api/v1/studio/media/<path:storage_key>', methods=['GET'])
+def serve_studio_media(storage_key):
+    root = get_studio_media_dir()
+    if not os.path.isdir(root):
+        return jsonify({'success': False, 'error': 'Media not found'}), 404
+    return send_from_directory(root, storage_key)
+
+
+@studio_bp.route('/api/v1/studio/save', methods=['POST'])
+@studio_bp.route('/api/measurements/studio/save', methods=['POST'])
+@require_studio_roles(*STUDIO_ALLOWED_ROLES)
+def save_session():
+    try:
+        payload = request.get_json(silent=True) or {}
+        actor = (getattr(g, 'user', None) or {}).get('username') or ''
+        res = save_studio_session(payload, actor_name=actor)
+        return jsonify({
+            'success': True,
+            'data': res,
+            'message': 'تم حفظ وتحديث جلسة المعايرة والمقاسات بنجاح 📐',
+        }), 200
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@studio_bp.route('/api/v1/studio/recent', methods=['GET'])
+@studio_bp.route('/api/measurements/studio/recent', methods=['GET'])
+@require_studio_roles(*STUDIO_ALLOWED_ROLES)
+def list_recent():
+    try:
+        limit = int(request.args.get('limit', 20))
+        res = get_recent_sessions(limit)
+        return jsonify({'success': True, 'data': res, 'count': len(res)}), 200
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+
+
+@studio_bp.route('/api/v1/studio/<order_id>', methods=['GET'])
+@studio_bp.route('/api/measurements/studio/<order_id>', methods=['GET'])
+@require_studio_roles(*STUDIO_ALLOWED_ROLES)
+def get_by_path(order_id):
+    try:
+        res = get_session_by_order(order_id)
+        if res:
+            return jsonify({'success': True, 'data': res}), 200
+        return jsonify({'success': False, 'error': f'لم يتم العثور على جلسة للطلب: {order_id}', 'data': None}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e), 'data': None}), 400
+
+
+@studio_bp.route('/api/v1/studio', methods=['GET'])
+@studio_bp.route('/api/measurements/studio', methods=['GET'])
+@require_studio_roles(*STUDIO_ALLOWED_ROLES)
+def get_by_query():
+    order_param = request.args.get('order') or request.args.get('order_id') or request.args.get('id')
+    if not order_param:
+        return jsonify({'success': False, 'error': 'معرف الطلب مطلوب'}), 400
+    res = get_session_by_order(order_param)
+    if res:
+        return jsonify({'success': True, 'data': res}), 200
+    return jsonify({'success': False, 'error': 'لم يتم العثور على جلسة', 'data': None}), 404
+
+
+@studio_bp.route('/api/v1/studio/approve', methods=['POST'])
+@studio_bp.route('/api/measurements/studio/approve', methods=['POST'])
+@require_studio_roles(*STUDIO_APPROVE_ROLES)
+def approve_session():
+    try:
+        payload = request.get_json(silent=True) or {}
+        data = payload.get('data') if isinstance(payload.get('data'), dict) else payload
+        target = str(data.get('id') or data.get('order_id') or data.get('orderId') or '').strip()
+        next_status = str(data.get('status') or 'approved').strip()
+        row = mark_session_approved(target, next_status)
+
+        sync_result = sync_measurements_to_erp_core(
+            order_id=str(row.get('order_id') or target),
+            session_id=str(row.get('id') or ''),
+            measurements_data=row.get('measurements_data') or [],
+            idempotency_key=getattr(g, 'idempotency_key', ''),
+            correlation_id=getattr(g, 'correlation_id', ''),
+            user_id=(getattr(g, 'user', None) or {}).get('id'),
+            tenant_id=getattr(g, 'tenant_id', 'default'),
+        )
+        return jsonify({
+            'success': True,
+            'data': row,
+            'erp_sync': sync_result,
+            'message': 'تم اعتماد المقاسات ومزامنتها مع erp-core بنجاح 🚀',
+        }), 200
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@studio_bp.route('/api/v1/studio/detect-a4-subpixel', methods=['POST'])
+@studio_bp.route('/api/measurements/studio/detect-a4-subpixel', methods=['POST'])
+@require_studio_roles(*STUDIO_ALLOWED_ROLES)
+def detect_a4():
+    try:
+        payload = request.get_json(silent=True) or {}
+        img_b64 = payload.get('image') or payload.get('image_base64') or ''
+        if ',' in img_b64:
+            img_b64 = img_b64.split(',', 1)[1]
+        raw_bytes = base64.b64decode(img_b64)
+        result = detect_a4_corners_subpixel(raw_bytes)
+        return jsonify(result), (200 if result.get('success') else 422)
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400

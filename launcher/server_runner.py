@@ -25,7 +25,7 @@ class ServerRunner:
 
     def is_healthy(self, timeout=1.0):
         try:
-            with urlopen(f"{self.server_url}/api/health", timeout=timeout) as res:
+            with urlopen(f"{self.server_url}/api/v1/health", timeout=timeout) as res:
                 return res.status == 200
         except Exception:
             return False
@@ -40,8 +40,7 @@ class ServerRunner:
 
     def _target_runner(self):
         try:
-            from app import app, init_database_schemas
-            init_database_schemas()
+            from app import app
             app.run(
                 host='0.0.0.0',
                 port=self.port,

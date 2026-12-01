@@ -4,7 +4,6 @@
 
 from flask import Blueprint, request, jsonify
 from db_client import get_db_cursor
-from domains.system.db_connection import get_db
 from domains.auth.db_init import (
     verify_password,
     hash_password,
@@ -14,6 +13,7 @@ from domains.auth.db_init import (
 )
 from services.security import (
     generate_auth_token,
+    get_jwks_document,
     resolve_request_user,
     require_roles,
     ROLE_ADMIN,
@@ -25,20 +25,11 @@ import pg_service
 auth_bp = Blueprint('auth_bp', __name__)
 
 
-def _upgrade_sqlite_hash(username, new_hash):
-    try:
-        conn = get_db()
-        c = conn.cursor()
-        c.execute("PRAGMA table_info(users)")
-        cols = {r[1] for r in c.fetchall()}
-        if 'password' in cols:
-            c.execute("UPDATE users SET password_hash=?, password='' WHERE username=?", (new_hash, username))
-        else:
-            c.execute("UPDATE users SET password_hash=? WHERE username=?", (new_hash, username))
-        conn.commit()
-        conn.close()
-    except Exception:
-        pass
+@auth_bp.route('/api/v1/auth/.well-known/jwks.json', methods=['GET'])
+@auth_bp.route('/api/auth/.well-known/jwks.json', methods=['GET'])
+def jwks_well_known():
+    """Publishes RSA public keys (JWKS) so satellite services verify RS256 JWTs locally."""
+    return jsonify(get_jwks_document()), 200
 
 
 @auth_bp.route('/api/auth/login', methods=['POST'])
@@ -76,7 +67,6 @@ def login():
             if is_legacy_password_hash(stored_hash):
                 upgraded = hash_password(password)
                 cur.execute("UPDATE public.users SET password_hash = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (upgraded, user_dict['id']))
-                _upgrade_sqlite_hash(user_dict['username'], upgraded)
 
             user_dict.pop('password_hash', None)
             user_dict['role'] = normalize_role(user_dict.get('role'))
@@ -100,7 +90,12 @@ def get_current_user():
     user = resolve_request_user(request)
     if not user:
         return jsonify({'success': False, 'error': 'غير مصرح، يرجى تسجيل الدخول', 'message': 'غير مصرح، يرجى تسجيل الدخول'}), 401
-    return jsonify({'success': True, 'user': user}), 200
+    auth_hdr = (request.headers.get('Authorization') or '').strip()
+    raw_tok = auth_hdr.split(' ', 1)[1].strip() if auth_hdr.startswith('Bearer ') else ''
+    payload = {'success': True, 'user': user}
+    if raw_tok and raw_tok.count('.') != 2:
+        payload['token'] = generate_auth_token(user)
+    return jsonify(payload), 200
 
 
 @auth_bp.route('/api/users', methods=['GET'])

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar-u-nu-latn" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام الإدارة المتكامل | ERP Master</title>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('lp_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link href="/static/vendor/fonts/fonts.css" rel="stylesheet" />
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-rose-100 selection:text-[#E11D48]">
+  <div id="root">
+    <div id="app-loading-screen" class="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-[#F8FAFC] dark:bg-[#0f172a] text-[#0F172A] dark:text-[#f8fafc]" style="font-family: 'Cairo', sans-serif;" dir="rtl">
+      <div style="width: 72px; height: 72px; border-radius: 20px; background: rgba(208, 0, 112, 0.1); border: 1px solid rgba(208, 0, 112, 0.25); display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-11 h-11 text-[#B0005A]">
+          <path d="M10 56 C18 32 42 28 54 46 C64 62 52 78 39 71 C28 64 34 38 56 28 C74 20 94 34 87 60" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M32 84 L61.6 32.4 L70.5 17.9 C71.8 15.8 75.8 18.4 74.5 20.5 L65.4 34.8 Z M71.5 20.8 Q66.8 24.5 65.5 30.4 Q70.2 26.7 71.5 20.8 Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">نظام الإدارة المتكامل — ERP Master</h1>
+      <p class="text-[#475569] dark:text-[#94a3b8]" style="font-size: 13px; max-width: 480px; margin-bottom: 24px;">
+        جاري تهيئة النظام وتحميل واجهة المستخدم...
+      </p>
+      <div style="width: 36px; height: 36px; border: 3px solid rgba(208, 0, 112, 0.2); border-top-color: #D00070; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+    </div>
+    <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+  </div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

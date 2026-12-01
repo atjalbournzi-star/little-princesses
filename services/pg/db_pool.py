@@ -111,105 +111,13 @@ def ensure_base_system_seed():
                 ('currency_precision', '2', 'finance', 'دقة المنازل العشرية للعملة')
                 ON CONFLICT (key) DO NOTHING;
             """)
-            # 5. Products, Orders & Atelier schema synchronization (colors, images, and model IDs)
-            try:
-                cur.execute("""
-                    ALTER TABLE products ADD COLUMN IF NOT EXISTS target_segment VARCHAR(50) DEFAULT 'kids';
-                    ALTER TABLE products ADD COLUMN IF NOT EXISTS barcode VARCHAR(100);
-                    ALTER TABLE products ADD COLUMN IF NOT EXISTS colors JSONB DEFAULT '[]'::jsonb;
-                    ALTER TABLE products ADD COLUMN IF NOT EXISTS approved_colors JSONB DEFAULT '[]'::jsonb;
-                    ALTER TABLE products ADD COLUMN IF NOT EXISTS image TEXT;
-                    ALTER TABLE products ADD COLUMN IF NOT EXISTS image_data TEXT;
-                    ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT;
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS model_id VARCHAR(100);
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS product_id VARCHAR(100);
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS selected_color VARCHAR(100);
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS color VARCHAR(100);
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS dress_color VARCHAR(100);
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS model_image TEXT;
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS model_img TEXT;
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS image_url TEXT;
-                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS selected_color VARCHAR(100);
-                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS model_id VARCHAR(100);
-                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS model_image TEXT;
-                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS total_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS deposit_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS paid_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS remaining_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS fabrics_data JSONB DEFAULT '[]'::jsonb;
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS total_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE measurements ADD COLUMN IF NOT EXISTS price NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_fee NUMERIC(12, 2) DEFAULT 0.00;
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_payment_mode VARCHAR(30) DEFAULT 'DIRECT_TO_COURIER';
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS model_id VARCHAR(100);
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS selected_color VARCHAR(100);
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS color VARCHAR(100);
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS model_image TEXT;
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS image_url TEXT;
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS deposit_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE orders ADD COLUMN IF NOT EXISTS fabrics_data JSONB DEFAULT '[]'::jsonb;
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS model_id VARCHAR(100);
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS selected_color VARCHAR(100);
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS color VARCHAR(100);
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS model_image TEXT;
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS image_url TEXT;
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS product_name VARCHAR(255);
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS fabrics_data JSONB DEFAULT '[]'::jsonb;
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS measurement_id VARCHAR(64);
-                    ALTER TABLE order_stages ADD COLUMN IF NOT EXISTS order_id VARCHAR(64);
-                    ALTER TABLE order_stages ADD COLUMN IF NOT EXISTS order_item_id VARCHAR(64);
-                    ALTER TABLE order_stages ADD COLUMN IF NOT EXISTS wage NUMERIC(12, 2) DEFAULT 0.00;
-                    ALTER TABLE order_stages ADD COLUMN IF NOT EXISTS rate NUMERIC(12, 2) DEFAULT 0.00;
-                    ALTER TABLE order_stages ADD COLUMN IF NOT EXISTS stage_fee NUMERIC(12, 2) DEFAULT 0.00;
-                    ALTER TABLE order_stages ADD COLUMN IF NOT EXISTS status VARCHAR(30) DEFAULT 'Pending';
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS total_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS paid_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS remaining_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS customer_id VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS customer_name VARCHAR(255);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS measurements_spec JSONB DEFAULT '{}'::jsonb;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS total_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS deposit_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS remaining_amount NUMERIC(14, 2) DEFAULT 0.00;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS cutter_id VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS tailor_id VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS embroiderer_id VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS finisher_id VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS packager_id VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS packager_name VARCHAR(255);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS packager_wage NUMERIC(12, 2) DEFAULT 0.00;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS packaging_due_date DATE;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS fabrics_data JSONB DEFAULT '[]'::jsonb;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS model_id VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS selected_color VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS color VARCHAR(100);
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS model_image TEXT;
-                    ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS product_image TEXT;
-                """)
-            except Exception as e_col:
-                logger.warning(f"⚠️ Products/orders schema check notice: {e_col}")
-            # 6. Warehouses & Stock Tables Initialization
-            try:
-                from .pg_warehouses import ensure_warehouses_schema
-                ensure_warehouses_schema()
-            except Exception as e_wh:
-                logger.warning(f"⚠️ Warehouses seed warning: {e_wh}")
-            # 8. Standard Chart of Accounts Seeder
+            # 5. Schema DDL is strictly managed by numbered migrations (migrations/001..003) — No Runtime DDL.
+            # 6. Standard Chart of Accounts Seeder (DML idempotent check only)
             try:
                 from .pg_chart_seed import ensure_chart_of_accounts_seed
                 ensure_chart_of_accounts_seed(cur)
             except Exception as e_coa:
                 logger.warning(f"⚠️ Chart of Accounts seed notice: {e_coa}")
-            # 9. Number Sequences & Audit Logs Schema Initialization
-            try:
-                from .pg_sequences import ensure_number_sequences_schema
-                from .pg_audit import ensure_audit_logs_schema
-                from .pg_ready_schema import ensure_ready_products_schema
-                ensure_number_sequences_schema(cur)
-                ensure_audit_logs_schema(cur)
-                ensure_ready_products_schema(cur)
-            except Exception as e_seq:
-                logger.warning(f"⚠️ Sequences/Audit/ReadyProducts seed notice: {e_seq}")
         logger.info("✅ تم التحقق من البيانات التأسيسية للنظام (Seed Data Checked)")
     except Exception as e:
         logger.warning(f"⚠️ تنبيه أثناء غرس البيانات التأسيسية: {e}")

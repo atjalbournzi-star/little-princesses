@@ -7,16 +7,16 @@ FILES_TO_CHECK = [
     'services/pg/pg_factory_commission_approve.py',
     'services/pg/pg_factory_commissions.py',
     'services/pg/pg_payroll_calc.py',
-    'src/features/hr/components/HRHeader.jsx',
+    'apps/web-erp/src/features/hr/components/HRHeader.jsx',
     'services/pg/pg_factory_delivery.py',
     'services/pg/pg_factory_watchdog.py',
     'services/pg/pg_factory_query.py',
-    'src/features/factory/utils/factoryUtils.js',
-    'src/features/factory/components/FactoryHeader.jsx',
-    'src/features/customers/utils/customerUtils.js',
-    'src/features/customers/hooks/useCustomersData.js',
-    'src/features/customers/components/CustomerTable.jsx',
-    'src/features/customers/components/CustomerFinancialLedgerBar.jsx',
+    'apps/web-erp/src/features/factory/utils/factoryUtils.jsx',
+    'apps/web-erp/src/features/factory/components/FactoryHeader.jsx',
+    'apps/web-erp/src/features/customers/utils/customerUtils.js',
+    'apps/web-erp/src/features/customers/hooks/useCustomersData.js',
+    'apps/web-erp/src/features/customers/components/CustomerTable.jsx',
+    'apps/web-erp/src/features/customers/components/CustomerFinancialLedgerBar.jsx',
     'tests/read_only_integrity_audit.py'
 ]
 

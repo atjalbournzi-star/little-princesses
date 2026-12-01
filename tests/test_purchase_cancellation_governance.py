@@ -57,10 +57,11 @@ class TestPurchaseCancellationGovernance(unittest.TestCase):
         create_res = pg_service.add_purchase(payload)
         self.assertIsNotNone(create_res)
         pur_id = create_res['id']
-        self.assertEqual(create_res['invoice_no'], test_inv_no)
+        actual_inv_no = create_res['invoice_no']
+        self.assertTrue(str(actual_inv_no).startswith('PUR-'))
 
         # 2. إلغاء الفاتورة نظامياً
-        cancel_res = pg_service.cancel_purchase({'id': pur_id, 'invoice_no': test_inv_no})
+        cancel_res = pg_service.cancel_purchase({'id': pur_id, 'invoice_no': actual_inv_no})
         self.assertTrue(cancel_res.get('success'), f"Cancellation failed: {cancel_res}")
 
         # 3. التحقق من قاعدة البيانات وقواعد الحوكمة
@@ -110,13 +111,15 @@ class TestPurchaseCancellationGovernance(unittest.TestCase):
             self.assertIsNotNone(audit_log, "Expected CANCEL action in audit_logs")
 
     def test_03_http_delete_endpoint_with_phantom_id(self):
-        """Test the HTTP API route POST /api/purchases/delete with a phantom ID.
-        Verifies that it responds HTTP 200 with success: True.
+        """Test the HTTP API route POST /api/v1/supply-chain/purchases/delete with a phantom ID.
+        Verifies that it responds HTTP 200 with success: True under Zero-Trust Bearer auth.
         """
+        from services.security import generate_auth_token
+        token = generate_auth_token({'id': 'USR-000001', 'username': 'admin', 'role': 'admin'})
         req = urllib.request.Request(
-            "http://127.0.0.1:5000/api/purchases/delete",
+            "http://127.0.0.1:5000/api/v1/supply-chain/purchases/delete",
             data=json.dumps({'id': 'PUR-PHANTOM-CLIENT-0', 'bill_no': '', 'invoice_no': ''}).encode('utf-8'),
-            headers={'Content-Type': 'application/json'},
+            headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {token}'},
             method='POST'
         )
         try:

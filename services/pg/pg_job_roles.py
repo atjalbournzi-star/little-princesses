@@ -44,47 +44,8 @@ INITIAL_ROLES = [
 
 
 def ensure_job_roles_schema(cur):
-    """تهيئة جدول المسميات الوظيفية والتسلسل الرقمي الخاص به وضمان التوافق التام"""
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS job_roles (
-            id VARCHAR(64) PRIMARY KEY,
-            role_code VARCHAR(50) UNIQUE NOT NULL,
-            role_key VARCHAR(50) UNIQUE NOT NULL,
-            role_name VARCHAR(100) NOT NULL,
-            display_name VARCHAR(150),
-            department VARCHAR(100) NOT NULL DEFAULT 'المعمل والإنتاج',
-            is_production BOOLEAN NOT NULL DEFAULT true,
-            wage_key VARCHAR(50),
-            icon VARCHAR(20) DEFAULT '🧵',
-            color VARCHAR(30) DEFAULT '#ec4899',
-            sort_order INT DEFAULT 0,
-            is_active BOOLEAN NOT NULL DEFAULT true,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE INDEX IF NOT EXISTS idx_job_roles_key ON job_roles(role_key);
-        CREATE INDEX IF NOT EXISTS idx_job_roles_name ON job_roles(role_name);
-        CREATE INDEX IF NOT EXISTS idx_job_roles_is_prod ON job_roles(is_production);
-    """)
-
-    cur.execute("""
-        INSERT INTO number_sequences (id, entity, sequence_key, prefix, current_number, padding, description)
-        VALUES ('SEQ-ROLE', 'job_roles', 'ROLE', 'ROLE-', 6, 4, 'تسلسل المسميات الوظيفية والتخصصات')
-        ON CONFLICT (sequence_key) DO NOTHING;
-    """)
-
-    for r in INITIAL_ROLES:
-        cur.execute("""
-            INSERT INTO job_roles (
-                id, role_code, role_key, role_name, display_name,
-                department, is_production, wage_key, icon, color, sort_order, is_active
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, true)
-            ON CONFLICT (role_key) DO NOTHING;
-        """, (
-            r["role_code"], r["role_code"], r["role_key"], r["role_name"],
-            r["display_name"], r["department"], r["is_production"],
-            r["wage_key"], r["icon"], r["color"], r["sort_order"]
-        ))
+    """Runtime DDL disabled (No Runtime DDL). Table managed via migrations/003."""
+    return None
 
 
 def get_job_roles(params=None):

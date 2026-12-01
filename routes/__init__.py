@@ -12,14 +12,13 @@ from routes.atelier_bp import atelier_bp
 from routes.accounting_bp import accounting_bp
 from routes.accounting_reports_bp import accounting_reports_bp
 from routes.hr_bp import hr_bp
-from routes.marketing_bp import marketing_bp
 from routes.system_bp import system_bp
-from routes.measurement_bp import measurement_bp
 from routes.periods_bp import periods_bp
 from routes.size_matrices_bp import size_matrices_bp
 from routes.material_custody_bp import material_custody_bp
 from routes.bto_bp import bto_bp
 from routes.tailoring_bp import tailoring_bp
+from routes.internal_bp import internal_bp
 
 ALL_BLUEPRINTS = [
     auth_bp,
@@ -33,14 +32,13 @@ ALL_BLUEPRINTS = [
     accounting_bp,
     accounting_reports_bp,
     hr_bp,
-    marketing_bp,
     system_bp,
-    measurement_bp,
     periods_bp,
     size_matrices_bp,
     material_custody_bp,
     bto_bp,
     tailoring_bp,
+    internal_bp,
 ]
 
 

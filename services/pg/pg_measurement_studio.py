@@ -13,42 +13,10 @@ _STUDIO_SCHEMA_CHECKED = False
 
 
 def ensure_measurement_studio_schema():
-    """Ensure table and indexes exist in Supabase/PostgreSQL."""
+    """Runtime DDL disabled (No Runtime DDL). Table managed via migrations/003."""
     global _STUDIO_SCHEMA_CHECKED
-    if _STUDIO_SCHEMA_CHECKED:
-        return
-    try:
-        with get_db_cursor(commit=True) as cur:
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS garment_measurements_studio (
-                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                    order_id VARCHAR(64) NULL,
-                    customer_id VARCHAR(64) NULL REFERENCES customers(id) ON DELETE SET NULL,
-                    customer_name VARCHAR(255),
-                    image_url TEXT,
-                    image_storage_path TEXT,
-                    a4_orientation VARCHAR(16) DEFAULT 'portrait',
-                    a4_corners JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    homography_matrix JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    measurements_data JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    diagnostics JSONB DEFAULT '{}'::jsonb,
-                    preferred_unit VARCHAR(8) DEFAULT 'cm',
-                    status VARCHAR(32) DEFAULT 'draft',
-                    notes TEXT,
-                    created_by VARCHAR(100),
-                    created_at TIMESTAMPTZ DEFAULT NOW(),
-                    updated_at TIMESTAMPTZ DEFAULT NOW(),
-                    is_deleted BOOLEAN DEFAULT FALSE
-                );
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_order_id ON garment_measurements_studio(order_id);
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_customer_id ON garment_measurements_studio(customer_id);
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_status ON garment_measurements_studio(status);
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_is_deleted ON garment_measurements_studio(is_deleted);
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_created_at ON garment_measurements_studio(created_at DESC);
-            """)
-        _STUDIO_SCHEMA_CHECKED = True
-    except Exception as e:
-        logger.warning(f"Schema verification notice: {e}")
+    _STUDIO_SCHEMA_CHECKED = True
+    return None
 
 
 def _serialize_json(val, default):
@@ -189,7 +157,7 @@ def approve_measurement_session(payload: dict) -> dict:
 
     with get_db_cursor(commit=True) as cur:
         cur.execute("""
-            UPDATE garment_measurements_studio
+            UPDATE studio.garment_measurements_studio
             SET status = %s, updated_at = NOW()
             WHERE is_deleted = FALSE AND (id::text = %s OR order_id = %s)
             RETURNING *;
@@ -198,15 +166,6 @@ def approve_measurement_session(payload: dict) -> dict:
         if not row:
             raise ValueError(f"لم يتم العثور على جلسة مقاسات بالمعرف {target}")
 
-        try:
-            m_data = json.dumps(row.get("measurements_data") or [], ensure_ascii=False)
-            ord_id = clean_str(row.get("order_id") or target)
-            cur.execute("""
-                UPDATE production_orders
-                SET measurements_spec = %s::jsonb, updated_at = CURRENT_TIMESTAMP
-                WHERE order_id = %s OR production_order_no = %s OR id::text = %s;
-            """, (m_data, ord_id, f"PO-{ord_id}", target))
-        except Exception as p_err:
-            logger.warning(f"Production order spec sync: {p_err}")
-
+        # Direct UPDATE on public.production_orders is strictly prohibited.
+        # Production order sync is performed via measurement-studio -> POST /api/v1/internal/atelier/measurements-sync.
         return dict(row)

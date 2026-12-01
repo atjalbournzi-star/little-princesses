@@ -1,0 +1,83 @@
+/* print.css — Official Financial Print & PDF Styling */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 10mm 14mm 10mm;
+  }
+  html, body, #root {
+    height: auto !important;
+    width: 100% !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    font-size: 10.5pt !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html.dark, html.dark body, html.dark #root, html.dark main, html.dark .bg-white, html.dark [class*="bg-[#"] {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  aside, header, nav, footer, .sidebar, .mobile-nav, .no-print, button, input, select, .print-hidden {
+    display: none !important;
+  }
+  main, .main-content, #root {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    box-shadow: none !important;
+  }
+  .flex-1 {
+    overflow: visible !important;
+    height: auto !important;
+    margin-right: 0 !important;
+  }
+  body.printing-modal #root {
+    display: none !important;
+  }
+  body.printing-modal .print-modal-root {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+  thead {
+    display: table-header-group !important;
+  }
+  tfoot {
+    display: table-footer-group !important;
+  }
+  tr, .page-break-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+  th, td {
+    border: 1px solid #d1d5db !important;
+    padding: 5px 8px !important;
+    color: #111827 !important;
+    background: #ffffff !important;
+  }
+  th {
+    background-color: #f3f4f6 !important;
+    font-weight: 700 !important;
+  }
+}
+
+@media screen {
+  .print-only {
+    display: none !important;
+  }
+}

@@ -103,25 +103,7 @@ def _is_ready_schema_present(cur):
 
 
 def ensure_ready_products_schema(cur=None, force=False):
-    """Applies additive schema & sequence seeds safely, once, under a thread lock."""
+    """Runtime DDL disabled (MIGRATION_GOVERNANCE.md: No Runtime DDL). Managed via migrations/001..003."""
     global _SCHEMA_READY, _READY_SCHEMA_ENSURED
-    if _SCHEMA_READY and not force:
-        return
-    with _SCHEMA_LOCK:
-        if _SCHEMA_READY and not force:
-            return
-        if cur is not None:
-            if not force and _is_ready_schema_present(cur):
-                _SCHEMA_READY = _READY_SCHEMA_ENSURED = True
-                return
-            cur.execute(_READY_SCHEMA_SQL)
-            cur.execute(_SEEDS_SQL)
-            _SCHEMA_READY = _READY_SCHEMA_ENSURED = True
-            return
-        with get_db_cursor(commit=True) as new_cur:
-            if not force and _is_ready_schema_present(new_cur):
-                _SCHEMA_READY = _READY_SCHEMA_ENSURED = True
-                return
-            new_cur.execute(_READY_SCHEMA_SQL)
-            new_cur.execute(_SEEDS_SQL)
-        _SCHEMA_READY = _READY_SCHEMA_ENSURED = True
+    _SCHEMA_READY = _READY_SCHEMA_ENSURED = True
+    return None

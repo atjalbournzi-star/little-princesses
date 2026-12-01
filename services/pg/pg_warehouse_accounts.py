@@ -58,13 +58,8 @@ def get_next_warehouse_account_code(cur, parent_id, parent_code):
 
 
 def ensure_warehouse_schema_columns(cur):
-    """التأكد من وجود الأعمدة والمفاتيح الأجنبية للمستودعات وفواتير الشراء"""
-    cur.execute("""
-        ALTER TABLE warehouses ADD COLUMN IF NOT EXISTS account_id VARCHAR(64) REFERENCES chart_of_accounts(id);
-        CREATE INDEX IF NOT EXISTS idx_warehouses_account ON warehouses(account_id);
-        ALTER TABLE purchases ADD COLUMN IF NOT EXISTS warehouse_id VARCHAR(64) REFERENCES warehouses(id);
-        CREATE INDEX IF NOT EXISTS idx_purchases_warehouse ON purchases(warehouse_id);
-    """)
+    """Runtime DDL disabled (No Runtime DDL). Columns managed via migrations/003."""
+    return None
 
 
 def create_or_link_warehouse_account(cur, wh_id, wh_name, wh_code=None, user_id=None):

@@ -88,4 +88,4 @@ def reverse_voucher(payload):
             user_id=resolved_user, document_no=v_no, details=f"إلغاء السند {v_no} بقيد عكسي {rev_entry_no}: {reason}", cur=cur
         )
 
-        return {"success": True, "reversal_entry_no": rev_entry_no, "voucher_no": v_no, "message": f"تم إلغاء السند {v_no} وتوليد القيد العكسي {rev_entry_no} بنجاح ⚖️"}
+        return {"success": True, "status": "reversed", "reversal_entry_no": rev_entry_no, "voucher_no": v_no, "message": f"تم إلغاء السند {v_no} وتوليد القيد العكسي {rev_entry_no} بنجاح ⚖️"}

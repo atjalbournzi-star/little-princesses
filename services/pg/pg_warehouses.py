@@ -35,39 +35,8 @@ _warehouses_schema_ensured = True
 
 
 def ensure_warehouses_schema():
-    """التحقق من إنشاء جداول المستودعات والأرصدة مع تهيئة المواقع والربط الحسابي"""
-    global _warehouses_schema_ensured
-    if _warehouses_schema_ensured:
-        return
-    try:
-        with get_db_cursor(commit=True) as cur:
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS warehouses (
-                    id VARCHAR(64) PRIMARY KEY, code VARCHAR(50) UNIQUE NOT NULL,
-                    name VARCHAR(150) NOT NULL, location VARCHAR(200), is_active BOOLEAN DEFAULT TRUE,
-                    account_id VARCHAR(64) REFERENCES chart_of_accounts(id),
-                    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-                );
-                CREATE TABLE IF NOT EXISTS warehouse_stock (
-                    id VARCHAR(64) PRIMARY KEY,
-                    warehouse_id VARCHAR(64) NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
-                    inventory_id VARCHAR(64) NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
-                    quantity NUMERIC(14, 4) NOT NULL DEFAULT 0.0000, reserved_qty NUMERIC(14, 4) NOT NULL DEFAULT 0.0000,
-                    available_qty NUMERIC(14, 4) GENERATED ALWAYS AS (quantity - reserved_qty) STORED,
-                    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP, CONSTRAINT uq_warehouse_item UNIQUE(warehouse_id, inventory_id)
-                );
-            """)
-            cur.execute("SELECT COUNT(*) as count FROM warehouses;")
-            w_cnt = cur.fetchone()
-            if not w_cnt or int(w_cnt.get('count') or 0) == 0:
-                for w in DEFAULT_WAREHOUSES:
-                    cur.execute("INSERT INTO warehouses (id, code, name, location, is_active) VALUES (%s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING;", (w["id"], w["code"], w["name"], w["location"], w["is_active"]))
-
-            from .pg_warehouse_accounts import sync_all_warehouses_accounts
-            sync_all_warehouses_accounts(cur)
-            _warehouses_schema_ensured = True
-    except Exception as ex:
-        logger.warning(f"Warehouses schema check note: {ex}")
+    """Runtime DDL disabled (No Runtime DDL). Schema is managed by numbered migrations."""
+    return None
 
 
 def get_warehouses(payload=None):

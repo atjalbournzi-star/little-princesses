@@ -2,6 +2,7 @@
 # Products query, BOM models calculation, and dynamic categories retrieval
 import json
 from .db_pool import clean_str, clean_num, execute_query
+from erp_core.shared.object_storage import resolve_media_url
 
 
 def get_products(params=None):
@@ -10,6 +11,7 @@ def get_products(params=None):
                base_price, base_price as price, base_price as sell_price, cost_price, cost_price as cost, cost_price as total_cost,
                labor_cost, packaging_cost, fabric_cost, bom, price_matrix, age_chart, target_segment, barcode, currency,
                CASE WHEN image_url LIKE 'data:%%' AND LENGTH(image_url) > 2000 THEN '' ELSE image_url END as image_url,
+               CASE WHEN image_data LIKE 'data:%%' AND LENGTH(image_data) > 2000 THEN '' ELSE image_data END as legacy_image_data,
                colors, description, min_stock, status, created_by,
                (status = 'Active') as is_active, created_at, updated_at FROM products ORDER BY created_at DESC;"""
     rows = execute_query(query, fetch_all=True) or []
@@ -22,7 +24,7 @@ def get_products(params=None):
                 except Exception: pass
         r['target_segment'] = r.get('target_segment') or 'kids'
         r['barcode'] = r.get('barcode') or r.get('sku') or f"PRD-{r.get('id')}"
-        img = clean_str(r.get('image_url') or '')
+        img = resolve_media_url(r.get('image_url'), r.pop('legacy_image_data', None))
         r['image_url'], r['image'], r['image_data'] = img, img, img
 
         raw_bm = r.get('bom') or {}

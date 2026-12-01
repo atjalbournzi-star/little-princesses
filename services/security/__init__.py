@@ -11,7 +11,13 @@ from .error_translator import (
     translate_shield_error,
     register_shield_error_handlers
 )
-from .token_auth import generate_auth_token, verify_auth_token
+from .token_auth import (
+    generate_auth_token,
+    verify_auth_token,
+    generate_service_token,
+    verify_service_token,
+    get_jwks_document,
+)
 from .period_lock import (
     assert_period_open,
     get_fiscal_periods,

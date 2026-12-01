@@ -2,27 +2,51 @@
 # Little Princesses ERP - Native Desktop GUI & Window Launcher
 
 import os
-import sys
 import time
 import threading
 import webbrowser
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen
 
 PORT = int(os.environ.get('PORT', 5000))
-SERVER_URL = f"http://127.0.0.1:{PORT}"
+API_URL = f"http://127.0.0.1:{PORT}"
+FRONTEND_PORT = int(os.environ.get('FRONTEND_PORT', 4173))
+DIST_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'apps', 'web-erp', 'dist')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', f"http://127.0.0.1:{FRONTEND_PORT}")
+
+
+class SpaStaticHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        clean_path = self.path.split('?', 1)[0].lstrip('/')
+        target = os.path.join(self.directory, clean_path)
+        if clean_path and not os.path.isfile(target) and not os.path.splitext(clean_path)[1]:
+            self.path = '/index.html'
+        return super().do_GET()
+
+    def log_message(self, format, *args):
+        pass
 
 
 def start_flask_server():
-    from app import app, init_database_schemas
-    init_database_schemas()
+    from app import app
     app.run(host='127.0.0.1', port=PORT, debug=False, use_reloader=False)
 
 
-def wait_for_server(timeout=10):
+def start_spa_server():
+    if not os.path.isfile(os.path.join(DIST_DIR, 'index.html')):
+        return False
+    handler = partial(SpaStaticHandler, directory=DIST_DIR)
+    httpd = ThreadingHTTPServer(('127.0.0.1', FRONTEND_PORT), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return True
+
+
+def wait_for_url(url, timeout=10):
     start = time.time()
     while time.time() - start < timeout:
         try:
-            with urlopen(f"{SERVER_URL}/api/health", timeout=1) as res:
+            with urlopen(url, timeout=1) as res:
                 if res.status == 200:
                     return True
         except Exception:
@@ -31,20 +55,26 @@ def wait_for_server(timeout=10):
 
 
 def launch_desktop():
-    # Start server in background thread if not already active
-    if not wait_for_server(timeout=1):
-        server_thread = threading.Thread(target=start_flask_server, daemon=True)
-        server_thread.start()
-        if not wait_for_server(timeout=10):
-            print("⚠️ Server initialization timed out. Launching browser anyway...")
+    if not wait_for_url(f"{API_URL}/api/v1/health", timeout=1):
+        threading.Thread(target=start_flask_server, daemon=True).start()
+        if not wait_for_url(f"{API_URL}/api/v1/health", timeout=10):
+            print("⚠️ Pure API server initialization timed out.")
 
-    # Attempt PyWebView for frameless desktop experience
+    target_url = FRONTEND_URL
+    if not os.environ.get('FRONTEND_URL') and not wait_for_url(FRONTEND_URL, timeout=0.5):
+        if start_spa_server():
+            wait_for_url(FRONTEND_URL, timeout=5)
+        elif wait_for_url("http://127.0.0.1:5173", timeout=0.5):
+            target_url = "http://127.0.0.1:5173"
+        else:
+            print("⚠️ apps/web-erp/dist not found. Run `npm --prefix apps/web-erp run build` first.")
+
     try:
         import webview
-        print(f"✨ Launching Native Desktop Window via PyWebView: {SERVER_URL}")
+        print(f"✨ Launching Native Desktop Window via PyWebView: {target_url}")
         webview.create_window(
             title="Little Princesses ERP 👑",
-            url=SERVER_URL,
+            url=target_url,
             width=1280,
             height=850,
             min_size=(900, 600),
@@ -52,9 +82,8 @@ def launch_desktop():
         )
         webview.start()
     except ImportError:
-        # Fallback to default web browser
-        print(f"🌐 PyWebView not installed. Opening in default browser: {SERVER_URL}")
-        webbrowser.open(SERVER_URL)
+        print(f"🌐 PyWebView not installed. Opening in default browser: {target_url}")
+        webbrowser.open(target_url)
 
 
 if __name__ == '__main__':
