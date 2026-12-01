@@ -1,18 +1,18 @@
 import os
 
 files = [
-    'src/index.css',
-    'src/App.jsx',
-    'src/components/AppLayout.jsx',
-    'src/features/Vouchers.jsx',
-    'src/features/vouchers/components/ReceiptVoucherModal.jsx',
-    'src/features/vouchers/components/PaymentVoucherModal.jsx',
-    'src/features/vouchers/components/JournalVoucherModal.jsx',
-    'src/features/vouchers/components/VoucherViewModal.jsx',
-    'src/features/vouchers/components/VoucherReversalModal.jsx',
-    'src/components/PrintModal.jsx',
-    'src/components/LoginModal.jsx',
-    'src/components/UsersModal.jsx',
+    'apps/web-erp/src/styles/index.css',
+    'apps/web-erp/src/App.jsx',
+    'apps/web-erp/src/components/AppLayout.jsx',
+    'apps/web-erp/src/features/Vouchers.jsx',
+    'apps/web-erp/src/features/vouchers/components/ReceiptVoucherModal.jsx',
+    'apps/web-erp/src/features/vouchers/components/PaymentVoucherModal.jsx',
+    'apps/web-erp/src/features/vouchers/components/JournalVoucherModal.jsx',
+    'apps/web-erp/src/features/vouchers/components/VoucherViewModal.jsx',
+    'apps/web-erp/src/features/vouchers/components/VoucherReversalModal.jsx',
+    'apps/web-erp/src/components/PrintModal.jsx',
+    'apps/web-erp/src/components/LoginModal.jsx',
+    'apps/web-erp/src/components/UsersModal.jsx',
 ]
 
 print("=== LINE COUNT VERIFICATION (Limit: 220 lines) ===")

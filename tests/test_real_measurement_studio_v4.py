@@ -178,7 +178,7 @@ def test_bezier_adaptive_integration():
 
 def test_file_line_counts():
     """Test 5: Verify strict Rule 1 compliance (< 220 lines per file)."""
-    feat_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "src", "features", "measurement")
+    feat_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "apps", "web-erp", "src", "features", "measurement")
     violations = []
     checked = 0
     for root, _, files in os.walk(feat_dir):
@@ -190,7 +190,8 @@ def test_file_line_counts():
                 checked += 1
                 if len(lines) > 220:
                     violations.append((f, len(lines)))
-    print(f"[Test 5 Line Counts] Verified {checked} files in src/features/measurement.")
+    print(f"[Test 5 Line Counts] Verified {checked} files in apps/web-erp/src/features/measurement.")
+    assert checked > 0, "No measurement files found in apps/web-erp/src/features/measurement"
     assert len(violations) == 0, f"Line count violations found: {violations}"
 
 if __name__ == "__main__":

@@ -4,9 +4,24 @@ import { BrandService } from '../brandService.js';
 import { LP_OFFLINE_MSG, LP_TIMEOUT_MSG, fetchWithTimeout } from './networkResilience.js';
 
 export const API_GATEWAY_URL = (import.meta.env.VITE_API_GATEWAY_URL || '').replace(/\/+$/, '');
+export const STUDIO_API_URL = (import.meta.env.VITE_STUDIO_API_URL || '').replace(/\/+$/, '');
+export const MARKETING_API_URL = (import.meta.env.VITE_MARKETING_API_URL || '').replace(/\/+$/, '');
 
 export function resolveApiUrl(url) {
   const s = String(url || '');
+  if (s.startsWith('/api/v1/studio') || s.startsWith('/api/measurements/studio')) {
+    const base = STUDIO_API_URL || API_GATEWAY_URL;
+    return base ? `${base}${s}` : s;
+  }
+  if (
+    s.startsWith('/api/v1/marketing') ||
+    s.startsWith('/api/v1/social') ||
+    s.startsWith('/api/marketing') ||
+    s.startsWith('/api/social')
+  ) {
+    const base = MARKETING_API_URL || API_GATEWAY_URL;
+    return base ? `${base}${s}` : s;
+  }
   if (!API_GATEWAY_URL) return s;
   if (s.startsWith('/api/') || s === '/api' || s === '/save') {
     return `${API_GATEWAY_URL}${s}`;

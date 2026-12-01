@@ -16,6 +16,7 @@ from flask.json.provider import DefaultJSONProvider
 from werkzeug.exceptions import HTTPException
 from services.security.http_guard import enforce_api_authentication
 
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'erp_core', '.env'))
 load_dotenv()
 
 # Configure MIME types for modern React JSX in browser

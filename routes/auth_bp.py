@@ -90,7 +90,12 @@ def get_current_user():
     user = resolve_request_user(request)
     if not user:
         return jsonify({'success': False, 'error': 'غير مصرح، يرجى تسجيل الدخول', 'message': 'غير مصرح، يرجى تسجيل الدخول'}), 401
-    return jsonify({'success': True, 'user': user}), 200
+    auth_hdr = (request.headers.get('Authorization') or '').strip()
+    raw_tok = auth_hdr.split(' ', 1)[1].strip() if auth_hdr.startswith('Bearer ') else ''
+    payload = {'success': True, 'user': user}
+    if raw_tok and raw_tok.count('.') != 2:
+        payload['token'] = generate_auth_token(user)
+    return jsonify(payload), 200
 
 
 @auth_bp.route('/api/users', methods=['GET'])

@@ -37,6 +37,7 @@ export const authAPI = {
       const res = await resp.json();
       if (res && res.success && res.user) {
         localStorage.setItem('erp_active_user', JSON.stringify(res.user));
+        if (res.token) localStorage.setItem('erp_auth_token', res.token);
         return res.user;
       }
     } catch (e) {}

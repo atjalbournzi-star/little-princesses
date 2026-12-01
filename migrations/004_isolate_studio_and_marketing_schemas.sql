@@ -14,9 +14,18 @@ BEGIN
         SELECT 1 FROM information_schema.tables
         WHERE table_schema = 'public' AND table_name = 'garment_measurements_studio'
     ) THEN
-        ALTER TABLE public.garment_measurements_studio
-            DROP CONSTRAINT IF EXISTS garment_measurements_studio_customer_id_fkey;
-        ALTER TABLE public.garment_measurements_studio SET SCHEMA studio;
+        IF NOT EXISTS (
+            SELECT 1 FROM information_schema.tables
+            WHERE table_schema = 'studio' AND table_name = 'garment_measurements_studio'
+        ) THEN
+            ALTER TABLE public.garment_measurements_studio
+                DROP CONSTRAINT IF EXISTS garment_measurements_studio_customer_id_fkey;
+            ALTER TABLE public.garment_measurements_studio SET SCHEMA studio;
+        ELSE
+            DELETE FROM public.garment_measurements_studio p
+            WHERE EXISTS (SELECT 1 FROM studio.garment_measurements_studio s WHERE s.id = p.id);
+            DROP TABLE public.garment_measurements_studio;
+        END IF;
     END IF;
 END $$;
 
@@ -74,6 +83,9 @@ BEGIN
         IF EXISTS (
             SELECT 1 FROM information_schema.tables
             WHERE table_schema = 'public' AND table_name = tbl
+        ) AND NOT EXISTS (
+            SELECT 1 FROM information_schema.tables
+            WHERE table_schema = 'marketing' AND table_name = tbl
         ) THEN
             EXECUTE format('ALTER TABLE public.%I SET SCHEMA marketing;', tbl);
         END IF;

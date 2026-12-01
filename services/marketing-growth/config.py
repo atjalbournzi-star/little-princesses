@@ -5,6 +5,8 @@
 import os
 from dotenv import load_dotenv
 
+_SERVICE_ENV = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+load_dotenv(_SERVICE_ENV)
 load_dotenv()
 
 

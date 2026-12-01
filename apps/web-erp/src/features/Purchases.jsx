@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { CURRENCIES, PAY_METHODS, TODAY_STR_ISO } from '../config/constants.js';
 import { inventoryUtils } from './inventory/utils/inventoryUtils.js';
+import { PurchasesHeader as HeaderComp } from './purchases/components/PurchasesHeader.jsx';
+import { PurchasesFilterBar as FilterBarComp } from './purchases/components/PurchasesFilterBar.jsx';
+import { PurchasesTable as TableComp } from './purchases/components/PurchasesTable.jsx';
+import { PurchaseInvoiceModal as InvoiceModalComp } from './purchases/components/PurchaseInvoiceModal.jsx';
+import { PurchaseModal as ModalComp } from './purchases/components/PurchaseModal.jsx';
+import { SupplierQuickAddModal as QuickAddModalComp } from './purchases/components/SupplierQuickAddModal.jsx';
 import { usePurchaseActions } from './purchases/hooks/usePurchaseActions.js';
 import { usePurchasesData } from './purchases/hooks/usePurchasesData.js';
 
@@ -45,10 +51,6 @@ export function Purchases({
   // Hooks
   const useData = usePurchasesData || (() => ({}));
   const useActions = usePurchaseActions || (() => ({}));
-  const {
-    PurchasesHeader: HeaderComp, PurchasesFilterBar: FilterBarComp, PurchasesTable: TableComp,
-    PurchaseInvoiceModal: InvoiceModalComp, PurchaseModal: ModalComp, SupplierQuickAddModal: QuickAddModalComp
-  } = window;
 
   const {
     suppliers, setSuppliers, isLoadingSuppliers, supplierSearch, setSupplierSearch,

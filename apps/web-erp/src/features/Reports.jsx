@@ -1,5 +1,13 @@
 import React from 'react';
 import { OrderProfitabilityReportView } from '../components/tailoring/OrderProfitabilityReportView.jsx';
+import { ReportsPrintHeader as PrintHeader } from './reports/components/ReportsPrintHeader.jsx';
+import { ReportsHeader as HeaderComponent } from './reports/components/ReportsHeader.jsx';
+import { ReportsFilterBar as FilterBarComponent } from './reports/components/ReportsFilterBar.jsx';
+import { FinancialReportView as FinancialView } from './reports/components/FinancialReportView.jsx';
+import { OrdersReportView as OrdersView } from './reports/components/OrdersReportView.jsx';
+import { ProductionReportView as ProductionView } from './reports/components/ProductionReportView.jsx';
+import { InventoryReportView as InventoryView } from './reports/components/InventoryReportView.jsx';
+import { ReportsAuditFooter as AuditFooter } from './reports/components/ReportsAuditFooter.jsx';
 import { useReportExport } from './reports/hooks/useReportExport.js';
 import { useReportsData } from './reports/hooks/useReportsData.js';
 import { BrandService } from '../services/brandService.js';
@@ -43,17 +51,6 @@ export function Reports({
     cashBankReconciliation, statementData, dailySalesData, modelProfitabilityData,
     productionStats, inventoryStats, inventory, orders, showToast
   });
-
-  const {
-    ReportsPrintHeader: PrintHeader,
-    ReportsHeader: HeaderComponent,
-    ReportsFilterBar: FilterBarComponent,
-    FinancialReportView: FinancialView,
-    OrdersReportView: OrdersView,
-    ProductionReportView: ProductionView,
-    InventoryReportView: InventoryView,
-    ReportsAuditFooter: AuditFooter
-  } = window;
 
   const testedCount = activeTab === 'financial'
     ? (filteredJournal?.length ?? 0)

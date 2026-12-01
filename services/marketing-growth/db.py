@@ -21,7 +21,7 @@ def _get_pool() -> ThreadedConnectionPool:
             if not dsn:
                 raise RuntimeError('MARKETING_DATABASE_URL / DATABASE_URL is not configured in .env')
             min_c = int(os.environ.get('DB_POOL_MIN', 1))
-            max_c = int(os.environ.get('DB_POOL_MAX', 5))
+            max_c = int(os.environ.get('DB_POOL_MAX', 10))
             _POOL = ThreadedConnectionPool(min_c, max_c, dsn=dsn)
         return _POOL
 

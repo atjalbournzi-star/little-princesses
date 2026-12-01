@@ -29,8 +29,7 @@ class SpaStaticHandler(SimpleHTTPRequestHandler):
 
 
 def start_flask_server():
-    from app import app, init_database_schemas
-    init_database_schemas()
+    from app import app
     app.run(host='127.0.0.1', port=PORT, debug=False, use_reloader=False)
 
 
@@ -56,9 +55,9 @@ def wait_for_url(url, timeout=10):
 
 
 def launch_desktop():
-    if not wait_for_url(f"{API_URL}/api/health", timeout=1):
+    if not wait_for_url(f"{API_URL}/api/v1/health", timeout=1):
         threading.Thread(target=start_flask_server, daemon=True).start()
-        if not wait_for_url(f"{API_URL}/api/health", timeout=10):
+        if not wait_for_url(f"{API_URL}/api/v1/health", timeout=10):
             print("⚠️ Pure API server initialization timed out.")
 
     target_url = FRONTEND_URL

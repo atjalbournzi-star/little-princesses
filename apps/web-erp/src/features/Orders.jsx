@@ -2,6 +2,13 @@ import React, { useState, useCallback } from 'react';
 import { PrintModal } from '../components/PrintModal.jsx';
 import { TODAY_STR_ISO } from '../config/constants.js';
 import { POSHeader } from './orders/components/POSHeader.jsx';
+import {
+  OrdersHeader as HeaderComp, OrdersFilterBar as FilterBarComp, OrdersTable as TableComp,
+  OrderFormModal as FormModalComp, OrdersPosStudio as PosStudioComp, OrderDeliveryModal as DeliveryModalComp,
+  OrderScanDeliverModal as ScanDeliverModalComp, OrderAlterationModal as AlterationModalComp,
+  OrderCustomerMessageModal as MessageModalComp, OrderQuoteModal as QuoteModalComp,
+  OrderDetailModal as DetailModalComp, ReadyOrdersPanel as ReadyOrdersComp,
+} from './orders/components/index.js';
 import { useOrderActions } from './orders/hooks/useOrderActions.js';
 import { useOrdersData } from './orders/hooks/useOrdersData.js';
 import { usePosReturnAction } from './orders/hooks/usePosReturnAction.js';
@@ -32,13 +39,6 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
   // Subcomponents & Hooks Resolution
   const useData = useOrdersData || (() => ({ filteredOrders: orders, stats: {} }));
   const useActions = useOrderActions || (() => ({}));
-  const {
-    OrdersHeader: HeaderComp, OrdersFilterBar: FilterBarComp, OrdersTable: TableComp,
-    OrderFormModal: FormModalComp, OrdersPosStudio: PosStudioComp, OrderDeliveryModal: DeliveryModalComp,
-    OrderScanDeliverModal: ScanDeliverModalComp, OrderAlterationModal: AlterationModalComp,
-    OrderCustomerMessageModal: MessageModalComp, OrderQuoteModal: QuoteModalComp, OrderDetailModal: DetailModalComp,
-    ReadyOrdersPanel: ReadyOrdersComp
-  } = window;
 
   const { search, setSearch, statusFilter, setStatusFilter, deliveryDateFilter, setDeliveryDateFilter, filteredOrders, stats, currencyDisplay } = useData({ orders, setOrders, currency });
 

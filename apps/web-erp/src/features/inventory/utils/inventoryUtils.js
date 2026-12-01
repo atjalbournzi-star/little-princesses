@@ -30,8 +30,8 @@ async function refreshWarehouses() {
   return WAREHOUSES;
 }
 
-if (typeof window !== 'undefined') {
-  refreshWarehouses();
+if (typeof window !== 'undefined' && typeof localStorage !== 'undefined' && localStorage.getItem('erp_auth_token')) {
+  setTimeout(() => refreshWarehouses(), 0);
 }
 
 function getWarehouseName(whId) {

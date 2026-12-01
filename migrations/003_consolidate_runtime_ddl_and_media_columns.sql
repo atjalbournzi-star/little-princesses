@@ -156,25 +156,33 @@ CREATE INDEX IF NOT EXISTS idx_audit_entity ON public.audit_logs(entity_type, en
 CREATE INDEX IF NOT EXISTS idx_audit_logs_doc_no ON public.audit_logs(document_no);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON public.audit_logs(created_at DESC);
 
-CREATE TABLE IF NOT EXISTS public.garment_measurements_studio (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    order_id VARCHAR(64) NULL,
-    customer_id VARCHAR(64) NULL REFERENCES public.customers(id) ON DELETE SET NULL,
-    customer_name VARCHAR(255),
-    image_url TEXT,
-    image_storage_path TEXT,
-    a4_orientation VARCHAR(16) DEFAULT 'portrait',
-    a4_corners JSONB NOT NULL DEFAULT '[]'::jsonb,
-    homography_matrix JSONB NOT NULL DEFAULT '[]'::jsonb,
-    measurements_data JSONB NOT NULL DEFAULT '[]'::jsonb,
-    diagnostics JSONB DEFAULT '{}'::jsonb,
-    preferred_unit VARCHAR(8) DEFAULT 'cm',
-    status VARCHAR(32) DEFAULT 'draft',
-    notes TEXT,
-    created_by VARCHAR(100),
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW(),
-    is_deleted BOOLEAN DEFAULT FALSE
-);
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'studio' AND table_name = 'garment_measurements_studio'
+    ) THEN
+        CREATE TABLE IF NOT EXISTS public.garment_measurements_studio (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            order_id VARCHAR(64) NULL,
+            customer_id VARCHAR(64) NULL REFERENCES public.customers(id) ON DELETE SET NULL,
+            customer_name VARCHAR(255),
+            image_url TEXT,
+            image_storage_path TEXT,
+            a4_orientation VARCHAR(16) DEFAULT 'portrait',
+            a4_corners JSONB NOT NULL DEFAULT '[]'::jsonb,
+            homography_matrix JSONB NOT NULL DEFAULT '[]'::jsonb,
+            measurements_data JSONB NOT NULL DEFAULT '[]'::jsonb,
+            diagnostics JSONB DEFAULT '{}'::jsonb,
+            preferred_unit VARCHAR(8) DEFAULT 'cm',
+            status VARCHAR(32) DEFAULT 'draft',
+            notes TEXT,
+            created_by VARCHAR(100),
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            updated_at TIMESTAMPTZ DEFAULT NOW(),
+            is_deleted BOOLEAN DEFAULT FALSE
+        );
+    END IF;
+END $$;
 
 COMMIT;

@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { PrintModal } from '../components/PrintModal.jsx';
 import { BespokeFinancialModal, CustomerHistoryModal } from './customers/components/CustomerHistoryModal.jsx';
+import { CustomersHeader as HeaderComp } from './customers/components/CustomersHeader.jsx';
+import { CustomersFilterBar as FilterBarComp } from './customers/components/CustomersFilterBar.jsx';
+import { CustomerTable as TableComp } from './customers/components/CustomerTable.jsx';
+import { CustomerModal as CustModalComp } from './customers/components/CustomerModal.jsx';
+import { CustomerMeasurementsModal as MeasModalComp } from './customers/components/CustomerMeasurementsModal.jsx';
+import { CustomerDeleteConfirmModal as DeleteConfirmComp } from './customers/components/CustomerDeleteConfirmModal.jsx';
 import { useCustomerActions } from './customers/hooks/useCustomerActions.js';
 import { useCustomersData } from './customers/hooks/useCustomersData.js';
 import { customerUtils } from './customers/utils/customerUtils.js';
@@ -17,14 +23,9 @@ export function Customers({
   const [selectedPrintCustomer, setSelectedPrintCustomer] = useState(null);
   const [customerToDelete, setCustomerToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  // استدعاء المكونات والخطافات المعيارية من النطاق العام
+  // استدعاء المكونات والخطافات المعيارية
   const useData = useCustomersData || (() => ({ filteredCustomers: customers, stats: {} }));
   const useActions = useCustomerActions || (() => ({}));
-  const {
-    CustomersHeader: HeaderComp, CustomersFilterBar: FilterBarComp, CustomerTable: TableComp,
-    CustomerModal: CustModalComp, CustomerMeasurementsModal: MeasModalComp,
-    CustomerDeleteConfirmModal: DeleteConfirmComp
-  } = window;
   const HistoryModalComp = BespokeFinancialModal || CustomerHistoryModal;
   const {
     search, setSearch, categoryFilter, setCategoryFilter, sortBy, setSortBy,
