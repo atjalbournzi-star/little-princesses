@@ -44,10 +44,15 @@ def resolve_pos_pricing(cur, items, data):
             if vr and vr.get('selling_price') is not None and _d(vr['selling_price']) > 0:
                 db_price = _d(vr['selling_price'])
         if db_price is None and p_id:
-            cur.execute("SELECT selling_price FROM public.products WHERE id = %s LIMIT 1;", (p_id,))
+            cur.execute("SELECT selling_price FROM public.inventory WHERE id = %s LIMIT 1;", (p_id,))
+            ir = cur.fetchone()
+            if ir and ir.get('selling_price') is not None and _d(ir['selling_price']) > 0:
+                db_price = _d(ir['selling_price'])
+        if db_price is None and p_id:
+            cur.execute("SELECT base_price FROM public.products WHERE id = %s LIMIT 1;", (p_id,))
             pr = cur.fetchone()
-            if pr and pr.get('selling_price') is not None and _d(pr['selling_price']) > 0:
-                db_price = _d(pr['selling_price'])
+            if pr and pr.get('base_price') is not None and _d(pr['base_price']) > 0:
+                db_price = _d(pr['base_price'])
 
         client_price = _d(itm.get('unit_price') if itm.get('unit_price') is not None else itm.get('price', 0))
         u_price = db_price if db_price is not None else client_price

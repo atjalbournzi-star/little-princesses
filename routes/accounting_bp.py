@@ -6,7 +6,7 @@ from flask import Blueprint, request, jsonify
 import pg_service
 from domains.accounting.code_generator import suggest_next_account_code
 from domains.accounting.routes_accounts import fetch_accounts_audit_logs
-from domains.system.db_connection import get_db
+from erp_core.accounting.posting_contract import get_accounts_summary_pg
 from services.security import idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, translate_shield_error
 
 accounting_bp = Blueprint('accounting_bp', __name__)
@@ -22,11 +22,7 @@ def list_accounts():
 @accounting_bp.route('/api/accounts/summary', methods=['GET'])
 def accounts_summary():
     try:
-        conn = get_db()
-        c = conn.cursor()
-        c.execute("SELECT account_type, COUNT(*) as count, SUM(current_balance) as total_balance FROM accounts WHERE is_group=1 GROUP BY account_type")
-        rows = [dict(r) for r in c.fetchall()]
-        conn.close()
+        rows = get_accounts_summary_pg()
         return jsonify({'success': True, 'data': rows}), 200
     except Exception as e:
         code, msg = translate_shield_error(e)

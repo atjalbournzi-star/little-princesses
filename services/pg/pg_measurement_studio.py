@@ -13,42 +13,10 @@ _STUDIO_SCHEMA_CHECKED = False
 
 
 def ensure_measurement_studio_schema():
-    """Ensure table and indexes exist in Supabase/PostgreSQL."""
+    """Runtime DDL disabled (No Runtime DDL). Table managed via migrations/003."""
     global _STUDIO_SCHEMA_CHECKED
-    if _STUDIO_SCHEMA_CHECKED:
-        return
-    try:
-        with get_db_cursor(commit=True) as cur:
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS garment_measurements_studio (
-                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                    order_id VARCHAR(64) NULL,
-                    customer_id VARCHAR(64) NULL REFERENCES customers(id) ON DELETE SET NULL,
-                    customer_name VARCHAR(255),
-                    image_url TEXT,
-                    image_storage_path TEXT,
-                    a4_orientation VARCHAR(16) DEFAULT 'portrait',
-                    a4_corners JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    homography_matrix JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    measurements_data JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    diagnostics JSONB DEFAULT '{}'::jsonb,
-                    preferred_unit VARCHAR(8) DEFAULT 'cm',
-                    status VARCHAR(32) DEFAULT 'draft',
-                    notes TEXT,
-                    created_by VARCHAR(100),
-                    created_at TIMESTAMPTZ DEFAULT NOW(),
-                    updated_at TIMESTAMPTZ DEFAULT NOW(),
-                    is_deleted BOOLEAN DEFAULT FALSE
-                );
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_order_id ON garment_measurements_studio(order_id);
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_customer_id ON garment_measurements_studio(customer_id);
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_status ON garment_measurements_studio(status);
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_is_deleted ON garment_measurements_studio(is_deleted);
-                CREATE INDEX IF NOT EXISTS idx_studio_meas_created_at ON garment_measurements_studio(created_at DESC);
-            """)
-        _STUDIO_SCHEMA_CHECKED = True
-    except Exception as e:
-        logger.warning(f"Schema verification notice: {e}")
+    _STUDIO_SCHEMA_CHECKED = True
+    return None
 
 
 def _serialize_json(val, default):

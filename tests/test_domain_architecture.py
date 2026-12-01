@@ -148,5 +148,44 @@ class TestDomainArchitecture(unittest.TestCase):
         self.assertIsNotNone(db_gateway)
         self.assertIn(db_gateway.mode, ("cloud", "local", "postgres", "sqlite"))
 
+    def test_08_erp_core_strict_dag_and_zero_cross_module_sql(self):
+        """Enforce Strict Acyclic DAG and Zero Cross-Module SQL across the 6 erp_core domains."""
+        from erp_core.shared.dag_guard import audit_erp_core_architecture
+        erp_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'erp_core'))
+        report = audit_erp_core_architecture(erp_root)
+        self.assertEqual(report['dag_violations'], [], f"DAG violations: {report['dag_violations']}")
+        self.assertEqual(report['cross_module_sql_violations'], [], f"SQL violations: {report['cross_module_sql_violations']}")
+        self.assertTrue(report['ok'])
+
+    def test_09_zero_float_wire_contract_and_v1_api(self):
+        """Verify ERPJSONProvider serializes Decimal as exact string and /api/v1/ + OpenAPI 3.1 work."""
+        import json
+        from app import app
+        encoded = app.json.dumps({"amount": Decimal("14250.7500")})
+        parsed = json.loads(encoded)
+        self.assertIsInstance(parsed["amount"], str)
+        self.assertEqual(parsed["amount"], "14250.7500")
+
+        client = app.test_client()
+        h = client.get('/api/v1/health')
+        self.assertEqual(h.status_code, 200)
+        self.assertEqual(h.get_json().get('wire_contract'), 'zero-float-decimal-string')
+
+        oa = client.get('/api/v1/openapi.json')
+        self.assertEqual(oa.status_code, 200)
+        spec = oa.get_json()
+        self.assertEqual(spec.get('openapi'), '3.1.0')
+        self.assertIn('/api/v1/health', spec.get('paths', {}))
+
+        gas = client.get('/api/gas')
+        self.assertEqual(gas.status_code, 410)
+
+    def test_10_object_storage_dual_read_policy(self):
+        """Verify Expand -> Dual-Read image resolver prefers image_url and falls back to image_data."""
+        from erp_core.shared.object_storage import resolve_media_url
+        self.assertEqual(resolve_media_url('/api/v1/media/products/a.png', 'data:image/png;base64,AAA'), '/api/v1/media/products/a.png')
+        self.assertEqual(resolve_media_url('', 'data:image/png;base64,AAA'), 'data:image/png;base64,AAA')
+        self.assertEqual(resolve_media_url(None, None), '')
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

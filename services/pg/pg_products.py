@@ -37,7 +37,9 @@ def add_product(payload):
     collection, desc = clean_str(data.get('collection')) or None, clean_str(data.get('description') or '')
     curr_raw = clean_str(data.get('currency') or 'YER')
     currency = 'USD' if ('USD' in curr_raw or '$' in curr_raw) else ('SAR' if 'SAR' in curr_raw else 'YER')
-    image_url = clean_str(data.get('image_url') or data.get('image') or data.get('image_data') or '')
+    raw_img = clean_str(data.get('image_url') or data.get('image') or data.get('image_data') or '')
+    from erp_core.shared.object_storage import upload_base64_image, is_base64_image
+    image_url = upload_base64_image(raw_img, 'products', prod_id or sku or 'prod')['url'] if is_base64_image(raw_img) else raw_img
     min_stock, status = int(clean_num(data.get('min_stock') or 2)), ('Active' if str(data.get('status', 'Active')).lower() in ('active', 'true', '1') else 'Inactive')
 
     raw_bm = data.get('bom') or {}
@@ -185,10 +187,6 @@ def add_product_category(payload):
     raw_uid = clean_str(data.get('created_by') or data.get('user_id') or '')
 
     with get_db_cursor(commit=True) as cur:
-        cur.execute("""CREATE TABLE IF NOT EXISTS product_categories (
-            id VARCHAR(64) PRIMARY KEY, name VARCHAR(255) UNIQUE NOT NULL,
-            created_by VARCHAR(64), created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-        );""")
         cur.execute("SELECT id, name, created_by, created_at FROM product_categories WHERE LOWER(TRIM(name)) = LOWER(TRIM(%s)) LIMIT 1;", (name,))
         existing = cur.fetchone()
         if existing:

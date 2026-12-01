@@ -5,7 +5,6 @@
 from flask import Blueprint, request, jsonify, send_file
 import pg_service
 from services.security import idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, translate_shield_error
-from services.security.http_guard import authorize_gas_action
 from services.pg.pg_backup_service import get_backups_list, get_backup_file_for_export, verify_and_restore_backup
 
 system_bp = Blueprint('system_bp', __name__)
@@ -195,19 +194,10 @@ def clear_all_operational_data():
 
 @system_bp.route('/api/gas', methods=['GET', 'POST'])
 @system_bp.route('/save', methods=['POST'])
-@idempotent_op('gas_proxy')
-def gas_proxy():
-    try:
-        if request.method == 'GET':
-            action = request.args.get('action', 'getDashboardStats')
-            authorize_gas_action(action, request)
-            res = pg_service.dispatch_action(action, {k: v for k, v in request.args.items()})
-        else:
-            d = request.get_json(silent=True) or {}
-            action = d.get('action') or 'getDashboardStats'
-            authorize_gas_action(action, request)
-            res = pg_service.dispatch_action(action, d.get('data') or d)
-        return jsonify(res), 200
-    except Exception as e:
-        code, msg = translate_shield_error(e)
-        return jsonify({'status': 'error', 'success': False, 'message': msg, 'error': msg}), code
+def gas_proxy_decommissioned():
+    return jsonify({
+        'success': False,
+        'status': 'gone',
+        'error': 'Legacy /api/gas and /save gateway has been decommissioned. Use /api/v1/{domain}/... endpoints.',
+        'message': 'تم إيقاف البوابة الموروثة (/api/gas و /save) نهائياً، يرجى استخدام مسارات /api/v1/ الموحدة',
+    }), 410

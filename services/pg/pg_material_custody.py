@@ -5,6 +5,7 @@ from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, to_decimal, generate_id
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context
+from erp_core.shared.object_storage import upload_base64_image, is_base64_image, resolve_media_url
 
 VALID_CMT_STATUSES = ('RECEIVED', 'IN_PRODUCTION', 'RETURNED_LEFTOVER', 'CLOSED')
 
@@ -17,6 +18,10 @@ def _format_custody(row):
     for k in ('closed_at', 'created_at'):
         if r.get(k):
             r[k] = str(r[k])
+    resolved_img = resolve_media_url(r.get('reference_image_url'), r.get('reference_image'))
+    if resolved_img:
+        r['reference_image'] = resolved_img
+        r['reference_image_url'] = resolved_img
     return r
 
 
@@ -62,7 +67,8 @@ def receive_material_custody(payload):
     prod_order_id = clean_str(data.get('production_order_id')) or None
     customer_id = clean_str(data.get('customer_id')) or None
     condition_notes = clean_str(data.get('condition_notes')) or None
-    ref_image = clean_str(data.get('reference_image')) or None
+    raw_ref_image = clean_str(data.get('reference_image_url') or data.get('reference_image')) or None
+    ref_image = upload_base64_image(raw_ref_image, 'custody', order_id or customer_id or 'cmt')['url'] if is_base64_image(raw_ref_image) else raw_ref_image
     user_id = get_active_user_context('admin')
     received_by = clean_str(data.get('received_by')) or user_id
 

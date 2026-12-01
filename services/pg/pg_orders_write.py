@@ -62,9 +62,14 @@ def add_order(payload):
         del_mode = clean_str(data.get('delivery_payment_mode') or 'DIRECT_TO_COURIER')
         notes, color_val = clean_str(data.get('notes') or ''), clean_str(data.get('dress_color') or data.get('selected_color') or data.get('color') or '')
         raw_img = clean_str(data.get('model_image') or data.get('image_url') or '')
-        is_b64 = raw_img.startswith('data:image') or len(raw_img) > 500
-        model_img = raw_img if raw_img else None
-        img_url = None if is_b64 else (raw_img if raw_img else None)
+        from erp_core.shared.object_storage import upload_base64_image, is_base64_image
+        if is_base64_image(raw_img):
+            stored_img = upload_base64_image(raw_img, 'orders', order_id or order_no or 'ord')['url']
+            model_img, img_url = stored_img, stored_img
+        else:
+            is_b64 = raw_img.startswith('data:image') or len(raw_img) > 500
+            model_img = raw_img if raw_img else None
+            img_url = None if is_b64 else (raw_img if raw_img else None)
 
         ch_id, ch_name = clean_str(data.get('child_id')) or None, clean_str(data.get('child_name'))
         prod_id, p_name = clean_str(data.get('product_id') or data.get('model_id')) or None, clean_str(data.get('product_name') or data.get('model_name') or data.get('name'))

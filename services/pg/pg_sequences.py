@@ -9,62 +9,8 @@ logger = logging.getLogger("LittlePrincesses_PG_Sequences")
 
 
 def ensure_number_sequences_schema(cur):
-    """تهيئة جدول التسلسل الرقمي واستكمال قيم المفتاح الأساسي والكيانات المفقودة"""
-    try:
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS number_sequences (
-                id VARCHAR(64),
-                entity VARCHAR(50),
-                sequence_key VARCHAR(50) PRIMARY KEY,
-                prefix VARCHAR(20) NOT NULL,
-                current_number BIGINT NOT NULL DEFAULT 0,
-                padding INT NOT NULL DEFAULT 6,
-                description VARCHAR(255),
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        # 1. استكمال قيم المفتاح الأساسي (id) المفقودة
-        cur.execute("UPDATE number_sequences SET id = 'SEQ-' || sequence_key WHERE id IS NULL;")
-
-        # 2. استكمال أسماء الكيانات
-        cur.execute("""
-            UPDATE number_sequences SET entity = CASE sequence_key
-                WHEN 'ACC' THEN 'chart_of_accounts'
-                WHEN 'CHLD' THEN 'children'
-                WHEN 'CUST' THEN 'customers'
-                WHEN 'EMP' THEN 'employees'
-                WHEN 'EXP' THEN 'expenses'
-                WHEN 'INV-TXN' THEN 'inventory_transactions'
-                WHEN 'JV' THEN 'journal_entries'
-                WHEN 'MAT' THEN 'inventory_items'
-                WHEN 'MEAS' THEN 'measurements'
-                WHEN 'ORD' THEN 'orders'
-                WHEN 'PAY' THEN 'payments'
-                WHEN 'PROD' THEN 'products'
-                WHEN 'PROD-ORD' THEN 'production_orders'
-                WHEN 'PUR' THEN 'purchases'
-                WHEN 'SUP' THEN 'suppliers'
-                WHEN 'RV' THEN 'payments'
-                WHEN 'PV' THEN 'payments'
-                ELSE LOWER(sequence_key)
-            END WHERE entity IS NULL;
-        """)
-
-        # 3. إدراج تسلسلات سندات القبض والصرف والموديلات في حال عدم وجودها
-        cur.execute("""
-            INSERT INTO number_sequences (id, entity, sequence_key, prefix, current_number, padding, description)
-            VALUES 
-                ('SEQ-PROD-KID', 'products', 'PROD-KID', 'PRD-GRL-', 1, 4, 'تسلسل موديلات الأطفال والبنات'),
-                ('SEQ-PROD-WMN', 'products', 'PROD-WMN', 'PRD-WMN-', 0, 4, 'تسلسل موديلات الكبار والنسائي'),
-                ('SEQ-PROD-UNI', 'products', 'PROD-UNI', 'PRD-UNI-', 0, 4, 'تسلسل موديلات الزي المدرسي'),
-                ('SEQ-PROD-CST', 'products', 'PROD-CST', 'PRD-GEN-', 0, 4, 'تسلسل الموديلات الحرة والتفصيل'),
-                ('SEQ-RV', 'payments', 'RV', 'RV-', 0, 6, 'تسلسل سندات القبض'),
-                ('SEQ-PV', 'payments', 'PV', 'PV-', 0, 6, 'تسلسل سندات الصرف'),
-                ('SEQ-EMP', 'employees', 'EMP', 'EMP-', 0, 6, 'تسلسل أرقام الموظفين')
-            ON CONFLICT (sequence_key) DO NOTHING;
-        """)
-    except Exception as e:
-        logger.warning(f"⚠️ تنبيه أثناء فحص جدول الترقيم المتسلسل: {e}")
+    """Runtime DDL disabled (No Runtime DDL). Table managed via migrations/003."""
+    return None
 
 
 def get_next_sequence_number(cur, sequence_key: str, fallback_prefix: str = None, fallback_padding: int = 6) -> str:

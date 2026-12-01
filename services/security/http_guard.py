@@ -19,7 +19,17 @@ FORBIDDEN_EXTS = {
     '.env', '.db', '.db-shm', '.db-wal', '.py', '.pyc', '.pyo',
     '.sql', '.md', '.log', '.json', '.sh', '.bat', '.ps1', '.key', '.pem', '.bak', '.zip',
 }
-PUBLIC_API_PATHS = {'/api/auth/login', '/api/login', '/api/health', '/health'}
+PUBLIC_API_PATHS = {
+    '/api/auth/login',
+    '/api/login',
+    '/api/health',
+    '/health',
+    '/api/v1/health',
+    '/api/v1/identity/login',
+    '/api/v1/auth/login',
+    '/api/v1/openapi.json',
+}
+PUBLIC_API_PREFIXES = ('/api/v1/media/',)
 
 _ALL_STAFF = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY)
 _FINANCE = (ROLE_ADMIN, ROLE_ACCOUNTANT)
@@ -103,8 +113,15 @@ def enforce_api_authentication():
     path = request.path or ''
     if not (path.startswith('/api/') or path == '/save'):
         return None
-    if path in PUBLIC_API_PATHS:
+    if path in PUBLIC_API_PATHS or any(path.startswith(p) for p in PUBLIC_API_PREFIXES):
         return None
+    if path in ('/api/gas', '/save'):
+        return jsonify({
+            'success': False,
+            'status': 'gone',
+            'error': 'Legacy /api/gas and /save gateway has been decommissioned. Use /api/v1/{domain}/... endpoints.',
+            'message': 'تم إيقاف البوابة الموروثة (/api/gas و /save) نهائياً، يرجى استخدام مسارات /api/v1/ الموحدة',
+        }), 410
     user = resolve_request_user(request)
     if not user:
         return jsonify({

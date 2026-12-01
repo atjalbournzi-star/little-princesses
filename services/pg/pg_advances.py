@@ -6,7 +6,7 @@ from .db_pool import get_db_cursor, clean_num, clean_str, generate_id
 from .account_resolver import resolve_exchange_rate, resolve_account_id, normalize_currency_code
 from .pg_sequences import get_next_sequence_number
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .journal_lines_helper import insert_sorted_journal_lines
+from erp_core.accounting.posting_contract import post_journal_entry
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_Advances")
@@ -15,20 +15,10 @@ _ADV_COL_READY = False
 
 
 def _ensure_advance_remaining_column(cur=None):
+    """Runtime DDL disabled (No Runtime DDL). Column managed via migrations/003."""
     global _ADV_COL_READY
-    if _ADV_COL_READY:
-        return
-    def _apply(c):
-        c.execute("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='employee_advances' AND column_name='remaining_amount' LIMIT 1;")
-        if not c.fetchone():
-            c.execute("ALTER TABLE public.employee_advances ADD COLUMN IF NOT EXISTS remaining_amount NUMERIC(18, 4);")
-            c.execute("UPDATE public.employee_advances SET remaining_amount = CASE WHEN LOWER(COALESCE(status, 'active')) IN ('settled', 'deducted', 'closed') THEN 0 ELSE amount END WHERE remaining_amount IS NULL;")
-    if cur is not None:
-        _apply(cur)
-    else:
-        with get_db_cursor(commit=True) as new_cur:
-            _apply(new_cur)
     _ADV_COL_READY = True
+    return None
 
 
 def settle_employee_advances_fifo(cur, emp_id, emp_name, deduction_amount):
@@ -116,18 +106,26 @@ def add_advance(payload):
             ) VALUES (%s, %s, 'Payment', CURRENT_DATE, %s, %s, %s, %s, %s, 'Cash', %s, %s, 'Confirmed', CURRENT_TIMESTAMP);
         """, (pay_id, pay_no, amount, curr, rate, base_amt, emp_name, credit_acc, notes))
 
-        cur.execute("""
-            INSERT INTO journal_entries (
-                id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                amount, total_amount, base_amount, currency, exchange_rate, ref_type, ref_id,
-                status, notes, created_at
-            ) VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, %s, %s, 'Advance', %s, 'Posted', %s, CURRENT_TIMESTAMP);
-        """, (jv_id, jv_no, notes, debit_acc, credit_acc, amount, amount, base_amt, curr, rate, pay_id, notes))
-
-        insert_sorted_journal_lines(cur, jv_id, [
-            (debit_acc, f"سلفة نقدية: {emp_name}", amount, 0.0, base_amt, 0.0),
-            (credit_acc, f"صرف سلفة نقدية للموظف {emp_name}", 0.0, amount, 0.0, base_amt),
-        ])
+        post_journal_entry(
+            cur,
+            entry_id=jv_id,
+            entry_no=jv_no,
+            entry_date=str(datetime.date.today()),
+            description=notes,
+            lines=[
+                (debit_acc, f"سلفة نقدية: {emp_name}", amount, 0.0, base_amt, 0.0),
+                (credit_acc, f"صرف سلفة نقدية للموظف {emp_name}", 0.0, amount, 0.0, base_amt),
+            ],
+            ref_type='Advance',
+            ref_id=pay_id,
+            currency=curr,
+            exchange_rate=rate,
+            notes=notes,
+            debit_account_id=debit_acc,
+            credit_account_id=credit_acc,
+            amount=amount,
+            base_amount=base_amt,
+        )
         refresh_chart_balances_atomic(cur)
 
         cur.execute("""

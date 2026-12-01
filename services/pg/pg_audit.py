@@ -10,22 +10,8 @@ _active_user_store = threading.local()
 
 
 def ensure_audit_logs_schema(cur):
-    """التحقق من أعمدة وفهارس سجل التدقيق الشامل"""
-    try:
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS audit_logs (
-                id BIGSERIAL PRIMARY KEY, entity_type VARCHAR(50) NOT NULL, entity_id VARCHAR(100) NOT NULL,
-                action VARCHAR(50) NOT NULL, old_values JSONB, new_values JSONB, user_id VARCHAR(100),
-                user_name VARCHAR(100), document_no VARCHAR(100), details TEXT, ip_address VARCHAR(45),
-                timestamp TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP, created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-            );
-            ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS document_no VARCHAR(100), ADD COLUMN IF NOT EXISTS details TEXT, ADD COLUMN IF NOT EXISTS user_name VARCHAR(100);
-            CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id);
-            CREATE INDEX IF NOT EXISTS idx_audit_logs_doc_no ON audit_logs(document_no);
-            CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC);
-        """)
-    except Exception as e:
-        logger.warning(f"⚠️ تنبيه أثناء فحص جدول سجل التدقيق: {e}")
+    """Runtime DDL disabled (No Runtime DDL). Table managed via migrations/003."""
+    return None
 
 
 def set_current_user_context(user_id):

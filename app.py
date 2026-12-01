@@ -26,11 +26,11 @@ mimetypes.add_type('application/javascript', '.js')
 if sys.stdout and hasattr(sys.stdout, 'buffer'):
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
-# 1. Custom JSON Provider for Decimal, Date, and UUID Serialization
+# 1. Custom JSON Provider — Zero-Float Wire Contract (Decimal -> exact string)
 class ERPJSONProvider(DefaultJSONProvider):
     def default(self, o):
         if isinstance(o, Decimal):
-            return float(o)
+            return str(o)
         if isinstance(o, (date, datetime)):
             return str(o)
         if isinstance(o, uuid.UUID):
@@ -57,9 +57,11 @@ def create_app():
         allow_headers=["Content-Type", "Authorization", "X-Tenant-ID", "Idempotency-Key"],
     )
 
-    # Register Domain Blueprints
+    # Register Domain Blueprints & Unified /api/v1/{domain}/... Router
     from routes import register_blueprints
+    from erp_core.api.v1_router import register_v1_api
     register_blueprints(flask_app)
+    register_v1_api(flask_app)
 
     # 2b. Central Zero-Trust Authentication Guard for /api/* and /save
     flask_app.before_request(enforce_api_authentication)
@@ -89,7 +91,8 @@ def create_app():
             'service': 'Little Princesses ERP API',
             'mode': 'pure-api',
             'version': '2.0.0',
-            'health': '/api/health'
+            'health': '/api/v1/health',
+            'openapi': '/api/v1/openapi.json',
         }), 200
 
     @flask_app.route('/api/<path:path>', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])
@@ -131,28 +134,8 @@ def create_app():
 app = create_app()
 
 
-def init_database_schemas():
-    """Initializes local relational tables and caches if needed."""
-    try:
-        from domains.auth.db_init import init_users_db
-        from domains.system.relational_db import init_enterprise_relational_db
-        from domains.quality.db_init import init_quality_db
-        from domains.accounting.db_schema import init_accounts_db
-        from domains.marketing.db_init import init_marketing_db
-        from services.pg.pg_ready_schema import ensure_ready_products_schema
-        init_users_db()
-        init_enterprise_relational_db()
-        init_quality_db()
-        init_accounts_db()
-        init_marketing_db()
-        ensure_ready_products_schema()
-    except Exception as ex:
-        print(f"Schema initialization notice: {ex}")
-
-
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     host = os.environ.get('FLASK_HOST', '127.0.0.1')
-    init_database_schemas()
-    print(f"👑 Little Princesses ERP Flask Server running at http://{host}:{port}")
+    print(f"👑 Little Princesses ERP Flask Server running at http://{host}:{port} (No Runtime DDL — use scripts/run_migrations.py)")
     app.run(host=host, port=port, debug=False)
