@@ -157,7 +157,7 @@ def approve_measurement_session(payload: dict) -> dict:
 
     with get_db_cursor(commit=True) as cur:
         cur.execute("""
-            UPDATE garment_measurements_studio
+            UPDATE studio.garment_measurements_studio
             SET status = %s, updated_at = NOW()
             WHERE is_deleted = FALSE AND (id::text = %s OR order_id = %s)
             RETURNING *;
@@ -166,15 +166,6 @@ def approve_measurement_session(payload: dict) -> dict:
         if not row:
             raise ValueError(f"لم يتم العثور على جلسة مقاسات بالمعرف {target}")
 
-        try:
-            m_data = json.dumps(row.get("measurements_data") or [], ensure_ascii=False)
-            ord_id = clean_str(row.get("order_id") or target)
-            cur.execute("""
-                UPDATE production_orders
-                SET measurements_spec = %s::jsonb, updated_at = CURRENT_TIMESTAMP
-                WHERE order_id = %s OR production_order_no = %s OR id::text = %s;
-            """, (m_data, ord_id, f"PO-{ord_id}", target))
-        except Exception as p_err:
-            logger.warning(f"Production order spec sync: {p_err}")
-
+        # Direct UPDATE on public.production_orders is strictly prohibited.
+        # Production order sync is performed via measurement-studio -> POST /api/v1/internal/atelier/measurements-sync.
         return dict(row)

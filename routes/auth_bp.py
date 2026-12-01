@@ -13,6 +13,7 @@ from domains.auth.db_init import (
 )
 from services.security import (
     generate_auth_token,
+    get_jwks_document,
     resolve_request_user,
     require_roles,
     ROLE_ADMIN,
@@ -22,6 +23,13 @@ from services.pg.pg_audit import log_audit_event
 import pg_service
 
 auth_bp = Blueprint('auth_bp', __name__)
+
+
+@auth_bp.route('/api/v1/auth/.well-known/jwks.json', methods=['GET'])
+@auth_bp.route('/api/auth/.well-known/jwks.json', methods=['GET'])
+def jwks_well_known():
+    """Publishes RSA public keys (JWKS) so satellite services verify RS256 JWTs locally."""
+    return jsonify(get_jwks_document()), 200
 
 
 @auth_bp.route('/api/auth/login', methods=['POST'])

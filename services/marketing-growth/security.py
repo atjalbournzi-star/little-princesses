@@ -1,0 +1,149 @@
+# services/marketing-growth/security.py
+# Local RS256 JWKS Verification, RBAC Guard & Strict HMAC-SHA256 Webhook Verifier
+# Architectural Standards: Strictly <= 220 lines per file
+
+from functools import wraps
+import hashlib
+import hmac
+import json
+import os
+import threading
+import time
+import urllib.request
+import uuid
+import jwt
+from jwt.algorithms import RSAAlgorithm
+from flask import request, jsonify, g
+from config import get_jwks_url, get_jwt_issuer, get_jwt_audience, get_webhook_hmac_secret
+
+_JWKS_LOCK = threading.RLock()
+_JWKS_CACHE = {'keys': {}, 'fetched_at': 0.0}
+_JWKS_TTL_SECONDS = 300.0
+
+ROLE_ALIASES = {
+    'admin': 'admin',
+    'المدير العام': 'admin',
+    'accountant': 'accountant',
+    'محاسب': 'accountant',
+    'workshop_manager': 'workshop_manager',
+    'مدير ورشة': 'workshop_manager',
+    'data_entry': 'data_entry',
+    'مدخل بيانات': 'data_entry',
+    'tailor': 'tailor',
+    'خياط': 'tailor',
+}
+
+MARKETING_READ_ROLES = ('admin', 'accountant', 'workshop_manager', 'data_entry')
+MARKETING_WRITE_ROLES = ('admin', 'accountant', 'workshop_manager')
+
+
+def normalize_role(role_str: str) -> str:
+    return ROLE_ALIASES.get(str(role_str or '').strip(), 'data_entry')
+
+
+def _parse_jwks_keys(jwks_doc: dict) -> dict:
+    keys = {}
+    for item in (jwks_doc or {}).get('keys', []):
+        kid = item.get('kid')
+        if kid and item.get('kty') == 'RSA':
+            keys[kid] = RSAAlgorithm.from_jwk(json.dumps(item))
+    return keys
+
+
+def _fetch_jwks(force: bool = False) -> dict:
+    now = time.monotonic()
+    with _JWKS_LOCK:
+        if not force and _JWKS_CACHE['keys'] and (now - _JWKS_CACHE['fetched_at'] < _JWKS_TTL_SECONDS):
+            return _JWKS_CACHE['keys']
+
+    static_pem = (os.environ.get('JWKS_PUBLIC_KEY_PEM') or '').strip()
+    if static_pem:
+        return {'_static': static_pem.replace('\\n', '\n')}
+
+    req = urllib.request.Request(get_jwks_url(), headers={'Accept': 'application/json'})
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        doc = json.loads(resp.read().decode('utf-8'))
+    parsed = _parse_jwks_keys(doc)
+    with _JWKS_LOCK:
+        _JWKS_CACHE['keys'] = parsed
+        _JWKS_CACHE['fetched_at'] = time.monotonic()
+    return parsed
+
+
+def verify_user_jwt(token: str, jwks_override: dict = None):
+    """Verifies RS256 user JWT locally via JWKS without any shared SECRET_KEY."""
+    if not token or token.count('.') != 2:
+        return None
+    try:
+        header = jwt.get_unverified_header(token)
+        kid = header.get('kid')
+        if jwks_override is not None:
+            keys = _parse_jwks_keys(jwks_override)
+        else:
+            keys = _fetch_jwks(force=False)
+            if kid and kid not in keys and '_static' not in keys:
+                keys = _fetch_jwks(force=True)
+        pub_key = keys.get(kid) or keys.get('_static') or (next(iter(keys.values())) if keys else None)
+        if not pub_key:
+            return None
+        claims = jwt.decode(
+            token,
+            pub_key,
+            algorithms=['RS256'],
+            issuer=get_jwt_issuer(),
+            audience=get_jwt_audience(),
+            options={'require': ['exp', 'iat', 'sub']},
+        )
+        if claims.get('token_type', 'user') != 'user':
+            return None
+        return claims
+    except Exception:
+        return None
+
+
+def verify_webhook_hmac(raw_body: bytes, signature_header: str, secret_override: str = None) -> bool:
+    """Constant-time HMAC-SHA256 verification for external social webhooks."""
+    secret = (secret_override if secret_override is not None else get_webhook_hmac_secret()).strip()
+    if not secret:
+        return False
+    sig = (signature_header or '').strip()
+    if not sig:
+        return False
+    if sig.lower().startswith('sha256='):
+        sig = sig.split('=', 1)[1].strip()
+    expected = hmac.new(secret.encode('utf-8'), raw_body or b'', hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected.lower(), sig.lower())
+
+
+def bind_request_context():
+    g.correlation_id = (request.headers.get('X-Correlation-ID') or '').strip() or uuid.uuid4().hex
+    g.tenant_id = (request.headers.get('X-Tenant-ID') or '').strip() or 'default'
+    g.idempotency_key = (request.headers.get('Idempotency-Key') or request.headers.get('idempotency-key') or '').strip()
+
+
+def require_marketing_roles(*allowed_roles):
+    """Re-verifies RS256 JWT via JWKS and enforces RBAC inside marketing-growth."""
+    allowed = {normalize_role(r) for r in (allowed_roles or MARKETING_READ_ROLES)}
+
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            bind_request_context()
+            auth = (request.headers.get('Authorization') or '').strip()
+            if not auth.startswith('Bearer '):
+                return jsonify({'success': False, 'error': 'Authentication required (RS256 Bearer JWT)'}), 401
+            claims = verify_user_jwt(auth.split(' ', 1)[1].strip())
+            if not claims:
+                return jsonify({'success': False, 'error': 'Invalid or expired RS256 JWT'}), 401
+            role = normalize_role(claims.get('r') or '')
+            g.user = {
+                'id': str(claims.get('uid') or claims.get('sub') or ''),
+                'username': str(claims.get('u') or ''),
+                'role': role,
+                'tenant_id': str(claims.get('tid') or g.tenant_id),
+            }
+            if role != 'admin' and role not in allowed:
+                return jsonify({'success': False, 'error': f'Forbidden role for marketing-growth: {role}'}), 403
+            return fn(*args, **kwargs)
+        return wrapper
+    return decorator

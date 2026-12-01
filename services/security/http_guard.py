@@ -3,8 +3,10 @@
 # Architectural Standards: Strictly < 220 lines per file
 
 import os
+import uuid
 from flask import request, jsonify, g
 from .rbac import resolve_request_user, normalize_role, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY
+from .token_auth import verify_service_token
 from .error_translator import ForbiddenRoleError, UnauthorizedError
 
 SAFE_ROOT_FILES = {
@@ -27,6 +29,8 @@ PUBLIC_API_PATHS = {
     '/api/v1/health',
     '/api/v1/identity/login',
     '/api/v1/auth/login',
+    '/api/v1/auth/.well-known/jwks.json',
+    '/api/auth/.well-known/jwks.json',
     '/api/v1/openapi.json',
 }
 PUBLIC_API_PREFIXES = ('/api/v1/media/',)
@@ -108,6 +112,8 @@ def is_safe_static_path(rel_path: str) -> bool:
 
 def enforce_api_authentication():
     """Flask before_request hook requiring a valid signed token on all /api/* and /save routes."""
+    g.correlation_id = (request.headers.get('X-Correlation-ID') or '').strip() or uuid.uuid4().hex
+    g.tenant_id = (request.headers.get('X-Tenant-ID') or '').strip() or 'default'
     if request.method == 'OPTIONS':
         return None
     path = request.path or ''
@@ -122,6 +128,15 @@ def enforce_api_authentication():
             'error': 'Legacy /api/gas and /save gateway has been decommissioned. Use /api/v1/{domain}/... endpoints.',
             'message': 'تم إيقاف البوابة الموروثة (/api/gas و /save) نهائياً، يرجى استخدام مسارات /api/v1/ الموحدة',
         }), 410
+    if path.startswith('/api/v1/internal/'):
+        auth_header = (request.headers.get('Authorization') or '').strip()
+        if auth_header.startswith('Bearer '):
+            svc_claims = verify_service_token(auth_header.split(' ', 1)[1].strip())
+            if svc_claims:
+                g.service_claims = svc_claims
+                g.user_id = (request.headers.get('X-User-Id') or svc_claims.get('sub') or 'svc').strip()
+                request.active_user = {'id': g.user_id, 'role': 'service', 'service': svc_claims.get('svc'), 'is_active': True}
+                return None
     user = resolve_request_user(request)
     if not user:
         return jsonify({

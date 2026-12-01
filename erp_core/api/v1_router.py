@@ -15,7 +15,6 @@ BLUEPRINT_DOMAIN_MAP = {
     'material_custody_bp': 'atelier',
     'size_matrices_bp': 'atelier',
     'tailoring_bp': 'atelier',
-    'measurement_bp': 'atelier',
     'products_bp': 'supply-chain',
     'inventory_bp': 'supply-chain',
     'warehouses_bp': 'supply-chain',
@@ -25,7 +24,6 @@ BLUEPRINT_DOMAIN_MAP = {
     'accounting_reports_bp': 'accounting',
     'periods_bp': 'accounting',
     'hr_bp': 'hr',
-    'marketing_bp': 'marketing',
     'system_bp': 'system',
 }
 

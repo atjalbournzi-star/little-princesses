@@ -54,7 +54,10 @@ def create_app():
         flask_app,
         resources={r"/*": {"origins": allowed_origins}},
         supports_credentials=True,
-        allow_headers=["Content-Type", "Authorization", "X-Tenant-ID", "Idempotency-Key"],
+        allow_headers=[
+            "Content-Type", "Authorization", "X-Tenant-ID",
+            "X-Correlation-ID", "X-User-Id", "X-User-Role", "Idempotency-Key",
+        ],
     )
 
     # Register Domain Blueprints & Unified /api/v1/{domain}/... Router
@@ -72,10 +75,13 @@ def create_app():
 
     @flask_app.after_request
     def set_custom_headers(response):
+        from flask import g
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'DENY'
         response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        if getattr(g, 'correlation_id', None):
+            response.headers['X-Correlation-ID'] = g.correlation_id
         response.headers.pop('X-Powered-By', None)
         return response
 

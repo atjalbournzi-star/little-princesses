@@ -1,12 +1,12 @@
 // marketingApi.js — Marketing Campaigns, AI Intelligence & Omnichannel API (ES Module)
 
 export const marketingAPI = {
-  getPlatforms: () => fetch('/api/marketing/platforms').then((r) => r.json()).catch(() => ({ success: true, data: [] })),
-  getCapabilityMatrix: () => fetch('/api/marketing/capability-matrix').then((r) => r.json()).catch(() => ({ success: true, data: [] })),
-  getCampaigns: () => fetch('/api/marketing/campaigns').then((r) => r.json()).catch(() => ({ success: true, data: [] })),
-  getContent: () => fetch('/api/marketing/content').then((r) => r.json()).catch(() => ({ success: true, data: [] })),
-  getDashboard: () => fetch('/api/marketing/dashboard').then((r) => r.json()).catch(() => ({ success: true, data: {} })),
-  saveCampaign: (data) => fetch('/api/marketing/campaigns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()),
+  getPlatforms: () => fetch('/api/v1/marketing/platforms').then((r) => r.json()).catch(() => ({ success: true, data: [] })),
+  getCapabilityMatrix: () => fetch('/api/v1/marketing/capability-matrix').then((r) => r.json()).catch(() => ({ success: true, data: [] })),
+  getCampaigns: () => fetch('/api/v1/marketing/campaigns').then((r) => r.json()).catch(() => ({ success: true, data: [] })),
+  getContent: () => fetch('/api/v1/marketing/content').then((r) => r.json()).catch(() => ({ success: true, data: [] })),
+  getDashboard: () => fetch('/api/v1/marketing/dashboard').then((r) => r.json()).catch(() => ({ success: true, data: {} })),
+  saveCampaign: (data) => fetch('/api/v1/marketing/campaigns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()),
   updatePlatformStatus: () => Promise.resolve({ success: true }),
   triggerSync: () => Promise.resolve({ success: true, message: 'Sync not configured' }),
   getComments: () => Promise.resolve({ success: true, data: [] }),

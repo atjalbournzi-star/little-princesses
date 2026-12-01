@@ -5,6 +5,7 @@
 *.env
 *.pem
 *.key
+.keys/
 
 # Dependencies & Virtual Envs
 node_modules/

@@ -1,0 +1,92 @@
+# infra/docker-compose.yml
+# 4-Component Hybrid Architecture Orchestration for Little Princesses ERP
+
+services:
+  erp-core:
+    build:
+      context: ..
+      dockerfile: infra/docker/erp-core.Dockerfile
+    container_name: lp-erp-core
+    env_file:
+      - ../erp_core/.env
+    environment:
+      - FLASK_HOST=0.0.0.0
+      - PORT=5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - erp_keys:/app/.keys
+      - erp_media:/app/static/media_store
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/v1/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    networks:
+      - erp-net
+
+  measurement-studio:
+    build:
+      context: ../services/measurement-studio
+      dockerfile: Dockerfile
+    container_name: lp-measurement-studio
+    env_file:
+      - ../services/measurement-studio/.env
+    environment:
+      - STUDIO_HOST=0.0.0.0
+      - STUDIO_PORT=5001
+      - JWKS_URL=http://erp-core:5000/api/v1/auth/.well-known/jwks.json
+      - ERP_CORE_URL=http://erp-core:5000
+      - SERVICE_JWT_PRIVATE_KEY_PATH=/run/keys/erp_rs256_private.pem
+    ports:
+      - "5001:5001"
+    volumes:
+      - erp_keys:/run/keys:ro
+      - studio_media:/app/media_store
+    depends_on:
+      erp-core:
+        condition: service_healthy
+    networks:
+      - erp-net
+
+  marketing-growth:
+    build:
+      context: ../services/marketing-growth
+      dockerfile: Dockerfile
+    container_name: lp-marketing-growth
+    env_file:
+      - ../services/marketing-growth/.env
+    environment:
+      - MARKETING_HOST=0.0.0.0
+      - MARKETING_PORT=5002
+      - JWKS_URL=http://erp-core:5000/api/v1/auth/.well-known/jwks.json
+    ports:
+      - "5002:5002"
+    depends_on:
+      erp-core:
+        condition: service_healthy
+    networks:
+      - erp-net
+
+  web-gateway:
+    build:
+      context: ..
+      dockerfile: apps/web-erp/Dockerfile
+    container_name: lp-web-gateway
+    ports:
+      - "80:80"
+    depends_on:
+      - erp-core
+      - measurement-studio
+      - marketing-growth
+    networks:
+      - erp-net
+
+volumes:
+  erp_keys:
+  erp_media:
+  studio_media:
+
+networks:
+  erp-net:
+    driver: bridge

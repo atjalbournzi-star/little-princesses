@@ -3,7 +3,7 @@
 export const measurementApi = {
   async saveStudioSession(payload) {
     try {
-      const res = await fetch('/api/measurements/studio/save', {
+      const res = await fetch('/api/v1/studio/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -20,7 +20,7 @@ export const measurementApi = {
     if (!orderId || !orderId.trim()) return { success: false, error: 'رقم الطلب مطلوب للبحث' };
     const cleanId = encodeURIComponent(orderId.trim());
     try {
-      const res = await fetch(`/api/measurements/studio/${cleanId}`);
+      const res = await fetch(`/api/v1/studio/${cleanId}`);
       const json = await res.json();
       if (res.ok && json?.success) return json;
       return json || { success: false, error: 'لم يتم العثور على الجلسة' };
@@ -31,7 +31,7 @@ export const measurementApi = {
 
   async fetchRecentSessions(limit = 20) {
     try {
-      const res = await fetch(`/api/measurements/studio/recent?limit=${limit || 20}`);
+      const res = await fetch(`/api/v1/studio/recent?limit=${limit || 20}`);
       const json = await res.json();
       if (res.ok && json?.success) return json;
       return { success: false, data: [] };
@@ -43,7 +43,7 @@ export const measurementApi = {
   async approveStudioSession(target) {
     const payload = typeof target === 'string' ? { order_id: target, status: 'approved' } : target;
     try {
-      const res = await fetch('/api/measurements/studio/approve', {
+      const res = await fetch('/api/v1/studio/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -58,7 +58,7 @@ export const measurementApi = {
 
   async detectA4Subpixel(imageBase64) {
     try {
-      const res = await fetch('/api/measurements/studio/detect-a4-subpixel', {
+      const res = await fetch('/api/v1/studio/detect-a4-subpixel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image: imageBase64 }),

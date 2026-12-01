@@ -19,6 +19,13 @@ from services.pg.pg_backup_service import (
     get_backups_list, get_backup_file_for_export, verify_and_restore_backup,
 )
 from services.pg.pg_backup import get_backup_status
+from erp_core.identity.jwt_keys import get_jwks_document
+from services.security.token_auth import (
+    generate_auth_token,
+    verify_auth_token,
+    generate_service_token,
+    verify_service_token,
+)
 
 
 class IdentityDomainService:
@@ -49,6 +56,12 @@ class IdentityDomainService:
     get_backups_list = staticmethod(get_backups_list)
     get_backup_file_for_export = staticmethod(get_backup_file_for_export)
     verify_and_restore_backup = staticmethod(verify_and_restore_backup)
+
+    get_jwks_document = staticmethod(get_jwks_document)
+    generate_auth_token = staticmethod(generate_auth_token)
+    verify_auth_token = staticmethod(verify_auth_token)
+    generate_service_token = staticmethod(generate_service_token)
+    verify_service_token = staticmethod(verify_service_token)
 
 
 identity_domain = IdentityDomainService()
