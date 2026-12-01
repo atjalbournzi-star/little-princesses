@@ -1,0 +1,75 @@
+/* base.css — Typography, Dark Mode, Tabular Numerals & Scrollbars */
+body, * {
+  font-family: 'Inter', 'Cairo', 'Tajawal', sans-serif;
+  font-feature-settings: "locl" 0, "lnum" 1, "tnum" 1 !important;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+input, select, textarea, button, table, td, th {
+  font-family: 'Inter', 'Cairo', 'Tajawal', sans-serif !important;
+  font-feature-settings: "locl" 0, "lnum" 1, "tnum" 1 !important;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+body {
+  letter-spacing: -0.01em;
+  background-color: #F8FAFC;
+  color: #0F172A;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+html.dark, html.dark body { background-color: #0f172a !important; color: #f8fafc !important; }
+html.dark .bg-white, html.dark .bg-white\/90, html.dark .bg-white\/95 { background-color: #1e293b !important; color: #f8fafc !important; }
+html.dark .bg-\[\#FAFAFB\], html.dark .bg-neutral-canvas { background-color: #0f172a !important; color: #f8fafc !important; }
+html.dark .text-\[\#25232A\], html.dark .text-neutral-title { color: #f8fafc !important; }
+html.dark .text-\[\#6F6B75\], html.dark .text-neutral-muted { color: #94a3b8 !important; }
+html.dark .border-\[\#E8E5EA\], html.dark .border-neutral-border { border-color: #263248 !important; }
+html.dark header { background-color: #1e293b !important; border-color: #263248 !important; }
+html.dark aside { background-color: #0f172a !important; border-color: #263248 !important; }
+html.dark input, html.dark select, html.dark textarea { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+html.dark input::placeholder, html.dark textarea::placeholder { color: #64748b !important; }
+html.dark table tbody tr { background-color: #1e293b !important; }
+html.dark table tbody tr:hover { background-color: #334155 !important; }
+html.dark .kpi-header, html.dark .kpi-number { color: #f8fafc !important; }
+
+html, body, #root { height: 100% !important; width: 100% !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }
+.numeric, .amount, .price, .kpi-value, .tabular-nums, .font-mono, .font-numeric {
+  font-family: 'Inter', 'Cairo', sans-serif !important;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-variant-numeric: tabular-nums;
+}
+input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"] {
+  font-family: 'Inter', 'Cairo', sans-serif !important;
+  font-feature-settings: "locl" 0, "lnum" 1, "tnum" 1 !important;
+  font-variant-numeric: tabular-nums lining-nums !important;
+  direction: ltr !important; unicode-bidi: isolate !important; text-align: left !important;
+}
+input[type="date"]::-webkit-datetime-edit,
+input[type="datetime-local"]::-webkit-datetime-edit,
+input[type="time"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+input[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper {
+  font-family: 'Inter', 'Cairo', sans-serif !important;
+  font-feature-settings: "locl" 0, "lnum" 1, "tnum" 1 !important;
+  direction: ltr !important; unicode-bidi: isolate !important;
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.8; filter: invert(0.2); }
+html.dark input[type="date"]::-webkit-calendar-picker-indicator,
+html.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(0.8); }
+td, th { display: table-cell !important; vertical-align: middle !important; }
+.currency-symbol { font-size: 0.75rem; font-weight: 500; color: #6F6B75; margin: 0 0.25rem; display: inline-block; direction: rtl; }
+.kpi-header { font-size: 1.5rem; font-weight: 700; color: #25232A; }
+.kpi-title { font-size: 0.875rem; font-weight: 600; color: #6F6B75; }
+.kpi-number { font-size: 1.75rem; font-weight: 800; line-height: 1.2; font-family: 'Inter', 'Cairo', sans-serif !important; font-feature-settings: "tnum" 1, "lnum" 1; font-variant-numeric: tabular-nums; direction: ltr; display: inline-block; }
+.ltr-num { direction: ltr !important; unicode-bidi: isolate !important; display: inline-block; font-variant-numeric: tabular-nums lining-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(176, 0, 90, 0.2); border-radius: 9999px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(176, 0, 90, 0.4); }
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); }
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+.custom-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(176, 0, 90, 0.2) transparent; }
+html.dark .custom-scrollbar { scrollbar-color: rgba(148, 163, 184, 0.25) transparent; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.animate-fadeIn { animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+*:focus-visible { outline: 2px solid #B0005A; outline-offset: 1px; }

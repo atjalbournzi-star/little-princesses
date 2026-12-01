@@ -1,0 +1,205 @@
+/* src/index.css — System-Wide Luxury Micro-Interactions & Haute-Couture ERP Styling */
+
+/* 1. Global Interactive Button & Icon Hover */
+.luxury-btn, 
+button:not(:disabled),
+.interactive-item {
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.22s ease,
+              border-color 0.22s ease,
+              color 0.22s ease !important;
+}
+
+/* 2. Global Hover Lift (ارتفاع ناعم وملي واحد للأعلى) */
+.luxury-hover:hover,
+button:not(:disabled):not(.no-lift):hover,
+.nav-item:hover,
+.card-interactive:hover {
+  transform: translateY(-2px) !important;
+}
+
+/* 3. Global Luxury Border Sheen & Royal Shadow (توهج ملوكي ناعم وظل عميق) */
+.luxury-hover:hover,
+.nav-item:hover,
+.card-interactive:hover {
+  border-color: rgba(168, 85, 247, 0.45) !important; /* Soft Amethyst Border */
+  box-shadow: 0 8px 20px -4px rgba(147, 51, 234, 0.18), 
+              0 4px 6px -2px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* 4. Active/Hovered Icon Color Shift */
+html.dark .nav-item:hover svg,
+html.dark .nav-item:hover i,
+html.dark .group:hover .interactive-icon,
+html.dark button:hover svg {
+  color: #fde047 !important;
+  filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.35));
+  transition: all 0.2s ease-in-out;
+}
+html:not(.dark) .nav-item:hover svg,
+html:not(.dark) .nav-item:hover i {
+  color: #a21caf !important;
+  transition: all 0.2s ease-in-out;
+}
+
+/* 4b. True Cohesive Light Mode Safety Layer for Legacy Dark-Hardcoded Screens */
+html:not(.dark) body,
+html:not(.dark) #root {
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+}
+html:not(.dark) .bg-\[\#111C38\],
+html:not(.dark) .bg-\[\#0F172A\],
+html:not(.dark) .bg-\[\#0f172a\],
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-slate-900\/90,
+html:not(.dark) .bg-slate-900\/80,
+html:not(.dark) .bg-slate-900\/70,
+html:not(.dark) .bg-slate-900\/60,
+html:not(.dark) .bg-slate-900\/50,
+html:not(.dark) .bg-slate-900\/30,
+html:not(.dark) .bg-slate-900\/20 {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+}
+html:not(.dark) .bg-\[\#0B132B\],
+html:not(.dark) .bg-\[\#0B132B\]\/80,
+html:not(.dark) .bg-\[\#0B132B\]\/95,
+html:not(.dark) .bg-slate-800,
+html:not(.dark) .bg-slate-800\/90,
+html:not(.dark) .bg-slate-700,
+html:not(.dark) .bg-\[\#1e293b\],
+html:not(.dark) .bg-\[\#334155\] {
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+}
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: #64748B !important;
+}
+html:not(.dark) .border-slate-800,
+html:not(.dark) .border-slate-800\/80,
+html:not(.dark) .border-slate-700,
+html:not(.dark) .border-slate-700\/60,
+html:not(.dark) .border-slate-700\/80,
+html:not(.dark) .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #CBD5E1 !important;
+}
+html:not(.dark) .text-white:not([class*="bg-[#E11D48]"]):not([class*="bg-[#B0005A]"]):not([class*="bg-[#D00070]"]):not([class*="bg-pink-"]):not([class*="bg-rose-"]):not([class*="bg-fuchsia-"]):not([class*="bg-emerald-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-indigo-"]):not([class*="bg-teal-"]):not([class*="bg-amber-"]):not([class*="bg-gradient-to-"]):not(.lp-brand-cta):not(.lp-brand-active),
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200 {
+  color: #0F172A !important;
+}
+html:not(.dark) .text-white[class*="bg-[#B0005A]"],
+html:not(.dark) .text-white[class*="bg-[#D00070]"],
+html:not(.dark) .text-white[class*="bg-[#E11D48]"],
+html:not(.dark) .text-white[class*="bg-pink-"],
+html:not(.dark) .text-white[class*="bg-rose-"],
+html:not(.dark) .text-white[class*="bg-fuchsia-"],
+html:not(.dark) .text-white[class*="bg-indigo-"],
+html:not(.dark) .text-white[class*="bg-emerald-"],
+html:not(.dark) .text-white[class*="bg-blue-"],
+html:not(.dark) .text-white[class*="bg-teal-"],
+html:not(.dark) .text-white[class*="bg-gradient-to-"] {
+  color: #FFFFFF !important;
+}
+/* 4c. Unified Brand Gradient Token (Light Mode Only) — Header & CTA rules in light-theme.css */
+html:not(.dark) {
+  --brand-light-gradient: linear-gradient(to right, #db2777 0%, #a21caf 100%);
+  --brand-light-gradient-hover: linear-gradient(to right, #be185d 0%, #86198f 100%);
+  --brand-light-shadow: 0 4px 12px -2px rgba(162, 28, 175, 0.28);
+}
+html:not(.dark) .lp-sidebar-header .lp-brand-title,
+html:not(.dark) .lp-top-header .lp-currency-btn,
+html:not(.dark) .lp-top-header .lp-currency-btn span {
+  color: #FFFFFF !important;
+}
+html:not(.dark) .text-slate-300,
+html:not(.dark) .text-slate-400 {
+  color: #475569 !important;
+}
+html.dark .border-slate-800,
+html.dark .border-slate-800\/80 {
+  border-color: #263248 !important;
+}
+
+/* 5. Tactile Press Feedback */
+button:not(:disabled):active,
+.luxury-btn:active {
+  transform: translateY(0px) scale(0.98) !important;
+  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* 6. Luxury Card & Container Hover Highlights */
+.luxury-card,
+.card-interactive {
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 0.25s ease !important;
+}
+
+.luxury-card:hover,
+.card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(168, 85, 247, 0.4) !important;
+  box-shadow: 0 10px 25px -5px rgba(147, 51, 234, 0.15),
+              0 4px 8px -2px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* 7. Subtle Glow on Focus & Inputs */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: rgba(168, 85, 247, 0.6) !important;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2) !important;
+}
+
+/* 8. Production Floor Live Keyframe Animations */
+@keyframes scissor-snip {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-18deg) scale(1.12); }
+  40% { transform: rotate(0deg) scale(1); }
+  60% { transform: rotate(18deg) scale(1.12); }
+  80% { transform: rotate(0deg) scale(1); }
+}
+.animate-scissor { animation: scissor-snip 1.6s ease-in-out infinite !important; transform-origin: center center; display: inline-block; }
+
+@keyframes sewing-glow {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 1px rgba(20, 184, 166, 0.4)); }
+  50% { transform: translateY(-2px) scale(1.15); filter: drop-shadow(0 0 6px rgba(20, 184, 166, 0.9)); }
+}
+.animate-sewing { animation: sewing-glow 2s ease-in-out infinite !important; display: inline-block; }
+
+@keyframes embroidery-sparkle {
+  0%, 100% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 1px rgba(99, 102, 241, 0.4)); }
+  50% { transform: rotate(45deg) scale(1.2); filter: drop-shadow(0 0 8px rgba(129, 140, 248, 0.95)); }
+}
+.animate-embroidery { animation: embroidery-sparkle 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite !important; display: inline-block; }
+
+@keyframes ready-bounce {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 2px rgba(16, 185, 129, 0.4)); }
+  50% { transform: translateY(-3px) scale(1.18); filter: drop-shadow(0 0 7px rgba(52, 211, 153, 0.95)); }
+}
+.animate-ready { animation: ready-bounce 1.8s ease-in-out infinite !important; display: inline-block; }
+
+@keyframes finisher-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 1px rgba(14, 165, 233, 0.4)); }
+  50% { transform: scale(1.18); filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.9)); }
+}
+.animate-finisher { animation: finisher-pulse 1.8s ease-in-out infinite !important; display: inline-block; }
+
+@keyframes shimmer-slide {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer-bar { background-size: 200% 100% !important; animation: shimmer-slide 2.5s linear infinite !important; }
+
+/* 9. Universal Viewport-Centered Fixed Modals & High-Z Overlays */
+.fixed.inset-0[class*="z-"] {
+  z-index: 9999 !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+
