@@ -52,10 +52,15 @@ export function AppSidebar({
         </div>
         {!isCollapsed && (<button type="button" onClick={toggleSidebar} className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:text-white dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0" title="طي القائمة الجانبية"><span className="text-xs font-bold">⇤</span></button>)}
       </div>
-      <nav className={`flex-1 overflow-hidden ${isCollapsed ? 'px-1' : 'px-2'} py-2 space-y-0.5`}>
+      <nav className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar ${isCollapsed ? 'px-1' : 'px-2'} pt-1 pb-2 space-y-0.5`}>
         {navSections.map((section, sIdx) => (
-          <React.Fragment key={sIdx}>
-            {sIdx > 0 && <div className="my-1.5 border-t border-slate-200 dark:border-slate-800/80 mx-2" />}
+          <React.Fragment key={section.group || section.title || sIdx}>
+            {sIdx > 0 && <div className="my-1 border-t border-slate-200 dark:border-slate-800/80 mx-2" />}
+            {!isCollapsed && (section.group || section.title) && (
+              <div className="px-2.5 pt-0.5 pb-0.5 text-[9.5px] font-bold tracking-wide text-slate-400 dark:text-slate-500 select-none">
+                {section.group || section.title}
+              </div>
+            )}
             {section.items.map((item) => {
               const isActive = activeTab === item.id;
               const IconComp = item.icon || (() => null);
@@ -64,11 +69,11 @@ export function AppSidebar({
               const aCls = isActive ? activeCls : 'text-slate-500 hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800/80 transition-colors';
               return (
                 <button key={item.id} type="button" title={isCollapsed ? item.label : undefined} onClick={() => setActiveTab(item.id)}
-                  className={`nav-item group relative transition-colors cursor-pointer flex ${isCollapsed ? `h-7 w-7 mx-auto rounded-lg items-center justify-center ${aCls}` : `w-full h-7 px-2.5 rounded-lg items-center gap-2.5 ${isActive ? activeCls : inactiveCls}`}`}>
+                  className={`nav-item group relative transition-colors cursor-pointer flex ${isCollapsed ? `h-6.5 w-6.5 mx-auto rounded-lg items-center justify-center ${aCls}` : `w-full h-[26px] px-2 rounded-lg items-center gap-2 ${isActive ? activeCls : inactiveCls}`}`}>
                   <div className={`shrink-0 flex items-center justify-center ${isActive ? 'text-pink-600 dark:text-white' : 'text-slate-500 dark:text-slate-200 group-hover:text-slate-700 dark:group-hover:text-white'}`}>
-                    <IconComp className="w-4 h-4 flex-shrink-0" />
+                    <IconComp className="w-3.5 h-3.5 flex-shrink-0" />
                   </div>
-                  {!isCollapsed && (<span className="text-[12px] font-medium leading-none flex-1 text-right whitespace-nowrap select-none text-slate-800 dark:text-white">{item.label}</span>)}
+                  {!isCollapsed && (<span className="text-[11.5px] font-medium leading-none flex-1 text-right whitespace-nowrap truncate select-none text-slate-800 dark:text-white">{item.label}</span>)}
                   {!isCollapsed && isActive && <span className="w-1.5 h-1.5 rounded-full bg-pink-500 dark:bg-white shrink-0" />}
                   {isCollapsed && (<div className="hidden group-hover:flex absolute top-1/2 -translate-y-1/2 z-[9999] px-2.5 py-1.5 bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium rounded-md shadow-xl whitespace-nowrap pointer-events-none items-center border border-slate-700" style={{ right: 'calc(100% + 8px)', direction: 'rtl' }}>{item.label}</div>)}
                 </button>

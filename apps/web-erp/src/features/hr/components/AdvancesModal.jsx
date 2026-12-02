@@ -4,7 +4,7 @@ import React from 'react';
 export function AdvancesModal({
   isOpen, onClose, onSubmitAdvance, employees = [],
   advanceEmp, setAdvanceEmp, advanceAmount, setAdvanceAmount,
-  advanceBox, setAdvanceBox, advanceNotes, setAdvanceNotes, submittingAdvance, onSuccess
+  advanceBox, setAdvanceBox, advanceNotes, setAdvanceNotes, submittingAdvance, onSuccess, showToast
 }) {
   const [loading, setLoading] = React.useState(false);
   if (!isOpen) return null;

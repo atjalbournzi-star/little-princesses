@@ -11,6 +11,7 @@ from .pg_accounts import refresh_chart_balances_atomic
 from .pg_sequences import get_next_sequence_number
 from .journal_lines_helper import insert_sorted_journal_lines
 from .pg_tailoring_engine import close_cmt_custody_on_delivery
+from .pg_marketing_bridge import notify_marketing_attribution_async
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryDelivery")
@@ -19,13 +20,10 @@ logger = logging.getLogger("LittlePrincesses_PG_FactoryDelivery")
 def deliver_and_settle_order(payload):
     data = payload.get('data') or payload
     order_id = clean_str(data.get('order_id') or data.get('id') or data.get('order_no'))
-    if not order_id:
-        return {"success": False, "error": "رقم الطلب مطلوب للتسليم والتحصيل"}
-
+    if not order_id: return {"success": False, "error": "رقم الطلب مطلوب للتسليم والتحصيل"}
     collected_amt = clean_num(data.get('amount_collected') if data.get('amount_collected') is not None else data.get('amount'))
     discount_amt = clean_num(data.get('discount') or 0.0)
-    if collected_amt < 0 or discount_amt < 0:
-        return {"success": False, "error": "لا يمكن أن تكون قيمة التحصيل أو الخصم سالبة"}
+    if collected_amt < 0 or discount_amt < 0: return {"success": False, "error": "لا يمكن أن تكون قيمة التحصيل أو الخصم سالبة"}
     account_id = clean_str(data.get('account_id') or 'ACC-101-1')
     payment_method = clean_str(data.get('payment_method') or 'نقد (كاش)')
     delivery_notes = clean_str(data.get('notes') or 'تسليم الفستان واستلام المتبقي')
@@ -150,6 +148,11 @@ def deliver_and_settle_order(payload):
             close_cmt_custody_on_delivery(cur, real_order_id, data.get('leftover_returned_qty'), cust_name)
             cogs_data = record_delivery_cogs(cur, real_order_id, order_no, cust_name, child_name)
             refresh_chart_balances_atomic(cur)
+            camp_id = clean_str(order.get('campaign_id'))
+            ord_curr = clean_str(order.get('currency') or 'YER')
+
+        if camp_id:
+            notify_marketing_attribution_async(real_order_id, order_no, camp_id, new_total, ord_curr, new_total, 'order_delivered', cust_id)
 
         congrats = f"👑 مبروك! تم تسليم فستان الأميرة [{child_name or 'الجميلة'}] للعميل [{cust_name or 'الكريمة'}] بنجاح، وتحصيل {collected_amt} ر.ي وإثبات سند القبض وإيراد المبيعات ✨"
         return {

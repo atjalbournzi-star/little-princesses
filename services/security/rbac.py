@@ -13,6 +13,7 @@ ROLE_MAP = {
     'accountant': 'محاسب',
     'workshop_manager': 'مدير ورشة',
     'data_entry': 'مدخل بيانات',
+    'sales_rep': 'مندوب مبيعات',
     'tailor': 'خياط / فني تفصيل',
     'المدير العام': 'admin',
     'محاسب': 'accountant',
@@ -20,6 +21,7 @@ ROLE_MAP = {
     'مدير ورشة': 'workshop_manager',
     'كاشير ومبيعات': 'data_entry',
     'مدخل بيانات': 'data_entry',
+    'مندوب مبيعات': 'sales_rep',
     'خياط': 'tailor'
 }
 
@@ -27,7 +29,7 @@ def normalize_role(role_str):
     if not role_str:
         return 'data_entry'
     role_str = str(role_str).strip()
-    if role_str in ('admin', 'accountant', 'workshop_manager', 'data_entry', 'tailor'):
+    if role_str in ('admin', 'accountant', 'workshop_manager', 'data_entry', 'sales_rep', 'tailor'):
         return role_str
     return ROLE_MAP.get(role_str, 'data_entry')
 
@@ -36,7 +38,27 @@ ROLE_ADMIN = 'admin'
 ROLE_ACCOUNTANT = 'accountant'
 ROLE_WORKSHOP_MANAGER = 'workshop_manager'
 ROLE_DATA_ENTRY = 'data_entry'
+ROLE_SALES_REP = 'sales_rep'
 ROLE_TAILOR = 'tailor'
+
+ROLE_PERMISSIONS = {
+    ROLE_ADMIN: [
+        'dashboard', 'customers', 'customers:create', 'orders', 'orders:create',
+        'products', 'factory', 'measurement', 'inventory', 'purchases',
+        'accounts', 'vouchers', 'expenses', 'journal', 'reports',
+        'marketing', 'hr', 'feedback', 'settings',
+    ],
+    ROLE_DATA_ENTRY: ['dashboard', 'customers', 'customers:create', 'orders', 'orders:create', 'measurement', 'marketing'],
+    ROLE_SALES_REP: ['dashboard', 'customers', 'customers:create', 'orders', 'orders:create', 'measurement', 'marketing'],
+    ROLE_ACCOUNTANT: ['dashboard', 'measurement', 'purchases', 'accounts', 'vouchers', 'expenses', 'journal', 'reports', 'settings'],
+    ROLE_WORKSHOP_MANAGER: ['dashboard', 'products', 'factory', 'measurement', 'inventory', 'feedback'],
+    ROLE_TAILOR: ['factory', 'measurement'],
+}
+
+
+def get_role_permissions(role_str):
+    norm = normalize_role(role_str)
+    return list(ROLE_PERMISSIONS.get(norm, []))
 
 
 def resolve_request_user(req=None):
@@ -91,6 +113,7 @@ def resolve_request_user(req=None):
                 return None
             u['role'] = normalize_role(u.get('role'))
             u['role_label'] = ROLE_MAP.get(u['role'], u['role'])
+            u['permissions'] = get_role_permissions(u['role'])
             return u
     except Exception:
         return None

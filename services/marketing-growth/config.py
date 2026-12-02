@@ -39,6 +39,10 @@ def get_jwt_audience() -> str:
     return (os.environ.get('JWT_AUDIENCE') or 'erp-platform').strip()
 
 
+def get_service_audience() -> str:
+    return (os.environ.get('MARKETING_SERVICE_AUDIENCE') or 'marketing-growth').strip()
+
+
 def get_webhook_hmac_secret() -> str:
     return (os.environ.get('WEBHOOK_HMAC_SECRET') or '').strip()
 

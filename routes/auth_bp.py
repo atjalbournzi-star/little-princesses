@@ -19,6 +19,7 @@ from services.security import (
     ROLE_ADMIN,
     translate_shield_error,
 )
+from services.security.rbac import get_role_permissions
 from services.pg.pg_audit import log_audit_event
 import pg_service
 
@@ -71,6 +72,7 @@ def login():
             user_dict.pop('password_hash', None)
             user_dict['role'] = normalize_role(user_dict.get('role'))
             user_dict['role_label'] = ROLE_MAP.get(user_dict['role'], user_dict['role'])
+            user_dict['permissions'] = get_role_permissions(user_dict['role'])
             token = generate_auth_token(user_dict)
 
             log_audit_event('AUTH', user_dict['id'], 'LOGIN_SUCCESS', user_id=user_dict['id'], ip_address=ip_addr, details=f"تسجيل دخول ناجح للمستخدم {user_dict['username']}", cur=cur)

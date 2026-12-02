@@ -6,15 +6,8 @@ import { LoginModal } from '../LoginModal.jsx';
 import { UsersModal } from '../UsersModal.jsx';
 
 export function AppModals({
-  toast,
-  loginModalOpen,
-  setLoginModalOpen,
-  usersModalOpen,
-  setUsersModalOpen,
-  currentUser,
-  setCurrentUser,
-  showToast,
-  setToast,
+  toast, loginModalOpen, setLoginModalOpen, usersModalOpen, setUsersModalOpen,
+  currentUser, setCurrentUser, showToast, setToast,
 }) {
   return (
     <React.Fragment>

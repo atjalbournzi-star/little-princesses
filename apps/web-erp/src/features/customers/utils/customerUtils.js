@@ -91,7 +91,7 @@ function getSmartModelMatch(m, productsList = []) {
     fabricMeters = fabricsBreakdown[0]?.meters || 0;
   } else {
     fabricMeters = parseFloat(matchedProduct.yards_used || (tier === 'toddler' ? 1.5 : (tier === 'kids' ? 2.5 : 3.5)));
-    fabricsBreakdown = [{ name: matchedProduct.fabric_name || 'تفتة تركي', meters: fabricMeters, unit: 'متر' }];
+    fabricsBreakdown = matchedProduct.fabric_name ? [{ name: matchedProduct.fabric_name, meters: fabricMeters, unit: 'متر' }] : [];
   }
   return {
     product: matchedProduct, modelName: selMod, ageLabel, broadBracket,
@@ -114,27 +114,21 @@ function formatCleanDate(d) {
   }
   return d;
 }
-function genCustId(customers) {
-  const lastNum = (customers || []).reduce((acc, c) => {
-    const match = String(c.customer_id || c.id || '').match(/CUST-(\d+)/);
-    return match ? Math.max(acc, parseInt(match[1])) : acc;
-  }, 1000);
-  return `CUST-${lastNum + 1}`;
-}
 const KIDS_MEASUREMENT_FIELDS = [
   ['dress_length', 'طول الفستان'], ['chest_circ', 'محيط الصدر'], ['waist_circ', 'محيط الخصر'],
   ['shoulder_width', 'عرض الكتفين'], ['chest_length', 'طول الصدر'], ['skirt_length', 'طول التنورة'],
   ['sleeve_length', 'طول الكم'], ['armhole_circ', 'محيط الإبط'], ['neck_circ', 'محيط الرقبة'], ['total_height', 'الطول الكلي']
 ];
 const ADULT_MEASUREMENT_FIELDS = [
-  ['chest_circ', 'محيط الصدر'], ['waist_circ', 'محيط الخصر'], ['hips_circ', 'محيط الأوراك'],
+  ['chest_circ', 'محيط الصدر'], ['waist_circ', 'محيط الخصر'], ['hips_circ', 'محيط الأرداف'],
   ['dress_length', 'طول الفستان'], ['shoulder_width', 'عرض الكتفين'], ['sleeve_length', 'طول الكم'],
-  ['arm_circ', 'دوران الذراع'], ['bust_drop', 'نزول الصدر']
+  ['arm_circ', 'محيط الذراع'], ['chest_length', 'طول الصدر'], ['skirt_length', 'طول التنورة'],
+  ['armhole_circ', 'محيط الإبط'], ['neck_circ', 'محيط الرقبة'], ['bust_drop', 'نزول الصدر']
 ];
 function extractModelFabricInfo(modelName, products = [], isAdult = false) {
   if (!modelName) return { fabricType: '', defaultMeters: isAdult ? 3.5 : 2.0, price: 0, product: null, fabricsBreakdown: [] };
   const p = (products || []).find(x => (x.name || x.model_name || '').trim() === String(modelName).trim());
-  if (!p) return { fabricType: 'كريب / شيفون فاخر', defaultMeters: isAdult ? 3.5 : 2.0, price: 0, product: null, fabricsBreakdown: [] };
+  if (!p) return { fabricType: '', defaultMeters: isAdult ? 3.5 : 2.0, price: 0, product: null, fabricsBreakdown: [] };
   let fabricsBreakdown = [];
   if (p.bom && Array.isArray(p.bom) && p.bom.length > 0) {
     const bKey = isAdult ? 'M' : '6-9Y';
@@ -144,7 +138,7 @@ function extractModelFabricInfo(modelName, products = [], isAdult = false) {
       unit: b.unit || b.uom || 'متر'
     }));
   }
-  const fabricType = fabricsBreakdown.length > 0 ? fabricsBreakdown.map(f => `${f.name}: ${f.meters} ${f.unit}`).join(' | ') : (p.fabric_name || 'شيفون فاخر');
+  const fabricType = fabricsBreakdown.length > 0 ? fabricsBreakdown.map(f => `${f.name}: ${f.meters} ${f.unit}`).join(' | ') : (p.fabric_name || '');
   const defaultMeters = fabricsBreakdown[0]?.meters || parseFloat(p.yards_used || (isAdult ? 3.5 : 2.0));
   const tierKey = isAdult ? 'M' : '6-9Y';
   let price = MeasurementConverter?.resolveUnitPrice ? MeasurementConverter.resolveUnitPrice(p, tierKey) : parseFloat(p.sell_price || p.base_price || 0);
@@ -189,7 +183,7 @@ function emptyMeasurement(targetMode = 'kids') {
 }
 export const customerUtils = {
   STANDARD_CHEST, isMeasurementStale, calculateAge, getJumboFactor,
-  getBroadBracket, getSmartModelMatch, catColor, formatCleanDate, genCustId,
+  getBroadBracket, getSmartModelMatch, catColor, formatCleanDate,
   emptyMeasurement, extractModelFabricInfo, calculateCustomerRemainingBalance,
   KIDS_MEASUREMENT_FIELDS, ADULT_MEASUREMENT_FIELDS
 };

@@ -1,11 +1,15 @@
 # services/pg/pg_receipt_sync.py
 # Double-entry sync service for customer advance receipts (Liability Account)
 
-from .db_pool import clean_str, clean_num, generate_id, today_str, logger
+from decimal import Decimal
+from .db_pool import clean_str, clean_num, generate_id, today_str, logger, to_decimal
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import cascade_account_balances
-from .account_resolver import resolve_receiving_account, resolve_customer_advance_account, resolve_exchange_rate
+from .journal_lines_helper import insert_sorted_journal_lines
+from .account_resolver import resolve_receiving_account, resolve_customer_advance_account, resolve_exchange_rate, resolve_cash_account_by_currency
+from erp_core.accounting.posting_contract import post_journal_entry, validate_balanced_journal_lines
+from services.security import assert_period_open
 
 
 def normalize_payment_method(raw_m):
@@ -88,21 +92,25 @@ def sync_advance_receipt(cur, data):
             RETURNING *;""", (pay_id, pay_no, cust_id, order_id, amt, curr, rate, base_amt, pay_m, cash_acc, tgt_acc, p_date, notes, p_name, user_id))
         res = dict(cur.fetchone())
 
-    jv_no = get_next_sequence_number(cur, 'JV', fallback_prefix='JV-')
-    jv_id = f"JV-{pay_no}"
-    cur.execute("""INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-        amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Receipt', %s, %s, %s, 'Posted', %s, %s)
-        ON CONFLICT (id) DO UPDATE SET entry_no = EXCLUDED.entry_no, amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount,
-        base_amount = EXCLUDED.base_amount, debit_account_id = EXCLUDED.debit_account_id, credit_account_id = EXCLUDED.credit_account_id, currency = EXCLUDED.currency, notes = EXCLUDED.notes;""",
-        (jv_id, jv_no, p_date, f"سند قبض عربون {pay_no}: {p_name}", cash_acc, tgt_acc, amt, amt, base_amt, pay_id, curr, rate, notes, user_id))
-
-    cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (jv_id,))
-    cur.execute("""INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES
-        (%s, %s, %s, %s, %s, 0.0, %s, 0.0),
-        (%s, %s, %s, %s, 0.0, %s, 0.0, %s);""",
-        (generate_id("JVL"), jv_id, cash_acc, f"مدين - عربون عميل {p_name} ({pay_no})", amt, base_amt,
-         generate_id("JVL"), jv_id, tgt_acc, f"دائن - أمانات وعرابين فساتين ({p_name})", amt, base_amt))
+    assert_period_open(cur, p_date)
+    jv_no, jv_id = get_next_sequence_number(cur, 'JV', fallback_prefix='JV-'), f"JV-{pay_no}"
+    amt_dec, base_dec, rate_dec = to_decimal(amt), to_decimal(base_amt), to_decimal(rate)
+    jv_lines = [
+        (cash_acc, f"مدين - عربون عميل {p_name} ({pay_no})", amt_dec, Decimal('0.0000'), base_dec, Decimal('0.0000')),
+        (tgt_acc, f"دائن - أمانات وعرابين فساتين ({p_name})", Decimal('0.0000'), amt_dec, Decimal('0.0000'), base_dec),
+    ]
+    cur.execute("SELECT id FROM journal_entries WHERE id = %s LIMIT 1;", (jv_id,))
+    if cur.fetchone():
+        validate_balanced_journal_lines(jv_lines, jv_no)
+        cur.execute("""UPDATE journal_entries SET entry_no = %s, amount = %s, total_amount = %s, base_amount = %s,
+            debit_account_id = %s, credit_account_id = %s, currency = %s, notes = %s WHERE id = %s;""",
+            (jv_no, amt_dec, amt_dec, base_dec, cash_acc, tgt_acc, curr, notes, jv_id))
+        cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (jv_id,))
+        insert_sorted_journal_lines(cur, jv_id, jv_lines)
+    else:
+        post_journal_entry(cur, entry_id=jv_id, entry_no=jv_no, entry_date=p_date, description=f"سند قبض عربون {pay_no}: {p_name}",
+            lines=jv_lines, ref_type='Receipt', ref_id=pay_id, currency=curr, exchange_rate=rate_dec,
+            notes=notes, created_by=user_id, debit_account_id=cash_acc, credit_account_id=tgt_acc, amount=amt_dec, base_amount=base_dec)
 
     cur.execute("UPDATE chart_of_accounts SET current_balance = COALESCE(current_balance, 0.0) + %s WHERE id = %s OR account_code = %s;", (base_amt, cash_acc, cash_acc))
     cur.execute("UPDATE chart_of_accounts SET current_balance = COALESCE(current_balance, 0.0) + %s WHERE id = %s OR account_code = %s;", (base_amt, tgt_acc, tgt_acc))
@@ -161,19 +169,16 @@ def recalculate_advance_deposits(cur):
     for cid in distinct_custs:
         try: sync_customer_order_from_voucher(cur, cid)
         except Exception: pass
-
     tgt_acc = resolve_customer_advance_account(cur)
     cur.execute("SELECT COALESCE(SUM(debit), 0.0) as settled_adv FROM journal_entry_lines WHERE account_id = %s;", (tgt_acc,))
     settled_row = cur.fetchone()
     settled_adv = clean_num(settled_row['settled_adv'] if settled_row else 0.0)
     net_adv = max(0.0, tot_adv - settled_adv)
-
     cur.execute("UPDATE chart_of_accounts SET current_balance = %s WHERE id = %s OR account_code = '202';", (net_adv, tgt_acc))
     cascade_account_balances(cur)
     logger.info(f"✅ تم تصحيح رصيد حساب العربونات في شجرة الحسابات: {net_adv:,.2f} YER")
     sync_all_unvouchered_advances(cur)
     return {"total_advances": net_adv, "gross_advances": tot_adv, "settled": settled_adv, "count": len(rows), "synced_customers": len(distinct_custs)}
-
 
 def sync_all_unvouchered_advances(cur):
     """مزامنة خلفية للطلبات والعملاء الذين لديهم مبالغ عربون مدفوعة لم يُنشأ لها سند قبض أو قيد محاسبي"""

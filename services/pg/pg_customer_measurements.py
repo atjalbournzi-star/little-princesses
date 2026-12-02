@@ -2,14 +2,38 @@
 # Customer children & measurements persistence (supports DEPENDENT & SELF/Women profiles)
 
 import json
+import re
+from decimal import Decimal
 from .db_pool import clean_str, clean_num
 from .pg_sequences import get_next_sequence_number
+
+
+def _json_default(o):
+    return float(o) if isinstance(o, Decimal) else str(o)
 
 
 def _opt_num(val):
     if val is None or str(val).strip() == '':
         return None
     return clean_num(val)
+
+
+def _safe_date(val):
+    if not val:
+        return None
+    s = str(val).strip()
+    for i, d in enumerate('٠١٢٣٤٥٦٧٨٩'):
+        s = s.replace(d, str(i))
+    for i, d in enumerate('۰۱۲۳۴۵۶۷۸۹'):
+        s = s.replace(d, str(i))
+    m = re.search(r'(\d{4})[/-](\d{1,2})[/-](\d{1,2})', s)
+    return f"{int(m.group(1)):04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else None
+
+
+def _clean_comfort(val):
+    if isinstance(val, list):
+        return ', '.join(clean_str(x) for x in val if clean_str(x))
+    return clean_str(val)
 
 
 def save_meas_and_children(cur, cust_id, meas_list, children_list=None, user_id='admin'):
@@ -67,10 +91,10 @@ def save_meas_and_children(cur, cust_id, meas_list, children_list=None, user_id=
         else:
             m['child_id'] = chld_id
 
-        m_ev = clean_str(m.get('event_date') or m.get('date') or '') or None
-        m_ms = clean_str(m.get('meas_date') or m.get('measurement_date') or '') or None
+        m_ev = _safe_date(m.get('event_date') or m.get('date'))
+        m_ms = _safe_date(m.get('meas_date') or m.get('measurement_date'))
         meas_id = clean_str(m.get('id') or m.get('measurement_id'))
-        if not meas_id or meas_id.startswith('MEAS-NEW'):
+        if not meas_id or meas_id.startswith('MEAS-NEW') or meas_id.isdigit():
             meas_id = get_next_sequence_number(cur, 'MEAS', fallback_prefix='MEAS-')
         m['id'] = m['measurement_id'] = meas_id
 
@@ -88,7 +112,7 @@ def save_meas_and_children(cur, cust_id, meas_list, children_list=None, user_id=
         m_img = clean_str(m.get('model_image') or m.get('model_img') or m.get('image_url') or '')
         raw_fbr = m.get('fabrics_breakdown') or m.get('bom_items') or m.get('fabrics_data') or []
         m_price = clean_num(m.get('adjusted_price') or m.get('price') or 0.0)
-        hip_circ = _opt_num(m.get('hip_circ') or m.get('hip_cm'))
+        hip_circ = _opt_num(m.get('hip_circ') or m.get('hips_circ') or m.get('hip_cm'))
         arm_circ = _opt_num(m.get('arm_circ') or m.get('arm_cm'))
         extra_raw = m.get('extra_measurements_json')
         if isinstance(extra_raw, str):
@@ -96,7 +120,12 @@ def save_meas_and_children(cur, cust_id, meas_list, children_list=None, user_id=
                 extra_raw = json.loads(extra_raw)
             except Exception:
                 extra_raw = {}
-        extra_json = json.dumps(extra_raw if isinstance(extra_raw, dict) else {}, ensure_ascii=False)
+        extra_dict = extra_raw if isinstance(extra_raw, dict) else {}
+        if m.get('raw_measurements_mm'):
+            extra_dict['raw_measurements_mm'] = m['raw_measurements_mm']
+        if m.get('studio_session_id'):
+            extra_dict['studio_session_id'] = m['studio_session_id']
+        extra_json = json.dumps(extra_dict, ensure_ascii=False, default=_json_default)
 
         cur.execute("""
             INSERT INTO measurements (
@@ -119,7 +148,7 @@ def save_meas_and_children(cur, cust_id, meas_list, children_list=None, user_id=
                 armpit_circ = EXCLUDED.armpit_circ, neck_circ = EXCLUDED.neck_circ,
                 wearer_type = EXCLUDED.wearer_type, target_segment = EXCLUDED.target_segment,
                 hip_circ = EXCLUDED.hip_circ, arm_circ = EXCLUDED.arm_circ,
-                extra_measurements_json = EXCLUDED.extra_measurements_json,
+                extra_measurements_json = COALESCE(measurements.extra_measurements_json, '{}'::jsonb) || EXCLUDED.extra_measurements_json,
                 model_name = EXCLUDED.model_name, model_id = EXCLUDED.model_id, product_id = EXCLUDED.product_id,
                 selected_color = EXCLUDED.selected_color, color = EXCLUDED.color, dress_color = EXCLUDED.dress_color,
                 model_image = EXCLUDED.model_image, model_img = EXCLUDED.model_img, image_url = EXCLUDED.image_url,
@@ -134,16 +163,23 @@ def save_meas_and_children(cur, cust_id, meas_list, children_list=None, user_id=
             clean_num(m.get('sleeve_length') or m.get('sleeve_len')),
             clean_num(m.get('chest_circ')), clean_num(m.get('waist_circ')),
             clean_num(m.get('shoulder_width') or m.get('shoulder_w')),
-            clean_num(m.get('armpit_circ')), clean_num(m.get('neck_circ')),
+            clean_num(m.get('armpit_circ') or m.get('armhole_circ')), clean_num(m.get('neck_circ')),
             wearer_type, target_seg, hip_circ, arm_circ, extra_json,
             m_mod_name, m_mod_id, m_mod_id, m_color, m_color, m_color, m_img, m_img, m_img,
-            clean_str(m.get('comfort_profile')), notes_final, m_ev, m_ms,
-            json.dumps(raw_fbr, ensure_ascii=False), m_price, m_price,
+            _clean_comfort(m.get('comfort_profile')), notes_final, m_ev, m_ms,
+            json.dumps(raw_fbr, ensure_ascii=False, default=_json_default), m_price, m_price,
         ))
         meas_row = dict(cur.fetchone())
+        for k, v in list(meas_row.items()):
+            if isinstance(v, Decimal):
+                meas_row[k] = float(v)
         for k in ('created_at', 'updated_at', 'date', 'measurement_date'):
             if meas_row.get(k):
                 meas_row[k] = str(meas_row[k])
+        meas_row['dress_length'] = meas_row.get('dress_len')
+        meas_row['total_height'] = meas_row.get('total_len')
+        meas_row['selected_model'] = meas_row.get('model_name') or ''
+        meas_row['sewing_notes'] = meas_row.get('notes') or ''
         saved_meas.append(meas_row)
 
     return saved_children, saved_meas

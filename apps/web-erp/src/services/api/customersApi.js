@@ -23,18 +23,14 @@ export const customerAPI = {
       return await Promise.resolve({ success: false });
     },
     createCustomer: async (data) => {
-      try {
-        const res = await fetch('/api/crm/customers', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        }).then(r => r.json());
-        if (res && res.success) return res;
-        if (res && res.error) throw new Error(res.error);
-      } catch (e) {
-        if (e.message && e.message.includes('مسجل مسبقاً')) throw e;
-      }
-      return await Promise.resolve({ success: false });
+      const resp = await fetch('/api/crm/customers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.ok && res && res.success) return res;
+      throw new Error(res?.error || res?.message || 'فشل حفظ بيانات العميل في الخادم');
     },
     saveCustomer: async (data) => {
       return await customerAPI.createCustomer(data);
@@ -44,6 +40,21 @@ export const customerAPI = {
     },
     deleteCustomer: async (id) => {
       return await Promise.resolve({ success: false });
+    },
+    getCustomerStats: async (currencyCode = '') => {
+      try {
+        const q = currencyCode ? `?currency=${encodeURIComponent(currencyCode)}` : '';
+        const res = await fetch(`/api/crm/customers/stats${q}`).then(r => r.json());
+        if (res && res.success && res.data) return res.data;
+      } catch (e) {}
+      return null;
+    },
+    getPortalMetadata: async () => {
+      try {
+        const res = await fetch('/api/crm/customers/metadata').then(r => r.json());
+        if (res && res.success && res.data) return res.data;
+      } catch (e) {}
+      return null;
     },
     getMeasurements: async (customerId) => {
       try {

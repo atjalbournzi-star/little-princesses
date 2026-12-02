@@ -15,6 +15,7 @@ export function OrderTailoringAxesBar({
   custody, setCustody,
   sizeMatrixId, setSizeMatrixId,
   sizeAdjustments, setSizeAdjustments,
+  showToast,
 }) {
 const designImgRef = useRef(null);
   const cmtImgRef = useRef(null);

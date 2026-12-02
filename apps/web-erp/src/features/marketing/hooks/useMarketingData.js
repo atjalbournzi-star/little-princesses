@@ -1,25 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { API } from '../../../services/api.js';
+import { useState, useEffect, useCallback } from 'react';
 import { marketingAPI } from '../../../services/api/marketingApi.js';
+import { toNum } from '../utils/marketingFormatters.js';
 
 // src/features/marketing/hooks/useMarketingData.js
-// ====================================================================
-// Hook: useMarketingData — جلب وتهيئة بيانات التسويق من الخادم الموحد
-// ====================================================================
 export function useMarketingData({ campaigns, setCampaigns, showToast, timeframe }) {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
 
-  // Phase 1 Real Backend States
-  const [localCampaigns, setLocalCampaigns] = useState([]);
+  const [localCampaigns, setLocalCampaigns] = useState(campaigns || []);
   const [platformsData, setPlatformsData] = useState([]);
   const [matrixData, setMatrixData] = useState([]);
   const [contentData, setContentData] = useState([]);
   const [commentsData, setCommentsData] = useState([]);
+  const [conversationsData, setConversationsData] = useState([]);
   const [webhookLogs, setWebhookLogs] = useState([]);
   const [dashboardSummary, setDashboardSummary] = useState(null);
 
-  // Phase 2 AI Intelligence States
   const [aiScores, setAiScores] = useState([]);
   const [nlpCommentsData, setNlpCommentsData] = useState({ data: [], summary: {} });
   const [intentConvsData, setIntentConvsData] = useState([]);
@@ -27,98 +23,100 @@ export function useMarketingData({ campaigns, setCampaigns, showToast, timeframe
   const [campaignAttrData, setCampaignAttrData] = useState([]);
   const [dailyBriefData, setDailyBriefData] = useState({ brief: {}, trends: {} });
   const [aiRecsData, setAiRecsData] = useState([]);
+  const [weightsData, setWeightsData] = useState({});
 
-  // Phase 3 SaaS Executive States
   const [executiveKPIs, setExecutiveKPIs] = useState({});
   const [funnelData, setFunnelData] = useState([]);
   const [smartAlerts, setSmartAlerts] = useState([]);
   const [customerSegments, setCustomerSegments] = useState({});
-  const [userPermissions, setUserPermissions] = useState({ role: 'Admin', can_change_budget: true });
+  const [userPermissions, setUserPermissions] = useState({ role: 'data_entry', can_change_budget: false });
 
-  const fetchAllMarketingData = async () => {
+  const fetchAllMarketingData = useCallback(async () => {
     setLoading(true);
     try {
-      if (marketingAPI) {
-        const results = await Promise.allSettled([
-          marketingAPI.getPlatforms(),
-          marketingAPI.getCapabilityMatrix(),
-          marketingAPI.getCampaigns(),
-          marketingAPI.getContent(),
-          marketingAPI.getComments(),
-          marketingAPI.getWebhooks(),
-          marketingAPI.getDashboard(),
-          marketingAPI.getAIScores(),
-          marketingAPI.getNLPComments(),
-          marketingAPI.getIntentConversations(),
-          marketingAPI.getProductsIntelligence(),
-          marketingAPI.getCampaignAttribution(),
-          marketingAPI.getDailyBrief(),
-          marketingAPI.getRecommendations(),
-          marketingAPI.getExecutiveKPIs(timeframe),
-          marketingAPI.getFunnel(),
-          marketingAPI.getSmartAlerts(),
-          marketingAPI.getCustomerIntelligence(),
-          marketingAPI.getPermissions()
-        ]);
-        const [
-          pRes, mRes, cRes, cntRes, cmtRes, whRes, dRes, aiScRes,
-          nlpRes, intRes, prodAiRes, attrRes, dbRes, recRes,
-          kpiRes, fnRes, altRes, custRes, permRes
-        ] = results.map(r => r.status === 'fulfilled' ? r.value : null);
+      const results = await Promise.allSettled([
+        marketingAPI.getPlatforms(),
+        marketingAPI.getCapabilityMatrix(),
+        marketingAPI.getCampaigns(),
+        marketingAPI.getContent(),
+        marketingAPI.getComments(),
+        marketingAPI.getConversations(),
+        marketingAPI.getWebhooks(),
+        marketingAPI.getDashboard(),
+        marketingAPI.getAIScores(),
+        marketingAPI.getNLPComments(),
+        marketingAPI.getIntentConversations(),
+        marketingAPI.getProductsIntelligence(),
+        marketingAPI.getCampaignAttribution(),
+        marketingAPI.getDailyBrief(),
+        marketingAPI.getRecommendations(),
+        marketingAPI.getWeights(),
+        marketingAPI.getExecutiveKPIs(timeframe),
+        marketingAPI.getFunnel(),
+        marketingAPI.getSmartAlerts(),
+        marketingAPI.getCustomerIntelligence(),
+        marketingAPI.getPermissions(),
+      ]);
+      const [
+        pRes, mRes, cRes, cntRes, cmtRes, convRes, whRes, dRes, aiScRes,
+        nlpRes, intRes, prodAiRes, attrRes, dbRes, recRes, wtRes,
+        kpiRes, fnRes, altRes, custRes, permRes,
+      ] = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
 
-        if (pRes?.success) setPlatformsData(pRes.data || []);
-        if (mRes?.success) setMatrixData(mRes.data || []);
-        if (cRes?.success) {
-          setLocalCampaigns(cRes.data || []);
-          if (setCampaigns) setCampaigns(cRes.data || []);
-        }
-        if (cntRes?.success) setContentData(cntRes.data || []);
-        if (cmtRes?.success) setCommentsData(cmtRes.data || []);
-        if (whRes?.success) setWebhookLogs(whRes.data || []);
-        if (dRes?.success) setDashboardSummary(dRes.data || dRes.summary || null);
-        if (aiScRes?.success) setAiScores(aiScRes.data || []);
-        if (nlpRes?.success) setNlpCommentsData({ data: nlpRes.data || [], summary: nlpRes.summary || {} });
-        if (intRes?.success) setIntentConvsData(intRes.data || []);
-        if (prodAiRes?.success) setProductsAIData(prodAiRes.data || []);
-        if (attrRes?.success) setCampaignAttrData(attrRes.data || []);
-        if (dbRes?.success) setDailyBriefData({ brief: dbRes.brief || {}, trends: dbRes.trends || {} });
-        if (recRes?.success) setAiRecsData(recRes.data || []);
-        if (kpiRes?.success) setExecutiveKPIs(kpiRes.kpis || {});
-        if (fnRes?.success) setFunnelData(fnRes.funnel || []);
-        if (altRes?.success) setSmartAlerts(altRes.alerts || []);
-        if (custRes?.success) setCustomerSegments(custRes.segments || {});
-        if (permRes?.success) setUserPermissions(permRes.permissions || {});
+      if (pRes?.success) setPlatformsData(pRes.data || []);
+      if (mRes?.success) setMatrixData(mRes.data || []);
+      if (cRes?.success) {
+        setLocalCampaigns(cRes.data || []);
+        if (setCampaigns) setCampaigns(cRes.data || []);
       }
+      if (cntRes?.success) setContentData(cntRes.data || []);
+      if (cmtRes?.success) setCommentsData(cmtRes.data || []);
+      if (convRes?.success) setConversationsData(convRes.data || []);
+      if (whRes?.success) setWebhookLogs(whRes.data || []);
+      if (dRes?.success) setDashboardSummary(dRes.data || dRes.summary || null);
+      if (aiScRes?.success) setAiScores(aiScRes.data || []);
+      if (nlpRes?.success) setNlpCommentsData({ data: nlpRes.data || [], summary: nlpRes.summary || {} });
+      if (intRes?.success) setIntentConvsData(intRes.data || []);
+      if (prodAiRes?.success) setProductsAIData(prodAiRes.data || []);
+      if (attrRes?.success) setCampaignAttrData(attrRes.data || []);
+      if (dbRes?.success) setDailyBriefData({ brief: dbRes.brief || {}, trends: dbRes.trends || {} });
+      if (recRes?.success) setAiRecsData(recRes.data || []);
+      if (wtRes?.success && wtRes.weights) setWeightsData(wtRes.weights);
+      if (kpiRes?.success) setExecutiveKPIs(kpiRes.kpis || {});
+      if (fnRes?.success) setFunnelData(fnRes.funnel || []);
+      if (altRes?.success) setSmartAlerts(altRes.alerts || []);
+      if (custRes?.success) setCustomerSegments(custRes.segments || {});
+      if (permRes?.success) setUserPermissions(permRes.permissions || {});
     } catch (err) {
-      console.error('Marketing API Error', err);
       if (showToast) showToast('تعذر جلب بيانات التسويق من الخادم الموحد', 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [setCampaigns, showToast, timeframe]);
 
   useEffect(() => {
     fetchAllMarketingData();
-  }, [timeframe]);
+  }, [fetchAllMarketingData]);
 
-  const filteredCampaigns = (localCampaigns || []).filter(c =>
-    !search || (c.campaign_name || '').includes(search) || (c.platform || '').includes(search)
+  const q = (search || '').toLowerCase();
+  const filteredCampaigns = (localCampaigns || []).filter((c) =>
+    !q || (c.campaign_name || '').toLowerCase().includes(q) || (c.platform || '').toLowerCase().includes(q)
   );
 
-  const totalBudget = (localCampaigns || []).reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0);
-  const activeCampaignsCount = (localCampaigns || []).filter(c => c.status === 'نشط').length;
-  const connectedPlatformsCount = (platformsData || []).filter(p => p.status === 'connected').length;
+  const totalBudget = (localCampaigns || []).reduce((acc, c) => acc + toNum(c.budget, 0), 0);
+  const activeCampaignsCount = (localCampaigns || []).filter((c) => ['نشط', 'active', 'Active'].includes(c.status)).length;
+  const connectedPlatformsCount = (platformsData || []).filter((p) => p.status === 'connected').length;
 
   return {
     loading, setLoading, search, setSearch,
     localCampaigns, setLocalCampaigns,
     platformsData, matrixData, contentData,
-    commentsData, webhookLogs, dashboardSummary,
+    commentsData, conversationsData, webhookLogs, dashboardSummary,
     aiScores, nlpCommentsData, intentConvsData,
-    productsAIData, campaignAttrData, dailyBriefData, aiRecsData,
+    productsAIData, campaignAttrData, dailyBriefData, aiRecsData, weightsData,
     executiveKPIs, funnelData, smartAlerts, customerSegments, userPermissions,
     filteredCampaigns, totalBudget, activeCampaignsCount, connectedPlatformsCount,
-    fetchAllMarketingData
+    fetchAllMarketingData,
   };
 }
 

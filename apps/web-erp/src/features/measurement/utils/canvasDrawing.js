@@ -142,7 +142,7 @@ function drawMeasurementLines(ctx, measurements, activeId, unit, H_imgToWorld, i
   });
 }
 
-function drawMagnifierLoupe(ctx, canvas, processedimgPt, targetInfo, zoom, panX, panY, loupePower = 8) {
+function drawMagnifierLoupe(ctx, canvas, processedCanvas, imgPt, targetInfo, zoom, panX, panY, loupePower = 8) {
   if (!loupePower || !imgPt || !processedCanvas?.width) return;
   const sxScreen = imgPt.x * zoom + panX, syScreen = imgPt.y * zoom + panY, r = 78;
   let lx = sxScreen - 110, ly = syScreen - 110;
@@ -156,7 +156,7 @@ function drawMagnifierLoupe(ctx, canvas, processedimgPt, targetInfo, zoom, panX,
   ctx.beginPath(); ctx.arc(lx, ly, r - 3, 0, Math.PI * 2); ctx.clip();
   const sampleR = r / (zoom * loupePower);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(processedimgPt.x - sampleR, imgPt.y - sampleR, sampleR * 2, sampleR * 2, lx - r, ly - r, r * 2, r * 2);
+  ctx.drawImage(processedCanvas, imgPt.x - sampleR, imgPt.y - sampleR, sampleR * 2, sampleR * 2, lx - r, ly - r, r * 2, r * 2);
 
   // Sub-pixel 8x precision grid & reticle
   const accColor = targetInfo?.type === 'a4' ? '#38bdf8' : (targetInfo?.end === 'cp' ? '#f59e0b' : '#10b981');
@@ -174,11 +174,11 @@ function drawMagnifierLoupe(ctx, canvas, processedimgPt, targetInfo, zoom, panX,
   ctx.restore();
 }
 
-function createAnnotatedExportCanvas(processeda4Corners, a4Orientation, measurements, unit, H_imgToWorld, orderId, customerName, opts = {}) {
+function createAnnotatedExportCanvas(processedCanvas, a4Corners, a4Orientation, measurements, unit, H_imgToWorld, orderId, customerName, opts = {}) {
   if (!processedCanvas?.width) return null;
   const outCanvas = document.createElement('canvas');
   outCanvas.width = processedCanvas.width; outCanvas.height = processedCanvas.height;
-  const ctx = outCanvas.getContext('2d'); ctx.drawImage(processed0, 0);
+  const ctx = outCanvas.getContext('2d'); ctx.drawImage(processedCanvas, 0, 0);
   const invScale = Math.max(0.6, processedCanvas.width / 1100);
   drawA4Overlay(ctx, a4Corners, a4Orientation, null, false, invScale, null);
   drawMeasurementLines(ctx, measurements, null, unit, H_imgToWorld, invScale, null, opts);

@@ -64,7 +64,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
     }
   };
 
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const backdropCls = hasSession
     ? 'fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-[4px] animate-fadeIn'
     : 'fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#F8FAFC] dark:bg-gradient-to-br dark:from-[#0B132B] dark:via-[#0F172A] dark:to-[#1E1B4B] animate-fadeIn';

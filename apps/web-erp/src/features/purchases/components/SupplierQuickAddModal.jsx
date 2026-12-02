@@ -95,7 +95,7 @@ export function SupplierQuickAddModal({
     }
   };
 
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
 
   const modalContent = (
     <div className="fixed inset-0 w-screen h-screen backdrop-blur-sm bg-slate-950/80 z-[10000] flex items-center justify-center p-4 transition-all select-none" dir="rtl" onClick={onClose}>

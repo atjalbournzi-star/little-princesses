@@ -16,7 +16,8 @@ export function PieceRateDetailsModal({
   piecesError = null,
   currencyDisplay = "YER",
   onLiquidatePieces,
-  onProceedToPayout
+  onProceedToPayout,
+  showToast
 }) {
   const [submitting, setSubmitting] = useState(false);
   if (!selectedTailorForPieces) return null;

@@ -8,7 +8,8 @@ export function ProductBasicInfoForm({
   actions,
   availableCategories = [],
   availableCollections = [],
-  onCategoryCreated
+  onCategoryCreated,
+  showToast: propShowToast
 }) {
   const {
     modelName, setModelName, smartCode, setSmartCode, generateNewSmartCode,
@@ -16,6 +17,7 @@ export function ProductBasicInfoForm({
     collection, setCollection, imageUrl, setImageUrl,
     selectedSizes = [], toggleSize, selectedColors = [], setSelectedColors, toggleColor
   } = actions;
+  const showToast = propShowToast || actions?.showToast;
 
   const u = productUtils || {};
   const segments = u.SEGMENTS || {};

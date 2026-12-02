@@ -44,7 +44,7 @@ export function PurchaseModal({
     reader.readAsDataURL(file);
   };
 
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
 
   const content = (
     <>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { fmtNum } from '../utils/marketingFormatters.js';
 
 // src/features/marketing/components/MarketingRecsWeights.jsx
 // ====================================================================
@@ -31,7 +32,7 @@ export function MarketingRecsWeights({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 dark:text-white text-[11px]">{rec.title}</span>
-                    <span className="text-[10px] font-bold font-mono bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.2 rounded border border-indigo-200 dark:border-indigo-800">ثقة: {rec.confidence}%</span>
+                    <span className="text-[10px] font-bold font-mono bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.2 rounded border border-indigo-200 dark:border-indigo-800">ثقة: {fmtNum(rec.confidence)}%</span>
                   </div>
                   <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-[#111C38] p-2 rounded-md border border-slate-200 dark:border-slate-800">
                     {rec.recommendation}

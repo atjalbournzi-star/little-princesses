@@ -211,8 +211,8 @@ export function JobTicketPrintModal({ isOpen, onClose, job, product }) {
     </div>
   );
 
-  if (typeof document !== 'undefined' && typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) {
-    return ReactDOM.createPortal(modalNode, document.body);
+  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.ReactDOM?.createPortal) {
+    return window.ReactDOM.createPortal(modalNode, document.body);
   }
   return modalNode;
 }

@@ -7,7 +7,7 @@ export function VoucherViewModal({
 }) {
   if (!voucher) return null;
 
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-[4px] animate-fadeIn" dir="rtl" onClick={onClose}>
       <div className="bg-white dark:bg-[#1e2433] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-[#E8E5EA] dark:border-[#2d3748] text-right" onClick={e => e.stopPropagation()}>

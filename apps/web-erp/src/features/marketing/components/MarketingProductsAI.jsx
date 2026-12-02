@@ -1,4 +1,5 @@
 import React from 'react';
+import { fmtNum, fmtDec } from '../utils/marketingFormatters.js';
 
 // src/features/marketing/components/MarketingProductsAI.jsx
 // ====================================================================
@@ -36,17 +37,17 @@ export function MarketingProductsAI({ productsAIData, campaignAttrData, currLabe
                 (productsAIData || []).map((p, idx) => (
                   <tr key={p.id || idx} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
                     <td className="px-2.5 py-1 font-bold text-slate-800 dark:text-white">{p.model_name}</td>
-                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{Number(p.reach || 0).toLocaleString('en-US')}</td>
-                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{p.saves || 0} / {p.shares || 0}</td>
-                    <td className="px-2.5 py-1 text-center font-bold text-indigo-600 dark:text-indigo-400 font-mono tabular-nums">{p.orders || 0}</td>
-                    <td className="px-2.5 py-1 font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{Number(p.revenue || 0).toLocaleString('en-US')} {currLabel}</td>
-                    <td className="px-2.5 py-1 text-slate-600 dark:text-slate-400 font-mono tabular-nums">{Number(p.cogs || 0).toLocaleString('en-US')} {currLabel}</td>
-                    <td className="px-2.5 py-1 text-rose-600 dark:text-rose-400 font-mono tabular-nums">{Number(p.ad_spend || 0).toLocaleString('en-US')} {currLabel}</td>
-                    <td className="px-2.5 py-1 font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{Number(p.profit || 0).toLocaleString('en-US')} {currLabel}</td>
-                    <td className="px-2.5 py-1 text-center font-bold text-sky-600 dark:text-sky-400 font-mono tabular-nums">{p.roas}x</td>
-                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{p.cac} {currLabel}</td>
+                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{fmtNum(p.reach)}</td>
+                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{fmtNum(p.saves)} / {fmtNum(p.shares)}</td>
+                    <td className="px-2.5 py-1 text-center font-bold text-indigo-600 dark:text-indigo-400 font-mono tabular-nums">{fmtNum(p.orders)}</td>
+                    <td className="px-2.5 py-1 font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{fmtNum(p.revenue)} {currLabel}</td>
+                    <td className="px-2.5 py-1 text-slate-600 dark:text-slate-400 font-mono tabular-nums">{fmtNum(p.cogs)} {currLabel}</td>
+                    <td className="px-2.5 py-1 text-rose-600 dark:text-rose-400 font-mono tabular-nums">{fmtNum(p.ad_spend)} {currLabel}</td>
+                    <td className="px-2.5 py-1 font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{fmtNum(p.profit)} {currLabel}</td>
+                    <td className="px-2.5 py-1 text-center font-bold text-sky-600 dark:text-sky-400 font-mono tabular-nums">{fmtDec(p.roas)}x</td>
+                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{fmtNum(p.cac)} {currLabel}</td>
                     <td className="px-2.5 py-1 text-center">
-                      <span className="bg-pink-500/10 text-pink-600 dark:text-pink-300 px-1.5 py-0.2 rounded border border-pink-200 dark:border-pink-800 font-mono text-[10px] font-bold">{p.overall_score}</span>
+                      <span className="bg-pink-500/10 text-pink-600 dark:text-pink-300 px-1.5 py-0.2 rounded border border-pink-200 dark:border-pink-800 font-mono text-[10px] font-bold">{fmtNum(p.overall_score)}</span>
                     </td>
                   </tr>
                 ))
@@ -73,7 +74,7 @@ export function MarketingProductsAI({ productsAIData, campaignAttrData, currLabe
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
                   <div>
                     <h4 className="font-bold text-slate-900 dark:text-white text-[11px]">{cmp.campaign_name}</h4>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">{cmp.platform} • ميزانية: {cmp.budget} {currLabel}</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">{cmp.platform} • ميزانية: {fmtNum(cmp.budget)} {currLabel}</p>
                   </div>
                   <span className="text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.2 rounded border border-indigo-200 dark:border-indigo-800">{cmp.campaign_id}</span>
                 </div>
@@ -82,8 +83,8 @@ export function MarketingProductsAI({ productsAIData, campaignAttrData, currLabe
                     <div key={mName} className="flex items-center justify-between bg-white dark:bg-[#111C38] p-1.5 rounded-md border border-slate-200 dark:border-slate-800">
                       <span className="font-bold text-slate-800 dark:text-slate-200 text-[10.5px]">{mName}</span>
                       <div className="flex items-center gap-1.5 font-mono text-[10.5px]">
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{mVal.attributed_revenue} {currLabel}</span>
-                        <span className="text-slate-400">({mVal.attributed_orders})</span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{fmtNum(mVal.attributed_revenue)} {currLabel}</span>
+                        <span className="text-slate-400">({fmtNum(mVal.attributed_orders)})</span>
                         <span className={`text-[9px] px-1 py-0.2 rounded font-bold ${mVal.data_source === 'Actual' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-600 dark:text-amber-300'}`}>
                           {mVal.data_source}
                         </span>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AddRoleModal } from './AddRoleModal.jsx';
 import { JobRolesService } from '../../../services/api/jobRolesApi.js';
 
@@ -7,18 +7,18 @@ export function EmployeeModal({
   isOpen, onClose, onSave, editingEmployee = null, currencyDisplay = "SAR",
   jobRoles = [], onAddNewRole = null, showToast = null
 }) {
-  const [empName, setEmpName] = useModalState("");
-  const [empRole, setEmpRole] = useModalState("خياط");
-  const [empType, setEmpType] = useModalState("راتب شهري");
-  const [empSalary, setEmpSalary] = useModalState("");
-  const [empPhone, setEmpPhone] = useModalState("");
-  const [empDate, setEmpDate] = useModalState(new Date().toISOString().split("T")[0]);
-  const [empStatus, setEmpStatus] = useModalState("نشط");
-  const [isSubmitting, setIsSubmitting] = useModalState(false);
-  const [showAddRoleModal, setShowAddRoleModal] = useModalState(false);
-  const [localRoles, setLocalRoles] = useModalState([]);
+  const [empName, setEmpName] = useState("");
+  const [empRole, setEmpRole] = useState("خياط");
+  const [empType, setEmpType] = useState("راتب شهري");
+  const [empSalary, setEmpSalary] = useState("");
+  const [empPhone, setEmpPhone] = useState("");
+  const [empDate, setEmpDate] = useState(new Date().toISOString().split("T")[0]);
+  const [empStatus, setEmpStatus] = useState("نشط");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showAddRoleModal, setShowAddRoleModal] = useState(false);
+  const [localRoles, setLocalRoles] = useState([]);
 
-  useModalEffect(() => {
+  useEffect(() => {
     if (jobRoles && jobRoles.length > 0) {
       setLocalRoles(jobRoles);
     } else if (JobRolesService?.getJobRoles) {
@@ -26,7 +26,7 @@ export function EmployeeModal({
     }
   }, [jobRoles, isOpen]);
 
-  const activeRoles = useModalMemo(() => {
+  const activeRoles = useMemo(() => {
     const list = localRoles.length > 0 ? localRoles : (jobRoles.length > 0 ? jobRoles : []);
     if (empRole && !list.some(r => r.role_name === empRole)) {
       return [...list, { role_name: empRole, display_name: empRole, is_production: false }];
@@ -34,7 +34,7 @@ export function EmployeeModal({
     return list;
   }, [localRoles, jobRoles, empRole]);
 
-  useModalEffect(() => {
+  useEffect(() => {
     setIsSubmitting(false);
     if (editingEmployee) {
       setEmpName(editingEmployee.name || "");

@@ -109,4 +109,103 @@
     background-image: var(--brand-light-gradient-hover) !important;
     box-shadow: var(--brand-light-shadow) !important;
   }
+
+  /* 4. Topbar Unified Ghost Controls (Light Mode Only — Matches First Quick-Action Icon Style) */
+  html:not(.dark) .lp-top-header .lp-topbar-quick-btn,
+  html:not(.dark) .lp-top-header .lp-topbar-btn {
+    background-color: var(--topbar-btn-bg) !important;
+    background-image: none !important;
+    border: 1px solid var(--topbar-btn-border) !important;
+    color: var(--topbar-btn-text) !important;
+    box-shadow: none !important;
+  }
+  html:not(.dark) .lp-top-header .lp-topbar-quick-btn:hover,
+  html:not(.dark) .lp-top-header .lp-topbar-btn:hover {
+    background-color: var(--topbar-btn-bg-hover) !important;
+    border-color: var(--topbar-btn-border-hover) !important;
+    color: var(--topbar-btn-text) !important;
+  }
+  html:not(.dark) .lp-top-header .lp-topbar-order-btn {
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+    color: #BE123C !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14) !important;
+  }
+  html:not(.dark) .lp-top-header .lp-topbar-order-btn:hover {
+    background-color: #FFF1F2 !important;
+    color: #9F1239 !important;
+  }
+
+  /* 5. CRM Persistent KPI Ribbon, Progress Stepper, Portal Cards & Live Summary (Light Mode Only) */
+  html:not(.dark) .lp-crm-kpi-card {
+    background-color: var(--crm-surface) !important;
+    border-color: var(--crm-border) !important;
+    box-shadow: var(--crm-card-shadow) !important;
+  }
+  html:not(.dark) .lp-crm-kpi-card:hover {
+    border-color: var(--crm-accent-border) !important;
+    box-shadow: 0 4px 14px -4px rgba(162, 28, 175, 0.14) !important;
+  }
+  html:not(.dark) .lp-crm-kpi-card-active {
+    background-color: var(--crm-accent-soft) !important;
+    border-color: var(--crm-accent) !important;
+    box-shadow: 0 0 0 1px var(--crm-accent-border), 0 4px 14px -4px rgba(162, 28, 175, 0.22) !important;
+  }
+  html:not(.dark) .lp-crm-kpi-icon {
+    background-color: var(--crm-kpi-icon-bg) !important;
+    color: var(--crm-kpi-icon-color) !important;
+  }
+  html:not(.dark) .lp-crm-kpi-value { color: var(--crm-text-primary) !important; }
+  html:not(.dark) .lp-crm-kpi-chip {
+    background-color: var(--crm-kpi-chip-bg) !important;
+    border-color: var(--crm-kpi-chip-border) !important;
+    color: var(--crm-kpi-chip-text) !important;
+  }
+  html:not(.dark) .lp-crm-kpi-chip:hover { border-color: var(--crm-accent-border) !important; color: var(--crm-accent) !important; }
+  html:not(.dark) .lp-crm-portal-card {
+    background-color: var(--crm-surface) !important;
+    border-color: var(--crm-border) !important;
+    box-shadow: var(--crm-card-shadow) !important;
+  }
+  html:not(.dark) .lp-crm-portal-header {
+    background-color: var(--crm-surface-muted) !important;
+    border-color: var(--crm-border) !important;
+  }
+  html:not(.dark) .lp-crm-portal-footer {
+    background-color: rgba(255, 255, 255, 0.95) !important;
+    border-color: var(--crm-border) !important;
+  }
+  html:not(.dark) .lp-crm-section-box {
+    background-color: var(--crm-surface-muted) !important;
+    border-color: var(--crm-border) !important;
+  }
+  html:not(.dark) .lp-crm-btn-secondary {
+    background-color: var(--crm-surface) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+  }
+  html:not(.dark) .lp-crm-btn-secondary:hover:not(:disabled) {
+    border-color: var(--crm-accent-border) !important;
+    color: var(--crm-accent) !important;
+    background-color: var(--crm-accent-soft) !important;
+  }
+  html:not(.dark) .lp-crm-step-active {
+    background-image: var(--brand-light-gradient) !important;
+    color: #FFFFFF !important;
+    box-shadow: var(--brand-light-shadow);
+  }
+  html:not(.dark) .lp-crm-step-active * {
+    color: #FFFFFF !important;
+  }
+  html:not(.dark) .lp-crm-step-done {
+    background-color: var(--crm-accent-soft);
+    border-color: var(--crm-accent);
+    color: var(--crm-accent);
+  }
+  html:not(.dark) .lp-crm-step-line-done { background-image: var(--brand-light-gradient); }
+  html:not(.dark) .lp-crm-summary-bar {
+    background-color: var(--crm-surface-muted) !important;
+    border-color: var(--crm-border) !important;
+  }
 }

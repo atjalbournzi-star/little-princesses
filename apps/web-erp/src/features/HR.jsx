@@ -181,11 +181,12 @@ export function HR({
         employees={employees} advanceEmp={advanceEmp} setAdvanceEmp={setAdvanceEmp}
         advanceAmount={advanceAmount} setAdvanceAmount={setAdvanceAmount} advanceBox={advanceBox}
         setAdvanceBox={setAdvanceBox} advanceNotes={advanceNotes} setAdvanceNotes={setAdvanceNotes}
-        submittingAdvance={submittingAdvance}
+        submittingAdvance={submittingAdvance} showToast={showToast}
       />
       <PiecesModal
         selectedTailorForPieces={selectedTailorForPieces} onClose={() => setSelectedTailorForPieces(null)}
         loadingPieces={loadingPieces} tailorPieces={tailorPieces} piecesError={hrData.piecesError} currencyDisplay={currencyDisplay}
+        showToast={showToast}
         onLiquidatePieces={async (wId, ids) => {
           const res = await handleLiquidatePieces(wId, ids);
           if (showToast) showToast(res?.message || "تم اعتماد وصرف أجور القطع بنجاح 💸", "success");

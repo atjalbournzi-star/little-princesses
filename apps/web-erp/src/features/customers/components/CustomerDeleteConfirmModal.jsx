@@ -8,7 +8,7 @@ export function CustomerDeleteConfirmModal({
   onClose,
   customer,
   orders = [],
-  currency = { display: 'YER', symbol: '﷼' },
+  currency = {},
   onConfirm,
   isDeleting = false
 }) {
@@ -78,7 +78,7 @@ export function CustomerDeleteConfirmModal({
                 {hasUnsettledBalance && (
                   <div className="flex items-center gap-1.5">
                     <span>💰</span>
-                    <span>يوجد رصيد متبقي غير مسدد بذمة العميل: <strong className="text-amber-300 font-bold font-mono">{totalDebt.toLocaleString()} {currency.display}</strong></span>
+                    <span>يوجد رصيد متبقي غير مسدد بذمة العميل: <strong className="text-amber-300 font-bold font-mono">{totalDebt.toLocaleString('en-US')} {currency?.display || currency?.symbol || currency?.code || ''}</strong></span>
                   </div>
                 )}
               </div>

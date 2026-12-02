@@ -33,7 +33,7 @@ export function MarketingModals({
                   key={opt.fmt}
                   onClick={async () => {
                     const res = await marketingAPI.exportReport(opt.fmt, 'executive');
-                    if (showToast) showToast(res.message);
+                    if (showToast) showToast(res?.message || 'تم تجهيز التقرير بنجاح');
                     setShowExportModal(false);
                   }}
                   className="p-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-lg text-center hover:bg-slate-100 dark:hover:bg-slate-800/80 transition cursor-pointer"

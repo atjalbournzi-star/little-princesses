@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
 import { FactoryWhatsAppUtils } from '../utils/factoryWhatsAppUtils.js';
 import { JobRolesService } from '../../../services/api/jobRolesApi.js';
@@ -17,10 +17,10 @@ export function StageWagesMatrix({
 }) {
   const utils = FactoryUtils || {};
   const waUtils = FactoryWhatsAppUtils || {};
-  const [localEmps, setLocalEmps] = useStageState([]);
-  const [prodRoles, setProdRoles] = useStageState([]);
+  const [localEmps, setLocalEmps] = useState([]);
+  const [prodRoles, setProdRoles] = useState([]);
 
-  useStageEffect(() => {
+  useEffect(() => {
     if (!employees || employees.length === 0) {
       fetch('/api/hr/employees').then(r => r.json()).then(res => {
         const list = (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
@@ -29,7 +29,7 @@ export function StageWagesMatrix({
     }
   }, [employees]);
 
-  useStageEffect(() => {
+  useEffect(() => {
     if (jobRoles && jobRoles.length > 0) {
       setProdRoles(jobRoles.filter(r => r.is_production));
     } else if (JobRolesService?.getJobRoles) {
@@ -41,7 +41,7 @@ export function StageWagesMatrix({
 
   const activeEmps = (employees?.length > 0 ? employees : localEmps).filter(e => e.status === 'نشط' || !e.status);
 
-  const STAGES_CONFIG = useStageMemo(() => {
+  const STAGES_CONFIG = useMemo(() => {
     return [
       { role: 'cutter', role_key: 'cutter', role_name: 'القصاص (قص وتفصيل)', title: '1. القصاص (قص وتفصيل)', icon: '✂️', pct: '20%', empKey: 'cutter_name', dateKey: 'cutting_due_date', wageKey: 'cutter_wage', jobHint: 'القصاص (قص وتفصيل)', color: '#f43f5e', bg: 'rgba(244,63,94,0.1)', match: ['قصاص', 'قص', 'cutter'] },
       { role: 'tailor', role_key: 'tailor', role_name: 'خياط', title: '2. خياط', icon: '🪡', pct: '40%', empKey: 'tailor_name', dateKey: 'sewing_due_date', wageKey: 'tailor_wage', jobHint: 'خياط', color: '#38bdf8', bg: 'rgba(56,189,248,0.1)', match: ['خياط', 'tailor'] },
@@ -51,7 +51,7 @@ export function StageWagesMatrix({
     ];
   }, []);
 
-  useStageEffect(() => {
+  useEffect(() => {
     STAGES_CONFIG.forEach(st => {
       if (st.isCostItem) return;
       const specialists = activeEmps

@@ -5,7 +5,7 @@ import { canAccessTab } from './rbac.js';
 
 export const NAV_SECTIONS = [
   {
-    title: 'العمليات والتشغيل',
+    title: 'المبيعات والعملاء',
     items: [
       { id: 'dashboard', label: 'لوحة التحكم والعمليات', icon: Icons.Dashboard },
       { id: 'customers', label: 'العملاء وإدارة العلاقات (CRM)', icon: Icons.Users },
@@ -13,7 +13,7 @@ export const NAV_SECTIONS = [
     ],
   },
   {
-    title: 'إدارة العمليات والإنتاج',
+    title: 'التصنيع والمخزون',
     items: [
       { id: 'products', label: 'المنتجات ومواصفات التشغيل', icon: Icons.Calculator },
       { id: 'factory', label: 'خطوط التصنيع والتشغيل', icon: Icons.Factory },
@@ -23,7 +23,7 @@ export const NAV_SECTIONS = [
     ],
   },
   {
-    title: 'المحاسبة والمالية',
+    title: 'المالية والمحاسبة',
     items: [
       { id: 'accounts', label: 'شجرة الحسابات والدليل المالي', icon: Icons.Accounts },
       { id: 'vouchers', label: 'السندات والمعاملات المالية', icon: Icons.Vouchers },
@@ -33,7 +33,7 @@ export const NAV_SECTIONS = [
     ],
   },
   {
-    title: 'الحوكمة ونمو الأعمال',
+    title: 'النمو والإدارة',
     items: [
       { id: 'marketing', label: 'التسويق ونمو الأعمال', icon: Icons.Marketing },
       { id: 'hr', label: 'الموارد البشرية والرواتب', icon: Icons.HR },

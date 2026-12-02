@@ -7,7 +7,7 @@ export function useHRActions({
   employees, setEmployees, payroll, setPayroll, journal, setJournal,
   factory, payrollMonth, bonus, setBonus, deduction, currentPayroll,
   currencyDisplay, showToast, setAdvances, setAdvanceModalOpen,
-  setActiveVoucherForPrint, loadTailorSummaries, loadCommissions, commissions,
+  setActiveVoucherForPrint, loadTailorSummaries, loadCommissions, commissions, loadAccounts,
 }) {
   const activeEmployees = useMemo(() => employees.filter(e => e.status === 'نشط'), [employees]);
 

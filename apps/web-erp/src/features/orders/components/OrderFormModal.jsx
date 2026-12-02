@@ -4,6 +4,7 @@ import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { OrderPricing as _ext_OrderPricing } from '../hooks/useOrderPricing.js';
 import { getCustomerName } from '../utils/orderUtils.js';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
+import { marketingAPI } from '../../../services/api/marketingApi.js';
 // src/features/orders/components/OrderFormModal.jsx
 export function OrderFormModal({
   isOpen, onClose, isEditing, editingOrderId, editingOrder,
@@ -13,24 +14,18 @@ export function OrderFormModal({
   const getCustName = getCustomerName || ((c) => c?.name || '');
   const todayStr = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10);
   const OrderPricing = _ext_OrderPricing || {};
-  const [customerName, setCustomerName] = useState("");
-  const [childName, setChildName] = useState("");
-  const [productName, setProductName] = useState("");
-  const [selectedColor, setSelectedColor] = useState("");
+  const [customerName, setCustomerName] = useState(""), [childName, setChildName] = useState(""), [productName, setProductName] = useState(""), [selectedColor, setSelectedColor] = useState("");
   const [qty, setQty] = useState("1"), [deliveryFee, setDeliveryFee] = useState("0"), [deliveryPaymentMode, setDeliveryPaymentMode] = useState("DIRECT_TO_COURIER");
   const [total, setTotal] = useState(""), [paid, setPaid] = useState(""), [orderDate, setOrderDate] = useState(todayStr), [deliveryDate, setDeliveryDate] = useState(todayStr), [campaignId, setCampaignId] = useState(""), [isSubmitting, setIsSubmitting] = useState(false);
-  const [itemMode, setItemMode] = useState("CATALOG_MTO"), [materialSource, setMaterialSource] = useState("WORKSHOP_STOCK"), [sizingMode, setSizingMode] = useState("CUSTOM");
+  const [itemMode, setItemMode] = useState("CATALOG_MTO"), [materialSource, setMaterialSource] = useState("WORKSHOP_STOCK"), [sizingMode, setSizingMode] = useState("CUSTOM"), [liveCampaigns, setLiveCampaigns] = useState(campaigns || []);
   const [customDesignTitle, setCustomDesignTitle] = useState(""), [customDesignImage, setCustomDesignImage] = useState(""), [sizeMatrixId, setSizeMatrixId] = useState(""), [sizeAdjustments, setSizeAdjustments] = useState({});
   const [custody, setCustody] = useState({ fabric_description: "", received_qty: "", unit: "meter", condition_notes: "", reference_image: "" });
   const selectedCustomer = (customers || []).find(c => (getCustName(c) || "").trim() === (customerName || "").trim());
   const availableChildren = selectedCustomer?.measurements || [];
   const selP = (products || []).find(p => p.name === productName);
   const rawColors = selP?.colors || selP?.approved_colors || [];
-  let approvedColors = [];
-  if (Array.isArray(rawColors)) approvedColors = rawColors;
-  else if (typeof rawColors === 'string') {
-    try { approvedColors = JSON.parse(rawColors); } catch(e) { approvedColors = rawColors.split(',').map(s=>s.trim()).filter(Boolean); }
-  }
+  let approvedColors = Array.isArray(rawColors) ? rawColors : [];
+  if (!Array.isArray(rawColors) && typeof rawColors === 'string') { try { approvedColors = JSON.parse(rawColors); } catch(e) { approvedColors = rawColors.split(',').map(s=>s.trim()).filter(Boolean); } }
   useEffect(() => {
     if (isEditing && editingOrder) {
       let cName = editingOrder.customer_name || "", chName = editingOrder.child_name || "";
@@ -78,6 +73,14 @@ export function OrderFormModal({
       if (d && d.length === 10) setDeliveryDate(d);
     }
   }, [childName, isEditing, availableChildren]);
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    marketingAPI.getCampaigns().then((res) => {
+      if (active && res?.success && Array.isArray(res.data)) setLiveCampaigns(res.data);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [isOpen]);
   if (!isOpen) return null;
   const totalNum = Math.max(0, parseFloat(total) || 0), paidNum = Math.max(0, parseFloat(paid) || 0), remainingNum = Math.max(0, totalNum - paidNum);
   const handleSubmit = async (e) => {
@@ -180,7 +183,7 @@ export function OrderFormModal({
           <div><label className={labelCls}>مصدر الطلب / الحملة 📢</label>
             <select value={campaignId} onChange={e => setCampaignId(e.target.value)} className={inputCls}>
               <option value="">-- بدون حملة (مبيعات مباشرة) --</option>
-              {(campaigns || []).map(c => <option key={c.id || c.campaign_no} value={c.campaign_no || c.id}>{c.campaign_name} ({c.platform})</option>)}
+              {(liveCampaigns?.length ? liveCampaigns : campaigns || []).filter(c => ['نشط', 'active', 'Active'].includes(c.status) || !c.status || (c.campaign_id || c.id || c.campaign_no) === campaignId).map(c => { const cid = c.campaign_id || c.id || c.campaign_no; return <option key={cid} value={cid}>{c.campaign_name} ({c.platform})</option>; })}
             </select>
           </div>
         </div>

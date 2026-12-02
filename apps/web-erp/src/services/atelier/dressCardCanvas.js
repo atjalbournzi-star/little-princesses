@@ -193,6 +193,6 @@ export function renderDressCardToCanvas(data) {
     });
   }
 
-  export const DressCardCanvas = { renderDressCardTodownloadDressCardImage, copyDressCardImage };
+  export const DressCardCanvas = { renderDressCardToCanvas, downloadDressCardImage, copyDressCardImage };
 
 export { copyDressCardImage, downloadDressCardImage };

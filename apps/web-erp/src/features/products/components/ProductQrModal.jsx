@@ -4,7 +4,7 @@ import { BrandService } from '../../../services/brandService.js';
 // src/features/products/components/ProductQrModal.jsx
 // نافذة عرض وتوليد وطباعة رمز QR وتكت الفستان للموديلات المعتمدة
 
-export function ProductQrModal({ product, isOpen, onClose }) {
+export function ProductQrModal({ product, isOpen, onClose, showToast }) {
   if (!isOpen || !product) return null;
 
   const sku = product.sku || product.barcode || `PRD-${product.id}`;

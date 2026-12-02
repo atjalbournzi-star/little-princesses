@@ -1,12 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { JobRolesService, jobRolesAPI } from '../../../services/api/jobRolesApi.js';
 
 // AddRoleModal.jsx - نافذة منبثقة سريعة لإضافة مسمى وظيفي أو تخصص إنتاجي جديد
 export function AddRoleModal({ isOpen, onClose, onRoleAdded, showToast }) {
-  const [roleName, setRoleName] = useAddRoleState("");
-  const [deptName, setDeptName] = useAddRoleState("المعمل والإنتاج");
-  const [isProduction, setIsProduction] = useAddRoleState(true);
-  const [isSaving, setIsSaving] = useAddRoleState(false);
+  const [roleName, setRoleName] = useState("");
+  const [deptName, setDeptName] = useState("المعمل والإنتاج");
+  const [isProduction, setIsProduction] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
   if (!isOpen) return null;
 

@@ -10,7 +10,7 @@ export function VoucherReversalModal({
 }) {
   if (!voucher) return null;
 
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-[4px] animate-fadeIn" dir="rtl" onClick={onClose}>
       <div className="bg-white dark:bg-[#1e2433] rounded-2xl border border-rose-200 dark:border-rose-900/50 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-right" onClick={e => e.stopPropagation()}>

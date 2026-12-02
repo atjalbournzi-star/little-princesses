@@ -1,23 +1,27 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { CustomerMeasurementsForm } from './CustomerMeasurementsForm.jsx';
 import { UnifiedCustomerModalLayout } from './UnifiedCustomerModalLayout.jsx';
 import { BespokeBOMService, useBespokeBOM } from '../hooks/useBespokeBOM.js';
 import { ADULT_MEASUREMENT_FIELDS, KIDS_MEASUREMENT_FIELDS, customerUtils } from '../utils/customerUtils.js';
+import { validateMeasurementsStep2, getMeasurementRangeViolations, normalizeIsoDate } from '../utils/customerValidation.js';
 import { UnitConversionService } from '../../../services/unitConversionService.js';
 // src/features/customers/components/CustomerMeasurementsModal.jsx
+const MEAS_NUM_KEYS = ['total_height', 'dress_length', 'chest_length', 'skirt_length', 'sleeve_length', 'chest_circ', 'waist_circ', 'shoulder_width', 'armhole_circ', 'neck_circ', 'hips_circ', 'hip_circ', 'arm_circ', 'bust_drop'];
+const safeStr = (v, fb = '') => { if (!v) return fb; if (typeof v !== 'object') return String(v); const val = v.ar || v.name || v.model_name || v.label || v.title || v.child_name || v.value; return (val && typeof val !== 'object') ? String(val) : ((val && typeof val === 'object') ? safeStr(val, fb) : fb); };
+
 export function CustomerMeasurementsModal({
-  isOpen, onClose, customer, products = [], currency = { display: 'YER', symbol: '﷼' }, onSaveMeasurements, onProceedToFinance, isSaving = false, showToast, getKnownPrincesses, currentStep = 2, onSwitchStep
+  isOpen, onClose, embedded = false, portalMeta = {}, summaryData = null, inventory = [], customer, products = [], currency = {}, onSaveMeasurements, onProceedToFinance, isSaving = false, showToast, getKnownPrincesses, currentStep = 2, onSwitchStep
 }) {
-  const { calculateAge, emptyMeasurement, getSmartModelMatch, KIDS_MEASUREMENT_FIELDS, ADULT_MEASUREMENT_FIELDS } = customerUtils || {};
-  const safeStr = (v, fb = '') => { if (!v) return fb; if (typeof v !== 'object') return String(v); const val = v.ar || v.name || v.model_name || v.label || v.title || v.child_name || v.value; return (val && typeof val !== 'object') ? String(val) : ((val && typeof val === 'object') ? safeStr(val, fb) : fb); };
+  const { calculateAge, emptyMeasurement, KIDS_MEASUREMENT_FIELDS, ADULT_MEASUREMENT_FIELDS } = customerUtils || {};
   const custNameStr = safeStr(customer?.name), derivedChild = (custNameStr ? custNameStr.replace(/^(ام|أم|والدة)\s+/i, '').trim() : '');
-  const getEmpty = (mode = 'kids', idx = 0) => (emptyMeasurement ? emptyMeasurement(mode) : { id: Date.now() + idx, child_name: mode === 'women_adults' ? custNameStr : (idx === 0 && derivedChild !== custNameStr ? derivedChild : ''), unit: 'سم', target_mode: mode }), calcAge = calculateAge || (() => ''), smartMatch = getSmartModelMatch || (() => null);
-  const [measurements, setMeasurements] = useState([]), [activeChildIdx, setActiveChildIdx] = useState(0), [targetMode, setTargetMode] = useState('kids'), [prods, setProds] = useState(products || []);
+  const getEmpty = (mode = 'kids', idx = 0) => (emptyMeasurement ? emptyMeasurement(mode) : { id: Date.now() + idx, child_name: mode === 'women_adults' ? custNameStr : (idx === 0 && derivedChild !== custNameStr ? derivedChild : ''), unit: 'سم', target_mode: mode }), calcAge = calculateAge || (() => '');
+  const [measurements, setMeasurements] = useState([]), [activeChildIdx, setActiveChildIdx] = useState(0), [targetMode, setTargetMode] = useState('kids'), [prods, setProds] = useState(products || []), [fieldErrors, setFieldErrors] = useState({});
+  const childNameRef = useRef(null), modelSelectRef = useRef(null);
   useEffect(() => { if (products?.length) setProds(products); else fetch('/api/products').then(r => r.json()).then(d => { const l = d?.data || d || []; if (l.length) setProds(l); }).catch(() => {}); }, [products]);
   const activeProds = (prods?.length) ? prods : (products || []);
   useEffect(() => {
-    if (!isOpen || !customer) return;
+    if ((!isOpen && !embedded) || !customer) return;
     const cN = v => (v === undefined || v === null || v === '' || parseFloat(v) === 0) ? '' : (parseFloat(v) || v);
     const hydrateList = (raw) => {
       if (!raw || !raw.length) { setMeasurements([getEmpty('kids', 0)]); setActiveChildIdx(0); return; }
@@ -27,8 +31,8 @@ export function CustomerMeasurementsModal({
         const chName = cName || (m.target_mode === 'women_adults' ? custNameStr : (i === 0 && derivedChild !== custNameStr ? derivedChild : ''));
         const comfort = Array.isArray(m.comfort_profile) ? m.comfort_profile : (typeof m.comfort_profile === 'string' && m.comfort_profile ? m.comfort_profile.replace(/[\[\]']/g, '').split(',').map(s => s.trim()).filter(Boolean) : []);
         const rawU = String(m.unit || '').trim(), u = /^(inch|in|إنش|انش)$/i.test(rawU) ? 'إنش' : 'سم', dL = cN(m.dress_length ?? m.dress_len), tH = cN(m.total_height ?? m.total_len), mod = m.selected_model || m.model_name || '';
-        const o = { id: m.id || (Date.now() + i), child_id: m.child_id || customer?.children?.[i]?.id || '', child_name: chName, wearer_type: m.wearer_type || (m.target_mode === 'women_adults' ? 'SELF' : 'DEPENDENT'), target_segment: m.target_segment || (m.target_mode === 'women_adults' ? 'WOMEN_APPAREL' : 'GIRLS_DRESS'), target_mode: m.target_mode || (raw.some(x => x.target_mode === 'women_adults') ? 'women_adults' : 'kids'), unit: u, selected_model: mod, dress_color: m.dress_color || '', meas_date: m.meas_date || m.measurement_date || (typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : ''), event_date: m.event_date || m.date || '', model_image: m.model_image || m.model_img || '', total_height: tH, dress_length: dL, fabric_type: m.fabric_type || '', fabric_meters: cN(m.fabric_meters), adjusted_price: cN(m.adjusted_price), comfort_profile: comfort, sewing_notes: m.sewing_notes || m.notes || '', estimated_age: m.estimated_age || calcAge(dL || tH, mod, u, activeProds), fabrics_breakdown: m.fabrics_breakdown || [] };
-        ['total_height','dress_length','chest_length','skirt_length','sleeve_length','chest_circ','waist_circ','shoulder_width','armhole_circ','neck_circ','hips_circ','hip_circ','arm_circ','bust_drop'].forEach(f => { o[f] = cN(m[f]); });
+        const o = { id: m.id || (Date.now() + i), child_id: m.child_id || customer?.children?.[i]?.id || '', child_name: chName, wearer_type: m.wearer_type || (m.target_mode === 'women_adults' ? 'SELF' : 'DEPENDENT'), target_segment: m.target_segment || (m.target_mode === 'women_adults' ? 'WOMEN_APPAREL' : 'GIRLS_DRESS'), target_mode: m.target_mode || (raw.some(x => x.target_mode === 'women_adults') ? 'women_adults' : 'kids'), unit: u, selected_model: mod, dress_color: m.dress_color || '', meas_date: normalizeIsoDate(m.meas_date || m.measurement_date || (typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : '')), event_date: normalizeIsoDate(m.event_date || m.date || ''), model_image: m.model_image || m.model_img || '', total_height: tH, dress_length: dL, fabric_type: m.fabric_type || '', fabric_meters: cN(m.fabric_meters), adjusted_price: cN(m.adjusted_price), comfort_profile: comfort, sewing_notes: m.sewing_notes || m.notes || '', estimated_age: m.estimated_age || calcAge(dL || tH, mod, u, activeProds), fabrics_breakdown: m.fabrics_breakdown || [] };
+        MEAS_NUM_KEYS.forEach(f => { o[f] = cN(m[f]); });
         if (!o.hips_circ && o.hip_circ) o.hips_circ = o.hip_circ;
         return o;
       }));
@@ -41,7 +45,7 @@ export function CustomerMeasurementsModal({
       if (!cid || cid.startsWith('CUST-NEW')) return setMeasurements([getEmpty('kids', 0)]);
       fetch('/api/crm/customers').then(r => r.json()).then(d => { const l = d?.data || d || [], m = l.find(c => (c.customer_id || c.id) === cid || (customer.phone && c.phone === customer.phone)); hydrateList(m?.measurements?.length ? m.measurements : m?.children); }).catch(() => setMeasurements([getEmpty('kids', 0)]));
     }
-  }, [customer, isOpen]);
+  }, [customer, isOpen, embedded]);
   const currM = measurements[activeChildIdx] || measurements[0] || getEmpty(targetMode, 0);
   const effectiveIsAdult = String(currM?.wearer_type || '').toUpperCase() === 'SELF' || String(currM?.target_segment || '').toUpperCase() === 'WOMEN_APPAREL' || currM?.target_mode === 'women_adults' || targetMode === 'women_adults';
   const effectiveMode = effectiveIsAdult ? 'women_adults' : 'kids', activeFields = (effectiveIsAdult ? ADULT_MEASUREMENT_FIELDS : KIDS_MEASUREMENT_FIELDS) || [];
@@ -50,19 +54,11 @@ export function CustomerMeasurementsModal({
   const selectedProduct = useMemo(() => activeProds.find(x => safeStr(x.name || x.model_name).trim() === safeStr(currM?.selected_model).trim()) || null, [activeProds, currM?.selected_model]);
   const bespokeBOM = useMemo(() => {
     if (!hasBasicMeasurements) return { ageTier: '6-9Y', calculatedBomItems: [], calculatedPrice: 0, bomSummary: '' };
-    return (useBespokeBOM ? useBespokeBOM(selectedProduct, currM, targetMode) : (BespokeBOMService?.deriveBespokeBOM ? BespokeBOMService.deriveBespokeBOM(selectedProduct, currM, targetMode) : null)) || { ageTier: '6-9Y', calculatedBomItems: [], calculatedPrice: 0, bomSummary: '' };
+    return (BespokeBOMService?.deriveBespokeBOM ? BespokeBOMService.deriveBespokeBOM(selectedProduct, currM, targetMode) : null) || { ageTier: '6-9Y', calculatedBomItems: [], calculatedPrice: 0, bomSummary: '' };
   }, [selectedProduct, currM, targetMode, hasBasicMeasurements]);
   const { ageTier: calculatedAgeTier, calculatedBomItems, calculatedPrice } = bespokeBOM;
   const isCurrInch = /^(inch|in|إنش|انش)$/i.test(String(currM?.unit || '').trim());
-  const outOfRangeViolations = useMemo(() => {
-    const list = [], isAd = targetMode === 'women_adults';
-    const RANGES = isAd ? { dress_length: ['طول الفستان', 60, 200], chest_circ: ['محيط الصدر', 60, 160], waist_circ: ['محيط الخصر', 50, 150], hips_circ: ['محيط الأوراك', 60, 180], shoulder_width: ['عرض الكتفين', 28, 60], sleeve_length: ['طول الكم', 20, 80], arm_circ: ['دوران الذراع', 18, 60], bust_drop: ['نزول الصدر', 15, 45] } : { dress_length: ['طول الفستان', 20, 160], chest_circ: ['محيط الصدر', 30, 115], waist_circ: ['محيط الخصر', 30, 110], shoulder_width: ['عرض الكتفين', 14, 52], chest_length: ['طول الصدر', 10, 50], skirt_length: ['طول التنورة', 15, 120], sleeve_length: ['طول الكم', 10, 75], armhole_circ: ['محيط الإبط', 14, 52], neck_circ: ['محيط الرقبة', 16, 46], total_height: ['الطول الكلي', 40, 180] };
-    Object.entries(RANGES).forEach(([k, [lbl, min, max]]) => {
-      const num = parseFloat(currM?.[k]);
-      if (!isNaN(num) && num > 0) { const cm = isCurrInch ? (UnitConversionService ? UnitConversionService.convert(num, 'إنش', 'سم') : (num * 2.54)) : num; if (cm < min || cm > max) list.push(lbl); }
-    });
-    return list;
-  }, [currM, isCurrInch, targetMode]);
+  const outOfRangeViolations = useMemo(() => getMeasurementRangeViolations(currM, isCurrInch, targetMode, UnitConversionService?.convert), [currM, isCurrInch, targetMode]);
   const uniqueModels = useMemo(() => {
     const s = new Set();
     activeProds.forEach(p => { const n = safeStr(p.name || p.model_name).trim(); if (n) s.add(n); });
@@ -70,14 +66,18 @@ export function CustomerMeasurementsModal({
     if (safeStr(currM?.selected_model).trim()) s.add(safeStr(currM?.selected_model).trim());
     return Array.from(s).filter(Boolean);
   }, [activeProds, measurements, currM?.selected_model]);
-  const updateMeasurement = (idx, field, value) => setMeasurements(prev => prev.map((m, i) => {
-    if (i !== idx) return m;
-    const next = (field && typeof field === 'object') ? { ...m, ...field } : { ...m, [field]: value };
-    if (next.target_mode && next.target_mode !== targetMode) setTargetMode(next.target_mode);
-    if ((field && typeof field === 'object') || ['dress_length', 'total_height', 'selected_model', 'unit'].includes(field)) next.estimated_age = calcAge(next.dress_length || next.total_height, next.selected_model, next.unit, activeProds);
-    return next;
-  }));
+  const updateMeasurement = (idx, field, value) => {
+    if (field === 'child_name' || (field && typeof field === 'object' && field.child_name !== undefined)) setFieldErrors(p => (p.child_name ? { ...p, child_name: '' } : p));
+    setMeasurements(prev => prev.map((m, i) => {
+      if (i !== idx) return m;
+      const next = (field && typeof field === 'object') ? { ...m, ...field } : { ...m, [field]: value };
+      if (next.target_mode && next.target_mode !== targetMode) setTargetMode(next.target_mode);
+      if ((field && typeof field === 'object') || ['dress_length', 'total_height', 'selected_model', 'unit'].includes(field)) next.estimated_age = calcAge(next.dress_length || next.total_height, next.selected_model, next.unit, activeProds);
+      return next;
+    }));
+  };
   const handleSelectModel = (modelName) => {
+    if (modelName) setFieldErrors(p => (p.selected_model ? { ...p, selected_model: '' } : p));
     const p = activeProds.find(x => safeStr(x.name || x.model_name).trim() === safeStr(modelName).trim()), img = p?.image_url || p?.image || p?.image_data || '', pId = p?.id || p?.product_id || '';
     let rawCols = p?.colors || p?.approved_colors || [];
     if (typeof rawCols === 'string') { try { rawCols = JSON.parse(rawCols); } catch (e) { rawCols = rawCols.split(',').map(s => s.trim()).filter(Boolean); } }
@@ -116,11 +116,13 @@ export function CustomerMeasurementsModal({
     showToast && showToast(`✨ تم ربط مقاسات (${safeStr(p.child_name)}) بنجاح`);
   };
   const buildEnriched = () => {
-    const inv = measurements.find(m => !safeStr(m.child_name).trim() || !safeStr(m.selected_model).trim());
-    if (inv) {
-      const msg = !safeStr(inv.child_name).trim() ? 'يرجى تحديد اسم صاحبة المقاس ⚠️' : 'يرجى اختيار الموديل المطلوب ⚠️';
-      showToast && showToast(msg, 'error'); return null;
+    const v = validateMeasurementsStep2(measurements);
+    if (!v.valid) {
+      setActiveChildIdx(v.index); setFieldErrors(v.errors); showToast && showToast(v.message, 'error');
+      setTimeout(() => (v.firstField === 'child_name' ? childNameRef : modelSelectRef).current?.focus(), 0);
+      return null;
     }
+    setFieldErrors({});
     return measurements.map((m, idx) => {
       const isAd = targetMode === 'women_adults', p = activeProds.find(x => safeStr(x.name || x.model_name).trim() === safeStr(m.selected_model).trim());
       const bData = BespokeBOMService?.deriveBespokeBOM ? BespokeBOMService.deriveBespokeBOM(p, m, targetMode) : null;
@@ -154,51 +156,58 @@ export function CustomerMeasurementsModal({
       if (saved) { if (saved.measurements?.length) setMeasurements(saved.measurements); if (andProceed && onProceedToFinance) onProceedToFinance(saved.measurements || enriched, saved); else onClose && onClose(); }
     } catch (err) { showToast && showToast(err?.message || 'فشل حفظ المقاسات بالسيرفر ⚠️', 'error'); }
   };
-  if (!isOpen || !customer) return null;
-  const Layout = UnifiedCustomerModalLayout, isAdult = effectiveIsAdult, Form = CustomerMeasurementsForm, modalTitle = customer ? `سجل المقاسات والتفصيل • ${safeStr(customer.name)}` : 'سجل المقاسات والتفصيل';
+  if ((!isOpen && !embedded) || !customer) return null;
+  const Layout = UnifiedCustomerModalLayout, isAdult = effectiveIsAdult, Form = CustomerMeasurementsForm;
+  const custTitleName = safeStr(customer?.name).trim();
+  const modalTitle = custTitleName ? `المقاسات والتفصيل (${custTitleName})` : 'المقاسات والتفصيل';
+  const stockPool = (Array.isArray(portalMeta?.inventory_summary) && portalMeta.inventory_summary.length) ? portalMeta.inventory_summary : (Array.isArray(inventory) ? inventory : []);
+  const getStockMatch = (it) => stockPool.find(s => (it?.inventory_id && String(s.id) === String(it.inventory_id)) || (it?.name && String(s.name || '').trim() === String(it.name).trim()));
   const handleBackToStep1 = () => { const enriched = (measurements.some(m => safeStr(m.child_name).trim()) ? buildEnriched() : null) || measurements; if (onProceedToFinance) onProceedToFinance(enriched, { ...customer, measurements: enriched }); if (onSwitchStep) onSwitchStep(1); };
+  const baseCurrObj = (portalMeta?.currencies || []).find(c => c.is_base) || (portalMeta?.currencies || [])[0] || {};
+  const activeCurrMeta = (portalMeta?.currencies || []).find(c => String(c.code || '').toUpperCase() === String(currency?.code || '').toUpperCase()) || baseCurrObj;
+  const currLabel = safeStr(activeCurrMeta?.symbol || activeCurrMeta?.code || currency?.symbol || currency?.code || '');
+  const isExistingCust = Boolean(customer && !customer.isNew && (customer.id || customer.customer_id));
+  const netLive = hasBasicMeasurements ? (Number(calculatedPrice) || Number(summaryData?.netAmount || 0)) : Number(summaryData?.netAmount || 0);
+  const paidLive = Number(summaryData?.paidAmount || 0);
+  const liveSummary = {
+    ...(summaryData || {}),
+    customerName: custTitleName || summaryData?.customerName || '—',
+    wearerName: safeStr(currM?.child_name) || summaryData?.wearerName || '—',
+    modelName: safeStr(selectedProduct?.name || selectedProduct?.model_name || currM?.selected_model) || summaryData?.modelName || '—',
+    netAmount: netLive, paidAmount: paidLive, remainingAmount: Math.max(0, netLive - paidLive), currencySymbol: currLabel || summaryData?.currencySymbol || '',
+  };
   return (
-    <Layout isOpen={isOpen} onClose={onClose} step={2} onSwitchStep={onSwitchStep} title={modalTitle} customerCode={customer?.customer_id || customer?.id}
-      footerRight={<div className="flex items-center gap-2"><button type="button" onClick={onClose} className="h-7 px-3 text-xs text-[#334155] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white rounded-lg border border-[#CBD5E1] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">إلغاء</button>{onSwitchStep && <button type="button" onClick={handleBackToStep1} className="h-7 px-3 text-xs text-[#334155] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white rounded-lg border border-[#CBD5E1] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center gap-1"><span>السابق: بيانات العميل</span><span>➡️</span></button>}</div>}
-      footerLeft={<div className="flex items-center gap-2"><button type="button" onClick={() => handleSave(false)} disabled={isSaving} className="h-8 px-3.5 border border-pink-300 dark:border-pink-700/60 bg-pink-50 dark:bg-transparent text-pink-700 dark:text-pink-300 hover:bg-pink-100 dark:hover:bg-pink-950/40 text-xs font-bold rounded-lg transition cursor-pointer disabled:opacity-60">{isSaving ? 'جاري الحفظ...' : 'حفظ المقاسات فقط 💾'}</button><button type="button" onClick={() => handleSave(true)} disabled={isSaving} className="h-8 px-4 text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white rounded-lg shadow-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"><span>التالي: الحساب المالي ⬅️</span></button></div>}>
+    <Layout isOpen={isOpen} embedded={embedded} onClose={onClose} step={2} onSwitchStep={onSwitchStep} canJumpForward={isExistingCust} onBlockedStepClick={(_, msg) => showToast && showToast(msg, 'warning')} summaryData={liveSummary} title={modalTitle} customerCode={isExistingCust ? (customer?.customer_id || customer?.id) : ''}
+      footerRight={<div className="flex items-center gap-1.5"><button type="button" onClick={onClose} className="lp-crm-btn-secondary h-7 px-3 text-[11px] font-bold text-slate-700 dark:text-slate-300 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">{embedded ? 'إلغاء / سجل العملاء' : 'إلغاء'}</button>{onSwitchStep && <button type="button" onClick={handleBackToStep1} className="lp-crm-btn-secondary h-7 px-3 text-[11px] font-bold text-slate-700 dark:text-slate-300 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center gap-1"><span>→</span><span>السابق: بيانات العميل</span></button>}</div>}
+      footerLeft={<div className="flex items-center gap-1.5"><button type="button" onClick={() => handleSave(false)} disabled={isSaving} className="lp-crm-btn-secondary h-7 px-3 border border-slate-300 dark:border-pink-700/60 bg-white dark:bg-transparent text-slate-700 dark:text-pink-300 hover:bg-slate-50 dark:hover:bg-pink-950/40 text-[11px] font-bold rounded-lg transition cursor-pointer disabled:opacity-60">{isSaving ? 'جاري الحفظ...' : 'حفظ المقاسات فقط'}</button><button type="button" onClick={() => handleSave(true)} disabled={isSaving} className="lp-brand-cta h-7 px-3.5 text-[11px] font-bold dark:bg-pink-600 dark:hover:bg-pink-700 text-white rounded-lg shadow-xs transition flex items-center gap-1 cursor-pointer disabled:opacity-60"><span>التالي: الحساب المالي</span><span>←</span></button></div>}>
       <div className="space-y-2">
-        {/* Tabs for Profiles */}
-        <div className="flex items-center justify-between flex-wrap gap-1.5 pb-1 border-b border-[#CBD5E1] dark:border-slate-800">
+        <div className="flex items-center justify-between flex-wrap gap-1.5 pb-1 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {measurements.map((m, idx) => {
-              const isSelfTab = String(m.wearer_type || '').toUpperCase() === 'SELF';
-              return (
-                <button key={m.id || idx} type="button" onClick={() => setActiveChildIdx(idx)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition ${activeChildIdx === idx ? 'bg-pink-600 text-white border-pink-500' : 'bg-white dark:bg-[#0F172A] text-[#334155] dark:text-slate-300 border-[#CBD5E1] dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'}`}>{safeStr(m.child_name, isSelfTab ? `العميلة (${idx + 1})` : `مستفيد (${idx + 1})`)}</button>
-              );
-            })}
-            <button type="button" onClick={() => { setMeasurements(p => [...p, getEmpty(effectiveMode)]); setActiveChildIdx(measurements.length); }} className="px-2 py-1 rounded-lg text-[10.5px] font-bold bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border border-pink-300 dark:border-pink-800/60 hover:bg-pink-100 dark:hover:bg-pink-900/60 cursor-pointer">+ مستفيد آخر</button>
+            {measurements.map((m, idx) => { const isSelfTab = String(m.wearer_type || '').toUpperCase() === 'SELF'; return <button key={m.id || idx} type="button" onClick={() => setActiveChildIdx(idx)} className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-bold border cursor-pointer transition ${activeChildIdx === idx ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800/70' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'}`}>{safeStr(m.child_name, isSelfTab ? `العميلة (${idx + 1})` : `مستفيد (${idx + 1})`)}</button>; })}
+            <button type="button" onClick={() => { setMeasurements(p => [...p, getEmpty(effectiveMode)]); setActiveChildIdx(measurements.length); }} className="lp-crm-kpi-chip px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border border-pink-300 dark:border-pink-800/60 cursor-pointer">+ مستفيد آخر</button>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F1F5F9] dark:bg-slate-800 text-pink-700 dark:text-pink-300 border border-[#CBD5E1] dark:border-slate-700">الوحدة: <b className="text-[#0F172A] dark:text-white font-mono">{isCurrInch ? 'إنش' : 'سم'}</b></span>
-            <button type="button" onClick={() => toggleUnit(activeChildIdx)} className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800/50 hover:bg-cyan-100 dark:hover:bg-cyan-900/50 cursor-pointer">تحويل إلى ({isCurrInch ? 'سم' : 'إنش'}) 🔄</button>
-            {measurements.length > 1 && <button type="button" onClick={() => { setMeasurements(p => p.filter((_, i) => i !== activeChildIdx)); setActiveChildIdx(0); }} className="px-1.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded cursor-pointer">حذف 🗑️</button>}
+          <div className="flex items-center gap-1.5">
+            <div className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700" role="group" aria-label="وحدة القياس">
+              <button type="button" onClick={() => { if (isCurrInch) toggleUnit(activeChildIdx); }} className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-bold transition cursor-pointer border ${!isCurrInch ? 'bg-white dark:bg-slate-900 text-rose-800 dark:text-pink-300 border-rose-200 dark:border-pink-800/60 shadow-2xs' : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}>سم</button>
+              <button type="button" onClick={() => { if (!isCurrInch) toggleUnit(activeChildIdx); }} className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-bold transition cursor-pointer border ${isCurrInch ? 'bg-white dark:bg-slate-900 text-rose-800 dark:text-pink-300 border-rose-200 dark:border-pink-800/60 shadow-2xs' : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}>إنش</button>
+            </div>
+            {measurements.length > 1 && <button type="button" onClick={() => { setMeasurements(p => p.filter((_, i) => i !== activeChildIdx)); setActiveChildIdx(0); }} className="px-1.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded cursor-pointer">حذف</button>}
           </div>
         </div>
-        {!isAdult && knownPrincesses.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap p-1.5 bg-[#F8FAFC] dark:bg-[#0B132B] rounded-lg border border-[#CBD5E1] dark:border-slate-800">
-            <span className="text-[10px] font-bold text-[#334155] dark:text-slate-400">👑 مقاسات محفوظة:</span>
-            {knownPrincesses.map((p, idx) => (<button key={idx} type="button" onClick={() => handleSelectKnownPrincess(p)} className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50 hover:bg-purple-700 hover:text-white transition cursor-pointer">{safeStr(p.child_name)}{formatSavedLength(p) ? ` (${formatSavedLength(p)})` : ''} ↵</button>))}
-          </div>
-        )}
-        {Form && <Form currM={currM} activeChildIdx={activeChildIdx} targetMode={effectiveMode} customerName={custNameStr} uniqueModels={uniqueModels} activeFields={activeFields} onUpdate={updateMeasurement} onSelectModel={handleSelectModel} selectedProduct={selectedProduct} />}
-        {outOfRangeViolations.length > 0 && <div className="p-1 px-2 rounded-md bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold">⚠️ تنبيه: قيمة ({outOfRangeViolations.join('، ')}) خارج النطاق المعتاد، يرجى التحقق من الرقم المدخل.</div>}
-        {/* Persistent Real-Time Summary Bar */}
+        {!isAdult && knownPrincesses.length > 0 && <div className="lp-crm-section-box flex items-center gap-1.5 flex-wrap p-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800"><span className="text-[10px] font-bold text-slate-700 dark:text-slate-400">مقاسات محفوظة:</span>{knownPrincesses.map((p, idx) => <button key={idx} type="button" onClick={() => handleSelectKnownPrincess(p)} className="lp-crm-kpi-chip px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50 transition cursor-pointer">{safeStr(p.child_name)}{formatSavedLength(p) ? ` (${formatSavedLength(p)})` : ''}</button>)}</div>}
+        {Form && <Form portalMeta={portalMeta} currM={currM} activeChildIdx={activeChildIdx} targetMode={effectiveMode} customerName={custNameStr} uniqueModels={uniqueModels} activeFields={activeFields} onUpdate={updateMeasurement} onSelectModel={handleSelectModel} selectedProduct={selectedProduct} fieldErrors={fieldErrors} childNameRef={childNameRef} modelSelectRef={modelSelectRef} />}
+        {outOfRangeViolations.length > 0 && <div className="p-1.5 px-2.5 rounded-md bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-[10.5px] font-bold">تنبيه: قيمة ({outOfRangeViolations.join('، ')}) خارج النطاق المعتاد، يرجى التحقق من الرقم المدخل.</div>}
         {hasBasicMeasurements ? (
-          <div className="flex flex-wrap items-center justify-between p-2 rounded-lg bg-[#F8FAFC] dark:bg-[#0B132B] border border-[#CBD5E1] dark:border-slate-800 text-[11px] mt-1.5 font-bold">
+          <div data-testid="bom-consumption-panel" className="lp-crm-section-box flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10.5px] font-bold">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-cyan-700 dark:text-cyan-400">👗 الموديل: {safeStr(selectedProduct?.name || selectedProduct?.model_name || currM.selected_model, '---')}</span>
-              <span className={`px-1.5 py-0.2 rounded border text-[10px] font-mono ${bespokeBOM?.isExceeded ? 'bg-amber-50 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-600/80' : 'bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 border-pink-200 dark:border-pink-700/60'}`}>{bespokeBOM?.isExceeded ? `⚠️ الفئة: ${calculatedAgeTier}` : `🏷️ الفئة: ${calculatedAgeTier}`}</span>
-              {calculatedBomItems?.map((item, idx) => (<span key={idx} className="bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white px-1.5 py-0.5 rounded border border-[#CBD5E1] dark:border-slate-700 text-[10.5px]">🧵 {safeStr(item?.name || item, 'خامة')}: {Number(item?.qty || 0).toFixed(2)} {safeStr(item?.unit, 'متر')}</span>))}
+              <span className="text-fuchsia-800 dark:text-cyan-400">الموديل: {safeStr(selectedProduct?.name || selectedProduct?.model_name || currM.selected_model, '—')}</span>
+              <span className={`px-1.5 py-0.5 rounded border text-[10px] font-sans tabular-nums ${bespokeBOM?.isExceeded ? 'bg-amber-50 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-600/80' : 'lp-crm-kpi-chip bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 border-pink-200 dark:border-pink-700/60'}`}>الفئة: {calculatedAgeTier}</span>
+              {calculatedBomItems?.map((item, idx) => { const st = getStockMatch(item); const avail = st ? Number(st.quantity || 0) : null; const low = avail !== null && avail < Number(item?.qty || 0); return (<span key={idx} className={`px-1.5 py-0.5 rounded border text-[10px] tabular-nums ${low ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700' : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-slate-200 dark:border-slate-700'}`}>{safeStr(item?.name || item, 'خامة')}: {Number(item?.qty || 0).toFixed(2)} {safeStr(item?.unit, 'متر')}{avail !== null ? ` (المتوفر: ${avail})` : ''}</span>); })}
             </div>
-            <div className="text-emerald-700 dark:text-emerald-400 font-black whitespace-nowrap text-xs">💰 الإجمالي: {Number(calculatedPrice || 0).toLocaleString('en-US')} {safeStr(currency?.symbol || currency?.code || 'YER')}</div>
+            <div className="text-slate-900 dark:text-emerald-400 font-black whitespace-nowrap text-xs font-sans tabular-nums" dir="ltr">الإجمالي: {Number(calculatedPrice || 0).toLocaleString('en-US')} {currLabel}</div>
           </div>
         ) : (
-          <div className="flex items-center justify-center p-2 rounded-lg bg-[#F8FAFC] dark:bg-[#0B132B]/80 border border-dashed border-[#CBD5E1] dark:border-slate-700 text-[#64748B] dark:text-slate-400 text-[11px] font-semibold mt-1.5 text-center">✨ أدخل المقاسات لحساب استهلاك الأقمشة والتكلفة تلقائياً</div>
+          <div data-testid="bom-consumption-panel" className="lp-crm-section-box flex items-center justify-center py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/80 border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-[10.5px] font-semibold text-center">أدخل المقاسات لحساب استهلاك الأقمشة والتكلفة وتوافر المخزون تلقائياً</div>
         )}
       </div>
     </Layout>

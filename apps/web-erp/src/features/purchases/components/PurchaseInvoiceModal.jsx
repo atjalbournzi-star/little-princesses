@@ -26,7 +26,7 @@ export function PurchaseInvoiceModal(props) {
   const currentBillNo = (headerData.bill_no || '').trim();
   const HeaderFormComp = PurchaseHeaderForm || null;
   const ItemsTableComp = PurchaseItemsTable || null;
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
 
   const handleSubmit = (e) => {
     if (e) e.preventDefault();

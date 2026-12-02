@@ -131,6 +131,13 @@ export function App() {
     };
   }, [showToast]);
 
+  const handleOpenQuickAddCustomer = useCallback(() => {
+    setActiveTab('customers');
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('erp:openCustomerPortalCreate'));
+    }, 0);
+  }, [setActiveTab]);
+
   const handleLogout = useCallback(() => {
     authAPI.logout();
     setIsAuthenticated(false);
@@ -179,6 +186,7 @@ export function App() {
         setIsSidebarCollapsed={setIsSidebarCollapsed}
         onOpenLogin={() => setLoginModalOpen(true)}
         onOpenUsersModal={() => setUsersModalOpen(true)}
+        onOpenQuickAddCustomer={handleOpenQuickAddCustomer}
         onLogout={handleLogout}
         footer={activeTab !== 'orders' && activeTab !== 'hr' && activeTab !== 'measurement' && (
           <footer className="mt-auto h-7 min-h-[28px] px-4 text-[10.5px] bg-white dark:bg-[#0B132B] text-[#475569] dark:text-slate-400 border-t border-[#E2E8F0] dark:border-[#263248] flex items-center justify-between shrink-0 select-none z-20">
@@ -193,7 +201,11 @@ export function App() {
       >
         <AppRouter activeTab={activeTab} setActiveTab={setActiveTab} currentUser={currentUser} systemCurrency={systemCurrency} showToast={showToast} {...appData} />
       </AppLayout>
-      <AppModals toast={toast} setToast={setToast} loginModalOpen={loginModalOpen} setLoginModalOpen={setLoginModalOpen} usersModalOpen={usersModalOpen} setUsersModalOpen={setUsersModalOpen} currentUser={currentUser} setCurrentUser={setCurrentUser} showToast={showToast} />
+      <AppModals
+        toast={toast} setToast={setToast} loginModalOpen={loginModalOpen} setLoginModalOpen={setLoginModalOpen}
+        usersModalOpen={usersModalOpen} setUsersModalOpen={setUsersModalOpen} currentUser={currentUser}
+        setCurrentUser={setCurrentUser} showToast={showToast}
+      />
     </React.Fragment>
   );
 }

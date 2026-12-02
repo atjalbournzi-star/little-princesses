@@ -176,6 +176,7 @@ export function Products({
           isOpen={!!qrProduct}
           product={qrProduct}
           onClose={() => setQrProduct(null)}
+          showToast={showToast}
         />
       )}
     </div>

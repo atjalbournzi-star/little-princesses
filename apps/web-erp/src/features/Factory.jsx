@@ -189,8 +189,8 @@ export function Factory(props) {
       )}
       {jobTicketData && JobTicket && <JobTicket isOpen={!!jobTicketData} job={jobTicketData.job} product={jobTicketData.product} onClose={() => setJobTicketData(null)} />}
       {modelPreviewData && ModelImage && <ModelImage isOpen={!!modelPreviewData} product={modelPreviewData.product} imageUrl={modelPreviewData.imageUrl} modelName={modelPreviewData.modelName} onClose={() => setModelPreviewData(null)} />}
-      {selectedJobCustomer && typeof JobCardModal !== 'undefined' && (
-        <JobCardModal customer={selectedJobCustomer} onClose={() => setSelectedJobCustomer(null)} />
+      {selectedJobCustomer && typeof window !== 'undefined' && window.JobCardModal && (
+        <window.JobCardModal customer={selectedJobCustomer} onClose={() => setSelectedJobCustomer(null)} />
       )}
       {tailoringModal && FactoryTailoringModals && (
         <FactoryTailoringModals

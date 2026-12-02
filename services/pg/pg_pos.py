@@ -122,11 +122,12 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
     wh_acc = resolve_leaf_account(cur, wh_row.get('account_id') if wh_row else 'ACC-105-03', 'YER')
 
     first_var = next((itm.get('variant_id') for itm in items if itm.get('variant_id')), None)
+    camp_id = clean_str(data.get('campaign_id')) or None
     cur.execute("""
-        INSERT INTO public.orders (id, order_no, customer_id, variant_id, order_date, delivery_date, currency, exchange_rate, subtotal, discount, tax, total_amount, paid_amount, base_amount, payment_status, production_status, status, payment_method, gift_wrap, gift_wrap_fee, split_payment_details, notes, created_by, updated_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0.0, %s, %s, %s, %s, 'Delivered', 'Delivered', %s, %s, %s, %s::jsonb, %s, %s, CURRENT_TIMESTAMP)
-        ON CONFLICT (id) DO UPDATE SET total_amount = EXCLUDED.total_amount, paid_amount = EXCLUDED.paid_amount, updated_at = CURRENT_TIMESTAMP RETURNING *;
-    """, (order_id, order_no, cust_id, first_var, order_date, order_date, curr, rate, subtotal, discount, tot_amt, paid_amt, (tot_amt * rate).quantize(DEC_4), pay_status, pay_method, gift_wrap, gift_wrap_fee, json.dumps(split_json, ensure_ascii=False) if split_json else None, notes, user_fk_id))
+        INSERT INTO public.orders (id, order_no, customer_id, variant_id, order_date, delivery_date, currency, exchange_rate, subtotal, discount, tax, total_amount, paid_amount, base_amount, payment_status, production_status, status, payment_method, gift_wrap, gift_wrap_fee, split_payment_details, campaign_id, notes, created_by, updated_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0.0, %s, %s, %s, %s, 'Delivered', 'Delivered', %s, %s, %s, %s::jsonb, %s, %s, %s, CURRENT_TIMESTAMP)
+        ON CONFLICT (id) DO UPDATE SET total_amount = EXCLUDED.total_amount, paid_amount = EXCLUDED.paid_amount, campaign_id = COALESCE(EXCLUDED.campaign_id, public.orders.campaign_id), updated_at = CURRENT_TIMESTAMP RETURNING *;
+    """, (order_id, order_no, cust_id, first_var, order_date, order_date, curr, rate, subtotal, discount, tot_amt, paid_amt, (tot_amt * rate).quantize(DEC_4), pay_status, pay_method, gift_wrap, gift_wrap_fee, json.dumps(split_json, ensure_ascii=False) if split_json else None, camp_id, notes, user_fk_id))
     res = dict(cur.fetchone())
 
     total_cogs = Decimal('0.0000')

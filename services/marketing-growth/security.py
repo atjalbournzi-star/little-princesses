@@ -14,7 +14,7 @@ import uuid
 import jwt
 from jwt.algorithms import RSAAlgorithm
 from flask import request, jsonify, g
-from config import get_jwks_url, get_jwt_issuer, get_jwt_audience, get_webhook_hmac_secret
+from config import get_jwks_url, get_jwt_issuer, get_jwt_audience, get_service_audience, get_webhook_hmac_secret
 
 _JWKS_LOCK = threading.RLock()
 _JWKS_CACHE = {'keys': {}, 'fetched_at': 0.0}
@@ -29,12 +29,14 @@ ROLE_ALIASES = {
     'مدير ورشة': 'workshop_manager',
     'data_entry': 'data_entry',
     'مدخل بيانات': 'data_entry',
+    'sales_rep': 'sales_rep',
+    'مندوب مبيعات': 'sales_rep',
     'tailor': 'tailor',
     'خياط': 'tailor',
 }
 
-MARKETING_READ_ROLES = ('admin', 'accountant', 'workshop_manager', 'data_entry')
-MARKETING_WRITE_ROLES = ('admin', 'accountant', 'workshop_manager')
+MARKETING_READ_ROLES = ('admin', 'accountant', 'workshop_manager', 'data_entry', 'sales_rep')
+MARKETING_WRITE_ROLES = ('admin', 'accountant', 'workshop_manager', 'data_entry', 'sales_rep')
 
 
 def normalize_role(role_str: str) -> str:
@@ -70,8 +72,7 @@ def _fetch_jwks(force: bool = False) -> dict:
     return parsed
 
 
-def verify_user_jwt(token: str, jwks_override: dict = None):
-    """Verifies RS256 user JWT locally via JWKS without any shared SECRET_KEY."""
+def _decode_rs256_token(token: str, expected_audience: str, jwks_override: dict = None):
     if not token or token.count('.') != 2:
         return None
     try:
@@ -86,19 +87,32 @@ def verify_user_jwt(token: str, jwks_override: dict = None):
         pub_key = keys.get(kid) or keys.get('_static') or (next(iter(keys.values())) if keys else None)
         if not pub_key:
             return None
-        claims = jwt.decode(
+        return jwt.decode(
             token,
             pub_key,
             algorithms=['RS256'],
             issuer=get_jwt_issuer(),
-            audience=get_jwt_audience(),
+            audience=expected_audience,
             options={'require': ['exp', 'iat', 'sub']},
         )
-        if claims.get('token_type', 'user') != 'user':
-            return None
-        return claims
     except Exception:
         return None
+
+
+def verify_user_jwt(token: str, jwks_override: dict = None):
+    """Verifies RS256 user JWT locally via JWKS without any shared SECRET_KEY."""
+    claims = _decode_rs256_token(token, get_jwt_audience(), jwks_override=jwks_override)
+    if not claims or claims.get('token_type', 'user') != 'user':
+        return None
+    return claims
+
+
+def verify_service_jwt(token: str, jwks_override: dict = None):
+    """Verifies RS256 Service JWT locally via JWKS."""
+    claims = _decode_rs256_token(token, get_service_audience(), jwks_override=jwks_override)
+    if not claims or claims.get('token_type') != 'service':
+        return None
+    return claims
 
 
 def verify_webhook_hmac(raw_body: bytes, signature_header: str, secret_override: str = None) -> bool:
@@ -144,6 +158,27 @@ def require_marketing_roles(*allowed_roles):
             }
             if role != 'admin' and role not in allowed:
                 return jsonify({'success': False, 'error': f'Forbidden role for marketing-growth: {role}'}), 403
+            return fn(*args, **kwargs)
+        return wrapper
+    return decorator
+
+
+def require_service_token(required_scope: str):
+    """Enforces RS256 Service JWT with required scope for internal service-to-service routes."""
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            bind_request_context()
+            auth = (request.headers.get('Authorization') or '').strip()
+            if not auth.startswith('Bearer '):
+                return jsonify({'success': False, 'error': 'Service JWT required'}), 401
+            claims = verify_service_jwt(auth.split(' ', 1)[1].strip())
+            if not claims:
+                return jsonify({'success': False, 'error': 'Invalid or expired Service JWT'}), 401
+            scopes = claims.get('scopes') or []
+            if required_scope and required_scope not in scopes:
+                return jsonify({'success': False, 'error': f'Missing required scope: {required_scope}'}), 403
+            g.service_claims = claims
             return fn(*args, **kwargs)
         return wrapper
     return decorator

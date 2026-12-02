@@ -9,6 +9,7 @@ from .db_pool import (
 )
 from .account_resolver import resolve_exchange_rate, resolve_account_id
 from .pg_customers import get_customers, add_customer, delete_customer
+from .pg_customer_meta import get_customer_portal_metadata, get_customer_by_id
 from .pg_products import (
     get_products, add_product, delete_product,
     get_bom_models, save_bom_model, delete_bom_model

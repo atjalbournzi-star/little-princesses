@@ -192,8 +192,8 @@ export function PayoutVoucher({ activeVoucherForPrint, onClose }) {
     </div>
   );
 
-  if (typeof document !== 'undefined' && typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) {
-    return ReactDOM.createPortal(voucherNode, document.body);
+  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.ReactDOM?.createPortal) {
+    return window.ReactDOM.createPortal(voucherNode, document.body);
   }
   return voucherNode;
 }

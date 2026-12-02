@@ -23,7 +23,7 @@ def get_orders(params=None):
             SELECT DISTINCT ON (customer_id) customer_id, id as meas_id, child_id, child_name, date as meas_delivery_date, notes as meas_notes
             FROM measurements ORDER BY customer_id, created_at DESC
         )
-        SELECT o.id, o.order_no, o.customer_id, o.product_id, o.variant_id, o.quantity,
+        SELECT o.id, o.order_no, o.customer_id, o.product_id, o.variant_id, o.quantity, o.campaign_id,
                o.order_date, COALESCE(o.delivery_date, m_item.date, m_cust.meas_delivery_date) as delivery_date,
                o.currency, o.exchange_rate, o.subtotal, o.discount, o.tax, o.total_amount,
                o.paid_amount, o.remaining_amount, o.base_amount, o.payment_status, o.production_status,
@@ -120,8 +120,9 @@ def update_order(payload):
             params.append(clean_str(data['order_date']))
 
         if data.get('notes') is not None:
-            updates.append("notes = %s")
-            params.append(clean_str(data['notes']))
+            updates.append("notes = %s"); params.append(clean_str(data['notes']))
+        if 'campaign_id' in data:
+            updates.append("campaign_id = %s"); params.append(clean_str(data.get('campaign_id')) or None)
 
         if 'delivery_fee' in data or 'delivery' in data:
             df = clean_num(data.get('delivery_fee') if data.get('delivery_fee') is not None else data.get('delivery'))
