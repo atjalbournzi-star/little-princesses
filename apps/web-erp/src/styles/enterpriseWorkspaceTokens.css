@@ -18,6 +18,14 @@ html:not(.dark) {
   --lp-ws-cta-grad: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 100%);
   --lp-ws-cta-grad-hover: linear-gradient(135deg, var(--lp-wedge-end) 0%, var(--lp-wedge-hover) 100%);
   --lp-ws-cta-shadow: 0 4px 12px -2px rgba(182, 50, 141, 0.30);
+  --lp-ws-header-grad: linear-gradient(135deg, var(--lp-plum-blob-dark) 0%, var(--lp-plum-deep) 55%, var(--lp-plum-mid) 100%);
+  --lp-ws-backdrop: rgba(22, 2, 18, 0.62);
+  --lp-ws-danger: #C93545;
+  --lp-ws-danger-bg: rgba(201, 53, 69, 0.09);
+  --lp-ws-danger-border: rgba(201, 53, 69, 0.28);
+  --lp-ws-success: #0F8A62;
+  --lp-ws-success-bg: rgba(15, 138, 98, 0.09);
+  --lp-ws-success-border: rgba(15, 138, 98, 0.28);
 
   /* Align legacy CRM & Brand CSS custom properties with 60-30-10 Plum-Pearl tokens */
   --brand-light-gradient: var(--lp-ws-cta-grad);
@@ -53,4 +61,12 @@ html.dark {
   --lp-ws-cta-grad: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 100%);
   --lp-ws-cta-grad-hover: linear-gradient(135deg, var(--lp-wedge-end) 0%, var(--lp-wedge-hover) 100%);
   --lp-ws-cta-shadow: 0 4px 14px -2px rgba(232, 99, 196, 0.32);
+  --lp-ws-header-grad: linear-gradient(135deg, var(--lp-plum-blob-dark) 0%, var(--lp-plum-deep) 55%, var(--lp-plum-mid) 100%);
+  --lp-ws-backdrop: rgba(10, 4, 9, 0.72);
+  --lp-ws-danger: #F87171;
+  --lp-ws-danger-bg: rgba(248, 113, 113, 0.14);
+  --lp-ws-danger-border: rgba(248, 113, 113, 0.32);
+  --lp-ws-success: #34D399;
+  --lp-ws-success-bg: rgba(52, 211, 153, 0.14);
+  --lp-ws-success-border: rgba(52, 211, 153, 0.32);
 }

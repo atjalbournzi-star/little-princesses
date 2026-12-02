@@ -1,8 +1,8 @@
-// RadialRingSvg.jsx — Interactive 1..6 Sector Glossy Magenta C-Ring with Callouts
+// RadialRingSvg.jsx — Interactive 1..6 Sector 3D Translucent Glass C-Ring with Callouts
 
 import React, { useMemo } from 'react';
 import { RADIAL_VIEWBOX, computeRadialLayout } from './radialGeometry.js';
-import { SuiteSvgGlyph } from './SuiteIcons.jsx';
+import { Glass3DSuiteSvgGlyph } from './Glass3DSuiteIcons.jsx';
 
 export function RadialRingSvg({
   suites = [],
@@ -18,36 +18,36 @@ export function RadialRingSvg({
   return (
     <div className="relative w-full flex items-center justify-center select-none">
       <div
-        className="lp-radial-ring-halo pointer-events-none absolute w-[420px] h-[420px] sm:w-[480px] sm:h-[480px] rounded-full"
+        className="lp-radial-ring-halo pointer-events-none absolute w-[460px] h-[460px] sm:w-[560px] sm:h-[560px] rounded-full"
         aria-hidden="true"
       />
       <svg
         viewBox={`0 0 ${RADIAL_VIEWBOX.width} ${RADIAL_VIEWBOX.height}`}
-        className="relative z-10 w-full max-w-[560px] lg:w-[550px] xl:w-[580px] h-auto overflow-visible"
+        className="relative z-10 w-full max-w-[580px] lg:w-[565px] xl:w-[610px] h-auto overflow-visible"
         role="group"
         aria-label="أجنحة النظام الدائرية"
       >
         <defs>
-          <linearGradient id="lp-wedge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--lp-wedge-start)" />
-            <stop offset="100%" stopColor="var(--lp-wedge-end)" />
+          <linearGradient id="lp-wedge-glass-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="var(--lp-wedge-glass-top)" />
+            <stop offset="52%" stopColor="var(--lp-wedge-glass-mid)" />
+            <stop offset="100%" stopColor="var(--lp-wedge-glass-bottom)" />
           </linearGradient>
 
           <linearGradient id="lp-wedge-hover-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--lp-wedge-end)" />
-            <stop offset="100%" stopColor="var(--lp-wedge-hover)" />
+            <stop offset="0%" stopColor="var(--lp-wedge-hover-top)" />
+            <stop offset="52%" stopColor="var(--lp-wedge-hover-mid)" />
+            <stop offset="100%" stopColor="var(--lp-wedge-hover-bottom)" />
           </linearGradient>
 
-          <filter id="lp-wedge-shadow" x="-22%" y="-22%" width="144%" height="144%">
-            <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#1E0217" floodOpacity="0.52" />
-          </filter>
-
-          <filter id="lp-wedge-glow" x="-28%" y="-28%" width="156%" height="156%">
-            <feDropShadow dx="0" dy="8" stdDeviation="13" floodColor="#F57CD5" floodOpacity="0.62" />
-          </filter>
+          <linearGradient id="lp-wedge-specular-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="var(--lp-wedge-specular-start)" />
+            <stop offset="55%" stopColor="var(--lp-wedge-specular-mid)" />
+            <stop offset="100%" stopColor="var(--lp-wedge-specular-end)" />
+          </linearGradient>
         </defs>
 
-        {sectors.map(({ suite, path, iconPos, hoverOffset, callout }) => {
+        {sectors.map(({ suite, path, specularPath, iconPos, hoverOffset, callout }) => {
           const isActive = activeSuiteId === suite.id;
           const hasActive = Boolean(activeSuiteId);
           const transformStyle = isActive
@@ -57,18 +57,20 @@ export function RadialRingSvg({
           return (
             <g
               key={suite.id}
+              data-active={isActive ? 'true' : 'false'}
               className="lp-radial-wedge-group"
               style={{
                 transform: transformStyle,
-                filter: isActive ? 'url(#lp-wedge-glow)' : 'url(#lp-wedge-shadow)',
-                opacity: isActive || !hasActive ? 1 : 0.88,
+                opacity: isActive || !hasActive ? 1 : 0.84,
               }}
               tabIndex={0}
               role="button"
               aria-label={`${suite.title} (${suite.screens.length} شاشات)`}
               aria-pressed={isActive}
               onMouseEnter={() => onHoverSuite(suite.id)}
+              onMouseLeave={() => onHoverSuite(null)}
               onFocus={() => onHoverSuite(suite.id)}
+              onBlur={() => onHoverSuite(null)}
               onClick={() => onSelectSuite(suite)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -79,16 +81,24 @@ export function RadialRingSvg({
             >
               <path
                 d={path}
-                fill={isActive ? 'url(#lp-wedge-hover-grad)' : 'url(#lp-wedge-grad)'}
-                stroke={isActive ? 'var(--lp-wedge-active-stroke)' : 'var(--lp-wedge-stroke)'}
-                strokeWidth={isActive ? '1.6' : '1'}
+                fill={isActive ? 'url(#lp-wedge-hover-grad)' : 'url(#lp-wedge-glass-grad)'}
+                stroke={isActive ? 'var(--lp-wedge-active-stroke)' : 'var(--lp-wedge-rim-stroke)'}
+                strokeWidth={isActive ? '1.8' : '1.15'}
               />
 
-              <SuiteSvgGlyph
+              {specularPath && (
+                <path
+                  d={specularPath}
+                  fill="url(#lp-wedge-specular-grad)"
+                  className="pointer-events-none"
+                />
+              )}
+
+              <Glass3DSuiteSvgGlyph
                 iconKey={suite.iconKey}
                 x={iconPos.x}
                 y={iconPos.y}
-                size={36}
+                size={40}
               />
 
               <polyline
@@ -96,7 +106,7 @@ export function RadialRingSvg({
                 fill="none"
                 className="lp-radial-callout-line"
                 stroke={isActive ? 'var(--lp-white)' : 'var(--lp-callout-stroke)'}
-                strokeWidth={isActive ? '1.8' : '1.3'}
+                strokeWidth={isActive ? '2.1' : '1.3'}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 opacity={isActive ? 1 : 0.85}
@@ -105,10 +115,10 @@ export function RadialRingSvg({
               <circle
                 cx={callout.circleX}
                 cy={callout.circleY}
-                r="4"
+                r={isActive ? '4.5' : '4'}
                 fill="none"
                 stroke={isActive ? 'var(--lp-white)' : 'var(--lp-callout-stroke)'}
-                strokeWidth={isActive ? '1.75' : '1.4'}
+                strokeWidth={isActive ? '2' : '1.4'}
                 className="lp-radial-callout-ring"
                 opacity={isActive ? 1 : 0.9}
               />
@@ -120,8 +130,8 @@ export function RadialRingSvg({
                 direction="rtl"
                 className="lp-radial-callout-label"
                 fill={isActive ? 'var(--lp-white)' : 'var(--lp-callout-stroke)'}
-                fontSize={isActive ? '15' : '14'}
-                fontWeight={isActive ? '700' : '600'}
+                fontSize={isActive ? '15.5' : '14'}
+                fontWeight={isActive ? '800' : '600'}
               >
                 {suite.title}
               </text>

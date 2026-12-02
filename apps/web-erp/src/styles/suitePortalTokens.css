@@ -1,4 +1,15 @@
-/* suitePortalTokens.css — Plum Breadcrumb Topbar & Circular Medallion Portal Styles (Tokens from brandRadialTokens.css) */
+/* suitePortalTokens.css — Plum Breadcrumb Topbar & Luminous 3D Glass Orb Portal Styles */
+
+:root {
+  --lp-orb-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.24) 0%, rgba(232, 99, 196, 0.26) 42%, rgba(104, 15, 81, 0.44) 100%);
+  --lp-orb-bg-hover: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.34) 0%, rgba(245, 124, 213, 0.42) 45%, rgba(182, 50, 141, 0.52) 100%);
+  --lp-orb-border: rgba(255, 255, 255, 0.32);
+  --lp-orb-border-hover: rgba(255, 255, 255, 0.72);
+  --lp-orb-shadow: 0 20px 42px -14px rgba(20, 2, 15, 0.68), 0 0 24px rgba(232, 99, 196, 0.22), inset 0 1px 2px rgba(255, 255, 255, 0.48), inset 0 -10px 22px rgba(78, 8, 60, 0.35);
+  --lp-orb-shadow-hover: 0 28px 54px -12px rgba(245, 124, 213, 0.58), 0 0 40px rgba(232, 99, 196, 0.50), inset 0 1px 3px rgba(255, 255, 255, 0.70), inset 0 -8px 20px rgba(182, 50, 141, 0.32);
+  --lp-orb-specular: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.08) 56%, rgba(255, 255, 255, 0) 100%);
+  --lp-orb-aura: radial-gradient(circle, rgba(245, 124, 213, 0.44) 0%, rgba(182, 50, 141, 0) 70%);
+}
 
 .lp-suite-topbar {
   background: linear-gradient(135deg, var(--lp-plum-blob-dark) 0%, var(--lp-plum-deep) 48%, var(--lp-plum-mid) 100%);
@@ -48,27 +59,59 @@ html:not(.dark) .lp-suite-topbar .lp-suite-notif-slot > div > button {
   border-radius: 0.5rem;
 }
 
-/* Suite Inner Portal Circular Medallions */
-.lp-suite-medallion {
-  background: linear-gradient(145deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 100%);
-  box-shadow: 0 18px 36px -14px rgba(24, 2, 18, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+/* Suite Inner Portal Luminous 3D Glass Orbs */
+.lp-suite-medallion,
+.lp-suite-orb {
+  position: relative;
+  background: var(--lp-orb-bg);
+  border: 1px solid var(--lp-orb-border);
+  box-shadow: var(--lp-orb-shadow);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 260ms ease, border-color 260ms ease, box-shadow 280ms ease;
+}
+
+.lp-suite-orb-specular {
+  background: var(--lp-orb-specular);
+  pointer-events: none;
+}
+
+.lp-suite-orb-aura {
+  background: var(--lp-orb-aura);
+  filter: blur(18px);
+  opacity: 0.45;
+  transition: opacity 280ms ease, transform 280ms ease;
+  pointer-events: none;
 }
 
 .group:hover .lp-suite-medallion,
-.group:focus-visible .lp-suite-medallion {
-  background: linear-gradient(145deg, var(--lp-wedge-end) 0%, var(--lp-wedge-hover) 100%);
-  border-color: var(--lp-wedge-active-stroke);
-  box-shadow: 0 22px 42px -12px rgba(245, 124, 213, 0.55), 0 0 24px rgba(232, 99, 196, 0.38);
+.group:focus-visible .lp-suite-medallion,
+.group:hover .lp-suite-orb,
+.group:focus-visible .lp-suite-orb {
+  background: var(--lp-orb-bg-hover);
+  border-color: var(--lp-orb-border-hover);
+  box-shadow: var(--lp-orb-shadow-hover);
+}
+
+.group:hover .lp-suite-orb-aura,
+.group:focus-visible .lp-suite-orb-aura {
+  opacity: 0.95;
+  transform: scale(1.12);
 }
 
 html .lp-radial-hub .lp-suite-medallion svg,
-html.dark .lp-radial-hub button:hover .lp-suite-medallion svg {
+html .lp-radial-hub .lp-suite-orb svg,
+html .lp-radial-hub .lp-radial-wedge-group svg,
+html.dark .lp-radial-hub button:hover .lp-suite-medallion svg,
+html.dark .lp-radial-hub button:hover .lp-suite-orb svg {
   color: var(--lp-white) !important;
-  filter: none;
+  filter: drop-shadow(0 4px 10px var(--lp-icon3d-glow));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-suite-medallion {
+  .lp-suite-medallion,
+  .lp-suite-orb,
+  .lp-suite-orb-aura {
     transition: none !important;
     transform: none !important;
   }

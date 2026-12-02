@@ -13,7 +13,7 @@ export const SUITE_DEFINITIONS = [
   },
   {
     id: 'atelier',
-    title: 'المعمل والتفصيل',
+    title: 'المعمل والجودة',
     subtitle: 'خطوط الإنتاج، استوديو المقاسات A4، وضبط الجودة',
     iconKey: 'atelier',
     tabIds: ['factory', 'measurement', 'feedback'],

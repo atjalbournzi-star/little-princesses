@@ -8,7 +8,7 @@ import { RadialTopbar } from './RadialTopbar.jsx';
 import { RadialBrandPanel } from './RadialBrandPanel.jsx';
 import { RadialRingSvg } from './RadialRingSvg.jsx';
 import { PlumOrganicBackdrop } from './PlumOrganicBackdrop.jsx';
-import { SuiteCardIcon } from './SuiteIcons.jsx';
+import { Glass3DSuiteIcon } from './Glass3DSuiteIcons.jsx';
 import { QuickJumpModal } from './QuickJumpModal.jsx';
 
 export function RadialLauncherHub({
@@ -49,11 +49,11 @@ export function RadialLauncherHub({
     [currentUser]
   );
 
-  const [activeSuiteId, setActiveSuiteId] = useState(() => visibleSuites[0]?.id || null);
+  const [activeSuiteId, setActiveSuiteId] = useState(null);
 
   useEffect(() => {
-    if (!visibleSuites.some((s) => s.id === activeSuiteId)) {
-      setActiveSuiteId(visibleSuites[0]?.id || null);
+    if (activeSuiteId && !visibleSuites.some((s) => s.id === activeSuiteId)) {
+      setActiveSuiteId(null);
     }
   }, [visibleSuites, activeSuiteId]);
 
@@ -68,11 +68,6 @@ export function RadialLauncherHub({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isParentQuickJump]);
-
-  const activeSuite = useMemo(
-    () => visibleSuites.find((s) => s.id === activeSuiteId) || visibleSuites[0] || null,
-    [visibleSuites, activeSuiteId]
-  );
 
   const handleSelectSuite = useCallback(
     (suite) => {
@@ -100,37 +95,31 @@ export function RadialLauncherHub({
       />
 
       <main className="relative z-10 flex-1 w-full px-5 sm:px-8 py-4 lg:py-0 flex items-center justify-center">
-        {/* Desktop (>= 900px): Cohesive centerpiece — Left (1.15fr): Magenta C-Ring, Right (0.85fr): RTL Brand + Sub-screens */}
+        {/* Desktop (>= 900px): Cohesive 3D Glass C-Ring + Centered Brand Identity Lockup */}
         <div
-          className="lp-radial-desktop-stage w-full max-w-[1140px] mx-auto grid grid-cols-[1.15fr_0.85fr] lg:grid-cols-[1.15fr_0.85fr] items-center gap-6"
+          className="lp-radial-desktop-stage w-full max-w-[960px] mx-auto grid grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] items-center gap-0"
           dir="ltr"
         >
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-end">
             <RadialRingSvg
               suites={visibleSuites}
-              activeSuiteId={activeSuite?.id}
+              activeSuiteId={activeSuiteId}
               onHoverSuite={setActiveSuiteId}
               onSelectSuite={handleSelectSuite}
             />
           </div>
-          <div className="flex items-center justify-start" dir="rtl">
-            <RadialBrandPanel
-              brandProfile={brandProfile}
-              activeSuite={activeSuite}
-              onSelectTab={onSelectTab}
-            />
+          <div
+            className="flex items-center justify-start lg:-ml-16 xl:-ml-20 lg:-translate-y-4 relative z-20"
+            dir="rtl"
+          >
+            <RadialBrandPanel brandProfile={brandProfile} />
           </div>
         </div>
 
-        {/* Mobile / Tablet (< 900px): Responsive Gradient Magenta Cards Grid */}
+        {/* Mobile / Tablet (< 900px): Responsive Gradient Glass Cards Grid */}
         <div className="lp-radial-mobile-stage w-full grid-cols-1 sm:grid-cols-2 gap-4 py-2">
           <div className="sm:col-span-2 mb-2">
-            <RadialBrandPanel
-              brandProfile={brandProfile}
-              activeSuite={activeSuite}
-              onSelectTab={onSelectTab}
-              showPreviewPanel={false}
-            />
+            <RadialBrandPanel brandProfile={brandProfile} />
           </div>
           {visibleSuites.map((suite) => (
             <div key={suite.id} className="lp-radial-mobile-card rounded-2xl p-4 flex flex-col gap-3">
@@ -139,8 +128,8 @@ export function RadialLauncherHub({
                 onClick={() => handleSelectSuite(suite)}
                 className="no-lift flex items-center gap-3 text-right cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                  <SuiteCardIcon iconKey={suite.iconKey} className="w-5 h-5" />
+                <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                  <Glass3DSuiteIcon iconKey={suite.iconKey} className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="lp-radial-text-white text-sm font-extrabold">{suite.title}</h3>

@@ -1,17 +1,17 @@
 // radialGeometry.js — Pure SVG C-Ring Geometry with Smooth Inward Notches & Elbowed Callouts
 
 export const RADIAL_VIEWBOX = {
-  width: 680,
-  height: 540,
-  cx: 385,
-  cy: 270,
-  innerR: 98,
-  outerR: 180,
-  notchDepth: 7.5,
+  width: 720,
+  height: 560,
+  cx: 415,
+  cy: 280,
+  innerR: 112,
+  outerR: 204,
+  notchDepth: 8.5,
   gapDeg: 4.5,
-  elbowOffset: 24,
-  horizLen: 22,
-  hoverShiftPx: 6,
+  elbowOffset: 26,
+  horizLen: 24,
+  hoverShiftPx: 8,
 };
 
 export function degToRad(deg) {
@@ -73,6 +73,31 @@ export function describeNotchedWedgePath({
     `Q ${notchTip.x} ${notchTip.y} ${flankL.x} ${flankL.y}`,
     `Q ${notchLeft.x} ${notchLeft.y} ${shoulderL.x} ${shoulderL.y}`,
     `A ${innerR} ${innerR} 0 ${largeInnerLeft} 0 ${innerStart.x} ${innerStart.y}`,
+    'Z',
+  ].join(' ');
+}
+
+/**
+ * Generates an upper outer-arc specular highlight strip inside a wedge for 3D glass depth.
+ */
+export function describeWedgeSpecularPath({ cx, cy, innerR, outerR, startDeg, endDeg }) {
+  const insetStart = startDeg + 1.4;
+  const insetEnd = endDeg - 1.4;
+  if (insetEnd <= insetStart) return '';
+  const specOuterR = outerR - 2.5;
+  const specInnerR = innerR + (outerR - innerR) * 0.56;
+  const large = insetEnd - insetStart > 180 ? 1 : 0;
+
+  const p1 = polarToCartesian(cx, cy, specOuterR, insetStart);
+  const p2 = polarToCartesian(cx, cy, specOuterR, insetEnd);
+  const p3 = polarToCartesian(cx, cy, specInnerR, insetEnd);
+  const p4 = polarToCartesian(cx, cy, specInnerR, insetStart);
+
+  return [
+    `M ${p1.x} ${p1.y}`,
+    `A ${specOuterR} ${specOuterR} 0 ${large} 1 ${p2.x} ${p2.y}`,
+    `L ${p3.x} ${p3.y}`,
+    `A ${specInnerR} ${specInnerR} 0 ${large} 0 ${p4.x} ${p4.y}`,
     'Z',
   ].join(' ');
 }
@@ -155,6 +180,7 @@ export function computeRadialLayout(suites = [], config = RADIAL_VIEWBOX) {
       endDeg,
       midDeg,
       path: describeNotchedWedgePath({ cx, cy, innerR, outerR, startDeg, endDeg, notchDepth }),
+      specularPath: describeWedgeSpecularPath({ cx, cy, innerR, outerR, startDeg, endDeg }),
       iconPos: polarToCartesian(cx, cy, iconR, midDeg),
       hoverOffset: {
         dx: Number((Math.cos(midRad) * hoverShiftPx).toFixed(2)),

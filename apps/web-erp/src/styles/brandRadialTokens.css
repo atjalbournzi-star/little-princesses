@@ -29,6 +29,32 @@
   --lp-radial-glass-border-hover: rgba(255, 255, 255, 0.34);
   --lp-radial-pill-bg: rgba(255, 255, 255, 0.10);
   --lp-radial-pill-hover: rgba(255, 255, 255, 0.18);
+
+  /* 3D Translucent Glass C-Ring Wedges & Specular Rim */
+  --lp-wedge-glass-top: rgba(232, 99, 196, 0.62);
+  --lp-wedge-glass-mid: rgba(182, 50, 141, 0.46);
+  --lp-wedge-glass-bottom: rgba(104, 15, 81, 0.54);
+  --lp-wedge-hover-top: rgba(245, 124, 213, 0.86);
+  --lp-wedge-hover-mid: rgba(232, 99, 196, 0.68);
+  --lp-wedge-hover-bottom: rgba(182, 50, 141, 0.72);
+  --lp-wedge-specular-start: rgba(255, 255, 255, 0.42);
+  --lp-wedge-specular-mid: rgba(255, 255, 255, 0.10);
+  --lp-wedge-specular-end: rgba(255, 255, 255, 0);
+  --lp-wedge-rim-stroke: rgba(255, 255, 255, 0.46);
+  --lp-wedge-shadow-color: rgba(22, 2, 16, 0.56);
+  --lp-wedge-glow-color: rgba(245, 124, 213, 0.70);
+
+  /* Brand Identity Glass Lockup & 3D Layered Icons */
+  --lp-brand-frame-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.19) 0%, rgba(232, 99, 196, 0.12) 55%, rgba(104, 15, 81, 0.24) 100%);
+  --lp-brand-frame-border: rgba(255, 255, 255, 0.36);
+  --lp-brand-frame-shadow: 0 22px 46px -16px rgba(20, 2, 15, 0.66), 0 0 28px rgba(232, 99, 196, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.44);
+  --lp-icon3d-back-fill: rgba(232, 99, 196, 0.46);
+  --lp-icon3d-back-stroke: rgba(245, 124, 213, 0.58);
+  --lp-icon3d-front-fill: rgba(255, 255, 255, 0.88);
+  --lp-icon3d-front-glass: rgba(255, 255, 255, 0.24);
+  --lp-icon3d-rim-stroke: rgba(255, 255, 255, 0.96);
+  --lp-icon3d-detail-stroke: rgba(127, 23, 100, 0.72);
+  --lp-icon3d-glow: rgba(245, 124, 213, 0.52);
 }
 
 .lp-radial-hub {
@@ -124,44 +150,49 @@ html.dark .lp-radial-hub .lp-radial-topbar {
   filter: brightness(1.06);
 }
 
+.lp-brand-glass-frame {
+  background: var(--lp-brand-frame-bg);
+  border: 1px solid var(--lp-brand-frame-border);
+  box-shadow: var(--lp-brand-frame-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.lp-icon-3d-depth {
+  filter: drop-shadow(0 4px 10px var(--lp-icon3d-glow));
+}
+
 .lp-radial-wedge-group {
-  transition: transform 220ms ease, filter 220ms ease, opacity 220ms ease;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), filter 240ms ease, opacity 220ms ease;
+  filter: drop-shadow(0 12px 20px var(--lp-wedge-shadow-color));
   cursor: pointer;
   outline: none;
+}
+
+.lp-radial-wedge-group[data-active="true"] {
+  filter: drop-shadow(0 10px 26px var(--lp-wedge-glow-color));
 }
 
 .lp-radial-callout-line,
 .lp-radial-callout-ring,
 .lp-radial-callout-label {
-  transition: opacity 220ms ease, transform 220ms ease, stroke-width 220ms ease;
+  transition: opacity 220ms ease, transform 220ms ease, stroke-width 220ms ease, fill 220ms ease, stroke 220ms ease;
 }
 
-.lp-radial-desktop-stage {
-  display: grid;
-}
-
-.lp-radial-mobile-stage {
-  display: none;
-}
+.lp-radial-desktop-stage { display: grid; }
+.lp-radial-mobile-stage { display: none; }
 
 @media (max-width: 899px) {
-  .lp-radial-desktop-stage {
-    display: none;
-  }
-  .lp-radial-mobile-stage {
-    display: grid;
-  }
+  .lp-radial-desktop-stage { display: none; }
+  .lp-radial-mobile-stage { display: grid; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-radial-wedge-group,
-  .lp-radial-callout-line,
-  .lp-radial-callout-ring,
-  .lp-radial-callout-label,
-  .lp-radial-subscreen-btn,
-  .lp-radial-pill-btn,
+  .lp-radial-wedge-group, .lp-radial-callout-line, .lp-radial-callout-ring,
+  .lp-radial-callout-label, .lp-radial-subscreen-btn, .lp-radial-pill-btn,
   .lp-radial-mobile-card {
     transition: none !important;
     transform: none !important;
+    animation: none !important;
   }
 }
