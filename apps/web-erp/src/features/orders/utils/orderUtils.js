@@ -15,7 +15,7 @@ export const getCustomerName = (c) => {
     c.Name || c.CLIENT_NAME || "";
 };
 
-const buildRoyalCustomerConfirmation = (order, customers = [], products = [], currencyDisplay = "YER ريال") => {
+const buildRoyalCustomerConfirmation = (order, customers = [], products = [], currencyDisplay = "") => {
   if (!order) return null;
   const cust = (customers || []).find(c => getCustomerName(c) === order.customer_name);
   const childMeas = cust?.measurements?.find(m => m.child_name === order.child_name) || cust?.measurements?.[0];

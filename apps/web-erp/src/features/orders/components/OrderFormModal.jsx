@@ -8,7 +8,7 @@ import { marketingAPI } from '../../../services/api/marketingApi.js';
 // src/features/orders/components/OrderFormModal.jsx
 export function OrderFormModal({
   isOpen, onClose, isEditing, editingOrderId, editingOrder,
-  customers = [], products = [], campaigns = [], currencyDisplay = "YER ريال",
+  customers = [], products = [], campaigns = [], currencyDisplay = "",
   onSaveInvoice, onOpenQuote
 }) {
   const getCustName = getCustomerName || ((c) => c?.name || '');
@@ -117,17 +117,17 @@ export function OrderFormModal({
       setIsSubmitting(false);
     }
   };
-  const inputCls = "w-full h-11 px-3.5 py-2.5 rounded-xl border border-[#E8E5EA] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#25232A] dark:text-slate-100 text-xs font-medium focus:border-[#B0005A] focus:ring-2 focus:ring-[#FCE8F2] outline-none transition-all";
-  const labelCls = "block text-xs font-semibold text-[#25232A] dark:text-slate-200 mb-1.5";
+  const inputCls = "w-full h-11 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-medium outline-none transition-all";
+  const labelCls = "block text-xs font-semibold text-slate-900 dark:text-slate-200 mb-1.5";
   return (
-    <div className="bg-white dark:bg-[#0f172a] rounded-2xl border border-[#E8E5EA] dark:border-slate-800 shadow-2xs overflow-hidden" dir="rtl">
-      <div className="px-6 py-4 border-b border-[#E8E5EA] dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-white via-[#FAFAFB] to-white dark:from-[#0f172a] dark:to-[#0f172a]">
-        <h2 className="text-sm font-bold text-[#25232A] dark:text-slate-100 flex items-center gap-2">
-          <span className="text-[#B0005A]">📄</span>
+    <div className="bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden" dir="rtl">
+      <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950">
+        <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <span style={{ color: 'var(--lp-ws-medallion-fg)' }}>📄</span>
           {isEditing ? "تعديل بيانات الفاتورة والطلب" : "إصدار أمر بيع / فاتورة جديدة"}
         </h2>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-[#6F6B75] dark:text-slate-400"><span className="text-[#D64545] font-bold">*</span> الحقول الإلزامية</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400"><span className="text-rose-600 font-bold">*</span> الحقول الإلزامية</span>
           {onClose && <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 font-bold text-sm cursor-pointer">✕</button>}
         </div>
       </div>
@@ -142,7 +142,7 @@ export function OrderFormModal({
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className={labelCls}>اختر العميل من السجل <span className="text-[#D64545] font-bold">*</span></label>
+            <label className={labelCls}>اختر العميل من السجل <span className="text-rose-600 font-bold">*</span></label>
             <select value={customerName} onChange={e => { setCustomerName(e.target.value); setChildName(""); }} className={inputCls} required>
               <option value="">-- اختر العميل --</option>
               {(customers || []).map(c => { const n = getCustName(c); return n ? <option key={c.customer_id || c.id || n} value={n}>{n}{c.phone ? ` (${c.phone})` : ""}</option> : null; })}
@@ -159,8 +159,8 @@ export function OrderFormModal({
           {itemMode !== "CUSTOM_BESPOKE" && (
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-[#25232A] dark:text-slate-200">الصنف / الموديل <span className="text-[#D64545] font-bold">*</span></label>
-                {onOpenQuote && <button type="button" onClick={() => onOpenQuote(productName)} disabled={!productName} className="text-[10px] bg-[#E2F5F7] dark:bg-cyan-950/50 text-[#007F8C] dark:text-cyan-300 border border-[#C5ECF0] px-2 py-0.5 rounded-md hover:bg-[#C5ECF0] font-bold disabled:opacity-50 cursor-pointer">📋 عرض السعر</button>}
+                <label className="text-xs font-semibold text-slate-900 dark:text-slate-200">الصنف / الموديل <span className="text-rose-600 font-bold">*</span></label>
+                {onOpenQuote && <button type="button" onClick={() => onOpenQuote(productName)} disabled={!productName} className="text-[10px] bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300 border border-cyan-200 px-2 py-0.5 rounded-md hover:bg-cyan-100 font-bold disabled:opacity-50 cursor-pointer">📋 عرض السعر</button>}
               </div>
               <select value={productName} onChange={e => { setProductName(e.target.value); setSelectedColor(""); }} className={inputCls} required={itemMode !== "CUSTOM_BESPOKE"}>
                 <option value="">-- اختر الصنف / الموديل --</option>
@@ -187,24 +187,24 @@ export function OrderFormModal({
             </select>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-purple-50/50 dark:bg-slate-800/40 border border-[#E5CEE7] dark:border-slate-700">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-purple-50/50 dark:bg-slate-800/40 border border-purple-200 dark:border-slate-700">
           <div><label className={labelCls}>طريقة دفع رسوم التوصيل 🚚</label><select value={deliveryPaymentMode} onChange={e => setDeliveryPaymentMode(e.target.value)} className={inputCls}><option value="DIRECT_TO_COURIER">🛵 دفع مباشر للسائق عند الاستلام (لا يضاف للفاتورة)</option><option value="PREPAID_VIA_ATELIER">🚚 مدفوع مسبقاً للأتيليه (يضاف لإجمالي الفاتورة)</option></select></div>
           <div><label className={labelCls}>رسوم التوصيل ({currencyDisplay})</label><input type="number" step="0.01" min="0" inputMode="decimal" data-numeric="decimal" value={deliveryFee} onChange={e => setDeliveryFee(InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
         </div>
         <div className="grid grid-cols-3 gap-4">
           <div><label className={labelCls}>الكمية (عدد)</label><input type="number" min="1" inputMode="numeric" data-numeric="int" value={qty} onChange={e => setQty(InputSanitizers ? InputSanitizers.sanitizeInteger(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
           <div><label className={labelCls}>الإجمالي الكلي ({currencyDisplay})</label><input type="number" step="0.01" min="0" inputMode="decimal" data-numeric="decimal" value={total} onChange={e => setTotal(InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold"} /></div>
-          <div><label className={labelCls}>المدفوع / العربون ({currencyDisplay})</label><input type="number" step="0.01" min="0" inputMode="decimal" data-numeric="decimal" value={paid} onChange={e => setPaid(InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold text-[#007F8C]"} /></div>
+          <div><label className={labelCls}>المدفوع / العربون ({currencyDisplay})</label><input type="number" step="0.01" min="0" inputMode="decimal" data-numeric="decimal" value={paid} onChange={e => setPaid(InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} className={inputCls + " text-center font-mono font-bold text-cyan-700 dark:text-cyan-400"} /></div>
         </div>
         {(totalNum > 0 || paidNum > 0) && (
-          <div className={`flex items-center justify-between px-5 py-3 rounded-xl font-bold text-xs border ${remainingNum === 0 ? "bg-[#E2F5F7] border-[#C5ECF0] text-[#007F8C]" : "bg-[#FFF1DC] border-[#FFE4B9] text-[#C97300]"}`}>
+          <div className={`flex items-center justify-between px-5 py-3 rounded-xl font-bold text-xs border ${remainingNum === 0 ? "bg-cyan-50 border-cyan-200 text-cyan-700 dark:bg-cyan-950/40 dark:border-cyan-800 dark:text-cyan-300" : "bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300"}`}>
             <span>المبلغ المتبقي المحسوب لحظياً ⚡</span>
             <span className="font-mono text-sm">{remainingNum === 0 ? "مسدد بالكامل ✅" : `${remainingNum.toLocaleString("en-US")} ${currencyDisplay}`}</span>
           </div>
         )}
         <div className="flex justify-end pt-2 gap-2">
           {onClose && <button type="button" onClick={onClose} className="px-6 py-3 rounded-xl font-bold text-xs bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-200 transition cursor-pointer">إلغاء</button>}
-          <button type="submit" disabled={isSubmitting} className="w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-xs text-white bg-[#B0005A] hover:bg-[#8E0049] transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"><span>{isSubmitting ? "جاري الحفظ..." : (isEditing ? "حفظ تعديلات الفاتورة" : "حفظ الفاتورة وتوليد QR Code")}</span></button>
+          <button type="submit" disabled={isSubmitting} className="lp-brand-cta w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-xs transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"><span>{isSubmitting ? "جاري الحفظ..." : (isEditing ? "حفظ تعديلات الفاتورة" : "حفظ الفاتورة وتوليد QR Code")}</span></button>
         </div>
       </form>
     </div>

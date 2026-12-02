@@ -14,16 +14,16 @@ export function QualityLiveQueueTable({
   const gates = QUALITY_GATES || [];
 
   return (
-    <div className="bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 shadow-xs space-y-2 select-none text-right" dir="rtl">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 shadow-xs space-y-2 select-none text-right" dir="rtl">
       {/* 1. شريط الفلترة والبحث السريع المدمج في سطر واحد */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5">
         <div className="flex items-center gap-1 flex-wrap w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveGate('all')}
-            className={`h-6 px-2 rounded-md text-[10.5px] font-medium transition cursor-pointer whitespace-nowrap ${
+            className={`h-6 px-2.5 rounded-md text-[10.5px] font-bold transition cursor-pointer whitespace-nowrap ${
               activeGate === 'all'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'lp-brand-cta shadow-xs'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
@@ -34,9 +34,9 @@ export function QualityLiveQueueTable({
               key={g.id}
               type="button"
               onClick={() => setActiveGate(g.id)}
-              className={`h-6 px-2 rounded-md text-[10.5px] font-medium transition cursor-pointer flex items-center gap-1 whitespace-nowrap ${
+              className={`h-6 px-2.5 rounded-md text-[10.5px] font-bold transition cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                 activeGate === g.id
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                  ? 'lp-brand-cta shadow-xs'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
               }`}
             >
@@ -52,7 +52,7 @@ export function QualityLiveQueueTable({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="بحث في الطابور..."
-              className="w-full h-6 pr-6 pl-5 rounded-md bg-slate-50 dark:bg-[#0B132B] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-[10.5px] outline-none focus:border-emerald-500 transition"
+              className="w-full h-6 pr-6 pl-5 rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-[10.5px] outline-none transition"
             />
             <svg className="w-3 h-3 text-slate-400 absolute right-2 top-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -85,7 +85,7 @@ export function QualityLiveQueueTable({
       {/* 2. جدول طابور الفحص الفني المتناسق بالكامل مع جدول السندات المالية */}
       <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 custom-scrollbar">
         <table className="w-full text-right border-collapse">
-          <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800">
+          <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
             <tr className="h-7.5">
               <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap">كود الطلب والفستان</th>
               <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap">الأميرة والعميل</th>
@@ -98,7 +98,7 @@ export function QualityLiveQueueTable({
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent">
             {filteredQueue.length === 0 ? (
               <tr>
-                <td colSpan="6" className="py-8 text-center bg-slate-50/50 dark:bg-[#0B132B]/50">
+                <td colSpan="6" className="py-8 text-center bg-slate-50/50 dark:bg-slate-950/50">
                   <div className="flex flex-col items-center justify-center gap-1.5">
                     <svg className="w-6 h-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -151,7 +151,7 @@ export function QualityLiveQueueTable({
 
                     {/* 4. مرحلة الفحص */}
                     <td className="py-1 px-2.5">
-                      <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-[#0B132B] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 truncate">
+                      <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 truncate">
                         {item.gate_title}
                       </span>
                     </td>
@@ -175,7 +175,7 @@ export function QualityLiveQueueTable({
                       <button
                         type="button"
                         onClick={() => onStartInspection(item)}
-                        className="h-6 px-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-[10.5px] shadow-xs flex items-center justify-center gap-1 mx-auto transition cursor-pointer whitespace-nowrap"
+                        className="lp-brand-cta h-6 px-2.5 rounded-md font-medium text-[10.5px] shadow-xs flex items-center justify-center gap-1 mx-auto transition cursor-pointer whitespace-nowrap"
                       >
                         <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />

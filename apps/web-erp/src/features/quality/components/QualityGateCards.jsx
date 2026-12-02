@@ -40,16 +40,21 @@ export function QualityGateCards({ activeGate, setActiveGate, queue = [] }) {
           <div
             key={gate.id}
             onClick={() => setActiveGate(isSelected ? 'all' : gate.id)}
-            className={`p-2 rounded-xl bg-white dark:bg-[#111C38] border transition cursor-pointer shadow-xs ${
+            className={`p-2 rounded-xl bg-white dark:bg-slate-900 border transition cursor-pointer shadow-xs ${
               isSelected
-                ? 'border-emerald-500 ring-1 ring-emerald-500/50 bg-emerald-50/20 dark:bg-emerald-950/20'
+                ? 'ring-1'
                 : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
             }`}
+            style={
+              isSelected
+                ? { borderColor: 'var(--lp-wedge-start)', backgroundColor: 'var(--lp-ws-surface-hover)' }
+                : undefined
+            }
           >
             {/* 1. السطر العلوي المدمج: الكود والعنوان والشارة في صف واحد */}
             <div className="flex items-center justify-between gap-1.5 min-w-0">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[9.5px] font-mono px-1.5 py-0.2 rounded bg-slate-100 dark:bg-[#0B132B] text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-800 shrink-0">
+                <span className="text-[9.5px] font-mono px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-800 shrink-0">
                   {gate.code}
                 </span>
                 <div className="flex items-center gap-1 min-w-0">
@@ -73,11 +78,11 @@ export function QualityGateCards({ activeGate, setActiveGate, queue = [] }) {
             <div className="mt-1.5 pt-1 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10.5px]">
               <div className="flex items-center gap-2">
                 <span className="text-slate-600 dark:text-slate-300 font-medium">
-                  بانتظار الفحص: <strong className="text-slate-900 dark:text-white font-bold font-mono">{gateItemsCount}</strong>
+                  بانتظار الفحص: <strong className="text-slate-900 dark:text-white font-bold font-mono tabular-nums">{gateItemsCount}</strong>
                 </span>
                 {reworkCount > 0 && (
                   <span className="text-rose-600 dark:text-rose-400 font-medium">
-                    تعديل: <strong className="font-bold font-mono">{reworkCount}</strong>
+                    تعديل: <strong className="font-bold font-mono tabular-nums">{reworkCount}</strong>
                   </span>
                 )}
               </div>
@@ -85,7 +90,7 @@ export function QualityGateCards({ activeGate, setActiveGate, queue = [] }) {
                 type="button"
                 className={`h-5 px-1.5 text-[9.5px] font-medium rounded transition flex items-center gap-0.5 cursor-pointer ${
                   isSelected
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'lp-brand-cta shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700'
                 }`}
               >

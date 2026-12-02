@@ -68,12 +68,18 @@ html.dark .lp-workspace-shell .text-\[\#6F6B75\] {
   color: var(--lp-ws-text-muted) !important;
 }
 
+.lp-workspace-shell input,
+.lp-workspace-shell select,
+.lp-workspace-shell textarea {
+  border-color: var(--lp-ws-input-border) !important;
+}
+
 html.dark .lp-workspace-shell input,
 html.dark .lp-workspace-shell select,
 html.dark .lp-workspace-shell textarea {
   background-color: var(--lp-ws-surface-muted) !important;
   color: var(--lp-ws-text) !important;
-  border-color: var(--lp-ws-border) !important;
+  border-color: var(--lp-ws-input-border) !important;
 }
 
 html.dark .lp-workspace-shell table tbody tr {

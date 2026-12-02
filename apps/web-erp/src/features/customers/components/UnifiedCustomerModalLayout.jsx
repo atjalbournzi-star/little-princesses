@@ -31,7 +31,7 @@ export function UnifiedCustomerModalLayout({
       data-testid={embedded ? 'customer-central-portal' : 'customer-modal-dialog'}
       className={
         embedded
-          ? 'lp-crm-portal-card w-full max-w-6xl mx-auto flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm overflow-clip'
+          ? 'lp-crm-portal-card w-full flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm overflow-clip'
           : 'lp-crm-portal-card w-full max-w-5xl max-h-[calc(100vh-3.4rem)] flex flex-col bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden shrink-0'
       }
       dir="rtl"

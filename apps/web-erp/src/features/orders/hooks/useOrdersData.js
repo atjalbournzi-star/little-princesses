@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/hooks/useOrdersData.js
 export function useOrdersData({ orders = [], setOrders, currency }) {
-  const currencyDisplay = currency?.display || "YER ريال";
+  const activeDef = CurrencyService.getActiveCurrencyDef(currency);
+  const currencyDisplay = activeDef.display || activeDef.code;
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("الكل");

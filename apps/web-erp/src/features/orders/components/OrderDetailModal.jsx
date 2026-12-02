@@ -8,7 +8,7 @@ export function OrderDetailModal({
   order,
   onClose,
   customers = [],
-  currencyDisplay = "YER ريال",
+  currencyDisplay = "",
   onOpenDelivery,
   onOpenCustomerMessage,
   onOpenPrint,
@@ -32,14 +32,14 @@ export function OrderDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn" dir="rtl">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-[#E8E5EA] dark:border-slate-800 space-y-4 text-right max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 text-right max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#E8E5EA] dark:border-slate-800">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">📋</span>
             <div>
-              <h3 className="text-sm font-bold text-[#25232A] dark:text-slate-100">تفاصيل الفاتورة وأمر العمل</h3>
-              <p className="text-[11px] font-mono text-[#B0005A] dark:text-rose-400 font-bold">{order.order_no || ('ORD-' + order.id)}</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">تفاصيل الفاتورة وأمر العمل</h3>
+              <p className="text-[11px] font-mono text-rose-700 dark:text-rose-400 font-bold">{order.order_no || ('ORD-' + order.id)}</p>
             </div>
           </div>
           <button
@@ -51,29 +51,29 @@ export function OrderDetailModal({
         </div>
 
         {/* Customer & Princess Card */}
-        <div className="p-4 rounded-2xl bg-[#FAFAFB] dark:bg-slate-800/60 border border-[#E8E5EA] dark:border-slate-700 grid grid-cols-2 gap-3 text-xs">
+        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-3 text-xs">
           <div>
-            <span className="text-[11px] text-[#6F6B75] dark:text-slate-400 block">العميل:</span>
-            <span className="font-bold text-[#25232A] dark:text-slate-100 text-sm">{order.customer_name || '—'}</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block">العميل:</span>
+            <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">{order.customer_name || '—'}</span>
             {cust?.phone && <span className="block text-[11px] font-mono text-gray-500 mt-0.5">📱 {cust.phone}</span>}
           </div>
           <div>
-            <span className="text-[11px] text-[#6F6B75] dark:text-slate-400 block">الأميرة صاحبة الفستان:</span>
-            <span className="font-bold text-[#8F2A87] dark:text-purple-300 text-sm">{dispChild}</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block">الأميرة صاحبة الفستان:</span>
+            <span className="font-bold text-purple-700 dark:text-purple-300 text-sm">{dispChild}</span>
             {childMeas?.estimated_age && <span className="block text-[11px] text-gray-500 mt-0.5">الفئة: {childMeas.estimated_age}</span>}
           </div>
         </div>
 
         {/* Dress Specifications */}
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#E8E5EA] dark:border-slate-700 space-y-2 text-xs">
-          <h4 className="font-bold text-xs text-[#25232A] dark:text-slate-100 flex items-center gap-1.5">
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+          <h4 className="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
             <span>👗</span>
             <span>مواصفات الفستان والموديل</span>
           </h4>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-[11.5px]">
             <div>
               <span className="text-gray-400 block">الموديل:</span>
-              <span className="font-bold text-[#25232A] dark:text-slate-100">{order.product_name}</span>
+              <span className="font-bold text-slate-900 dark:text-slate-100">{order.product_name}</span>
             </div>
             <div>
               <span className="text-gray-400 block">الكمية:</span>
@@ -100,7 +100,7 @@ export function OrderDetailModal({
 
           {delFee > 0 && (
             <div className="mt-2 pt-2 border-t border-dashed border-gray-200 dark:border-slate-800 flex justify-between items-center text-xs">
-              <span className="text-[#6F6B75] dark:text-slate-400">خدمة التوصيل:</span>
+              <span className="text-slate-500 dark:text-slate-400">خدمة التوصيل:</span>
               <span className="font-bold font-mono">
                 {delMode === 'PREPAID_VIA_ATELIER'
                   ? `🚚 مدفوع مسبقاً للأتيليه (+${delFee.toLocaleString()} ${currencyDisplay.split(' ')[0]})`
@@ -111,18 +111,18 @@ export function OrderDetailModal({
         </div>
 
         {/* Financial Breakdown */}
-        <div className="grid grid-cols-3 gap-2 text-center text-xs p-3 rounded-2xl bg-gradient-to-r from-gray-50 to-slate-100 dark:from-slate-800/80 dark:to-slate-800/40 border border-[#E8E5EA] dark:border-slate-700">
+        <div className="grid grid-cols-3 gap-2 text-center text-xs p-3 rounded-2xl bg-gradient-to-r from-gray-50 to-slate-100 dark:from-slate-800/80 dark:to-slate-800/40 border border-slate-200 dark:border-slate-700">
           <div>
             <span className="text-[10px] text-gray-500 block">الإجمالي</span>
-            <span className="font-mono font-extrabold text-sm text-[#25232A] dark:text-slate-100">{tot.toLocaleString()} {currencyDisplay.split(' ')[0]}</span>
+            <span className="font-mono font-extrabold text-sm text-slate-900 dark:text-slate-100">{tot.toLocaleString()} {currencyDisplay.split(' ')[0]}</span>
           </div>
           <div>
             <span className="text-[10px] text-gray-500 block">المدفوع</span>
-            <span className="font-mono font-extrabold text-sm text-[#007F8C] dark:text-cyan-400">{pd.toLocaleString()} {currencyDisplay.split(' ')[0]}</span>
+            <span className="font-mono font-extrabold text-sm text-cyan-700 dark:text-cyan-400">{pd.toLocaleString()} {currencyDisplay.split(' ')[0]}</span>
           </div>
           <div>
             <span className="text-[10px] text-amber-700 block font-bold">المتبقي</span>
-            <span className="font-mono font-extrabold text-sm text-[#B0005A] dark:text-rose-400">{rem.toLocaleString()} {currencyDisplay.split(' ')[0]}</span>
+            <span className="font-mono font-extrabold text-sm text-rose-700 dark:text-rose-400">{rem.toLocaleString()} {currencyDisplay.split(' ')[0]}</span>
           </div>
         </div>
 
@@ -131,7 +131,7 @@ export function OrderDetailModal({
           {rem > 0 && !isReturned && onOpenDelivery && (
             <button
               onClick={() => { onClose(); onOpenDelivery(order); }}
-              className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#B0005A] to-[#8F2A87] text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+              className="lp-brand-cta py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
             >
               <span>🛍️</span>
               <span>تسليم وتحصيل</span>
@@ -162,7 +162,7 @@ export function OrderDetailModal({
           {onOpenPrint && (
             <button
               onClick={() => { onClose(); onOpenPrint(order, 'thermal'); }}
-              className="py-2.5 px-3 rounded-xl bg-white dark:bg-slate-800 border border-[#E8E5EA] dark:border-slate-700 font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-slate-50"
+              className="py-2.5 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-slate-50"
             >
               <span>🧾</span>
               <span>طباعة فاتورة</span>

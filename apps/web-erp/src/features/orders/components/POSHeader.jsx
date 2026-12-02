@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/components/POSHeader.jsx
-// شريط ترويسة ومؤشرات نقاط البيع والكاشير السريع محكم الارتفاع
+// شريط ترويسة ومؤشرات نقاط البيع والكاشير السريع بأيقونات أحادية متناغمة وتحكم مجزأ
 
 export function POSHeader({
   activeMode = 'pos',
@@ -11,17 +12,25 @@ export function POSHeader({
   onOpenScanDeliver,
   onOpenSizeExchange,
   stats = {},
-  currencyDisplay = "YER ريال"
+  currencyDisplay,
 }) {
   const user = window.currentUser || { full_name: 'الصالة' };
   const cashierName = user.full_name || user.username || 'الصالة';
-  const currCode = typeof currencyDisplay === 'string'
-    ? currencyDisplay.split(' ')[0]
-    : (currencyDisplay?.code || currencyDisplay?.display?.split(' ')[0] || 'YER');
+  const currCode = CurrencyService.getActiveCurrencyDef(currencyDisplay).code || '';
 
-  const [isZenMode, setIsZenMode] = React.useState(() => {
-    try { return localStorage.getItem('erp_sidebar_collapsed') === 'true'; } catch(e) { return false; }
+  const [isZenMode, setIsZenMode] = useState(() => {
+    try { return localStorage.getItem('erp_sidebar_collapsed') === 'true'; } catch (e) { return false; }
   });
+  const [opsOpen, setOpsOpen] = useState(false);
+  const opsRef = useRef(null);
+
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (opsRef.current && !opsRef.current.contains(e.target)) setOpsOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
 
   const toggleZenMode = () => {
     const next = !isZenMode;
@@ -33,104 +42,153 @@ export function POSHeader({
   const totalSales = Number(stats.totalSales || 0).toLocaleString('en-US');
   const totalPaid = Number(stats.totalPaid || 0).toLocaleString('en-US');
 
+  const modes = [
+    { id: 'pos', label: 'كاشير', badge: cartCount > 0 ? cartCount : null },
+    { id: 'ready', label: 'جاهز للتسليم', badge: Number(stats.readyCount || 0) > 0 ? stats.readyCount : null },
+    { id: 'archive', label: `الأرشيف (${ordersCount})`, badge: null },
+  ];
+
   return (
-    <div className="min-h-[36px] py-1.5 px-2.5 mb-1.5 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-lg shrink-0 select-none shadow-xs transition-colors" dir="rtl">
-      {/* Right side: Title + Active Cashier badge + Mode switcher + Focus Mode */}
+    <div className="min-h-[38px] py-1.5 px-2.5 mb-1.5 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shrink-0 select-none shadow-xs transition-colors" dir="rtl">
+      {/* Right side: Title + Cashier + Focus Mode + Segmented Control + Post-Sale Operations */}
       <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
         <span className="text-[11.5px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-          <svg className="w-3.5 h-3.5 text-pink-600 fill-pink-600 shrink-0" viewBox="0 0 24 24">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-          </svg>
-          نقطة البيع السريع
+          <span className="w-6 h-6 lp-mini-medallion flex items-center justify-center shrink-0">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </span>
+          <span>نقطة البيع السريع</span>
         </span>
         <span className="text-slate-300 dark:text-slate-700 hidden sm:inline shrink-0">|</span>
-        <span className="text-[10.5px] text-emerald-600 dark:text-emerald-400 font-mono font-bold truncate max-w-[130px] shrink-0">
+        <span className="text-[10.5px] font-mono font-bold truncate max-w-[130px] shrink-0" style={{ color: 'var(--lp-ws-success)' }}>
           الكاشير: {cashierName}
         </span>
 
-        {/* Zen / Focus Mode Toggle */}
+        {/* وضع التركيز */}
         <button
           type="button"
           onClick={toggleZenMode}
-          className={`flex items-center gap-1 h-6 px-2 text-[10.5px] font-medium rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
+          className="flex items-center gap-1 h-6.5 px-2 text-[10.5px] font-semibold rounded-lg border transition cursor-pointer whitespace-nowrap shrink-0"
+          style={
             isZenMode
-              ? 'bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800 shadow-2xs'
-              : 'bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700'
-          }`}
-          title={isZenMode ? "إظهار القائمة الجانبية" : "وضع التركيز (طي القائمة لتوسيع مساحة الشاشة)"}
+              ? { backgroundColor: 'var(--lp-ws-medallion-bg)', color: 'var(--lp-ws-medallion-fg)', borderColor: 'var(--lp-ws-medallion-border)' }
+              : { backgroundColor: 'var(--lp-ws-surface-muted)', color: 'var(--lp-ws-text-muted)', borderColor: 'var(--lp-ws-border)' }
+          }
+          title={isZenMode ? 'إظهار القائمة الجانبية' : 'وضع التركيز (طي القائمة لتوسيع مساحة الشاشة)'}
         >
-          <span>{isZenMode ? "🖥️ وضع عادي" : "⚡ وضع التركيز"}</span>
+          <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+          <span>{isZenMode ? 'وضع عادي' : 'وضع التركيز'}</span>
         </button>
 
+        {/* Segmented Control (كاشير | جاهز للتسليم | الأرشيف) */}
         {setActiveMode && (
-          <div className="flex flex-wrap items-center bg-slate-100 dark:bg-slate-900/90 p-0.5 rounded-md border border-slate-200 dark:border-slate-700/80 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveMode('pos')}
-              className={`h-5 px-2 rounded text-[10px] font-medium transition cursor-pointer flex items-center whitespace-nowrap ${
-                activeMode === 'pos' ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>كاشير</span>
-              {cartCount > 0 && <span className="mr-1 bg-white text-pink-600 px-1 rounded-full text-[8.5px] font-mono">{cartCount}</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveMode('ready')}
-              className={`h-5 px-2 rounded text-[10px] font-medium transition cursor-pointer flex items-center whitespace-nowrap ${
-                activeMode === 'ready' ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>جاهز للتسليم 📦</span>
-              {Number(stats.readyCount || 0) > 0 && <span className="mr-1 bg-emerald-500 text-white px-1 rounded-full text-[8.5px] font-mono">{stats.readyCount}</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveMode('archive')}
-              className={`h-5 px-2 rounded text-[10px] font-medium transition cursor-pointer flex items-center whitespace-nowrap ${
-                activeMode === 'archive' ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>الأرشيف ({ordersCount})</span>
-            </button>
+          <div className="flex items-center p-0.5 rounded-lg border shrink-0" style={{ backgroundColor: 'var(--lp-ws-surface-muted)', borderColor: 'var(--lp-ws-border)' }}>
+            {modes.map((m) => {
+              const active = activeMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setActiveMode(m.id)}
+                  className={`no-lift h-5.5 px-2.5 rounded-md text-[10.5px] font-bold transition cursor-pointer flex items-center gap-1 whitespace-nowrap ${
+                    active ? 'lp-brand-cta shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <span>{m.label}</span>
+                  {m.badge !== null && (
+                    <span
+                      className="px-1 rounded-full text-[8.5px] font-mono tabular-nums"
+                      style={
+                        active
+                          ? { backgroundColor: 'var(--lp-ws-surface)', color: 'var(--lp-ws-medallion-fg)' }
+                          : { backgroundColor: 'var(--lp-ws-medallion-bg)', color: 'var(--lp-ws-medallion-fg)' }
+                      }
+                    >
+                      {m.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
 
-        {onOpenScanDeliver && (
-          <button
-            type="button"
-            onClick={onOpenScanDeliver}
-            className="hidden md:flex items-center gap-1 h-6 px-2 text-[10.5px] font-medium rounded-md bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-700/60 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-900/50 cursor-pointer shrink-0 whitespace-nowrap transition"
-            title="تسليم فوري بالمسح"
-          >
-            <span>📷</span>
-            <span>مسح تسليم</span>
-          </button>
-        )}
+        {/* قائمة عمليات التسليم والاستبدال الموحّدة */}
+        {(onOpenScanDeliver || onOpenSizeExchange) && (
+          <div className="relative shrink-0" ref={opsRef}>
+            <button
+              type="button"
+              onClick={() => setOpsOpen((p) => !p)}
+              className="flex items-center gap-1.5 h-6.5 px-2.5 text-[10.5px] font-bold rounded-lg border transition cursor-pointer whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--lp-ws-medallion-bg)',
+                color: 'var(--lp-ws-medallion-fg)',
+                borderColor: 'var(--lp-ws-medallion-border)',
+              }}
+              title="عمليات ما بعد البيع: مسح تسليم واستبدال مقاس"
+            >
+              <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+              </svg>
+              <span>عمليات التسليم والاستبدال</span>
+              <svg className="w-2.5 h-2.5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
 
-        {onOpenSizeExchange && (
-          <button
-            type="button"
-            onClick={onOpenSizeExchange}
-            className="flex items-center gap-1 h-6 px-2 text-[10.5px] font-bold rounded-md bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-700/60 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 cursor-pointer shrink-0 whitespace-nowrap transition"
-            title="استبدال مقاس لفاتورة سابقة"
-          >
-            <span>🔄</span>
-            <span>استبدال مقاس</span>
-          </button>
+            {opsOpen && (
+              <div
+                className="absolute right-0 mt-1.5 w-48 rounded-xl p-1 z-50 border shadow-xl"
+                style={{ backgroundColor: 'var(--lp-ws-surface)', borderColor: 'var(--lp-ws-border)' }}
+              >
+                {onOpenScanDeliver && (
+                  <button
+                    type="button"
+                    onClick={() => { setOpsOpen(false); onOpenScanDeliver(); }}
+                    className="no-lift w-full text-right px-2.5 py-2 rounded-lg text-[11px] font-bold flex items-center gap-2 cursor-pointer transition hover:opacity-85"
+                    style={{ color: 'var(--lp-ws-text)' }}
+                  >
+                    <svg className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--lp-ws-medallion-fg)' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                    </svg>
+                    <span>مسح تسليم</span>
+                  </button>
+                )}
+                {onOpenSizeExchange && (
+                  <button
+                    type="button"
+                    onClick={() => { setOpsOpen(false); onOpenSizeExchange(); }}
+                    className="no-lift w-full text-right px-2.5 py-2 rounded-lg text-[11px] font-bold flex items-center gap-2 cursor-pointer transition hover:opacity-85"
+                    style={{ color: 'var(--lp-ws-text)' }}
+                  >
+                    <svg className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--lp-ws-medallion-fg)' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>استبدال مقاس</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
-      {/* Left side: Luxury KPI Pills */}
+      {/* Left side: KPI Pills (أرقام قياسية 0-9 مع العملة الديناميكية) */}
       <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] shrink-0 max-w-full">
-        <span className="h-6 px-2.5 rounded-md bg-white dark:bg-[#111C38] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 flex items-center gap-1 text-[11px] font-medium shadow-2xs whitespace-nowrap shrink-0">
-          <span>الطلبات:</span> <b dir="ltr" className="text-slate-900 dark:text-white font-mono font-bold tabular-nums">{totalOrders}</b>
+        <span className="h-6 px-2.5 rounded-lg border flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap shrink-0" style={{ backgroundColor: 'var(--lp-ws-surface-muted)', borderColor: 'var(--lp-ws-border)', color: 'var(--lp-ws-text-muted)' }}>
+          <span>الطلبات:</span>
+          <b dir="ltr" className="font-mono font-bold tabular-nums" style={{ color: 'var(--lp-ws-text)' }}>{totalOrders}</b>
         </span>
-        <span className="h-6 px-2.5 rounded-md bg-pink-50/70 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-900/60 flex items-center gap-1 text-[11px] font-medium shadow-2xs whitespace-nowrap shrink-0">
-          <span>المبيعات:</span> <b dir="ltr" className="font-mono font-bold text-pink-600 dark:text-pink-400 tabular-nums">{totalSales} {currCode}</b>
+        <span className="h-6 px-2.5 rounded-lg border flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap shrink-0" style={{ backgroundColor: 'var(--lp-ws-medallion-bg)', borderColor: 'var(--lp-ws-medallion-border)', color: 'var(--lp-ws-medallion-fg)' }}>
+          <span>المبيعات:</span>
+          <b dir="ltr" className="font-mono font-bold tabular-nums">{totalSales} {currCode}</b>
         </span>
-        <span className="h-6 px-2.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 flex items-center gap-1 text-[11px] font-medium shadow-2xs whitespace-nowrap shrink-0">
-          <span>المحصل:</span> <b dir="ltr" className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{totalPaid} {currCode}</b>
+        <span className="h-6 px-2.5 rounded-lg border flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap shrink-0" style={{ backgroundColor: 'var(--lp-ws-success-bg)', borderColor: 'var(--lp-ws-success-border)', color: 'var(--lp-ws-success)' }}>
+          <span>المحصل:</span>
+          <b dir="ltr" className="font-mono font-bold tabular-nums">{totalPaid} {currCode}</b>
         </span>
       </div>
     </div>

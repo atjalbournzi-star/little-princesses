@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/quality/hooks/useQualityStationData.js
 // إدارة حالة طابور الفحص الفني ومؤشرات الجودة المؤسسية (Telemetry & Inspection Queue State)
 export function useQualityStationData(props = {}) {
-  const { factory = [], orders = [], customers = [] } = props;
+  const { factory = [], orders = [], customers = [], currency } = props;
+  const activeCurrCode = CurrencyService.getActiveCurrencyDef(currency).code || '';
   const [activeGate, setActiveGate] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedInspection, setSelectedInspection] = useState(null);
@@ -126,10 +128,10 @@ export function useQualityStationData(props = {}) {
       pending: pendingCount,
       fpy: `${fpy}%`,
       rework: reworkCount,
-      copq: `${copqAmount.toLocaleString()} ريال`,
+      copq: `${copqAmount.toLocaleString('en-US')} ${activeCurrCode}`.trim(),
       totalInspections: queue.length
     };
-  }, [queue, apiMetrics]);
+  }, [queue, apiMetrics, activeCurrCode]);
 
   // الاستماع لتحديثات الجودة لحذف الطلبات المجازة فوراً من الطابور التشغيلي
   useEffect(() => {

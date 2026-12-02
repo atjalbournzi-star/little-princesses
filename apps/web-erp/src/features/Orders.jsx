@@ -186,7 +186,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
               stats={stats}
             />
           )}
-          <div className="bg-white dark:bg-[#0f172a] rounded-2xl border border-[#E8E5EA] dark:border-slate-800 p-6 space-y-4 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-2xs">
             {FilterBarComp && <FilterBarComp search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} deliveryDateFilter={deliveryDateFilter} setDeliveryDateFilter={setDeliveryDateFilter} count={filteredOrders.length} />}
             {TableComp && <TableComp orders={filteredOrders} customers={customers} currencyDisplay={currencyDisplay} handleUpdateStatus={handleUpdateStatus} handleEdit={handleEdit} handleDelete={handleDelete} onOpenDeliveryModal={setDeliveryModalOrder} onOpenCustomerMessage={openCustomerMessageModal} onOpenPrintModal={openPrintModal} onOpenAlterationModal={setAlterationModalOrder} onViewOrderDetail={setSelectedOrderDetail} onReturnPosOrder={handleReturnPosOrder} returningOrderId={returningOrderId} />}
           </div>

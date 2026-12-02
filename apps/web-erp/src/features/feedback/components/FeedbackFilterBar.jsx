@@ -61,8 +61,8 @@ export function FeedbackFilterBar({
             onClick={() => setActiveTab(t.id)}
             className={`h-7.5 px-2.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer ${
               activeTab === t.id
-                ? 'bg-pink-600 text-white shadow-xs'
-                : 'bg-white dark:bg-[#111C38] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                ? 'lp-brand-cta shadow-xs'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
             }`}
           >
             {t.icon}
@@ -73,14 +73,14 @@ export function FeedbackFilterBar({
 
       {/* شريط البحث الموحد للجداول النشطة الأخرى عند الانتقال من محطة الفحص */}
       {setSearch && activeTab !== 'qc_station' && (
-        <div className="h-8 px-2.5 bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-between gap-2 shadow-xs">
+        <div className="h-8 px-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-between gap-2 shadow-xs">
           <div className="relative w-full sm:w-72">
             <input
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="البحث في السجلات..."
-              className="w-full h-6 pr-7 pl-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B132B] text-slate-900 dark:text-white text-[11px] focus:border-pink-500 outline-none transition"
+              className="w-full h-6 pr-7 pl-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none transition"
             />
             <svg className="w-3 h-3 text-slate-400 absolute right-2 top-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -93,7 +93,7 @@ export function FeedbackFilterBar({
               <select
                 value={filterStatus}
                 onChange={e => setFilterStatus(e.target.value)}
-                className="h-6 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B132B] text-[10.5px] text-slate-800 dark:text-slate-200 outline-none"
+                className="h-6 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10.5px] text-slate-800 dark:text-slate-200 outline-none"
               >
                 <option value="all">جميع الحالات</option>
                 <option value="active">نشط / معتمد</option>

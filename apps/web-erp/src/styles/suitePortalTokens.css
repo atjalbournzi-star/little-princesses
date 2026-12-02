@@ -20,6 +20,8 @@
 
 html:not(.dark) .lp-suite-topbar .lp-suite-text-white,
 html.dark .lp-suite-topbar .lp-suite-text-white,
+html:not(.dark) .lp-suite-topbar .lp-suite-back-btn,
+html.dark .lp-suite-topbar .lp-suite-back-btn,
 html:not(.dark) .lp-suite-topbar .lp-suite-pill,
 html:not(.dark) .lp-suite-topbar .lp-suite-notif-slot > div > button {
   color: var(--lp-white) !important;

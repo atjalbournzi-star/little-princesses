@@ -6,6 +6,7 @@ import { QualityDrawerAndFormula } from './QualityDrawerAndFormula.jsx';
 import { QualityModalsPart1 } from './QualityModalsPart1.jsx';
 import { QualityModalsPart2 } from './QualityModalsPart2.jsx';
 import { QualityModalsPart3 } from './QualityModalsPart3.jsx';
+import { QaCaseHubModal } from './QaCaseHubModal.jsx';
 
 // src/features/feedback/components/FeedbackModalsContainer.jsx
 // حاوية النوافذ المنبثقة التفاعلية لمنظومة الجودة والتقييمات
@@ -150,6 +151,23 @@ export function FeedbackModalsContainer({
           currencyDisplay={currencyDisplay}
         />
       )}
+
+      <QaCaseHubModal
+        isOpen={activeModalType === 'case_hub'}
+        onClose={() => setActiveModalType(null)}
+        products={products}
+        defectForm={defectForm}
+        setDefectForm={setDefectForm}
+        onSubmitDefect={handleCreateDefect}
+        complaintForm={complaintForm}
+        setComplaintForm={setComplaintForm}
+        onSubmitComplaint={handleCreateComplaint}
+        returnForm={returnForm}
+        setReturnForm={setReturnForm}
+        onSubmitReturn={handleCreateReturn}
+        currencyDisplay={currencyDisplay}
+        isSubmitting={isSubmitting}
+      />
     </>
   );
 }

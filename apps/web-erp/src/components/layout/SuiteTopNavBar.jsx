@@ -42,12 +42,15 @@ export function SuiteTopNavBar({
     return ALL_TABS.find((t) => t.id === activeTab) || null;
   }, [activeSuite, activeTab]);
 
+  const hasMultipleScreens = Boolean(activeSuite && activeSuite.screens && activeSuite.screens.length > 1);
+  const backTargetLabel = hasMultipleScreens ? activeSuite.title : 'البوابة';
+
   return (
     <header
       className="lp-suite-topbar w-full h-12 min-h-[48px] max-w-full px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 select-none"
       dir="rtl"
     >
-      {/* Rightmost: Clean Breadcrumb (⊞ البوابة / الجناح النشط / الشاشة الحالية) */}
+      {/* Rightmost: Clean Breadcrumb (⊞ البوابة + سهم الرجوع للمستوى الثاني / الجناح / الشاشة) */}
       <nav
         className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-hidden"
         aria-label="مسار التنقل"
@@ -66,6 +69,17 @@ export function SuiteTopNavBar({
             <rect x="9" y="9" width="5" height="5" rx="1.2" />
           </svg>
           <span>البوابة</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => (hasMultipleScreens ? onOpenSuite(activeSuite.id) : onGoHub())}
+          data-testid="suite-back-btn"
+          className="lp-suite-back-btn no-lift h-8 px-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0 max-w-[155px] sm:max-w-none"
+          title={hasMultipleScreens ? `الرجوع إلى بوابة ${activeSuite.title}` : 'الرجوع إلى البوابة الرئيسية (/hub)'}
+        >
+          <span aria-hidden="true">→</span>
+          <span className="truncate">{backTargetLabel}</span>
         </button>
 
         {activeSuite && (

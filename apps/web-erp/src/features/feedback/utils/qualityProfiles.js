@@ -127,7 +127,7 @@ function calculateDepartmentScores(metrics, products = [], purchases = [], facto
   ];
 }
 
-function calculatePrioritizedAlerts(productProfiles = [], fabricProfiles = [], complaints = [], currencyDisplay = 'YER ريال') {
+function calculatePrioritizedAlerts(productProfiles = [], fabricProfiles = [], complaints = [], currencyDisplay = '') {
   const alerts = [];
   const problemProd = productProfiles.find(p => p.qualityScore !== null && p.qualityScore < 85 && p.totalSold >= 2);
   if (problemProd) {

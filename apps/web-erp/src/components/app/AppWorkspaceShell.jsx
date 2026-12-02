@@ -61,8 +61,15 @@ export function AppWorkspaceShell({
           </React.Fragment>
         )}
       </div>
-      <span className="text-[9.5px] font-mono font-semibold text-[var(--lp-ws-text-muted)] shrink-0">
-        {brandProfile.shortName || 'Enterprise SaaS Edition'}
+      <span
+        className="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0"
+        style={{
+          backgroundColor: 'var(--lp-ws-medallion-bg)',
+          color: 'var(--lp-ws-medallion-fg)',
+          borderColor: 'var(--lp-ws-medallion-border)',
+        }}
+      >
+        v2.2
       </span>
     </footer>
   );

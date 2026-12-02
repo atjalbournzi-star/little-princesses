@@ -91,7 +91,7 @@ export function Purchases({
       {HeaderComp && <HeaderComp stats={stats} onOpenAdd={handleOpenAdd} />}
 
       {/* 2. سجل المشتريات والفلاتر */}
-      <div className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-2 space-y-1.5">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-2 space-y-1.5">
         {FilterBarComp && (
           <FilterBarComp
             search={search} setSearch={setSearch} payTypeFilter={payTypeFilter} setPayTypeFilter={setPayTypeFilter}
