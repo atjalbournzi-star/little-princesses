@@ -1,4 +1,5 @@
 import React from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/vouchers/components/VouchersHeader.jsx
 // ترويسة إدارة السندات والمعاملات المالية وبطاقات المؤشرات المدمجة
@@ -11,7 +12,9 @@ export function VouchersHeader({
   onOpenCompoundModal,
   onOpenCapitalDeposit
 }) {
-  const targetCurr = totals?.targetCode || stats?.targetCode || 'YER';
+  const baseCode = CurrencyService.BASE_CURRENCY;
+  const targetCurr = totals?.targetCode || stats?.targetCode || CurrencyService.getActiveCurrencyCode();
+  const isBase = targetCurr === baseCode;
   const count = vouchersCount || totals?.count || stats?.totalCount || 0;
   const receipts = totals?.receipts ?? stats?.totalIn ?? 0;
   const payments = totals?.payments ?? stats?.totalOut ?? 0;
@@ -95,21 +98,21 @@ export function VouchersHeader({
         <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">إجمالي المقبوضات</span>
           <span dir="ltr" className="text-[11px] font-bold text-teal-600 dark:text-teal-400 font-mono tracking-tight">
-            {receipts.toLocaleString('en-US', { minimumFractionDigits: targetCurr === 'YER' ? 0 : 2, maximumFractionDigits: 2 })} {targetCurr}
+            {receipts.toLocaleString('en-US', { minimumFractionDigits: isBase ? 0 : 2, maximumFractionDigits: 2 })} {targetCurr}
           </span>
         </div>
 
         <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">إجمالي المدفوعات</span>
           <span dir="ltr" className="text-[11px] font-bold text-rose-600 dark:text-rose-400 font-mono tracking-tight">
-            {payments.toLocaleString('en-US', { minimumFractionDigits: targetCurr === 'YER' ? 0 : 2, maximumFractionDigits: 2 })} {targetCurr}
+            {payments.toLocaleString('en-US', { minimumFractionDigits: isBase ? 0 : 2, maximumFractionDigits: 2 })} {targetCurr}
           </span>
         </div>
 
         <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">صافي النقدية</span>
           <span dir="ltr" className={`text-[11px] font-bold font-mono tracking-tight ${net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-            {net >= 0 ? '+' : ''}{net.toLocaleString('en-US', { minimumFractionDigits: targetCurr === 'YER' ? 0 : 2, maximumFractionDigits: 2 })} {targetCurr}
+            {net >= 0 ? '+' : ''}{net.toLocaleString('en-US', { minimumFractionDigits: isBase ? 0 : 2, maximumFractionDigits: 2 })} {targetCurr}
           </span>
         </div>
       </div>

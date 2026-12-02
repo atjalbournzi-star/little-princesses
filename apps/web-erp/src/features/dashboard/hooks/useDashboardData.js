@@ -10,7 +10,7 @@ import { CurrencyService } from '../../../services/currencyService.js';
 export function useDashboardData({
   orders = [], accounts = [], journal = [], vouchers = [],
   purchases = [], expenses = [], factory = [], customers = [],
-  currency = { display: 'YER ﷼', symbol: '﷼', code: 'YER' },
+  currency,
   timeHorizon = 'all', trendMode = 'daily'
 }) {
   const utils = dashboardUtils || {};
@@ -18,8 +18,9 @@ export function useDashboardData({
   const toCurr = utils.toCurr || ((amt) => parseFloat(amt) || 0);
   const fmt = utils.fmt || ((n) => String(n));
 
-  const targetCode = CurrencyService ? CurrencyService.normalizeCode(currency?.code || currency?.display || 'YER') : 'YER';
-  const toTargetExact = (baseAmt) => (CurrencyService && targetCode !== 'YER')
+  const baseCode = CurrencyService.BASE_CURRENCY;
+  const targetCode = CurrencyService.getActiveCurrencyDef(currency).code || baseCode;
+  const toTargetExact = (baseAmt) => (targetCode !== baseCode)
     ? CurrencyService.fromBase(baseAmt, targetCode, null, true)
     : (parseFloat(baseAmt) || 0);
 
@@ -131,8 +132,8 @@ export function useDashboardData({
             if (isCashAcc(l.account_id)) {
               const dBase = l.debit_base !== undefined ? (parseFloat(l.debit_base) || 0) : ((parseFloat(l.debit) || 0) * rate);
               const cBase = l.credit_base !== undefined ? (parseFloat(l.credit_base) || 0) : ((parseFloat(l.credit) || 0) * rate);
-              const dTarget = (CurrencyService && targetCode !== 'YER') ? CurrencyService.fromBase(dBase, targetCode) : dBase;
-              const cTarget = (CurrencyService && targetCode !== 'YER') ? CurrencyService.fromBase(cBase, targetCode) : cBase;
+              const dTarget = targetCode !== baseCode ? CurrencyService.fromBase(dBase, targetCode) : dBase;
+              const cTarget = targetCode !== baseCode ? CurrencyService.fromBase(cBase, targetCode) : cBase;
               inflow += dTarget;
               outflow += cTarget;
             }
@@ -143,7 +144,7 @@ export function useDashboardData({
           const baseAmt = (j.base_amount !== undefined && j.base_amount !== null && !isNaN(parseFloat(j.base_amount)) && parseFloat(j.base_amount) > 0)
             ? parseFloat(j.base_amount)
             : ((parseFloat(j.amount) || 0) * rate);
-          const amtTarget = (CurrencyService && targetCode !== 'YER') ? CurrencyService.fromBase(baseAmt, targetCode) : baseAmt;
+          const amtTarget = targetCode !== baseCode ? CurrencyService.fromBase(baseAmt, targetCode) : baseAmt;
           if (isCashAcc(dStr)) inflow += amtTarget;
           if (isCashAcc(cStr)) outflow += amtTarget;
         }
@@ -154,7 +155,7 @@ export function useDashboardData({
         const baseAmt = (v.base_amount !== undefined && v.base_amount !== null && !isNaN(parseFloat(v.base_amount)) && parseFloat(v.base_amount) > 0)
           ? parseFloat(v.base_amount)
           : ((parseFloat(v.amount) || 0) * (parseFloat(v.exchange_rate) || 1.0));
-        const amtTarget = (CurrencyService && targetCode !== 'YER') ? CurrencyService.fromBase(baseAmt, targetCode) : baseAmt;
+        const amtTarget = targetCode !== baseCode ? CurrencyService.fromBase(baseAmt, targetCode) : baseAmt;
         if (vType.includes('receipt') || vType.includes('قبض')) inflow += amtTarget;
         else if (vType.includes('payment') || vType.includes('صرف') || vType.includes('expense')) outflow += amtTarget;
       });

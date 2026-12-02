@@ -15,16 +15,12 @@ export function Accounts({
   journal = [], setJournal,
   vouchers = [], setVouchers,
   showToast,
-  currency = { display: 'YER ﷼', symbol: '﷼', code: 'YER' }
+  currency
 }) {
   // ── إعداد العملة ─────────────────────────────────────────────────────────
-  const activeTargetCurr = CurrencyService
-    ? CurrencyService.normalizeCode(currency)
-    : (typeof currency === 'string' ? currency : (currency?.code || 'YER'));
-  const isBaseCurrency = activeTargetCurr === 'YER';
-  const currDef = CurrencyService
-    ? CurrencyService.getCurrencyDef(activeTargetCurr)
-    : { code: 'YER', display: 'YER ﷼', symbol: '﷼', decimals: 0 };
+  const currDef = CurrencyService.getActiveCurrencyDef(currency);
+  const activeTargetCurr = currDef.code || CurrencyService.BASE_CURRENCY;
+  const isBaseCurrency = activeTargetCurr === CurrencyService.BASE_CURRENCY;
   // ── حالة واجهة المستخدم ───────────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('ALL');

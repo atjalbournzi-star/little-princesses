@@ -96,7 +96,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
   const handlePOSCheckout = async (posParams) => {
     setIsSubmittingPOS(true);
     try {
-      const ordCurr = CurrencyService ? CurrencyService.normalizeCode(currencyDisplay) : 'YER';
+      const ordCurr = CurrencyService.normalizeCode(currencyDisplay || CurrencyService.getActiveCurrencyCode());
       const ordRate = CurrencyService ? CurrencyService.getRate(ordCurr) : 1.0;
       const rawPaid = posParams.posCashReceived !== '' ? Math.max(0, Math.min(parseFloat(posParams.posCashReceived) || 0, posParams.posNetTotal)) : 0;
       let actualPaid = posParams.posPaymentMethod === 'آجل / جزئي' ? rawPaid : posParams.posNetTotal;

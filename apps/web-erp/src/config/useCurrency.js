@@ -1,19 +1,21 @@
 // useCurrency.js — Global Currency State Hook (ES Module)
 
 import { useState, useEffect } from 'react';
+import { DEFINITIONS, STORAGE_KEY_ACTIVE_CURRENCY } from '../services/currency/currencyRates.js';
 
-const CURRENCY_STORAGE_KEY = 'erp_system_currency';
 const CURRENCY_CHANGE_EVENT = 'erp:currencyChanged';
 
-export const SYSTEM_CURRENCY_OPTIONS = [
-  { code: 'YER', symbol: '﷼', label: 'ريال يمني', display: 'YER ﷼', is_base: true },
-  { code: 'SAR', symbol: '﷼', label: 'ريال سعودي', display: 'SAR ﷼', is_base: false },
-  { code: 'USD', symbol: '$', label: 'دولار أمريكي', display: 'USD $', is_base: false },
-];
+export const SYSTEM_CURRENCY_OPTIONS = DEFINITIONS.map((d) => ({
+  code: d.code,
+  symbol: d.symbol,
+  label: d.name,
+  display: `${d.code} ${d.symbol}`.trim(),
+  is_base: Boolean(d.is_base),
+}));
 
 export function getStoredCurrency() {
   try {
-    const stored = localStorage.getItem(CURRENCY_STORAGE_KEY);
+    const stored = localStorage.getItem(STORAGE_KEY_ACTIVE_CURRENCY);
     if (stored) {
       const found = SYSTEM_CURRENCY_OPTIONS.find((c) => c.code === stored);
       if (found) return found;
@@ -24,7 +26,7 @@ export function getStoredCurrency() {
 
 export function setStoredCurrency(code) {
   try {
-    localStorage.setItem(CURRENCY_STORAGE_KEY, code);
+    localStorage.setItem(STORAGE_KEY_ACTIVE_CURRENCY, code);
     window.dispatchEvent(new CustomEvent(CURRENCY_CHANGE_EVENT, { detail: { code } }));
   } catch (e) {}
 }

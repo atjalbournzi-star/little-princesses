@@ -12,6 +12,7 @@ import { PayrollView as _ext_PayrollView } from './hr/components/PayrollView.jsx
 import { PieceRateDetailsModal, PiecesModal as _ext_PiecesModal } from './hr/components/PieceRateDetailsModal.jsx';
 import { useHRActions } from './hr/hooks/useHRActions.js';
 import { useHRData } from './hr/hooks/useHRData.js';
+import { CurrencyService } from '../services/currencyService.js';
 // HR.jsx - المنسق والمجمع الرئيسي لإدارة الموارد البشرية والرواتب
 export function HR({
   employees = [], setEmployees, payroll = [], setPayroll,
@@ -27,7 +28,8 @@ export function HR({
   const [employeeModalOpen, setEmployeeModalOpen] = useState(false), [editingEmployee, setEditingEmployee] = useState(null);
   const [advanceModalOpen, setAdvanceModalOpen] = useState(false), [advanceEmp, setAdvanceEmp] = useState(''), [advanceAmount, setAdvanceAmount] = useState(''), [advanceBox, setAdvanceBox] = useState('ACC-101-1'), [advanceNotes, setAdvanceNotes] = useState(''), [submittingAdvance, setSubmittingAdvance] = useState(false);
   const [selectedTailorForPayout, setSelectedTailorForPayout] = useState(null), [payoutCashAccount, setPayoutCashAccount] = useState('ACC-101'), [payoutMethod, setPayoutMethod] = useState('نقدي / كاش'), [payoutDeductions, setPayoutDeductions] = useState(0), [payoutNotes, setPayoutNotes] = useState(''), [submittingPayout, setSubmittingPayout] = useState(false), [activeVoucherForPrint, setActiveVoucherForPrint] = useState(null);
-  const currencyDisplay = currency?.symbol || (currency?.code === 'YER' ? '﷼' : (currency?.code || '﷼'));
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
+  const currencyDisplay = currency?.symbol || activeCurrDef.symbol || activeCurrDef.code;
   // استدعاء الخطافات والمكونات بأمان تام من window
   const useData = useHRData || (typeof useHRData !== 'undefined' ? useHRData : () => ({}));
   const useActions = useHRActions || (typeof useHRActions !== 'undefined' ? useHRActions : () => ({}));

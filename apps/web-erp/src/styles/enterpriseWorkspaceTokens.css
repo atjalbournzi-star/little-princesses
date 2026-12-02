@@ -1,0 +1,56 @@
+/* enterpriseWorkspaceTokens.css — Centralized 60-30-10 Light & Deep Plum-Charcoal Dark Tokens */
+
+:root,
+html:not(.dark) {
+  --lp-ws-canvas: var(--lp-workspace-bg);
+  --lp-ws-surface: var(--lp-white);
+  --lp-ws-surface-muted: #FDFBFE;
+  --lp-ws-surface-hover: #F6EFF9;
+  --lp-ws-border: var(--lp-border-soft);
+  --lp-ws-border-strong: #DCCCE2;
+  --lp-ws-text: #1E1320;
+  --lp-ws-text-muted: #645368;
+  --lp-ws-card-shadow: 0 2px 10px -3px rgba(78, 8, 60, 0.06), 0 1px 3px rgba(59, 5, 45, 0.04);
+  --lp-ws-medallion-bg: #F9ECF5;
+  --lp-ws-medallion-fg: var(--lp-plum-mid);
+  --lp-ws-medallion-border: rgba(182, 50, 141, 0.18);
+  --lp-ws-focus-ring: rgba(182, 50, 141, 0.24);
+  --lp-ws-cta-grad: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 100%);
+  --lp-ws-cta-grad-hover: linear-gradient(135deg, var(--lp-wedge-end) 0%, var(--lp-wedge-hover) 100%);
+  --lp-ws-cta-shadow: 0 4px 12px -2px rgba(182, 50, 141, 0.30);
+
+  /* Align legacy CRM & Brand CSS custom properties with 60-30-10 Plum-Pearl tokens */
+  --brand-light-gradient: var(--lp-ws-cta-grad);
+  --brand-light-gradient-hover: var(--lp-ws-cta-grad-hover);
+  --brand-light-shadow: var(--lp-ws-cta-shadow);
+  --crm-accent: var(--lp-plum-mid);
+  --crm-accent-soft: rgba(182, 50, 141, 0.08);
+  --crm-accent-border: rgba(182, 50, 141, 0.35);
+  --crm-kpi-icon-bg: var(--lp-ws-medallion-bg);
+  --crm-kpi-icon-color: var(--lp-ws-medallion-fg);
+  --crm-surface: var(--lp-ws-surface);
+  --crm-surface-muted: var(--lp-ws-surface-muted);
+  --crm-border: var(--lp-ws-border);
+  --crm-text-primary: var(--lp-ws-text);
+  --crm-text-muted: var(--lp-ws-text-muted);
+  --crm-card-shadow: var(--lp-ws-card-shadow);
+}
+
+html.dark {
+  --lp-ws-canvas: #160E15;
+  --lp-ws-surface: #211520;
+  --lp-ws-surface-muted: #1B111A;
+  --lp-ws-surface-hover: #2B1B2A;
+  --lp-ws-border: #3A2437;
+  --lp-ws-border-strong: #4F314B;
+  --lp-ws-text: #F4EDF3;
+  --lp-ws-text-muted: #B8A3B6;
+  --lp-ws-card-shadow: 0 6px 20px -6px rgba(10, 4, 9, 0.55);
+  --lp-ws-medallion-bg: rgba(182, 50, 141, 0.18);
+  --lp-ws-medallion-fg: var(--lp-wedge-hover);
+  --lp-ws-medallion-border: rgba(232, 99, 196, 0.28);
+  --lp-ws-focus-ring: rgba(232, 99, 196, 0.28);
+  --lp-ws-cta-grad: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 100%);
+  --lp-ws-cta-grad-hover: linear-gradient(135deg, var(--lp-wedge-end) 0%, var(--lp-wedge-hover) 100%);
+  --lp-ws-cta-shadow: 0 4px 14px -2px rgba(232, 99, 196, 0.32);
+}

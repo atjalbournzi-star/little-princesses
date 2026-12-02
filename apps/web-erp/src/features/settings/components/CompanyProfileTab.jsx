@@ -60,7 +60,7 @@ export function CompanyProfileTab({
             </div>
             <div>
               <label className={labelCls}>الاسم المختصر للنظام *</label>
-              <input type="text" required className={inputCls} value={formData.shortName} onChange={e => setFormData({...formData, shortName: e.target.value})} placeholder="Little Princesses" />
+              <input type="text" required className={inputCls} value={formData.shortName} onChange={e => setFormData({...formData, shortName: e.target.value})} placeholder="ERP Master" />
             </div>
             <div>
               <label className={labelCls}>الشعار اللفظي / النشاط</label>
@@ -80,7 +80,7 @@ export function CompanyProfileTab({
             </div>
             <div>
               <label className={labelCls}>البريد الإلكتروني الرسمي</label>
-              <input type="email" className={inputCls + " font-mono tabular-nums"} value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder="info@littleprincesses.com" dir="ltr" style={{textAlign:'right'}} />
+              <input type="email" className={inputCls + " font-mono tabular-nums"} value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder="info@company.com" dir="ltr" style={{textAlign:'right'}} />
             </div>
             <div>
               <label className={labelCls}>بداية السنة المالية (0-9) *</label>

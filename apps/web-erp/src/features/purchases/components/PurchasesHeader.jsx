@@ -1,12 +1,13 @@
 import React from 'react';
-import { Header } from '../../../components/Header.jsx';
-import { Purchases } from '../../Purchases.jsx';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/purchases/components/PurchasesHeader.jsx
 // ترويسة إدارة المشتريات والموردين وبطاقات المؤشرات المدمجة (Purchases Header)
 
 export function PurchasesHeader({ stats = {}, onOpenAdd }) {
-  const currCode = (stats.currencyDisplay || "YER ﷼").split(' ')[0];
+  const activeDef = CurrencyService.getActiveCurrencyDef(stats.currencyCode || stats.currencyDisplay);
+  const currCode = activeDef.code || (stats.currencyDisplay || '').split(' ')[0];
+  const isBase = stats.isBaseCurrency ?? (currCode === CurrencyService.BASE_CURRENCY);
 
   return (
     <div className="shrink-0 space-y-1 select-none" dir="rtl">
@@ -49,22 +50,22 @@ export function PurchasesHeader({ stats = {}, onOpenAdd }) {
 
         <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">إجمالي المشتريات</span>
-          <span dir="ltr" className="text-[11px] font-bold text-teal-600 dark:text-teal-400 font-mono tracking-tight">
-            {(stats.totalAmountYER || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })} {currCode}
+          <span dir="ltr" className="text-[11px] font-bold text-teal-600 dark:text-teal-400 font-mono tracking-tight tabular-nums">
+            {(stats.totalAmountYER || 0).toLocaleString('en-US', { minimumFractionDigits: isBase ? 0 : 2, maximumFractionDigits: isBase ? 0 : 2 })} {currCode}
           </span>
         </div>
 
         <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">المشتريات النقدية</span>
-          <span dir="ltr" className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 font-mono tracking-tight">
-            {(stats.cashYER || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })} {currCode}
+          <span dir="ltr" className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 font-mono tracking-tight tabular-nums">
+            {(stats.cashYER || 0).toLocaleString('en-US', { minimumFractionDigits: isBase ? 0 : 2, maximumFractionDigits: isBase ? 0 : 2 })} {currCode}
           </span>
         </div>
 
         <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">الآجل والذمم</span>
-          <span dir="ltr" className="text-[11px] font-bold text-amber-600 dark:text-amber-400 font-mono tracking-tight">
-            {(stats.creditYER || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })} {currCode}
+          <span dir="ltr" className="text-[11px] font-bold text-amber-600 dark:text-amber-400 font-mono tracking-tight tabular-nums">
+            {(stats.creditYER || 0).toLocaleString('en-US', { minimumFractionDigits: isBase ? 0 : 2, maximumFractionDigits: isBase ? 0 : 2 })} {currCode}
           </span>
         </div>
       </div>

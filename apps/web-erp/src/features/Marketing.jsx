@@ -11,6 +11,7 @@ import { MarketingProductsAI } from './marketing/components/MarketingProductsAI.
 import { MarketingRecsWeights } from './marketing/components/MarketingRecsWeights.jsx';
 import { useMarketingActions } from './marketing/hooks/useMarketingActions.js';
 import { useMarketingData } from './marketing/hooks/useMarketingData.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 const TABS = [
   { id: 'ads', label: 'الحملات الإعلانية' },
@@ -34,9 +35,10 @@ export function Marketing({ campaigns = [], setCampaigns, products = [], account
   const [showExportModal, setShowExportModal] = useState(false);
   const [timeframe, setTimeframe] = useState('30d');
 
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
   const currLabel = typeof currency === 'object'
-    ? (currency.display || currency.symbol || 'YER ﷼')
-    : (currency || 'YER ﷼');
+    ? (currency.display || currency.symbol || `${activeCurrDef.code} ${activeCurrDef.symbol}`.trim())
+    : (currency || `${activeCurrDef.code} ${activeCurrDef.symbol}`.trim());
 
   const {
     loading, setLoading, search, setSearch,

@@ -6,6 +6,7 @@ import { LivePipeline, UpcomingDeliveriesCard } from './dashboard/components/Upc
 import { useDashboardActions } from './dashboard/hooks/useDashboardActions.js';
 import { useDashboardData } from './dashboard/hooks/useDashboardData.js';
 import { qualityMetrics } from './feedback/utils/qualityMetrics.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 // src/features/Dashboard.jsx - المنسق والمجمع الرئيسي للوحة القيادة التنفيذية (Layout Orchestrator)
 
@@ -20,11 +21,13 @@ export function Dashboard({
   factory = [],
   customers = [],
   inventory = [],
-  currency = { display: 'YER ﷼', symbol: '﷼', code: 'YER' }
+  currency
 }) {
+  const activeCurrency = CurrencyService.getActiveCurrencyDef(currency);
+  const baseCode = CurrencyService.BASE_CURRENCY;
   // 1. استدعاء الخطافات المعيارية مع الحماية البديلة
   const useData = useDashboardData || (() => ({
-    targetCode: 'YER', filteredOrders: orders, treasury: {},
+    targetCode: activeCurrency.code || baseCode, filteredOrders: orders, treasury: {},
     totalSales: 0, totalPaid: 0, totalRemaining: 0, effectiveExpenses: 0,
     totalProfit: 0, profitMarginPct: '0.0', cashFlow: {}, atelierStages: {},
     qualityMetrics: {}, trendData: { points: [] }, svgCoordinates: { dots: [] },
@@ -47,13 +50,13 @@ export function Dashboard({
 
   // 3. تجميع وحساب البيانات والمؤشرات التنفيذية
   const {
-    targetCode = 'YER', filteredOrders = [], treasury = {}, totalSales = 0, totalPaid = 0, totalRemaining = 0,
+    targetCode = activeCurrency.code || baseCode, filteredOrders = [], treasury = {}, totalSales = 0, totalPaid = 0, totalRemaining = 0,
     effectiveExpenses = 0, totalProfit = 0, profitMarginPct = '0.0', cashFlow = {}, atelierStages = {},
     qualityMetrics = {}, svgCoordinates = { dots: [] }, urgentOrders = [], avgOrderValue = 0,
     chartWidth = 600, chartHeight = 180, chartPadding = 24, fmt = (n) => String(n)
   } = useData({
     orders, accounts, journal, vouchers, purchases, expenses, factory, customers,
-    currency, timeHorizon, trendMode
+    currency: activeCurrency, timeHorizon, trendMode
   }) || {};
 
   // 4. استدعاء المكونات من النطاق العام

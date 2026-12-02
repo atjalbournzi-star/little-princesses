@@ -1,5 +1,5 @@
 import React from 'react';
-import { Reports } from '../../Reports.jsx';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/reports/components/ReportsFilterBar.jsx
 // شريط الفلاتر والتحويل الزمني والعملات المدمج (Compact Reports Filter Bar)
@@ -71,7 +71,7 @@ export function ReportsFilterBar({
             className={`${selectCls} font-bold`}
             title="عملة العرض والتقارير"
           >
-            {["ريال يمني", "ريال سعودي", "دولار أمريكي"].map(c => <option key={c} value={c}>{c}</option>)}
+            {CurrencyService.getSupportedCurrencies().map(c => <option key={c.code} value={c.name}>{c.name}</option>)}
           </select>
         </div>
 

@@ -2,10 +2,10 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { CurrencyService } from '../../../services/currencyService.js';
 
 export function useVouchersData({ vouchers = [], setVouchers, accounts = [], setAccounts, currency }) {
-  const currencyDisplay = currency?.display || "YER ﷼";
-  const activeTargetCurr = CurrencyService ? CurrencyService.normalizeCode(currency?.code || currencyDisplay) : (currency?.code || 'YER');
-  const activeCurrencyDef = CurrencyService ? CurrencyService.getCurrencyDef(activeTargetCurr) : { display: activeTargetCurr, symbol: activeTargetCurr };
-  const activeCurrencyDisplay = activeCurrencyDef?.display || `${activeTargetCurr} ${activeCurrencyDef?.symbol || ''}`;
+  const activeCurrencyDef = CurrencyService.getActiveCurrencyDef(currency);
+  const activeTargetCurr = activeCurrencyDef.code || CurrencyService.BASE_CURRENCY;
+  const currencyDisplay = currency?.display || `${activeTargetCurr} ${activeCurrencyDef.symbol || ''}`.trim();
+  const activeCurrencyDisplay = activeCurrencyDef?.display || currencyDisplay;
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('الكل');
@@ -45,7 +45,7 @@ export function useVouchersData({ vouchers = [], setVouchers, accounts = [], set
     const isReceipt = v.isReceipt ?? (vType === 'سند قبض' || vType === 'إيداع رأس مال');
     const isPayment = v.isPayment ?? (vType === 'سند صرف');
     const amt = parseFloat(v.amount) || 0;
-    const curr = CurrencyService ? CurrencyService.normalizeCode(v.currency || currencyDisplay) : (v.currency || 'YER');
+    const curr = CurrencyService.normalizeCode(v.currency || currencyDisplay);
     const exRate = parseFloat(v.exchange_rate) || (CurrencyService ? CurrencyService.getRate(curr) : 1.0);
     const baseAmt = parseFloat(v.base_amount) || (amt * exRate);
     const dateStr = String(v.date || v.date_created || '').split('T')[0] || new Date().toISOString().slice(0, 10);
@@ -81,7 +81,7 @@ export function useVouchersData({ vouchers = [], setVouchers, accounts = [], set
     (vouchers || []).forEach(item => {
       const v = normalizeVoucher(item);
       if (v && v.status !== 'reversed') {
-        const vCurr = CurrencyService ? CurrencyService.normalizeCode(v.currency) : (v.currency || 'YER');
+        const vCurr = CurrencyService.normalizeCode(v.currency || activeTargetCurr);
         const converted = CurrencyService ? CurrencyService.convert(v.amount, vCurr, activeTargetCurr, v.exchange_rate) : (v.base_amount || v.amount);
         if (v.isReceipt) receipts += converted;
         else if (v.v_type === 'سند صرف' || v.isPayment) payments += converted;

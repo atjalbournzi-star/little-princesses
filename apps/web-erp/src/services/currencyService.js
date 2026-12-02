@@ -5,7 +5,18 @@ import { CurrencyConverter } from './currency/currencyConverter.js';
 
 export const CurrencyService = {
   get BASE_CURRENCY() {
-    return CurrencyRates.BASE_CURRENCY || 'YER';
+    return CurrencyRates.BASE_CURRENCY;
+  },
+  getActiveCurrencyCode: () => {
+    try {
+      return (typeof localStorage !== 'undefined' && localStorage.getItem(CurrencyRates.STORAGE_KEY_ACTIVE_CURRENCY)) || CurrencyRates.BASE_CURRENCY;
+    } catch (e) {
+      return CurrencyRates.BASE_CURRENCY;
+    }
+  },
+  getActiveCurrencyDef: (curr) => {
+    const code = curr ? CurrencyConverter.normalizeCode(curr) : CurrencyService.getActiveCurrencyCode();
+    return CurrencyConverter.getCurrencyDef(code);
   },
   normalizeCode: (curr) => CurrencyConverter.normalizeCode(curr),
   getCurrencyDef: (curr) => CurrencyConverter.getCurrencyDef(curr),

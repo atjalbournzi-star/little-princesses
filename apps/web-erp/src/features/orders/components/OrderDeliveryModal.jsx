@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Header } from '../../../components/Header.jsx';
+import { BrandService } from '../../../services/brandService.js';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/components/OrderDeliveryModal.jsx
 export function OrderDeliveryModal({
   order,
   onClose,
   customers = [],
-  currencyDisplay = "YER ريال",
+  currencyDisplay = CurrencyService.getActiveCurrencyDef().display,
   onConfirmDelivery,
   submittingDelivery,
   accounts = []
@@ -64,13 +65,14 @@ export function OrderDeliveryModal({
   };
 
   const sendWhatsAppDeliveryGreeting = () => {
+    const brandName = BrandService.getProfile().name;
     const cName = order.customer_name || 'العميل الكريم';
-    const chName = order.child_name || 'الأميرة';
-    const pName = order.product_name || 'فستان الأميرات الفاخر';
+    const chName = order.child_name || 'المستفيدة';
+    const pName = order.product_name || 'موديل تفصيل فاخر';
     const orderNo = order.order_no || order.id;
     const paidAmt = parseFloat(deliveryForm.amount_collected || 0);
 
-    const msg = `👑 *ليتل برنسيس للأزياء الفاخرة* 👑\n\nألف مبارك استلام الفستان الملكي لأميرتنا الجميلة *${chName}*! 🌸✨\n\n👗 *الموديل:* ${pName}\n📋 *رقم الطلب:* ${orderNo}\n${paidAmt > 0 ? `💰 *المبلغ المحصل عند التسليم:* ${paidAmt.toLocaleString()} ${currencyDisplay.split(' ')[0]}\n` : ''}✅ *حالة الطلب:* تم التسليم بالكامل وبأعلى معايير الجودة الملكية.\n\nنتمنى لأميرتنا الصغيرة إطلالة ساحرة تملأ قلوبكم بهجة وسعادة! نسعد دائماً بخدمتكم وتجدد لقائكم معنا 💖👑`;
+    const msg = `👑 *${brandName}* 👑\n\nألف مبارك استلام الفستان لأميرتنا الجميلة *${chName}*! 🌸✨\n\n👗 *الموديل:* ${pName}\n📋 *رقم الطلب:* ${orderNo}\n${paidAmt > 0 ? `💰 *المبلغ المحصل عند التسليم:* ${paidAmt.toLocaleString()} ${currencyDisplay.split(' ')[0]}\n` : ''}✅ *حالة الطلب:* تم التسليم بالكامل وبأعلى معايير الجودة.\n\nيسعدنا دائماً خدمتكم وتجدد لقائكم معنا 💖`;
 
     const cust = (customers || []).find(c => (c.name && cName.includes(c.name)) || (cName && c.name && cName.includes(c.name)));
     const phone = (cust?.phone || cust?.['رقم الهاتف'] || '').replace(/[^0-9]/g, '');

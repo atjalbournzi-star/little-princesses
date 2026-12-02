@@ -13,7 +13,7 @@ export function JobTicketPrintModal({ isOpen, onClose, job, product }) {
 
   const orderNo = job.order_no || job.production_order_no || job.id || 'LP-JOB-101';
   const barcodeValue = `LP-JOB-${String(orderNo).replace(/^PO-|^PRD-/, '')}`;
-  const prodName = job.product || job.product_name || product?.model_name || 'فستان الأميرات';
+  const prodName = job.product || job.product_name || product?.model_name || 'موديل تفصيل';
   const prodImg = job.product_image || product?.image_url || '';
   const sizeCode = job.size_code || job.standard_size || (job.production_type === 'ready_to_wear' ? 'جاهز' : 'مخصص');
   const isReadyToWear = job.production_type === 'ready_to_wear';

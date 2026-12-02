@@ -43,11 +43,15 @@ export function useSettingsData({ showToast }) {
     return CurrencyService ? CurrencyService.getRate('USD') : 535.0;
   });
 
-  const fallbackCurrencyOpts = useMemo(() => [
-    { code: 'YER', symbol: '﷼', label: 'ريال يمني (Base)', display: 'YER ﷼', is_base: true },
-    { code: 'SAR', symbol: '﷼', label: 'ريال سعودي',        display: 'SAR ﷼', is_base: false },
-    { code: 'USD', symbol: '$',  label: 'دولار أمريكي',      display: 'USD $', is_base: false }
-  ], []);
+  const fallbackCurrencyOpts = useMemo(() => (
+    CurrencyService.getSupportedCurrencies().map((c) => ({
+      code: c.code,
+      symbol: c.symbol,
+      label: c.is_base ? `${c.name} (Base)` : c.name,
+      display: `${c.code} ${c.symbol}`.trim(),
+      is_base: Boolean(c.is_base),
+    }))
+  ), []);
 
   const [localCurrency, setLocalCurrency] = useState(() => {
     try {
@@ -124,7 +128,8 @@ export function useSettingsData({ showToast }) {
               phone: res.company.phone || prev.phone,
               address: res.company.address || prev.address,
               fiscalDate: res.company.fiscal_date || prev.fiscalDate,
-              email: res.company.email || prev.email
+              email: res.company.email || prev.email,
+              logoUrl: res.company.logo_url || prev.logoUrl
             }));
             if (res.currency && res.currency.rates) {
               if (res.currency.rates.SAR) setSarRate(parseFloat(res.currency.rates.SAR));

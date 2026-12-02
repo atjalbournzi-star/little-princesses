@@ -9,7 +9,7 @@ export function DashboardCharts({
   svgCoordinates = { path: '', area: '', dots: [] },
   chartWidth = 600, chartHeight = 120, chartPadding = 18,
   totalSales = 0, avgOrderValue = 0, filteredOrdersCount = 0,
-  atelierStages = {}, currency = { display: 'YER ﷼' },
+  atelierStages = {}, currency,
   fmt = (n) => String(n), setActiveTab = () => {}
 }) {
   const stageItems = [

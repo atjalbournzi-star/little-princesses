@@ -6,8 +6,8 @@ import { CurrencyService } from '../../../services/currencyService.js';
 export function VouchersTable({
   vouchers = [],
   accounts = [],
-  activeTargetCurr = 'YER',
-  currencyDisplay = 'YER ﷼',
+  activeTargetCurr = CurrencyService.getActiveCurrencyCode(),
+  currencyDisplay = CurrencyService.getActiveCurrencyDef().display,
   onViewVoucher,
   onOpenReverseModal,
   onSendWhatsApp
@@ -82,15 +82,16 @@ export function VouchersTable({
             const rawTarget = v.target_account || v.target_acc || '';
             const targetLabel = getAccLabel(rawTarget, rawTarget || 'حساب مقابل');
 
-            const vCurr = CurrencyService ? CurrencyService.normalizeCode(v.currency) : (v.currency || 'YER');
+            const baseCode = CurrencyService.BASE_CURRENCY;
+            const vCurr = CurrencyService.normalizeCode(v.currency || baseCode);
             const isSameCurr = vCurr === activeTargetCurr;
             const rawNum = isSameCurr
               ? (parseFloat(v.amount) || 0)
-              : ((activeTargetCurr === 'YER' && parseFloat(v.base_amount) > 0)
+              : ((activeTargetCurr === baseCode && parseFloat(v.base_amount) > 0)
                   ? parseFloat(v.base_amount)
-                  : (CurrencyService ? CurrencyService.convert(v.amount, vCurr, activeTargetCurr, v.exchange_rate) : v.amount));
+                  : CurrencyService.convert(v.amount, vCurr, activeTargetCurr, v.exchange_rate));
             const formattedAmt = (parseFloat(rawNum) || 0).toLocaleString('en-US', {
-              minimumFractionDigits: activeTargetCurr === 'YER' ? 0 : 2,
+              minimumFractionDigits: activeTargetCurr === baseCode ? 0 : 2,
               maximumFractionDigits: 2
             });
             const amtTooltip = !isSameCurr

@@ -6,7 +6,7 @@ import { canAccessTab } from '../../config/rbac.js';
 const PRESERVED_KEYS = new Set([
   'erp_active_user', 'lp_user', 'currentUser', 'token', 'authToken', 'erp_token', 'erp_user_id',
   'erp_auth_token', 'lp_erp_token', 'lp_active_tenant_id', 'lp_active_tenant_info',
-  'lp_theme', 'theme', 'erp_system_currency', 'erp_company_name', 'erp_phone', 'erp_address',
+  'lp_theme', 'theme', 'lp_nav_mode', 'erp_system_currency', 'erp_company_name', 'erp_phone', 'erp_address',
   'erp_company_profile_v1', 'erp_sidebar_collapsed', 'RESET_V1',
 ]);
 

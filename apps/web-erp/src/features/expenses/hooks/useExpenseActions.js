@@ -4,6 +4,7 @@ import { expenseAccountUtils } from '../utils/expenseAccountUtils.js';
 import { POS } from '../../orders/components/POS.jsx';
 import { expenseAPI } from '../../../services/api/accountingApi.js';
 import { formatApiError } from '../../../services/api/apiCore.js';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 export function derivePaymentMethod(acc) {
   const s = String(acc || '').toLowerCase();
@@ -25,7 +26,7 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
   const [formData, setFormData] = useState({
     exp_category: '', cost_center: '', cost_center_id: '',
     beneficiary: '', reference_no: '', subtotal_amount: '', discount_amount: '', tax_amount: '', net_amount: '', amount: '',
-    currency: 'YER', pay_method: 'نقد (كاش)', source_acc: '',
+    currency: CurrencyService.BASE_CURRENCY, pay_method: 'نقد (كاش)', source_acc: '',
     date: typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10),
     notes: '', attachment_url: '', attachment_name: '', status: 'posted'
   });

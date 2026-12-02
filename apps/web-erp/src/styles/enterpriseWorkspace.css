@@ -1,0 +1,156 @@
+/* enterpriseWorkspace.css — Level 3 Unified Workspace DNA (60-30-10 Light & Deep Plum-Charcoal Dark) */
+
+/* 1. Workspace Canvas (60%) */
+html:not(.dark) body,
+html:not(.dark) #root,
+html.dark body,
+html.dark #root,
+.lp-workspace-shell,
+.lp-workspace-shell .bg-\[\#F8FAFC\],
+.lp-workspace-shell .bg-\[\#0B132B\] {
+  background-color: var(--lp-ws-canvas) !important;
+  color: var(--lp-ws-text) !important;
+}
+
+/* 2. Cards, Panels, Tables & Modal Surfaces (30%) */
+.lp-workspace-shell .bg-white,
+.lp-workspace-shell .bg-\[\#111C38\],
+.lp-workspace-shell .bg-\[\#0F172A\],
+.lp-workspace-shell .bg-slate-900,
+.lp-workspace-shell .bg-slate-900\/90,
+.lp-workspace-shell .bg-slate-900\/80,
+.lp-workspace-shell .bg-\[\#1e293b\] {
+  background-color: var(--lp-ws-surface) !important;
+  color: var(--lp-ws-text) !important;
+  border-color: var(--lp-ws-border) !important;
+}
+
+.lp-workspace-shell .bg-slate-50,
+.lp-workspace-shell .bg-\[\#FAFAFB\],
+.lp-workspace-shell .bg-slate-800,
+.lp-workspace-shell .bg-slate-800\/90,
+.lp-workspace-shell .bg-slate-950\/60 {
+  background-color: var(--lp-ws-surface-muted) !important;
+  border-color: var(--lp-ws-border) !important;
+}
+
+.lp-workspace-shell .border-slate-200,
+.lp-workspace-shell .border-slate-700,
+.lp-workspace-shell .border-slate-800,
+.lp-workspace-shell .border-\[\#E2E8F0\],
+.lp-workspace-shell .border-\[\#263248\],
+.lp-workspace-shell .border-\[\#E8E5EA\] {
+  border-color: var(--lp-ws-border) !important;
+}
+
+.lp-workspace-shell .rounded-xl.border,
+.lp-workspace-shell .rounded-2xl.border {
+  box-shadow: var(--lp-ws-card-shadow);
+}
+
+/* Preserve Measurement Studio dark optical canvas (#090D16) */
+.lp-workspace-shell .bg-\[\#090D16\] {
+  background-color: #090D16 !important;
+  color: #F4EDF3 !important;
+}
+
+/* 3. Plum-Charcoal Dark Typography Harmony (Avoid stark glare) */
+html.dark .lp-workspace-shell .text-slate-900,
+html.dark .lp-workspace-shell .text-\[\#0F172A\],
+html.dark .lp-workspace-shell .text-\[\#25232A\] {
+  color: var(--lp-ws-text) !important;
+}
+
+html.dark .lp-workspace-shell .text-slate-400,
+html.dark .lp-workspace-shell .text-slate-500,
+html.dark .lp-workspace-shell .text-\[\#475569\],
+html.dark .lp-workspace-shell .text-\[\#6F6B75\] {
+  color: var(--lp-ws-text-muted) !important;
+}
+
+html.dark .lp-workspace-shell input,
+html.dark .lp-workspace-shell select,
+html.dark .lp-workspace-shell textarea {
+  background-color: var(--lp-ws-surface-muted) !important;
+  color: var(--lp-ws-text) !important;
+  border-color: var(--lp-ws-border) !important;
+}
+
+html.dark .lp-workspace-shell table tbody tr {
+  background-color: var(--lp-ws-surface) !important;
+}
+
+html.dark .lp-workspace-shell table tbody tr:hover {
+  background-color: var(--lp-ws-surface-hover) !important;
+}
+
+/* 4. Primary Magenta Accent (10%) & Soft Focus Ring */
+.lp-workspace-shell main button.lp-brand-cta,
+.lp-workspace-shell main button.lp-brand-active,
+.lp-workspace-shell main button.bg-\[\#E11D48\],
+.lp-workspace-shell main button.bg-\[\#B0005A\],
+.lp-workspace-shell main button.bg-\[\#D00070\],
+.lp-workspace-shell main button.bg-pink-600 {
+  background-image: var(--lp-ws-cta-grad) !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: var(--lp-white) !important;
+  box-shadow: var(--lp-ws-cta-shadow) !important;
+}
+
+.lp-workspace-shell main button.lp-brand-cta:not(:disabled):hover,
+.lp-workspace-shell main button.lp-brand-active:not(:disabled):hover,
+.lp-workspace-shell main button.bg-\[\#E11D48\]:not(:disabled):hover,
+.lp-workspace-shell main button.bg-\[\#B0005A\]:not(:disabled):hover,
+.lp-workspace-shell main button.bg-pink-600:not(:disabled):hover {
+  background-image: var(--lp-ws-cta-grad-hover) !important;
+}
+
+.lp-workspace-shell input:focus,
+.lp-workspace-shell input:focus-visible,
+.lp-workspace-shell select:focus,
+.lp-workspace-shell select:focus-visible,
+.lp-workspace-shell textarea:focus,
+.lp-workspace-shell textarea:focus-visible {
+  border-color: var(--lp-wedge-start) !important;
+  box-shadow: 0 0 0 3px var(--lp-ws-focus-ring) !important;
+  outline: none !important;
+}
+
+/* 5. Mini Medallion Echo for Card Icons & Empty States */
+.lp-mini-medallion,
+.lp-workspace-shell .lp-crm-kpi-icon {
+  background-color: var(--lp-ws-medallion-bg) !important;
+  color: var(--lp-ws-medallion-fg) !important;
+  border: 1px solid var(--lp-ws-medallion-border);
+  border-radius: 9999px;
+}
+
+/* 6. Tabular Numerals & Sticky Headers / Footers */
+.lp-workspace-shell table td,
+.lp-workspace-shell table th,
+.lp-workspace-shell .kpi-number,
+.lp-workspace-shell .tabular-nums,
+.lp-workspace-shell input[type="number"] {
+  font-variant-numeric: tabular-nums lining-nums !important;
+  font-feature-settings: "locl" 0, "lnum" 1, "tnum" 1 !important;
+}
+
+.lp-workspace-shell table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.lp-workspace-shell .lp-suite-topbar {
+  overflow-x: visible;
+  max-width: 100%;
+}
+
+.lp-workspace-shell .lp-crm-portal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  background-color: var(--lp-ws-surface) !important;
+  border-top: 1px solid var(--lp-ws-border) !important;
+}

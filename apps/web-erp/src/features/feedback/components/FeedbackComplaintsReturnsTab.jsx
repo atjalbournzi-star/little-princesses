@@ -163,7 +163,7 @@ export function FeedbackComplaintsReturnsTab({
                         <div className="text-[11px] text-[#6F6B75] font-mono">{String(ret.return_date || ret.created_at || '').split('T')[0]}</div>
                       </td>
                       <td className="p-3">
-                        <div className="font-bold text-[#25232A]">{ret.customer_name || 'عميل الأميرات'}</div>
+                        <div className="font-bold text-[#25232A]">{ret.customer_name || 'عميل'}</div>
                         {ret.order_id && <div className="text-[11px] text-[#8F2A87] font-mono">طلب #{ret.order_id}</div>}
                       </td>
                       <td className="p-3 font-semibold text-[#25232A]">{ret.return_reason || 'عيب جودة'}</td>

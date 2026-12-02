@@ -1,4 +1,5 @@
 import React from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/dashboard/components/ExecutiveKpiGrid.jsx
 // شبكة المؤشرات التنفيذية المدمجة (Level 2: Compact 6-Card KPI Row)
@@ -6,9 +7,13 @@ import React from 'react';
 export function ExecutiveKpiGrid({
   totalSales = 0, totalProfit = 0, profitMarginPct = '0.0',
   filteredOrdersCount = 0, atelierStages = {},
-  totalRemaining = 0, treasury = {}, targetCode = 'YER',
-  currency = { display: 'YER ﷼', symbol: '﷼', code: 'YER' }, fmt = (n) => String(n), setActiveTab = () => {}
+  totalRemaining = 0, treasury = {}, targetCode,
+  currency, fmt = (n) => String(n), setActiveTab = () => {}
 }) {
+  const activeCurrency = CurrencyService.getActiveCurrencyDef(currency);
+  const resolvedCode = targetCode || activeCurrency.code || CurrencyService.BASE_CURRENCY;
+  const currencyUnit = activeCurrency.symbol || activeCurrency.code || '';
+  const isBaseCurr = resolvedCode === CurrencyService.BASE_CURRENCY;
   const {
     cashBalance = 0, totalTreasuryBalance = 0,
     baseCashBalance = 0, baseTreasuryBalance = 0
@@ -30,7 +35,7 @@ export function ExecutiveKpiGrid({
         <div className="mt-0.5">
           <div className={valCls}>
             <span dir="ltr" className="inline-block">{fmt(totalSales)}</span>
-            <span className={unitCls}>{currency.symbol || currency.code || '﷼'}</span>
+            <span className={unitCls}>{currencyUnit}</span>
           </div>
           <div className="flex items-center gap-1 mt-0.5 text-[9px] font-bold py-0.5 px-1.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800/60 w-fit">
             <span>📈 نمو</span>
@@ -47,7 +52,7 @@ export function ExecutiveKpiGrid({
         <div className="mt-0.5">
           <div className={valCls}>
             <span dir="ltr" className="inline-block">{fmt(totalProfit)}</span>
-            <span className={unitCls}>{currency.symbol || currency.code || '﷼'}</span>
+            <span className={unitCls}>{currencyUnit}</span>
           </div>
           <div className="flex items-center gap-1 mt-0.5 text-[9px] font-bold py-0.5 px-1.5 rounded bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/60 w-fit">
             <span>هامش: <span dir="ltr" className="inline-block">{profitMarginPct}%</span></span>
@@ -81,7 +86,7 @@ export function ExecutiveKpiGrid({
         <div className="mt-0.5">
           <div className={valCls}>
             <span>{fmt(totalRemaining)}</span>
-            <span className={unitCls}>{currency.symbol || currency.code || '﷼'}</span>
+            <span className={unitCls}>{currencyUnit}</span>
           </div>
           <div className="flex items-center gap-1 mt-0.5 text-[9px] font-bold py-0.5 px-1.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60 w-fit">
             <span>دفعات معلقة</span>
@@ -97,11 +102,11 @@ export function ExecutiveKpiGrid({
         </div>
         <div className="mt-0.5">
           <div className={valCls}>
-            <span dir="ltr" className="inline-block">{targetCode === 'YER' ? fmt(baseTreasuryBalance) : fmt(totalTreasuryBalance)}</span>
-            <span className={unitCls}>{currency.symbol || currency.code || '﷼'}</span>
+            <span dir="ltr" className="inline-block">{isBaseCurr ? fmt(baseTreasuryBalance) : fmt(totalTreasuryBalance)}</span>
+            <span className={unitCls}>{currencyUnit}</span>
           </div>
           <div className="flex items-center gap-1 mt-0.5 text-[9px] font-bold py-0.5 px-1.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800/60 w-fit">
-            <span>كاش: <span dir="ltr" className="inline-block">{fmt(targetCode === 'YER' ? baseCashBalance : cashBalance)}</span></span>
+            <span>كاش: <span dir="ltr" className="inline-block">{fmt(isBaseCurr ? baseCashBalance : cashBalance)}</span></span>
           </div>
         </div>
       </div>

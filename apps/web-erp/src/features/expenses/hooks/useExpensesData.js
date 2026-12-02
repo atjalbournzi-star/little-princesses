@@ -4,8 +4,9 @@ import { expenseAPI } from '../../../services/api/accountingApi.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 
 export function useExpensesData({ expenses = [], setExpenses, accounts = [], vouchers = [], currency }) {
-  const currencyDisplay = currency?.display || "YER ﷼";
-  const activeTargetCurr = CurrencyService ? CurrencyService.normalizeCode(currency?.code || currencyDisplay) : (currency?.code || 'YER');
+  const activeDef = CurrencyService.getActiveCurrencyDef(currency);
+  const currencyDisplay = currency?.display || `${activeDef.code} ${activeDef.symbol}`.trim();
+  const activeTargetCurr = activeDef.code || CurrencyService.BASE_CURRENCY;
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('الكل');
@@ -63,7 +64,7 @@ export function useExpensesData({ expenses = [], setExpenses, accounts = [], vou
           category: targetAcc || '',
           exp_category: targetAcc || '',
           amount: v.amount,
-          currency: v.currency || 'YER',
+          currency: v.currency || CurrencyService.BASE_CURRENCY,
           account_id: v.acc_code || v.account_id || '',
           payment_source: v.acc_code || v.account_id || '',
           payment_method: v.pay_method || v.payment_method || 'نقدي',

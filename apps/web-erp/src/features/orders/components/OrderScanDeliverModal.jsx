@@ -100,7 +100,7 @@ export function OrderScanDeliverModal({
             <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-emerald-200/60 dark:border-emerald-800/60">
               <div>
                 <span className="text-[#6F6B75] dark:text-slate-400 block text-[10.5px]">الموديل / الفستان:</span>
-                <span className="font-bold text-[#25232A] dark:text-slate-200">{scannedOrder.product_name || 'فستان الأميرات'}</span>
+                <span className="font-bold text-[#25232A] dark:text-slate-200">{scannedOrder.product_name || 'موديل تفصيل'}</span>
               </div>
               <div>
                 <span className="text-[#6F6B75] dark:text-slate-400 block text-[10.5px]">اسم الأميرة:</span>

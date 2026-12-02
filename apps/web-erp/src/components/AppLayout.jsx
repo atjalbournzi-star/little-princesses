@@ -2,19 +2,21 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { BrandService } from '../services/brandService.js';
+import { CurrencyService } from '../services/currencyService.js';
 import { filterNavSectionsForUser } from '../config/navSections.js';
 import { TopbarQuickActions } from './layout/TopbarQuickActions.jsx';
 import { UiIcons } from './icons/UiIcons.jsx';
 
-const CURRENCY_OPTS = [
-  { code: 'YER', label: 'ريال يمني', symbol: '﷼', display: 'YER' },
-  { code: 'SAR', label: 'ريال سعودي', symbol: '﷼', display: 'SAR' },
-  { code: 'USD', label: 'دولار أمريكي', symbol: '$', display: 'USD' },
-];
+const CURRENCY_OPTS = CurrencyService.getSupportedCurrencies().map((c) => ({
+  code: c.code,
+  label: c.name,
+  symbol: c.symbol,
+  display: c.code,
+}));
 
 export function AppLayout({
   activeTab = 'dashboard', setActiveTab = () => {}, currentUser, systemCurrency,
-  setSystemCurrency, onOpenUsersModal, onOpenQuickAddCustomer, onLogout, children, modals, footer,
+  setSystemCurrency, onToggleNavMode, onOpenUsersModal, onOpenQuickAddCustomer, onLogout, children, modals, footer,
   isSidebarCollapsed: propCollapsed, setIsSidebarCollapsed: propSetCollapsed,
 }) {
   const role = currentUser?.role || 'admin';
@@ -97,7 +99,7 @@ export function AppLayout({
   const asideWidth = isMobile ? 256 : SW;
 
   return (
-    <div className="flex min-h-screen h-screen w-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#0B132B] text-[#0F172A] dark:text-slate-100 font-sans" dir="rtl">
+    <div className="lp-workspace-shell flex min-h-screen h-screen w-screen overflow-hidden bg-[var(--lp-workspace-bg)] text-[var(--lp-ws-text)] font-sans" dir="rtl">
       {isMobile && mobileOpen && <div className="fixed inset-0 bg-black/55 backdrop-blur-[2px]" style={{ zIndex: 35 }} onClick={() => setMobileOpen(false)} />}
       <aside style={{ width: asideWidth, zIndex: isMobile ? 45 : 40 }} className={`${isMobile ? (mobileOpen ? 'translate-x-0' : 'translate-x-full') : 'translate-x-0'} ${isCollapsed ? 'w-16 min-w-[64px]' : 'w-64 min-w-[256px]'} h-screen fixed right-0 top-0 bottom-0 flex flex-col bg-white dark:bg-[#0F172A] dark:border-l dark:border-[#263248] select-none transition-all duration-200 ease-in-out`}>
         <div className={`lp-sidebar-header h-10 min-h-[40px] py-1 flex items-center bg-gradient-to-r from-pink-600 to-fuchsia-700 border-b border-white/15 flex-shrink-0 ${isCollapsed ? 'justify-center px-1.5' : 'px-3 gap-2'}`}>
@@ -154,6 +156,12 @@ export function AppLayout({
             <button type="button" onClick={toggleSidebar} className="lp-topbar-btn w-[26px] h-[26px] flex items-center justify-center rounded-md bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer text-xs font-bold shrink-0" title={isMobile ? (mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة') : (isCollapsed ? 'توسيع القائمة' : 'طي القائمة')}>
               <span>{isMobile && mobileOpen ? '✕' : (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="w-3.5 h-3.5"><line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>)}</span>
             </button>
+            {onToggleNavMode && (
+              <button type="button" onClick={onToggleNavMode} data-testid="sidebar-to-radial-btn" className="lp-topbar-btn h-[26px] px-2 rounded-md bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer text-[10.5px] font-bold flex items-center gap-1 shrink-0" title="التبديل إلى وضع البوابة الدائرية">
+                <span>⊞</span>
+                <span className="hidden sm:inline">بوابة دائرية</span>
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <TopbarQuickActions currentUser={currentUser} setActiveTab={setActiveTab} onOpenQuickAddCustomer={onOpenQuickAddCustomer} />

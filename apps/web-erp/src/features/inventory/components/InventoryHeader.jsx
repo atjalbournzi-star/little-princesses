@@ -1,4 +1,5 @@
 import React from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/inventory/components/InventoryHeader.jsx
 // ترويسة إدارة المخزون وبطاقات المؤشرات العليا وأزرار العمليات السريعة المدمجة
@@ -12,8 +13,9 @@ export function InventoryHeader({
   onOpenAddWarehouse,
   onOpenManageWarehouses
 }) {
-  const currencyDisplay = (stats.currencyDisplay || 'YER').replace('﷼', '').trim();
-  const isBaseCurrency = stats.isBaseCurrency ?? true;
+  const activeDef = CurrencyService.getActiveCurrencyDef(stats.currencyDisplay);
+  const currencyDisplay = activeDef.code || (stats.currencyDisplay || '').trim();
+  const isBaseCurrency = stats.isBaseCurrency ?? (currencyDisplay === CurrencyService.BASE_CURRENCY);
 
   return (
     <div className="shrink-0 space-y-1 select-none text-right" dir="rtl">

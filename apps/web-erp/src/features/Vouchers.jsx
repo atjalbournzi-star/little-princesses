@@ -10,6 +10,7 @@ import { VouchersHeader } from './vouchers/components/VouchersHeader.jsx';
 import { VouchersTable } from './vouchers/components/VouchersTable.jsx';
 import { useVoucherOperations } from './vouchers/hooks/useVoucherOperations.js';
 import { useVouchersData } from './vouchers/hooks/useVouchersData.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 export function Vouchers({
   vouchers = [], setVouchers, accounts = [], setAccounts,
@@ -17,11 +18,12 @@ export function Vouchers({
   orders = [], setOrders, currency, expenses = [], setExpenses,
   purchases = [], employees = []
 }) {
+  const activeDef = CurrencyService.getActiveCurrencyDef(currency);
   const useData = useVouchersData || (typeof useVouchersData !== 'undefined' ? useVouchersData : null) || (() => ({}));
   const useOps = useVoucherOperations || (typeof useVoucherOperations !== 'undefined' ? useVoucherOperations : null) || (() => ({}));
 
   const {
-    currencyDisplay = "YER ﷼", activeTargetCurr = "YER", search = '', setSearch = () => {},
+    currencyDisplay = `${activeDef.code} ${activeDef.symbol}`.trim(), activeTargetCurr = activeDef.code, search = '', setSearch = () => {},
     typeFilter = 'الكل', setTypeFilter = () => {}, isRefreshing = false, loading = false,
     fetchError = null,
     partnerAccounts = [], getCleanPartnerName = (a) => '', findPartnerAccount = () => null,
@@ -149,7 +151,7 @@ export function Vouchers({
             product_name: printVoucher.v_type || printVoucher.type || 'سند مالي',
             total: parseFloat(printVoucher.amount || 0),
             paid: parseFloat(printVoucher.amount || 0),
-            currency: printVoucher.currency || 'YER ﷼',
+            currency: printVoucher.currency || currencyDisplay,
             order_date: printVoucher.date || new Date().toISOString().split('T')[0],
             notes: printVoucher.notes || 'سند مالي معتمد'
           }}

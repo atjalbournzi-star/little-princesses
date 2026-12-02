@@ -59,8 +59,9 @@ export function useSettingsActions({
       const payload = {
         company_name: formData.companyName, phone: formData.phone, address: formData.address,
         fiscal_date: formData.fiscalDate, email: formData.email, theme_mode: themeMode,
-        base_currency: localCurrency ? localCurrency.code : 'YER',
-        rates: { YER: 1.0, SAR: parseFloat(sarRate) || 142.0, USD: parseFloat(usdRate) || 535.0 }
+        logo_url: formData.logoUrl || '',
+        base_currency: localCurrency ? localCurrency.code : CurrencyService.BASE_CURRENCY,
+        rates: { [CurrencyService.BASE_CURRENCY]: 1.0, SAR: parseFloat(sarRate) || 142.0, USD: parseFloat(usdRate) || 535.0 }
       };
 
       if (settingsAPI && settingsAPI.saveSettings) {
@@ -166,8 +167,10 @@ export function useSettingsActions({
         if (filter?.search) params.search = filter.search;
         const res = await auditAPI.getLogs(params);
         if (res && res.success) {
-          setAuditLogs(res.logs || []);
-          setTotalLogs(res.total || 0);
+          const logs = res.logs || res.data?.logs || (Array.isArray(res.data) ? res.data : []);
+          const total = res.total ?? res.data?.total ?? logs.length;
+          setAuditLogs(logs);
+          setTotalLogs(total);
         }
       }
     } catch(e) {}

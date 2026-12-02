@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { generateCode128SvgMarkup } from '../utils/barcodeSvg.js';
 import { escapeHtml } from '../../../services/api/apiCore.js';
 import { BrandService } from '../../../services/brandService.js';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/components/HangtagPrintModal.jsx
 // نافذة معاينة وطباعة ليبل الباركود والسعر للملابس (Hangtag 50x30mm)
-export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = null, currencyCode = 'YER' }) {
+export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = null, currencyCode }) {
   const variants = Array.isArray(product?.variants) ? product.variants : [];
   const [selectedVarId, setSelectedVarId] = useState(initialVariant?.id || variants[0]?.id || '');
 
@@ -25,11 +26,12 @@ export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = n
     selling_price: product.selling_price || product.sell_price || 0
   };
 
-  const brandName = BrandService ? BrandService.getProfile().shortName || BrandService.getProfile().name : 'Little Princesses';
+  const profile = BrandService.getProfile();
+  const brandName = profile.shortName || profile.name;
   const barcodeVal = activeVar.barcode || activeVar.sku || product.style_code || 'LP800001';
   const skuVal = activeVar.sku || barcodeVal;
   const priceVal = parseFloat(activeVar.selling_price || product.selling_price || 0) || 0;
-  const curr = product.currency || currencyCode || 'YER';
+  const curr = product.currency || currencyCode || CurrencyService.getActiveCurrencyCode();
   const svgMarkup = generateCode128SvgMarkup ? generateCode128SvgMarkup(barcodeVal, 26) : '';
 
   const esc = escapeHtml || ((v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));

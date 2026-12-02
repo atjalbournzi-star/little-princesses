@@ -32,7 +32,7 @@ export function QualityCertificateModal({
         <div className="bg-slate-50 dark:bg-[#0B132B] p-3 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
           <div className="flex justify-between items-center">
             <span className="text-slate-600 dark:text-slate-400">الموديل / الفستان:</span>
-            <span className="font-bold text-slate-900 dark:text-white">{selectedCert.product_name || 'فستان الأميرات الراقي'}</span>
+            <span className="font-bold text-slate-900 dark:text-white">{selectedCert.product_name || 'موديل معتمد'}</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-slate-600 dark:text-slate-400">رقم الفحص المعتمد:</span>

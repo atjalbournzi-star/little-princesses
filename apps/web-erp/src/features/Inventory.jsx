@@ -15,16 +15,19 @@ import { useInventoryActions } from './inventory/hooks/useInventoryActions.js';
 import { useInventoryData } from './inventory/hooks/useInventoryData.js';
 import { inventoryUtils } from './inventory/utils/inventoryUtils.js';
 import { HangtagPrintModal } from './orders/components/HangtagPrintModal.jsx';
+import { CurrencyService } from '../services/currencyService.js';
 // src/features/Inventory.jsx
 // المنسق العام والمعماري لوحدة إدارة المخزون والمستودعات والتوريدات (Layout Orchestrator)
 export function Inventory({ inventory = [], setInventory, purchases = [], orders = [], showToast, currency }) {
+  const activeDef = CurrencyService.getActiveCurrencyDef(currency);
   // استدعاء الخطافات المعيارية مع بدائل آمنة ضد الانهيار
   const useData = useInventoryData || (() => ({
     activeTab: 'stock', setActiveTab: () => {}, search: '', setSearch: () => {},
     categoryFilter: 'الكل', setCategoryFilter: () => {}, warehouseFilter: 'الكل', setWarehouseFilter: () => {},
     stockAlertFilter: 'all', setStockAlertFilter: () => {}, isRefreshing: false, refreshInventory: () => {},
     transactions: [], filteredInventory: inventory, filteredPurchases: purchases, filteredTransactions: [],
-    stats: {}, currencyDisplay: 'YER ﷼', activeCurrDef: {}, isBaseCurrency: true, activeTargetCurr: 'YER'
+    stats: {}, currencyDisplay: `${activeDef.code} ${activeDef.symbol}`.trim(), activeCurrDef: activeDef,
+    isBaseCurrency: activeDef.code === CurrencyService.BASE_CURRENCY, activeTargetCurr: activeDef.code
   }));
   const useActions = useInventoryActions || (() => ({
     isAddModalOpen: false, setIsAddModalOpen: () => {}, formData: {}, setFormData: () => {},

@@ -11,6 +11,7 @@ import { ReportsAuditFooter as AuditFooter } from './reports/components/ReportsA
 import { useReportExport } from './reports/hooks/useReportExport.js';
 import { useReportsData } from './reports/hooks/useReportsData.js';
 import { BrandService } from '../services/brandService.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 // src/features/Reports.jsx
 
@@ -19,13 +20,8 @@ export function Reports({
   accounts = [], purchases = [], customers = [], inventory = [],
   products = [], showToast, currency
 }) {
-  const brandProfile = (typeof window !== 'undefined' && BrandService)
-    ? BrandService.getProfile()
-    : {
-        name: 'نظام الإدارة المتكامل', shortName: 'ERP Master',
-        tagline: 'Enterprise Financial & Accounting System', commercialRegister: '1010-009283',
-        phone: '776773458', systemIcon: '👑'
-      };
+  const brandProfile = BrandService.getProfile();
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
 
   const useData = useReportsData || (() => ({}));
   const useExport = useReportExport || (() => ({}));
@@ -33,9 +29,9 @@ export function Reports({
   const {
     activeTab = 'financial', setActiveTab = () => {}, financialSubTab = 'pnl', setFinancialSubTab = () => {},
     periodPreset = 'this_month', setPeriodPreset = () => {}, dateRange = { start: '', end: '' }, setDateRange = () => {},
-    reportCurrency = 'ريال يمني', setReportCurrency = () => {}, selectedLedgerAcc = '', setSelectedLedgerAcc = () => {},
+    reportCurrency = activeCurrDef.name || activeCurrDef.code, setReportCurrency = () => {}, selectedLedgerAcc = '', setSelectedLedgerAcc = () => {},
     statementType = 'treasury', setStatementType = () => {}, selectedPartyId = '', setSelectedPartyId = () => {},
-    targetCode = 'YER', toReportAmount = (a) => parseFloat(a) || 0, fmtMoney = (n) => String(n),
+    targetCode = activeCurrDef.code, toReportAmount = (a) => parseFloat(a) || 0, fmtMoney = (n) => String(n),
     filteredJournal = [], liveAccountsMap = {}, pnlData = {}, balanceSheetData = {},
     trialBalanceData = [], generalLedgerRows = [], cashBankReconciliation = {},
     statementData = {}, dailySalesData = [], modelProfitabilityData = [],

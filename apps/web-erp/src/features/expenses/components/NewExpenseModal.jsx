@@ -3,6 +3,7 @@ import { Header } from '../../../components/Header.jsx';
 import { ExpenseReceiptUpload } from './ExpenseReceiptUpload.jsx';
 import { derivePaymentMethod } from '../hooks/useExpenseActions.js';
 import { POS } from '../../orders/components/POS.jsx';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/expenses/components/NewExpenseModal.jsx
 // نافذة تسجيل مصروف تشغيلي مدمجة بدون سكرول بار ومطابقة للشاشة
@@ -122,17 +123,17 @@ export function NewExpenseModal({
                 </div>
                 <div>
                   <label className={lbCls}>العملة</label>
-                  <select className={inCls} value={formData.currency || 'YER'} onChange={e => setFormData({ ...formData, currency: e.target.value })}>
-                    <option value="YER">ريال يمني (YER ﷼)</option>
-                    <option value="SAR">ريال سعودي (SAR ﷼)</option>
-                    <option value="USD">دولار أمريكي (USD $)</option>
+                  <select className={inCls} value={formData.currency || CurrencyService.BASE_CURRENCY} onChange={e => setFormData({ ...formData, currency: e.target.value })}>
+                    {CurrencyService.getSupportedCurrencies().map(c => (
+                      <option key={c.code} value={c.code}>{`${c.name} (${c.code} ${c.symbol})`}</option>
+                    ))}
                   </select>
                 </div>
               </div>
               <div className="h-6 px-2.5 rounded bg-slate-950/80 border border-slate-800 flex items-center justify-between text-xs font-mono font-bold text-emerald-400">
                 <span className="text-slate-400 text-[10px] font-sans">الصافي الفعلي للدفع (Net):</span>
                 <span className="tabular-nums">
-                  {netTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {formData.currency || 'YER'}
+                  {netTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {formData.currency || CurrencyService.BASE_CURRENCY}
                 </span>
               </div>
             </div>

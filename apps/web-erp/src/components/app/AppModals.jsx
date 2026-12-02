@@ -7,7 +7,7 @@ import { UsersModal } from '../UsersModal.jsx';
 
 export function AppModals({
   toast, loginModalOpen, setLoginModalOpen, usersModalOpen, setUsersModalOpen,
-  currentUser, setCurrentUser, showToast, setToast,
+  currentUser, setCurrentUser, onLoginSuccess, showToast, setToast,
 }) {
   return (
     <React.Fragment>
@@ -16,6 +16,10 @@ export function AppModals({
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
         onLoginSuccess={(user) => {
+          if (onLoginSuccess) {
+            onLoginSuccess(user);
+            return;
+          }
           setCurrentUser(user);
           showToast(`مرحباً بك ${user.full_name || user.username} 👤`);
         }}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CURRENCIES, PAY_METHODS, TODAY_STR_ISO } from '../config/constants.js';
+import { CurrencyService } from '../services/currencyService.js';
 import { inventoryUtils } from './inventory/utils/inventoryUtils.js';
 import { PurchasesHeader as HeaderComp } from './purchases/components/PurchasesHeader.jsx';
 import { PurchasesFilterBar as FilterBarComp } from './purchases/components/PurchasesFilterBar.jsx';
@@ -21,7 +22,8 @@ export function Purchases({
   const inputCls = "w-full h-8 px-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-xs font-medium focus:border-pink-500 outline-none transition";
   const labelCls = "block text-[11px] font-medium text-slate-300 mb-1";
 
-  const defaultCurrency = (typeof CURRENCIES !== 'undefined' ? (typeof CURRENCIES[0] === 'object' ? CURRENCIES[0].value : CURRENCIES[0]) : (CURRENCIES ? CURRENCIES[0] : 'YER ﷼'));
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
+  const defaultCurrency = activeCurrDef.display || activeCurrDef.code || (Array.isArray(CURRENCIES) ? (typeof CURRENCIES[0] === 'object' ? CURRENCIES[0].value : CURRENCIES[0]) : '');
   const defaultPayType = (typeof PAY_METHODS !== 'undefined' ? PAY_METHODS[0] : (PAY_METHODS ? PAY_METHODS[0] : 'نقدي'));
   const todayStrIso = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : (TODAY_STR_ISO || new Date().toISOString().slice(0, 10));
 
@@ -57,7 +59,7 @@ export function Purchases({
     isSupplierDropdownOpen, setIsSupplierDropdownOpen, supplierDropdownRef, fetchSuppliers,
     handleSelectSupplier, filteredSuppliersList, selectedSupplierObj,
     search, setSearch, payTypeFilter, setPayTypeFilter, sortBy, setSortBy, filteredPurchases, stats
-  } = useData({ purchases, setPurchases, headerData, setHeaderData });
+  } = useData({ purchases, setPurchases, headerData, setHeaderData, currency });
 
   const rawItemsSum = (billItems || []).reduce((sum, item) => sum + (Number(item.quantity || item.qty || 0) * Number(item.unit_price || item.price || item.cost || 0)), 0);
   const discountVal = parseFloat(headerData.discount) || 0;
