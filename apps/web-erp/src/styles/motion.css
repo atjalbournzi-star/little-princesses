@@ -89,13 +89,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
   .erp-modal-backdrop,
   .erp-modal-enter,
   .erp-slide-down,
   .erp-cart-pop,
-  .erp-badge-bump,
   .erp-toast-in,
   .erp-step-fade {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .erp-badge-bump {
     animation: none !important;
   }
   *, *::before, *::after {

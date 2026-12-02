@@ -79,6 +79,9 @@ html.dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163
 html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 .custom-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(176, 0, 90, 0.2) transparent; }
 html.dark .custom-scrollbar { scrollbar-color: rgba(148, 163, 184, 0.25) transparent; }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-.animate-fadeIn { animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes fadeIn { from { opacity: 1; } to { opacity: 1; } }
+.animate-fadeIn { opacity: 1; animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn { animation: none !important; opacity: 1 !important; }
+}
 *:focus-visible { outline: 2px solid #B0005A; outline-offset: 1px; }

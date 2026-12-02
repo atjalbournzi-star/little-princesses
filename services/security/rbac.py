@@ -3,10 +3,32 @@
 # Architectural Standards: Strictly < 220 lines per file
 
 from functools import wraps
+import threading
+import time
 from flask import request, g
 from .error_translator import ForbiddenRoleError, UnauthorizedError
 from .token_auth import verify_auth_token
 from db_client import get_db_cursor
+
+_USER_AUTH_CACHE_TTL_SEC = 15.0
+_user_auth_cache = {}
+_user_auth_cache_lock = threading.Lock()
+
+
+def invalidate_user_auth_cache(user_id=None, username=None):
+    """Clears cached active-user records on role or status mutation."""
+    with _user_auth_cache_lock:
+        if not user_id and not username:
+            _user_auth_cache.clear()
+            return
+        uid = str(user_id or '').strip()
+        uname = str(username or '').strip().lower()
+        stale_keys = [
+            k for k in _user_auth_cache
+            if (uid and k[0] == uid) or (uname and k[1].lower() == uname)
+        ]
+        for k in stale_keys:
+            _user_auth_cache.pop(k, None)
 
 ROLE_MAP = {
     'admin': 'المدير العام',
@@ -88,6 +110,13 @@ def resolve_request_user(req=None):
     if not user_id and not username:
         return None
 
+    cache_key = (user_id, username)
+    now = time.monotonic()
+    with _user_auth_cache_lock:
+        cached_entry = _user_auth_cache.get(cache_key)
+        if cached_entry and (now - cached_entry[0]) < _USER_AUTH_CACHE_TTL_SEC:
+            return dict(cached_entry[1])
+
     try:
         with get_db_cursor(commit=False) as cur:
             if user_id and username:
@@ -114,6 +143,8 @@ def resolve_request_user(req=None):
             u['role'] = normalize_role(u.get('role'))
             u['role_label'] = ROLE_MAP.get(u['role'], u['role'])
             u['permissions'] = get_role_permissions(u['role'])
+            with _user_auth_cache_lock:
+                _user_auth_cache[cache_key] = (time.monotonic(), dict(u))
             return u
     except Exception:
         return None

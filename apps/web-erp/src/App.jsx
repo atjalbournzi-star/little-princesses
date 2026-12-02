@@ -136,8 +136,9 @@ export function App() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen w-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-100" dir="rtl">
-        <div className="w-8 h-8 border-2 border-[#E11D48]/30 border-t-[#E11D48] rounded-full animate-spin" />
+      <div className="min-h-screen w-screen flex flex-col items-center justify-center gap-3 p-6 text-center bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-100" dir="rtl">
+        <div className="w-9 h-9 border-2 border-[#E11D48]/30 border-t-[#E11D48] rounded-full animate-spin" />
+        <p className="text-xs font-bold opacity-75">جاري التحقق من الجلسة وتهيئة البوابة...</p>
       </div>
     );
   }

@@ -196,6 +196,8 @@ input:focus, select:focus, textarea:focus { border-color: rgba(168, 85, 247, 0.6
 
 /* 9. Universal Viewport-Centered Fixed Modals & High-Z Overlays */
 .fixed.inset-0[class*="z-"] {
+  position: fixed !important;
+  inset: 0 !important;
   z-index: 9999 !important;
   backdrop-filter: blur(4px) !important;
   -webkit-backdrop-filter: blur(4px) !important;

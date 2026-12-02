@@ -58,7 +58,6 @@
 }
 
 .lp-radial-hub {
-  position: relative;
   min-height: 100vh;
   width: 100%;
   overflow-y: auto;
@@ -67,8 +66,22 @@
   color: var(--lp-white);
 }
 
+.lp-radial-hub:not(.fixed) {
+  position: relative;
+}
+
+.lp-radial-hub.fixed {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  min-height: 100vh;
+  width: 100%;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
 @media (min-width: 1024px) {
-  .lp-radial-hub {
+  .lp-radial-hub:not(.fixed) {
     height: 100vh;
     overflow: hidden;
   }
@@ -188,6 +201,12 @@ html.dark .lp-radial-hub .lp-radial-topbar {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lp-radial-hub,
+  .lp-radial-hub.fixed {
+    opacity: 1 !important;
+    visibility: visible !important;
+    animation: none !important;
+  }
   .lp-radial-wedge-group, .lp-radial-callout-line, .lp-radial-callout-ring,
   .lp-radial-callout-label, .lp-radial-subscreen-btn, .lp-radial-pill-btn,
   .lp-radial-mobile-card {

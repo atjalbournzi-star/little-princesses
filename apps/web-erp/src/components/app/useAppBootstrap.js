@@ -23,7 +23,7 @@ export function useAppBootstrap({
       setLoginModalOpen(true);
       setAuthChecked(true);
     } else {
-      bootTimer = setTimeout(() => setAuthChecked(true), 9000);
+      bootTimer = setTimeout(() => setAuthChecked(true), 26000);
       Promise.resolve(authAPI.getCurrentUser())
         .then((u) => {
           if (u) {
