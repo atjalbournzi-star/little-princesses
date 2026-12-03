@@ -16,8 +16,8 @@ export function DeliveryModal({
   const utils = FactoryUtils || {};
   const deliveryForm = rawDeliveryForm || {};
   const setDeliveryForm = typeof rawSetDeliveryForm === 'function' ? rawSetDeliveryForm : (() => {});
-  const inputCls = "w-full h-11 px-3.5 py-2.5 rounded-xl border border-[#E8E5EA] bg-white text-[#25232A] text-xs font-medium focus:bg-white focus:border-[#8F2A87] focus:ring-2 focus:ring-[#F2E7F3] transition-all outline-none";
-  const labelCls = "block text-xs font-semibold text-[#25232A] mb-1.5";
+  const inputCls = "w-full h-9 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs font-medium focus:border-fuchsia-600 transition-all outline-none";
+  const labelCls = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
   const delFee = parseFloat(deliveryModalData?.delivery_fee || deliveryModalData?.order?.delivery_fee || 0);
   const delMode = deliveryModalData?.delivery_payment_mode || deliveryModalData?.order?.delivery_payment_mode || 'DIRECT_TO_COURIER';
 
@@ -54,25 +54,25 @@ export function DeliveryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn" dir="rtl">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E8E5EA] space-y-4 text-right">
+      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 text-right">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#E8E5EA]">
+        <div className="lp-crm-portal-header flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">👑</span>
             <div>
-              <h3 className="text-sm font-bold text-[#25232A]">تسليم فستان الأميرة والتحصيل النهائي</h3>
-              <p className="text-[11px] text-[#6F6B75]">أمر رقم: {ord.order_no || deliveryModalData.order_no || deliveryModalData.id}</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">تسليم فستان الأميرة والتحصيل النهائي</h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">أمر رقم: {ord.order_no || deliveryModalData.order_no || deliveryModalData.id}</p>
             </div>
           </div>
-          <button onClick={closeModal} className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center font-bold text-sm cursor-pointer">✕</button>
+          <button onClick={closeModal} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold text-xs cursor-pointer">✕</button>
         </div>
 
         {deliveredSuccessData ? (
-          <div className="space-y-4 py-2">
-            <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+          <div className="p-5 space-y-3.5">
+            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-2">
               <span className="text-4xl block animate-bounce">🎉</span>
-              <h4 className="text-sm font-black text-emerald-900">تم تسليم الفستان الملكي بنجاح!</h4>
-              <p className="text-xs text-emerald-800">
+              <h4 className="text-sm font-black text-emerald-900 dark:text-emerald-300">تم تسليم الفستان الملكي بنجاح!</h4>
+              <p className="text-xs text-emerald-800 dark:text-emerald-400">
                 تم تحصيل مبلغ <strong>{deliveredSuccessData.collected_amount?.toLocaleString() || deliveryForm.amount_collected} ر.ي</strong> وإصدار سند القبض وترحيل قيد الخزينة المزدوج آلياً.
               </p>
             </div>
@@ -83,49 +83,49 @@ export function DeliveryModal({
             >
               <span>📲</span><span>إرسال بطاقة تهنئة التسليم للأميرة عبر واتساب 🌸</span>
             </button>
-            <button type="button" onClick={closeModal} className="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition cursor-pointer">إغلاق النافذة</button>
+            <button type="button" onClick={closeModal} className="lp-crm-btn-secondary no-lift w-full h-9 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer">إغلاق النافذة</button>
           </div>
         ) : (
-          <div className="space-y-3.5">
-            <div className="p-3.5 rounded-2xl bg-[#F2E7F3]/60 border border-[#E5CEE7] space-y-1.5 text-xs">
+          <div className="p-5 space-y-3">
+            <div className="lp-crm-section-box p-3.5 rounded-2xl bg-rose-50/70 dark:bg-pink-950/30 border border-rose-200 dark:border-pink-800/50 space-y-1.5 text-xs">
               <div className="flex justify-between items-center">
-                <span className="font-bold text-[#8F2A87]">👧 الأميرة: {deliveryModalData.child_name || ord.child_name || 'الأميرة'}</span>
-                <span className="text-[#6F6B75]">العميل: {deliveryModalData.customer_name || deliveryModalData.customer || ord.customer_name || ord.customer}</span>
+                <span className="font-bold text-fuchsia-700 dark:text-pink-300">👧 الأميرة: {deliveryModalData.child_name || ord.child_name || 'الأميرة'}</span>
+                <span className="text-slate-500 dark:text-slate-400">العميل: {deliveryModalData.customer_name || deliveryModalData.customer || ord.customer_name || ord.customer}</span>
               </div>
-              <div className="flex justify-between items-center text-[11px] pt-1 border-t border-[#E5CEE7]">
+              <div className="flex justify-between items-center text-[11px] pt-1 border-t border-rose-200 dark:border-pink-800/50">
                 <span>👗 الموديل: <strong>{deliveryModalData.product || deliveryModalData.product_name || ord.product || ord.product_name}</strong></span>
-                <span className="font-mono text-[#8F2A87]">الكمية: {deliveryModalData.quantity || ord.qty || 1} قطعة</span>
+                <span className="font-mono text-fuchsia-700 dark:text-pink-300">الكمية: {deliveryModalData.quantity || ord.qty || 1} قطعة</span>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="p-2.5 bg-[#FAFAFB] rounded-xl border border-[#E8E5EA]">
-                <span className="text-[10.5px] text-[#6F6B75] block">إجمالي الفاتورة</span>
-                <span className="font-mono font-bold text-[#25232A] mt-0.5 block">{tot.toLocaleString()} ر.ي</span>
+              <div className="p-2.5 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800">
+                <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block">إجمالي الفاتورة</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white mt-0.5 block">{tot.toLocaleString()} ر.ي</span>
               </div>
-              <div className="p-2.5 bg-[#FAFAFB] rounded-xl border border-[#E8E5EA]">
-                <span className="text-[10.5px] text-[#6F6B75] block">العربون المسدد</span>
-                <span className="font-mono font-bold text-[#007F8C] mt-0.5 block">{pd.toLocaleString()} ر.ي</span>
+              <div className="p-2.5 bg-slate-50 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800">
+                <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block">العربون المسدد</span>
+                <span className="font-mono font-bold text-teal-700 dark:text-teal-400 mt-0.5 block">{pd.toLocaleString()} ر.ي</span>
               </div>
-              <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200">
-                <span className="text-[10.5px] text-amber-800 font-bold block">المتبقي للتحصيل</span>
-                <span className="font-mono font-black text-[#8F2A87] mt-0.5 block">{rem.toLocaleString()} ر.ي</span>
+              <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800/60">
+                <span className="text-[10.5px] text-amber-800 dark:text-amber-300 font-bold block">المتبقي للتحصيل</span>
+                <span className="font-mono font-black text-fuchsia-700 dark:text-pink-300 mt-0.5 block">{rem.toLocaleString()} ر.ي</span>
               </div>
             </div>
 
             {delFee > 0 && (
-              <div className="p-2.5 rounded-xl bg-purple-50/70 border border-[#E5CEE7] text-xs flex justify-between items-center">
-                <span className="font-semibold text-[#8F2A87]">
+              <div className="p-2.5 rounded-xl bg-fuchsia-50/70 dark:bg-fuchsia-950/30 border border-fuchsia-200 dark:border-fuchsia-800/50 text-xs flex justify-between items-center">
+                <span className="font-semibold text-fuchsia-700 dark:text-pink-300">
                   {delMode === 'PREPAID_VIA_ATELIER' ? '🚚 رسوم التوصيل مسددة مسبقاً للأتيليه:' : '🛵 رسوم التوصيل مباشرة للسائق (لا تُحصّل للأتيليه):'}
                 </span>
-                <span className="font-mono font-bold text-[#25232A]">{delFee.toLocaleString()} ر.ي</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white">{delFee.toLocaleString()} ر.ي</span>
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>المبلغ المحصل الآن (ر.ي) <span className="text-[#D64545] font-bold">*</span></label>
-                <input type="number" step="100" min="0" className={inputCls + " font-mono font-bold text-[#8F2A87] text-center"} value={deliveryForm.amount_collected ?? '0'} onChange={e => setDeliveryForm({ ...deliveryForm, amount_collected: e.target.value })} />
+                <label className={labelCls}>المبلغ المحصل الآن (ر.ي) <span className="text-rose-600 dark:text-rose-400 font-bold">*</span></label>
+                <input type="number" step="100" min="0" className={inputCls + " font-mono font-bold text-fuchsia-700 dark:text-pink-300 text-center"} value={deliveryForm.amount_collected ?? '0'} onChange={e => setDeliveryForm({ ...deliveryForm, amount_collected: e.target.value })} />
               </div>
               <div>
                 <label className={labelCls}>خصم إضافي إن وجد (ر.ي)</label>
@@ -135,7 +135,7 @@ export function DeliveryModal({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>حساب الخزينة / الصندوق <span className="text-[#D64545] font-bold">*</span></label>
+                <label className={labelCls}>حساب الخزينة / الصندوق <span className="text-rose-600 dark:text-rose-400 font-bold">*</span></label>
                 <TreasuryAccountSelect value={deliveryForm.account_id || ''} onChange={v => setDeliveryForm(prev => ({ ...(prev || {}), account_id: v }))} paymentMethod={deliveryForm.payment_method || 'نقد (كاش)'} currency="YER" className={inputCls} required />
               </div>
               <div>
@@ -153,20 +153,20 @@ export function DeliveryModal({
               <input type="text" className={inputCls} value={deliveryForm.notes} onChange={e => setDeliveryForm({ ...deliveryForm, notes: e.target.value })} />
             </div>
             {(deliveryModalData?.material_source === 'CUSTOMER_CMT' || ord?.material_source === 'CUSTOMER_CMT' || deliveryModalData?.hasCmtCustody) && (
-              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-amber-900">إغلاق عهدة قماش العميل (CMT) • المتبقي المُعاد:</span>
-                <input type="number" step="0.1" min="0" placeholder="0" className="w-24 h-8 px-2 rounded-lg border border-amber-300 bg-white text-center font-mono text-xs font-bold" value={deliveryForm.leftover_returned_qty ?? ''} onChange={e => setDeliveryForm({ ...deliveryForm, leftover_returned_qty: e.target.value })} />
+              <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200">إغلاق عهدة قماش العميل (CMT) • المتبقي المُعاد:</span>
+                <input type="number" step="0.1" min="0" placeholder="0" className="w-24 h-8 px-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-center font-mono text-xs font-bold" value={deliveryForm.leftover_returned_qty ?? ''} onChange={e => setDeliveryForm({ ...deliveryForm, leftover_returned_qty: e.target.value })} />
               </div>
             )}
 
             <div className="pt-2 flex items-center gap-2">
               <button
                 type="button" disabled={submittingDelivery} onClick={onConfirm}
-                className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#8F2A87] to-[#B0005A] hover:opacity-95 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="lp-brand-cta no-lift flex-1 h-9 px-4 rounded-full font-bold text-xs shadow-xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <span>{submittingDelivery ? 'جاري التسليم والترحيل...' : '✅ تأكيد التسليم النهائي والترحيل المالي'}</span>
               </button>
-              <button type="button" onClick={closeModal} className="py-3 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition cursor-pointer">إلغاء</button>
+              <button type="button" onClick={closeModal} className="lp-crm-btn-secondary no-lift h-9 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer">إلغاء</button>
             </div>
           </div>
         )}
