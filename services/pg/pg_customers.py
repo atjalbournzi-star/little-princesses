@@ -18,6 +18,7 @@ def get_customers(params=None):
                    CASE WHEN length(model_image) > 500 THEN NULL ELSE model_image END as model_image,
                    created_at, updated_at
             FROM customers
+            WHERE id != 'CUST-GENERAL'
             ORDER BY created_at DESC;
         """)
         customers = cur.fetchall()

@@ -55,7 +55,7 @@ def get_customer_kpi_stats(currency_code=None):
         cur.execute("""
             SELECT id, category, current_balance, total_amount, paid_amount, deposit_amount, remaining_amount
             FROM customers
-            WHERE COALESCE(LOWER(status), 'active') NOT IN ('deleted', 'archived');
+            WHERE id != 'CUST-GENERAL' AND COALESCE(LOWER(status), 'active') NOT IN ('deleted', 'archived');
         """)
         customers = [dict(r) for r in cur.fetchall()]
 
