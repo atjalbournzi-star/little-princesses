@@ -116,18 +116,30 @@ export function QualityLiveQueueTable({
               filteredQueue.map(item => {
                 const isRework = item.status === 'rework';
                 const isPassed = item.status === 'passed';
+                const isCmt = item.material_source === 'CUSTOMER_CMT';
+                const isStdSize = item.sizing_mode === 'STANDARD_SIZE';
 
                 return (
                   <tr key={item.id} className="h-8 border-b border-slate-200 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
                     {/* 1. كود الطلب والفستان */}
                     <td className="py-1 px-2.5">
-                      <div className="flex items-center gap-1.5 truncate">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-mono font-bold text-[11px] text-amber-600 dark:text-amber-400 shrink-0">
                           #{item.order_no}
                         </span>
                         <span className="font-semibold text-slate-900 dark:text-white text-[11px] truncate">
                           {item.product_name}
                         </span>
+                        {isCmt && (
+                          <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold border whitespace-nowrap shrink-0" style={{ backgroundColor: 'var(--lp-ws-medallion-bg)', color: 'var(--lp-ws-medallion-fg)', borderColor: 'var(--lp-ws-medallion-border)' }} title="قماش عهدة عميل (CMT)">
+                            عهدة عميل CMT
+                          </span>
+                        )}
+                        {isStdSize && (
+                          <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold border whitespace-nowrap shrink-0 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800/60" title="مقاس قياسي معتمد">
+                            مقاس قياسي{item.size_code ? ` (${item.size_code})` : ''}
+                          </span>
+                        )}
                       </div>
                     </td>
 
