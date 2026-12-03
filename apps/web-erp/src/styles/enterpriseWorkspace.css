@@ -1,6 +1,6 @@
-/* enterpriseWorkspace.css — Level 3 Unified Workspace DNA (60-30-10 Light & Deep Plum-Charcoal Dark) */
+/* enterpriseWorkspace.css — Concept 3: Sculpted Spatial Crystal Workspace & Capsule Topbar */
 
-/* 1. Workspace Canvas (60%) */
+/* 1. Sculpted Workspace Canvas & Atmospheric Mesh */
 html:not(.dark) body,
 html:not(.dark) #root,
 html.dark body,
@@ -11,8 +11,24 @@ html.dark #root,
   background-color: var(--lp-ws-canvas) !important;
   color: var(--lp-ws-text) !important;
 }
+.lp-workspace-shell { background-image: var(--lp-ws-canvas-mesh) !important; }
 
-/* 2. Cards, Panels, Tables & Modal Surfaces (30%) */
+/* 2. Unified Plum Floating Capsule Topbar (100% matched to /hub & /suite/:suiteId) */
+html:not(.dark) .lp-workspace-shell .lp-suite-topbar,
+html.dark .lp-workspace-shell .lp-suite-topbar {
+  background-image: var(--lp-topbar-bg) !important;
+  background-color: transparent !important;
+  border: 1px solid var(--lp-topbar-border) !important;
+  border-radius: var(--lp-radius-pill);
+  box-shadow: var(--lp-topbar-shadow) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  overflow-x: visible;
+  max-width: 100%;
+}
+.lp-workspace-shell .lp-suite-topbar-divider { color: var(--lp-topbar-divider); }
+
+/* 3. Sculpted Crystal Cards, Panels & Modals (Squircle Radii + Inner Bevel + Elevation) */
 .lp-workspace-shell .bg-white,
 .lp-workspace-shell .bg-\[\#111C38\],
 .lp-workspace-shell .bg-\[\#0F172A\],
@@ -24,7 +40,6 @@ html.dark #root,
   color: var(--lp-ws-text) !important;
   border-color: var(--lp-ws-border) !important;
 }
-
 .lp-workspace-shell .bg-slate-50,
 .lp-workspace-shell .bg-\[\#FAFAFB\],
 .lp-workspace-shell .bg-slate-800,
@@ -33,7 +48,6 @@ html.dark #root,
   background-color: var(--lp-ws-surface-muted) !important;
   border-color: var(--lp-ws-border) !important;
 }
-
 .lp-workspace-shell .border-slate-200,
 .lp-workspace-shell .border-slate-700,
 .lp-workspace-shell .border-slate-800,
@@ -43,54 +57,83 @@ html.dark #root,
   border-color: var(--lp-ws-border) !important;
 }
 
-.lp-workspace-shell .rounded-xl.border,
-.lp-workspace-shell .rounded-2xl.border {
+.lp-workspace-shell .rounded-xl.border:not(.rounded-full):not(.bg-\[\#090D16\]),
+.lp-workspace-shell .rounded-2xl.border:not(.rounded-full):not(.bg-\[\#090D16\]),
+.lp-workspace-shell .rounded-3xl.border:not(.rounded-full):not(.bg-\[\#090D16\]),
+.lp-ws-modal-card {
   box-shadow: var(--lp-ws-card-shadow);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+}
+.lp-workspace-shell .rounded-2xl.border:not(.rounded-full) { border-radius: var(--lp-radius-card); }
+.lp-workspace-shell .rounded-3xl.border:not(.rounded-full),
+.lp-ws-modal-card { border-radius: var(--lp-radius-panel); }
+
+.lp-workspace-shell .card-interactive:hover,
+.lp-workspace-shell .luxury-card:hover {
+  box-shadow: var(--lp-ws-card-hover-shadow) !important;
+  border-color: var(--lp-ws-border-strong) !important;
 }
 
-/* Preserve Measurement Studio dark optical canvas (#090D16) */
+/* Preserve Measurement Studio dark optical canvas (#090D16) untouched with crisp light text */
 .lp-workspace-shell .bg-\[\#090D16\] {
-  background-color: #090D16 !important;
-  color: #F4EDF3 !important;
+  background-color: var(--lp-ws-optical-canvas) !important;
+  background-image: none !important;
+  color: var(--lp-ws-optical-text) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
-
-/* 3. Plum-Charcoal Dark Typography Harmony (Avoid stark glare) */
-html.dark .lp-workspace-shell .text-slate-900,
-html.dark .lp-workspace-shell .text-\[\#0F172A\],
-html.dark .lp-workspace-shell .text-\[\#25232A\] {
+html:not(.dark) #root .lp-workspace-shell :is(section.bg-\[\#090D16\], .bg-\[\#0B132B\] .bg-\[\#090D16\]) :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400, td, th) {
+  color: var(--lp-ws-optical-text) !important;
+}
+html:not(.dark) #root .lp-workspace-shell :is(section.bg-\[\#090D16\], .bg-\[\#0B132B\] .bg-\[\#090D16\]) .bg-slate-900 {
   color: var(--lp-ws-text) !important;
 }
+html:not(.dark) #root .lp-workspace-shell .bg-\[\#0B132B\] .bg-\[\#090D16\] thead {
+  background-color: var(--lp-ws-optical-canvas) !important;
+}
+
+/* 4. Rich Plum Dark Typography Harmony */
+html.dark .lp-workspace-shell .text-slate-900,
+html.dark .lp-workspace-shell .text-\[\#0F172A\],
+html.dark .lp-workspace-shell .text-\[\#25232A\] { color: var(--lp-ws-text) !important; }
 
 html.dark .lp-workspace-shell .text-slate-400,
 html.dark .lp-workspace-shell .text-slate-500,
 html.dark .lp-workspace-shell .text-\[\#475569\],
-html.dark .lp-workspace-shell .text-\[\#6F6B75\] {
-  color: var(--lp-ws-text-muted) !important;
-}
+html.dark .lp-workspace-shell .text-\[\#6F6B75\] { color: var(--lp-ws-text-muted) !important; }
 
-.lp-workspace-shell input,
+/* 5. Tactile Recessed Inputs & Crystal Focus Halo */
+.lp-workspace-shell input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
 .lp-workspace-shell select,
 .lp-workspace-shell textarea {
-  border-color: var(--lp-ws-input-border) !important;
-}
-
-html.dark .lp-workspace-shell input,
-html.dark .lp-workspace-shell select,
-html.dark .lp-workspace-shell textarea {
-  background-color: var(--lp-ws-surface-muted) !important;
+  background-color: var(--lp-ws-input-bg) !important;
   color: var(--lp-ws-text) !important;
   border-color: var(--lp-ws-input-border) !important;
+  box-shadow: var(--lp-ws-input-inset);
+  border-radius: var(--lp-radius-input);
+}
+.lp-workspace-shell input:focus,
+.lp-workspace-shell input:focus-visible,
+.lp-workspace-shell select:focus,
+.lp-workspace-shell select:focus-visible,
+.lp-workspace-shell textarea:focus,
+.lp-workspace-shell textarea:focus-visible {
+  border-color: var(--lp-wedge-start) !important;
+  box-shadow: 0 0 0 3px var(--lp-ws-focus-ring) !important;
+  outline: none !important;
 }
 
-html.dark .lp-workspace-shell table tbody tr {
-  background-color: var(--lp-ws-surface) !important;
+/* 6. Glass Mini-Medallions & Primary Magenta CTA */
+.lp-mini-medallion,
+.lp-workspace-shell .lp-crm-kpi-icon {
+  background: var(--lp-ws-medallion-bg) !important;
+  color: var(--lp-ws-medallion-fg) !important;
+  border: 1px solid var(--lp-ws-medallion-border);
+  box-shadow: var(--lp-ws-medallion-shadow);
+  border-radius: var(--lp-radius-pill);
 }
 
-html.dark .lp-workspace-shell table tbody tr:hover {
-  background-color: var(--lp-ws-surface-hover) !important;
-}
-
-/* 4. Primary Magenta Accent (10%) & Soft Focus Ring */
 .lp-workspace-shell main button.lp-brand-cta,
 .lp-workspace-shell main button.lp-brand-active,
 .lp-workspace-shell main button.bg-\[\#E11D48\],
@@ -103,7 +146,6 @@ html.dark .lp-workspace-shell table tbody tr:hover {
   color: var(--lp-white) !important;
   box-shadow: var(--lp-ws-cta-shadow) !important;
 }
-
 .lp-workspace-shell main button.lp-brand-cta:not(:disabled):hover,
 .lp-workspace-shell main button.lp-brand-active:not(:disabled):hover,
 .lp-workspace-shell main button.bg-\[\#E11D48\]:not(:disabled):hover,
@@ -112,27 +154,13 @@ html.dark .lp-workspace-shell table tbody tr:hover {
   background-image: var(--lp-ws-cta-grad-hover) !important;
 }
 
-.lp-workspace-shell input:focus,
-.lp-workspace-shell input:focus-visible,
-.lp-workspace-shell select:focus,
-.lp-workspace-shell select:focus-visible,
-.lp-workspace-shell textarea:focus,
-.lp-workspace-shell textarea:focus-visible {
-  border-color: var(--lp-wedge-start) !important;
-  box-shadow: 0 0 0 3px var(--lp-ws-focus-ring) !important;
-  outline: none !important;
+/* 7. Stripe Accounting Table Discipline (Zero backdrop-filter on rows/cells for 60fps scroll) */
+.lp-workspace-shell table tr,
+.lp-workspace-shell table td,
+.lp-workspace-shell table th {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
-
-/* 5. Mini Medallion Echo for Card Icons & Empty States */
-.lp-mini-medallion,
-.lp-workspace-shell .lp-crm-kpi-icon {
-  background-color: var(--lp-ws-medallion-bg) !important;
-  color: var(--lp-ws-medallion-fg) !important;
-  border: 1px solid var(--lp-ws-medallion-border);
-  border-radius: 9999px;
-}
-
-/* 6. Tabular Numerals & Sticky Headers / Footers */
 .lp-workspace-shell table td,
 .lp-workspace-shell table th,
 .lp-workspace-shell .kpi-number,
@@ -141,43 +169,37 @@ html.dark .lp-workspace-shell table tbody tr:hover {
   font-variant-numeric: tabular-nums lining-nums !important;
   font-feature-settings: "locl" 0, "lnum" 1, "tnum" 1 !important;
 }
-
 .lp-workspace-shell table thead {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  position: sticky; top: 0; z-index: 10;
+  background-color: var(--lp-ws-surface-solid) !important;
 }
-
-.lp-workspace-shell .lp-suite-topbar {
-  overflow-x: visible;
-  max-width: 100%;
-}
+html.dark .lp-workspace-shell table tbody tr { background-color: var(--lp-ws-surface-solid) !important; }
+html.dark .lp-workspace-shell table tbody tr:hover { background-color: var(--lp-ws-surface-hover) !important; }
 
 .lp-workspace-shell .lp-crm-portal-footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 15;
-  background-color: var(--lp-ws-surface) !important;
+  position: sticky; bottom: 0; z-index: 15;
+  background-color: var(--lp-ws-surface-solid) !important;
   border-top: 1px solid var(--lp-ws-border) !important;
 }
 
-/* 7. Inventory 4-Pillar Medallion Command Bar & Unified Modal Surfaces */
+/* 8. Inventory 4-Pillar Crystal Cards & Unified Modal Surfaces */
 .lp-inv-pillar-card {
   background-color: var(--lp-ws-surface);
   border: 1px solid var(--lp-ws-border);
+  border-radius: var(--lp-radius-card);
   box-shadow: var(--lp-ws-card-shadow);
   color: var(--lp-ws-text);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
 }
-
 .lp-inv-pillar-card:hover,
 .lp-inv-pillar-card:focus-visible {
   background-color: var(--lp-ws-surface-hover);
-  border-color: var(--lp-wedge-start);
-  box-shadow: var(--lp-ws-cta-shadow);
+  border-color: var(--lp-ws-border-strong);
+  box-shadow: var(--lp-ws-card-hover-shadow);
   outline: none;
 }
-
 .lp-inv-pillar-card:hover .lp-mini-medallion,
 .lp-inv-pillar-card:focus-visible .lp-mini-medallion {
   background: var(--lp-ws-cta-grad) !important;
@@ -185,20 +207,15 @@ html.dark .lp-workspace-shell table tbody tr:hover {
   border-color: transparent !important;
   box-shadow: var(--lp-ws-cta-shadow);
 }
+.lp-ws-modal-backdrop { background-color: var(--lp-ws-backdrop); }
+.lp-ws-modal-card { background-color: var(--lp-ws-surface-solid); border: 1px solid var(--lp-ws-border); color: var(--lp-ws-text); }
+.lp-ws-modal-header { background: var(--lp-ws-header-grad); color: var(--lp-white); border-bottom: 1px solid var(--lp-ws-border); }
 
-.lp-ws-modal-backdrop {
-  background-color: var(--lp-ws-backdrop);
-}
-
-.lp-ws-modal-card {
-  background-color: var(--lp-ws-surface);
-  border: 1px solid var(--lp-ws-border);
-  color: var(--lp-ws-text);
-  box-shadow: var(--lp-ws-card-shadow);
-}
-
-.lp-ws-modal-header {
-  background: var(--lp-ws-header-grad);
-  color: var(--lp-white);
-  border-bottom: 1px solid var(--lp-ws-border);
+/* 9. Windows 11 Edge Reduced-Motion Anti-Invisibility Guard */
+@media (prefers-reduced-motion: reduce) {
+  html, body, #root, .lp-workspace-shell, .lp-suite-topbar,
+  .lp-ws-modal-backdrop, .lp-ws-modal-card, .lp-inv-pillar-card {
+    opacity: 1 !important; visibility: visible !important;
+    animation: none !important; transition: none !important;
+  }
 }

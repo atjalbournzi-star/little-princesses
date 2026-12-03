@@ -1,26 +1,48 @@
-/* enterpriseWorkspaceTokens.css — Centralized 60-30-10 Light & Deep Plum-Charcoal Dark Tokens */
+/* enterpriseWorkspaceTokens.css — Concept 3: Sculpted Spatial Crystal Tokens (Light Pearl & Rich Plum Dark) */
+
+:root {
+  --lp-radius-panel: 24px;
+  --lp-radius-card: 20px;
+  --lp-radius-input: 14px;
+  --lp-radius-pill: 9999px;
+
+  /* Unified Plum Floating Capsule Topbar (100% matched to /hub & /suite/:suiteId) */
+  --lp-topbar-bg: linear-gradient(135deg, var(--lp-plum-deep) 0%, var(--lp-plum-mid) 100%);
+  --lp-topbar-border: rgba(255, 255, 255, 0.24);
+  --lp-topbar-shadow: 0 14px 32px -12px rgba(78, 8, 60, 0.42), 0 4px 12px -4px rgba(59, 5, 45, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --lp-topbar-divider: rgba(255, 255, 255, 0.36);
+
+  --lp-ws-optical-canvas: #090D16;
+  --lp-ws-optical-text: #F4EDF3;
+}
 
 :root,
 html:not(.dark) {
-  --lp-ws-canvas: var(--lp-workspace-bg);
-  --lp-ws-surface: var(--lp-white);
-  --lp-ws-surface-muted: #FDFBFE;
-  --lp-ws-surface-hover: #F6EFF9;
-  --lp-ws-border: var(--lp-border-soft);
-  --lp-ws-border-strong: #DCCCE2;
-  --lp-ws-input-border: #CBB7D4;
+  --lp-ws-canvas: #F9F5FA;
+  --lp-ws-canvas-mesh: radial-gradient(circle at 14% 8%, rgba(232, 99, 196, 0.08) 0%, rgba(232, 99, 196, 0) 42%), radial-gradient(circle at 86% 92%, rgba(182, 50, 141, 0.06) 0%, rgba(182, 50, 141, 0) 44%);
+  --lp-ws-surface: rgba(255, 255, 255, 0.84);
+  --lp-ws-surface-solid: #FFFFFF;
+  --lp-ws-surface-muted: rgba(252, 248, 253, 0.90);
+  --lp-ws-surface-hover: rgba(246, 236, 249, 0.96);
+  --lp-ws-border: rgba(182, 50, 141, 0.13);
+  --lp-ws-border-strong: rgba(182, 50, 141, 0.28);
+  --lp-ws-input-bg: #FFFFFF;
+  --lp-ws-input-border: #D9C8E0;
+  --lp-ws-input-inset: inset 0 2px 4px rgba(78, 8, 60, 0.045);
   --lp-ws-text: #1E1320;
   --lp-ws-text-muted: #645368;
-  --lp-ws-card-shadow: 0 2px 10px -3px rgba(78, 8, 60, 0.06), 0 1px 3px rgba(59, 5, 45, 0.04);
-  --lp-ws-medallion-bg: #F9ECF5;
+  --lp-ws-card-shadow: 0 14px 30px -14px rgba(78, 8, 60, 0.12), 0 4px 10px -4px rgba(59, 5, 45, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  --lp-ws-card-hover-shadow: 0 20px 38px -14px rgba(182, 50, 141, 0.22), 0 6px 14px -4px rgba(78, 8, 60, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --lp-ws-medallion-bg: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.95) 0%, rgba(249, 232, 244, 0.92) 55%, rgba(232, 99, 196, 0.18) 100%);
+  --lp-ws-medallion-shadow: 0 4px 10px -3px rgba(182, 50, 141, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.92);
   --lp-ws-medallion-fg: var(--lp-plum-mid);
-  --lp-ws-medallion-border: rgba(182, 50, 141, 0.18);
-  --lp-ws-focus-ring: rgba(182, 50, 141, 0.24);
+  --lp-ws-medallion-border: rgba(182, 50, 141, 0.22);
+  --lp-ws-focus-ring: rgba(182, 50, 141, 0.22);
   --lp-ws-cta-grad: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 100%);
   --lp-ws-cta-grad-hover: linear-gradient(135deg, var(--lp-wedge-end) 0%, var(--lp-wedge-hover) 100%);
-  --lp-ws-cta-shadow: 0 4px 12px -2px rgba(182, 50, 141, 0.30);
-  --lp-ws-header-grad: linear-gradient(135deg, var(--lp-plum-blob-dark) 0%, var(--lp-plum-deep) 55%, var(--lp-plum-mid) 100%);
-  --lp-ws-backdrop: rgba(22, 2, 18, 0.62);
+  --lp-ws-cta-shadow: 0 8px 20px -6px rgba(182, 50, 141, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  --lp-ws-header-grad: var(--lp-topbar-bg);
+  --lp-ws-backdrop: rgba(22, 2, 18, 0.58);
   --lp-ws-danger: #C93545;
   --lp-ws-danger-bg: rgba(201, 53, 69, 0.09);
   --lp-ws-danger-border: rgba(201, 53, 69, 0.28);
@@ -28,7 +50,7 @@ html:not(.dark) {
   --lp-ws-success-bg: rgba(15, 138, 98, 0.09);
   --lp-ws-success-border: rgba(15, 138, 98, 0.28);
 
-  /* Align legacy CRM & Brand CSS custom properties with 60-30-10 Plum-Pearl tokens */
+  /* Align legacy CRM & Brand CSS custom properties with Sculpted Pearl Crystal tokens */
   --brand-light-gradient: var(--lp-ws-cta-grad);
   --brand-light-gradient-hover: var(--lp-ws-cta-grad-hover);
   --brand-light-shadow: var(--lp-ws-cta-shadow);
@@ -46,25 +68,31 @@ html:not(.dark) {
 }
 
 html.dark {
-  --lp-ws-canvas: #160E15;
-  --lp-ws-surface: #211520;
-  --lp-ws-surface-muted: #1B111A;
-  --lp-ws-surface-hover: #2B1B2A;
-  --lp-ws-border: #3A2437;
-  --lp-ws-border-strong: #4F314B;
-  --lp-ws-input-border: #5E3B5A;
-  --lp-ws-text: #F4EDF3;
-  --lp-ws-text-muted: #B8A3B6;
-  --lp-ws-card-shadow: 0 6px 20px -6px rgba(10, 4, 9, 0.55);
-  --lp-ws-medallion-bg: rgba(182, 50, 141, 0.18);
-  --lp-ws-medallion-fg: var(--lp-wedge-hover);
-  --lp-ws-medallion-border: rgba(232, 99, 196, 0.28);
-  --lp-ws-focus-ring: rgba(232, 99, 196, 0.28);
+  --lp-ws-canvas: #24061D;
+  --lp-ws-canvas-mesh: radial-gradient(circle at 18% 12%, rgba(127, 23, 100, 0.36) 0%, rgba(78, 8, 60, 0) 48%), radial-gradient(circle at 84% 86%, rgba(232, 99, 196, 0.14) 0%, rgba(59, 5, 45, 0) 52%);
+  --lp-ws-surface: rgba(52, 10, 42, 0.72);
+  --lp-ws-surface-solid: #310927;
+  --lp-ws-surface-muted: rgba(39, 7, 31, 0.84);
+  --lp-ws-surface-hover: rgba(74, 15, 60, 0.86);
+  --lp-ws-border: rgba(255, 255, 255, 0.14);
+  --lp-ws-border-strong: rgba(245, 124, 213, 0.34);
+  --lp-ws-input-bg: rgba(26, 4, 21, 0.72);
+  --lp-ws-input-border: rgba(255, 255, 255, 0.18);
+  --lp-ws-input-inset: inset 0 2px 6px rgba(14, 2, 11, 0.45);
+  --lp-ws-text: #F7EEF6;
+  --lp-ws-text-muted: #D2B8CE;
+  --lp-ws-card-shadow: 0 18px 38px -14px rgba(14, 2, 11, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --lp-ws-card-hover-shadow: 0 22px 44px -12px rgba(232, 99, 196, 0.26), 0 0 24px rgba(232, 99, 196, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --lp-ws-medallion-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.24) 0%, rgba(232, 99, 196, 0.26) 46%, rgba(78, 8, 60, 0.48) 100%);
+  --lp-ws-medallion-shadow: 0 6px 14px -4px rgba(14, 2, 11, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.36);
+  --lp-ws-medallion-fg: var(--lp-white);
+  --lp-ws-medallion-border: rgba(255, 255, 255, 0.24);
+  --lp-ws-focus-ring: rgba(245, 124, 213, 0.30);
   --lp-ws-cta-grad: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 100%);
   --lp-ws-cta-grad-hover: linear-gradient(135deg, var(--lp-wedge-end) 0%, var(--lp-wedge-hover) 100%);
-  --lp-ws-cta-shadow: 0 4px 14px -2px rgba(232, 99, 196, 0.32);
-  --lp-ws-header-grad: linear-gradient(135deg, var(--lp-plum-blob-dark) 0%, var(--lp-plum-deep) 55%, var(--lp-plum-mid) 100%);
-  --lp-ws-backdrop: rgba(10, 4, 9, 0.72);
+  --lp-ws-cta-shadow: 0 8px 22px -4px rgba(232, 99, 196, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  --lp-ws-header-grad: var(--lp-topbar-bg);
+  --lp-ws-backdrop: rgba(14, 2, 11, 0.72);
   --lp-ws-danger: #F87171;
   --lp-ws-danger-bg: rgba(248, 113, 113, 0.14);
   --lp-ws-danger-border: rgba(248, 113, 113, 0.32);
