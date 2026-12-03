@@ -1,6 +1,6 @@
 /* enterpriseWorkspace.css — Concept 3: Sculpted Spatial Crystal Workspace & Capsule Topbar */
 
-/* 1. Sculpted Workspace Canvas & Ambient Light Orbs */
+/* 1. Sculpted Workspace Canvas & Isolated Ambient Light Backdrop */
 html:not(.dark) body,
 html:not(.dark) #root,
 #root .lp-workspace-shell,
@@ -9,9 +9,25 @@ html:not(.dark) #root,
   background-color: var(--lp-ws-canvas) !important;
   color: var(--lp-ws-text) !important;
 }
-.lp-ambient-orb-1 { background: var(--lp-ambient-orb-1); }
-.lp-ambient-orb-2 { background: var(--lp-ambient-orb-2); }
-.lp-ambient-orb-3 { background: var(--lp-ambient-orb-3); }
+#root,
+#root .lp-workspace-shell {
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* Override index.css .fixed.inset-0[class*="z-"] (9999 + blur) strictly for .lp-ambient-backdrop */
+#root .lp-workspace-shell .lp-ambient-backdrop,
+.lp-ambient-backdrop.fixed.inset-0[class*="z-"] {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: -10 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+}
+.lp-ambient-orb-1 { background: var(--lp-ambient-orb-1); backdrop-filter: none !important; filter: none !important; }
+.lp-ambient-orb-2 { background: var(--lp-ambient-orb-2); backdrop-filter: none !important; filter: none !important; }
+.lp-ambient-orb-3 { background: var(--lp-ambient-orb-3); backdrop-filter: none !important; filter: none !important; }
 
 /* 2. Unified Plum Floating Capsule Topbar (100% matched to /hub & /suite/:suiteId) */
 html:not(.dark) #root .lp-workspace-shell .lp-suite-topbar,
@@ -52,9 +68,9 @@ html:not(.dark) #root .lp-workspace-shell :is(
 /* Main Panels & Modals: 24px Squircle + Frosted Blur + Multi-Layer Elevation & Inner Bevel */
 #root .lp-workspace-shell :is(
   .lp-crm-portal-card, .lp-ws-modal-card,
-  .rounded-2xl.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-crm-kpi-card):not(.lp-inv-pillar-card),
-  .rounded-3xl.border:not(.rounded-full):not(.bg-\[\#090D16\])
-) {
+  .rounded-2xl.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-crm-kpi-card):not(.lp-inv-pillar-card):not(.lp-ambient-backdrop),
+  .rounded-3xl.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-ambient-backdrop)
+):not(.lp-ambient-backdrop) {
   background-color: var(--lp-ws-glass-surface) !important;
   border-radius: var(--lp-radius-panel) !important;
   box-shadow: var(--lp-ws-card-shadow) !important;
@@ -66,9 +82,9 @@ html:not(.dark) #root .lp-workspace-shell :is(
 /* KPI & Command Cards: 20px Squircle + Frosted Blur + Elevation */
 #root .lp-workspace-shell :is(
   .lp-crm-kpi-card, .lp-inv-pillar-card, .lp-crystal-kpi-card,
-  .rounded-xl.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-crm-section-box),
-  div.rounded-lg.border:not(.rounded-full):not(.bg-\[\#090D16\])
-) {
+  .rounded-xl.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-crm-section-box):not(.lp-ambient-backdrop),
+  div.rounded-lg.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-ambient-backdrop)
+):not(.lp-ambient-backdrop) {
   background-color: var(--lp-ws-glass-surface) !important;
   border-color: var(--lp-ws-border) !important;
   border-radius: var(--lp-radius-card) !important;
@@ -123,7 +139,7 @@ html:not(.dark) #root .lp-workspace-shell .bg-\[\#0B132B\] .bg-\[\#090D16\] thea
 /* 5. Spherical Plum Crystal Mini-Medallions & Capsule Buttons */
 #root .lp-workspace-shell :is(.lp-mini-medallion, .lp-crm-kpi-icon) {
   background: var(--lp-ws-medallion-bg) !important;
-  color: var(--lp-ws-medallion-fg) !important;
+  color: var(--lp-ws-medallion-icon-fg) !important;
   border: 1px solid var(--lp-ws-medallion-border) !important;
   box-shadow: var(--lp-ws-medallion-shadow) !important;
   border-radius: var(--lp-radius-pill) !important;

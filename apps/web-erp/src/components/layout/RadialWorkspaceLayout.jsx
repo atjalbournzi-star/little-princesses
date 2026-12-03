@@ -37,37 +37,43 @@ export function RadialWorkspaceLayout({
       className="lp-workspace-shell relative isolate flex flex-col min-h-screen h-screen w-screen overflow-hidden bg-[var(--lp-ws-canvas)] text-[var(--lp-ws-text)] font-sans"
       dir="rtl"
     >
-      {/* Ambient Light Layer for Frosted Crystal Refraction */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        <div className="lp-ambient-orb-1 absolute -top-32 right-[6%] w-[540px] h-[540px] rounded-full blur-3xl" />
-        <div className="lp-ambient-orb-2 absolute -bottom-40 left-[4%] w-[620px] h-[620px] rounded-full blur-3xl" />
-        <div className="lp-ambient-orb-3 absolute top-[32%] left-[38%] w-[440px] h-[440px] rounded-full blur-3xl" />
+      {/* Isolated Ambient Light Backdrop Strictly Behind All Foreground Content */}
+      <div
+        className="lp-ambient-backdrop fixed inset-0 -z-10 pointer-events-none select-none overflow-hidden"
+        aria-hidden="true"
+      >
+        <div className="lp-ambient-orb-1 absolute -top-32 right-[6%] w-[560px] h-[560px] rounded-full" />
+        <div className="lp-ambient-orb-2 absolute -bottom-40 left-[4%] w-[640px] h-[640px] rounded-full" />
+        <div className="lp-ambient-orb-3 absolute top-[30%] left-[36%] w-[460px] h-[460px] rounded-full" />
       </div>
 
-      <div className="relative w-full px-3 sm:px-5 pt-2.5 pb-1.5 shrink-0 z-30">
-        <SuiteTopNavBar
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          currentUser={currentUser}
-          systemCurrency={systemCurrency}
-          setSystemCurrency={setSystemCurrency}
-          navMode={navMode}
-          onGoHub={onGoHub}
-          onOpenSuite={onOpenSuite}
-          onToggleNavMode={onToggleNavMode}
-          onOpenQuickJump={onOpenQuickJump}
-          onOpenLogin={onOpenLogin}
-          onOpenUsersModal={onOpenUsersModal}
-          onOpenQuickAddCustomer={onOpenQuickAddCustomer}
-          onLogout={onLogout}
-        />
-      </div>
+      {/* Explicit Foreground Layer Above Ambient Backdrop */}
+      <div className="relative z-10 flex flex-col flex-1 h-full min-h-0 w-full">
+        <div className="relative w-full px-3 sm:px-5 pt-2.5 pb-1.5 shrink-0 z-30">
+          <SuiteTopNavBar
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            currentUser={currentUser}
+            systemCurrency={systemCurrency}
+            setSystemCurrency={setSystemCurrency}
+            navMode={navMode}
+            onGoHub={onGoHub}
+            onOpenSuite={onOpenSuite}
+            onToggleNavMode={onToggleNavMode}
+            onOpenQuickJump={onOpenQuickJump}
+            onOpenLogin={onOpenLogin}
+            onOpenUsersModal={onOpenUsersModal}
+            onOpenQuickAddCustomer={onOpenQuickAddCustomer}
+            onLogout={onLogout}
+          />
+        </div>
 
-      <div className={`relative z-10 flex-1 w-full overflow-y-auto custom-scrollbar flex flex-col min-h-0 overflow-x-hidden ${viewportPadCls}`}>
-        <div className="flex-1 flex flex-col w-full">{children}</div>
-      </div>
+        <div className={`relative z-10 flex-1 w-full overflow-y-auto custom-scrollbar flex flex-col min-h-0 overflow-x-hidden ${viewportPadCls}`}>
+          <div className="flex-1 flex flex-col w-full">{children}</div>
+        </div>
 
-      {footer}
+        {footer}
+      </div>
     </div>
   );
 }
