@@ -1,4 +1,4 @@
-// PlumOrganicBackdrop.jsx — Shared Plum Organic Waves SVG Backdrop for Radial Hub & Suite Portals
+// PlumOrganicBackdrop.jsx — Shared Rich Plum Organic Backdrop with Subtle Orbital Rings
 
 import React from 'react';
 
@@ -37,6 +37,20 @@ export function PlumOrganicBackdrop() {
         fill="var(--lp-plum-blob-dark)"
         opacity="0.48"
       />
+
+      {/* Ultra-Delicate Geometric Orbital Rings */}
+      <g fill="none" strokeWidth="1">
+        <circle cx="720" cy="450" r="290" stroke="var(--lp-orbital-ring-stroke)" />
+        <circle
+          cx="720"
+          cy="450"
+          r="395"
+          stroke="var(--lp-orbital-ring-accent)"
+          strokeDasharray="4 10"
+        />
+        <circle cx="720" cy="450" r="510" stroke="var(--lp-orbital-ring-stroke)" />
+        <circle cx="720" cy="450" r="640" stroke="var(--lp-orbital-ring-stroke)" />
+      </g>
     </svg>
   );
 }

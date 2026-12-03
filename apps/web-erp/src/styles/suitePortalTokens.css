@@ -1,14 +1,17 @@
-/* suitePortalTokens.css — Plum Breadcrumb Topbar & Luminous 3D Glass Orb Portal Styles */
+/* suitePortalTokens.css — Plum Breadcrumb Topbar & Crystal Orbital Lenses Styles */
 
 :root {
-  --lp-orb-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.24) 0%, rgba(232, 99, 196, 0.26) 42%, rgba(104, 15, 81, 0.44) 100%);
-  --lp-orb-bg-hover: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.34) 0%, rgba(245, 124, 213, 0.42) 45%, rgba(182, 50, 141, 0.52) 100%);
-  --lp-orb-border: rgba(255, 255, 255, 0.32);
-  --lp-orb-border-hover: rgba(255, 255, 255, 0.72);
-  --lp-orb-shadow: 0 20px 42px -14px rgba(20, 2, 15, 0.68), 0 0 24px rgba(232, 99, 196, 0.22), inset 0 1px 2px rgba(255, 255, 255, 0.48), inset 0 -10px 22px rgba(78, 8, 60, 0.35);
-  --lp-orb-shadow-hover: 0 28px 54px -12px rgba(245, 124, 213, 0.58), 0 0 40px rgba(232, 99, 196, 0.50), inset 0 1px 3px rgba(255, 255, 255, 0.70), inset 0 -8px 20px rgba(182, 50, 141, 0.32);
-  --lp-orb-specular: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.08) 56%, rgba(255, 255, 255, 0) 100%);
-  --lp-orb-aura: radial-gradient(circle, rgba(245, 124, 213, 0.44) 0%, rgba(182, 50, 141, 0) 70%);
+  --lp-orb-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.20) 0%, rgba(212, 107, 184, 0.11) 46%, rgba(59, 5, 45, 0.34) 100%);
+  --lp-orb-bg-hover: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.30) 0%, rgba(245, 124, 213, 0.30) 48%, rgba(182, 50, 141, 0.40) 100%);
+  --lp-orb-border: rgba(255, 255, 255, 0.30);
+  --lp-orb-border-hover: rgba(255, 194, 240, 0.90);
+  --lp-orb-inner-ring: rgba(255, 255, 255, 0.16);
+  --lp-orb-shadow: 0 20px 44px -14px rgba(20, 2, 15, 0.62), 0 0 22px rgba(232, 99, 196, 0.16), inset 0 1px 2px rgba(255, 255, 255, 0.46), inset 0 -10px 20px rgba(59, 5, 45, 0.28);
+  --lp-orb-shadow-hover: 0 26px 52px -12px rgba(245, 124, 213, 0.56), 0 0 38px rgba(245, 124, 213, 0.52), inset 0 1px 3px rgba(255, 255, 255, 0.72), inset 0 -8px 18px rgba(182, 50, 141, 0.28);
+  --lp-orb-specular: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.08) 54%, rgba(255, 255, 255, 0) 100%);
+  --lp-orb-aura: radial-gradient(circle, rgba(245, 124, 213, 0.48) 0%, rgba(182, 50, 141, 0) 70%);
+  --lp-orb-track-line: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.22) 16%, rgba(245, 124, 213, 0.38) 50%, rgba(255, 255, 255, 0.22) 84%, rgba(255, 255, 255, 0) 100%);
+  --lp-orb-track-node: rgba(255, 255, 255, 0.36);
 }
 
 .lp-suite-topbar {
@@ -61,7 +64,17 @@ html:not(.dark) .lp-suite-topbar .lp-suite-notif-slot > div > button {
   border-radius: 0.5rem;
 }
 
-/* Suite Inner Portal Luminous 3D Glass Orbs */
+/* Suite Inner Portal Crystal Lenses on Orbital Track */
+.lp-suite-orbital-track {
+  background: var(--lp-orb-track-line);
+  pointer-events: none;
+}
+
+.lp-suite-orbital-node {
+  border: 1px solid var(--lp-orb-track-node);
+  background-color: var(--lp-plum-deep);
+}
+
 .lp-suite-medallion,
 .lp-suite-orb {
   position: relative;
@@ -73,6 +86,11 @@ html:not(.dark) .lp-suite-topbar .lp-suite-notif-slot > div > button {
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 260ms ease, border-color 260ms ease, box-shadow 280ms ease;
 }
 
+.lp-suite-lens-inner-ring {
+  border: 1px solid var(--lp-orb-inner-ring);
+  pointer-events: none;
+}
+
 .lp-suite-orb-specular {
   background: var(--lp-orb-specular);
   pointer-events: none;
@@ -81,7 +99,7 @@ html:not(.dark) .lp-suite-topbar .lp-suite-notif-slot > div > button {
 .lp-suite-orb-aura {
   background: var(--lp-orb-aura);
   filter: blur(18px);
-  opacity: 0.45;
+  opacity: 0.36;
   transition: opacity 280ms ease, transform 280ms ease;
   pointer-events: none;
 }
@@ -107,14 +125,18 @@ html .lp-radial-hub .lp-radial-wedge-group svg,
 html.dark .lp-radial-hub button:hover .lp-suite-medallion svg,
 html.dark .lp-radial-hub button:hover .lp-suite-orb svg {
   color: var(--lp-white) !important;
-  filter: drop-shadow(0 4px 10px var(--lp-icon3d-glow));
+  filter: drop-shadow(0 0 8px var(--lp-icon3d-glow));
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lp-suite-medallion,
   .lp-suite-orb,
-  .lp-suite-orb-aura {
+  .lp-suite-orb-aura,
+  .lp-suite-orbital-track {
+    opacity: 1 !important;
+    visibility: visible !important;
     transition: none !important;
     transform: none !important;
+    animation: none !important;
   }
 }

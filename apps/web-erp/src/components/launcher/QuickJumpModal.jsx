@@ -28,7 +28,7 @@ export function QuickJumpModal({ isOpen, screens = [], onClose = () => {}, onSel
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/55"
+      className="lp-crystal-modal-scrim fixed inset-0 z-50 flex items-start justify-center pt-20 px-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -43,7 +43,10 @@ export function QuickJumpModal({ isOpen, screens = [], onClose = () => {}, onSel
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-3 border-b border-white/15 flex items-center gap-2">
+        <div
+          className="p-3 border-b flex items-center gap-2"
+          style={{ borderColor: 'var(--lp-radial-glass-border)' }}
+        >
           <input
             ref={inputRef}
             type="text"
@@ -57,7 +60,7 @@ export function QuickJumpModal({ isOpen, screens = [], onClose = () => {}, onSel
               }
             }}
             placeholder="ابحث عن شاشة أو قسم (مثال: العملاء، السندات، المقاسات)..."
-            className="w-full px-3 py-2 rounded-xl text-sm bg-white/10 text-white placeholder:text-white/55 border border-white/15 outline-none"
+            className="lp-crystal-input w-full px-3 py-2 rounded-xl text-sm outline-none"
           />
           <button
             type="button"

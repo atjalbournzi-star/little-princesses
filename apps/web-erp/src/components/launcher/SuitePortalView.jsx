@@ -1,6 +1,6 @@
-// SuitePortalView.jsx — Luminous 3D Glass Orb Inner Suite Portal (/suite/:suiteId)
+// SuitePortalView.jsx — Crystal Orbital Lenses Inner Suite Portal (/suite/:suiteId)
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import { ALL_TABS } from '../../config/navigationTabs.js';
 import { getVisibleSuites } from '../../config/suiteRegistry.js';
 import { PlumOrganicBackdrop } from './PlumOrganicBackdrop.jsx';
@@ -29,22 +29,32 @@ export function SuitePortalView({
   }, [visibleSuites, suiteId]);
 
   const screens = activeSuite?.screens || [];
+  const rowWrapClass = screens.length <= 5 ? 'lg:flex-nowrap' : 'lg:flex-wrap';
+  const hubRef = useRef(null);
+
+  useEffect(() => {
+    if (hubRef.current) hubRef.current.scrollTop = 0;
+    const rootEl = document.getElementById('root');
+    if (rootEl) rootEl.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [suiteId]);
 
   return (
     <div
-      className="lp-radial-hub flex flex-col min-h-screen overflow-x-hidden"
+      ref={hubRef}
+      className="lp-radial-hub flex flex-col h-screen lg:overflow-hidden"
       dir="rtl"
       data-testid="suite-portal-view"
     >
       <PlumOrganicBackdrop />
 
-      {/* Luminous Ambient Halo Behind Center Orbs */}
+      {/* Warm Ambient Halo Behind Center Orbital Lenses */}
       <div
-        className="lp-radial-ring-halo pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] sm:w-[580px] sm:h-[580px] rounded-full opacity-80"
+        className="lp-radial-ring-halo pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] sm:w-[580px] sm:h-[580px] rounded-full opacity-75"
         aria-hidden="true"
       />
 
-      {/* Light Floating Topbar */}
+      {/* Floating Topbar */}
       <header className="lp-radial-topbar relative z-20 w-full px-5 sm:px-10 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <button
           type="button"
@@ -53,7 +63,7 @@ export function SuitePortalView({
           className="lp-radial-pill-btn no-lift h-8 px-3.5 rounded-xl backdrop-blur-md text-xs font-bold flex items-center gap-2 cursor-pointer"
           title="العودة إلى البوابة الرئيسية (/hub)"
         >
-          <span aria-hidden="true">←</span>
+          <span aria-hidden="true">→</span>
           <span>العودة للبوابة الرئيسية</span>
         </button>
 
@@ -65,10 +75,10 @@ export function SuitePortalView({
         />
       </header>
 
-      {/* Centered Luminous 3D Glass Orbs Stage */}
-      <main className="relative z-10 flex-1 w-full px-5 sm:px-8 py-6 lg:py-4 flex flex-col items-center justify-center">
+      {/* Centered Crystal Lenses on Orbital Track */}
+      <main className="relative z-10 flex-1 w-full px-5 sm:px-8 py-6 lg:py-0 flex flex-col items-center justify-center">
         {activeSuite ? (
-          <div className="w-full max-w-[1160px] mx-auto flex flex-col items-center gap-8 sm:gap-10">
+          <div className="w-full max-w-[1160px] mx-auto flex flex-col items-center gap-8 lg:gap-10">
             {/* Suite Heading */}
             <div className="text-center flex flex-col items-center gap-2 max-w-2xl px-2">
               <div className="lp-radial-pill-btn inline-flex items-center gap-2 px-3.5 py-1 rounded-full mb-1">
@@ -87,53 +97,67 @@ export function SuitePortalView({
               )}
             </div>
 
-            {/* Balanced Luminous 3D Glass Orbs Grid */}
-            <div
-              className="w-full flex flex-wrap items-start justify-center gap-6 sm:gap-8 lg:gap-10"
-              role="list"
-              aria-label={`شاشات ${activeSuite.title}`}
-            >
-              {screens.map((screen) => (
-                <button
-                  key={screen.id}
-                  type="button"
-                  role="listitem"
-                  data-testid={`suite-medallion-${screen.id}`}
-                  onClick={() => onSelectTab(screen.id)}
-                  className="group no-lift flex flex-col items-center text-center w-[180px] sm:w-[215px] lg:w-[230px] cursor-pointer focus:outline-none"
-                >
-                  <div className="relative flex items-center justify-center">
-                    <span
-                      className="lp-suite-orb-aura absolute -inset-3 rounded-full"
-                      aria-hidden="true"
-                    />
-                    <div
-                      className="lp-suite-orb w-[132px] h-[132px] sm:w-[144px] sm:h-[144px] rounded-full flex items-center justify-center overflow-hidden group-hover:-translate-y-2 group-hover:scale-[1.03] group-focus-visible:-translate-y-2 group-focus-visible:scale-[1.03]"
-                    >
+            {/* Horizontal Orbital Line + Crystal Lenses */}
+            <div className="relative w-full flex items-start justify-center">
+              <div
+                className="lp-suite-orbital-track hidden lg:flex items-center justify-between absolute left-6 right-6 top-[81px] h-px z-0"
+                aria-hidden="true"
+              >
+                <span className="lp-suite-orbital-node w-2 h-2 rounded-full" />
+                <span className="lp-suite-orbital-node w-2 h-2 rounded-full" />
+              </div>
+
+              <div
+                className={`relative z-10 w-full flex flex-wrap ${rowWrapClass} items-start justify-center gap-6 sm:gap-7 lg:gap-6`}
+                role="list"
+                aria-label={`شاشات ${activeSuite.title}`}
+              >
+                {screens.map((screen) => (
+                  <button
+                    key={screen.id}
+                    type="button"
+                    role="listitem"
+                    data-testid={`suite-medallion-${screen.id}`}
+                    onClick={() => onSelectTab(screen.id)}
+                    className="group no-lift flex flex-col items-center text-center w-[176px] sm:w-[190px] lg:w-[184px] cursor-pointer focus:outline-none"
+                  >
+                    <div className="relative flex items-center justify-center">
                       <span
-                        className="lp-suite-orb-specular absolute top-1.5 inset-x-4 h-12 rounded-full opacity-90"
+                        className="lp-suite-orb-aura absolute -inset-3 rounded-full"
                         aria-hidden="true"
                       />
-                      <Glass3DScreenIcon
-                        screenId={screen.id}
-                        className="relative z-10 w-14 h-14 sm:w-16 sm:h-16 shrink-0 transition-transform duration-300 group-hover:scale-105"
-                      />
+                      <div
+                        className="lp-suite-orb w-[148px] h-[148px] sm:w-[156px] sm:h-[156px] lg:w-[162px] lg:h-[162px] rounded-full flex items-center justify-center overflow-hidden group-hover:-translate-y-1.5 group-hover:scale-[1.03] group-focus-visible:-translate-y-1.5 group-focus-visible:scale-[1.03]"
+                      >
+                        <span
+                          className="lp-suite-lens-inner-ring absolute inset-2.5 rounded-full"
+                          aria-hidden="true"
+                        />
+                        <span
+                          className="lp-suite-orb-specular absolute top-1.5 inset-x-4 h-12 rounded-full opacity-90"
+                          aria-hidden="true"
+                        />
+                        <Glass3DScreenIcon
+                          screenId={screen.id}
+                          className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 shrink-0 transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="mt-4 w-full max-w-[230px] flex flex-col items-center gap-1.5">
-                    <span className="lp-radial-text-white text-sm sm:text-[15px] font-extrabold leading-snug">
-                      {screen.label}
-                    </span>
-
-                    {screen.description && (
-                      <span className="lp-radial-text-muted text-[11.5px] sm:text-xs font-medium leading-relaxed opacity-85">
-                        {screen.description}
+                    <div className="mt-4 w-full flex flex-col items-center gap-1.5 px-1">
+                      <span className="lp-radial-text-white text-sm sm:text-[15px] font-extrabold leading-snug">
+                        {screen.label}
                       </span>
-                    )}
-                  </div>
-                </button>
-              ))}
+
+                      {screen.description && (
+                        <span className="lp-radial-text-muted text-[11.5px] sm:text-xs font-medium leading-relaxed opacity-85">
+                          {screen.description}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         ) : (

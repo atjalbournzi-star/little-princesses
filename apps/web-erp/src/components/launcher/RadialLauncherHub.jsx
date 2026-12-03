@@ -1,6 +1,6 @@
 // RadialLauncherHub.jsx — Exact Plum & Magenta C-Ring Application Launcher Hub
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { ALL_TABS } from '../../config/navigationTabs.js';
 import { getVisibleSuites, getVisibleScreensFlat } from '../../config/suiteRegistry.js';
 import { BrandService } from '../../services/brandService.js';
@@ -26,6 +26,14 @@ export function RadialLauncherHub({
     () => propBrandProfile || BrandService.getProfile()
   );
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
+  const hubRef = useRef(null);
+
+  useEffect(() => {
+    if (hubRef.current) hubRef.current.scrollTop = 0;
+    const rootEl = document.getElementById('root');
+    if (rootEl) rootEl.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, []);
 
   useEffect(() => {
     if (propBrandProfile) setBrandProfile(propBrandProfile);
@@ -83,7 +91,7 @@ export function RadialLauncherHub({
   );
 
   return (
-    <div className="lp-radial-hub flex flex-col min-h-screen lg:h-screen lg:overflow-hidden" dir="rtl">
+    <div ref={hubRef} className="lp-radial-hub flex flex-col h-screen lg:overflow-hidden" dir="rtl">
       <PlumOrganicBackdrop />
 
       <RadialTopbar
@@ -95,31 +103,31 @@ export function RadialLauncherHub({
       />
 
       <main className="relative z-10 flex-1 w-full px-5 sm:px-8 py-4 lg:py-0 flex items-center justify-center">
-        {/* Desktop (>= 900px): Cohesive 3D Glass C-Ring + Centered Brand Identity Lockup */}
+        {/* Desktop (>= 900px): Centered 360° Crystal Orbital Ring + Circular Crystal Core */}
         <div
-          className="lp-radial-desktop-stage w-full max-w-[960px] mx-auto grid grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] items-center gap-0"
+          className="lp-radial-desktop-stage w-full items-center justify-center"
           dir="ltr"
         >
-          <div className="flex items-center justify-end">
+          <div className="lp-crystal-stage-box relative aspect-[1000/560] mx-auto flex items-center justify-center">
             <RadialRingSvg
               suites={visibleSuites}
               activeSuiteId={activeSuiteId}
               onHoverSuite={setActiveSuiteId}
               onSelectSuite={handleSelectSuite}
             />
-          </div>
-          <div
-            className="flex items-center justify-start lg:-ml-16 xl:-ml-20 lg:-translate-y-4 relative z-20"
-            dir="rtl"
-          >
-            <RadialBrandPanel brandProfile={brandProfile} />
+            <div
+              className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[38%] aspect-square z-20 flex items-center justify-center"
+              dir="rtl"
+            >
+              <RadialBrandPanel brandProfile={brandProfile} variant="core" />
+            </div>
           </div>
         </div>
 
-        {/* Mobile / Tablet (< 900px): Responsive Gradient Glass Cards Grid */}
+        {/* Mobile / Tablet (< 900px): Responsive Crystal Glass Cards Grid */}
         <div className="lp-radial-mobile-stage w-full grid-cols-1 sm:grid-cols-2 gap-4 py-2">
           <div className="sm:col-span-2 mb-2">
-            <RadialBrandPanel brandProfile={brandProfile} />
+            <RadialBrandPanel brandProfile={brandProfile} variant="compact" />
           </div>
           {visibleSuites.map((suite) => (
             <div key={suite.id} className="lp-radial-mobile-card rounded-2xl p-4 flex flex-col gap-3">
@@ -128,7 +136,7 @@ export function RadialLauncherHub({
                 onClick={() => handleSelectSuite(suite)}
                 className="no-lift flex items-center gap-3 text-right cursor-pointer"
               >
-                <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                <div className="lp-radial-glass-panel w-11 h-11 rounded-xl flex items-center justify-center shrink-0">
                   <Glass3DSuiteIcon iconKey={suite.iconKey} className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">

@@ -41,11 +41,11 @@ export function RadialUtilityControls({
       <button
         type="button"
         onClick={onOpenQuickJump}
-        className="lp-radial-pill-btn no-lift h-8 px-3 rounded-xl bg-white/10 hover:bg-white/[0.18] border border-white/15 backdrop-blur-md text-xs font-bold flex items-center gap-2 cursor-pointer"
+        className="lp-radial-pill-btn no-lift h-8 px-3 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
         title="القفز السريع للشاشات (Ctrl+K)"
       >
         <span className="hidden sm:inline">قفز سريع</span>
-        <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-black/25 border border-white/20">
+        <kbd className="lp-crystal-kbd px-1.5 py-0.5 text-[10px] font-mono rounded">
           Ctrl+K
         </kbd>
       </button>
@@ -55,7 +55,7 @@ export function RadialUtilityControls({
           <button
             type="button"
             onClick={() => setCurrencyOpen((prev) => !prev)}
-            className="lp-radial-pill-btn no-lift h-8 px-2.5 rounded-xl bg-white/10 hover:bg-white/[0.18] border border-white/15 backdrop-blur-md text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer"
+            className="lp-radial-pill-btn no-lift h-8 px-2.5 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer"
             title="تبديل عملة العرض"
           >
             <span>{activeCurrency.code}</span>
@@ -98,7 +98,7 @@ export function RadialUtilityControls({
       <button
         type="button"
         onClick={onLogout}
-        className="lp-radial-pill-btn no-lift h-8 px-3 rounded-xl bg-white/10 hover:bg-white/[0.18] border border-white/15 backdrop-blur-md text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+        className="lp-radial-pill-btn no-lift h-8 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         title="تسجيل الخروج"
       >
         <span>خروج</span>

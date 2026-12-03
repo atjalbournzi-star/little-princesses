@@ -42,7 +42,7 @@ export function RadialTopbar({
       {/* User identity & monochrome brand crown badge */}
       <div className="flex items-center gap-3 min-w-0">
         <div
-          className="w-9 h-9 rounded-full bg-white/10 border border-white/15 backdrop-blur-md flex items-center justify-center shrink-0 lp-radial-text-white"
+          className="lp-radial-glass-panel w-9 h-9 rounded-full flex items-center justify-center shrink-0 lp-radial-text-white"
           aria-hidden="true"
         >
           <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4">

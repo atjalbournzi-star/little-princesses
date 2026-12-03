@@ -1,17 +1,17 @@
-// radialGeometry.js — Pure SVG C-Ring Geometry with Smooth Inward Notches & Elbowed Callouts
+// radialGeometry.js — Pure SVG 360° Symmetric Crystal Orbital Ring Geometry
 
 export const RADIAL_VIEWBOX = {
-  width: 720,
+  width: 1000,
   height: 560,
-  cx: 415,
+  cx: 500,
   cy: 280,
-  innerR: 112,
-  outerR: 204,
-  notchDepth: 8.5,
-  gapDeg: 4.5,
-  elbowOffset: 26,
-  horizLen: 24,
-  hoverShiftPx: 8,
+  innerR: 128,
+  outerR: 222,
+  cornerR: 10,
+  gapDeg: 5,
+  elbowOffset: 34,
+  railHalfWidth: 290,
+  hoverShiftPx: 10,
 };
 
 export function degToRad(deg) {
@@ -26,72 +26,86 @@ export function polarToCartesian(cx, cy, radius, angleDeg) {
   };
 }
 
+function describeFullAnnulusPath(cx, cy, innerR, outerR) {
+  return [
+    `M ${cx + outerR} ${cy}`,
+    `A ${outerR} ${outerR} 0 1 1 ${cx - outerR} ${cy}`,
+    `A ${outerR} ${outerR} 0 1 1 ${cx + outerR} ${cy}`,
+    `M ${cx + innerR} ${cy}`,
+    `A ${innerR} ${innerR} 0 1 0 ${cx - innerR} ${cy}`,
+    `A ${innerR} ${innerR} 0 1 0 ${cx + innerR} ${cy}`,
+    'Z',
+  ].join(' ');
+}
+
 /**
- * Generates an SVG arc wedge path with a subtle, smoothly rounded inward notch
- * centered along the inner arc. Expects startDeg < endDeg in clockwise screen degrees.
+ * Generates a crystal sector path with smoothly rounded outer & inner corners.
+ * Expects startDeg < endDeg in clockwise screen degrees.
  */
-export function describeNotchedWedgePath({
+export function describeRoundedWedgePath({
   cx,
   cy,
   innerR,
   outerR,
   startDeg,
   endDeg,
-  notchDepth = RADIAL_VIEWBOX.notchDepth,
-  notchHalfDeg,
+  cornerR = RADIAL_VIEWBOX.cornerR,
 }) {
-  const span = Math.max(8, endDeg - startDeg);
-  const halfNotch = notchHalfDeg ?? Math.min(3.3, Math.max(2.1, span * 0.09));
-  const shoulderHalf = halfNotch * 1.25;
-  const flankHalf = halfNotch * 0.45;
-  const midDeg = (startDeg + endDeg) / 2;
-  const tipR = Math.max(20, innerR - notchDepth);
-  const flankRadius = innerR - notchDepth * 0.52;
+  const span = endDeg - startDeg;
+  if (span >= 358) return describeFullAnnulusPath(cx, cy, innerR, outerR);
 
-  const outerStart = polarToCartesian(cx, cy, outerR, startDeg);
-  const outerEnd = polarToCartesian(cx, cy, outerR, endDeg);
-  const innerEnd = polarToCartesian(cx, cy, innerR, endDeg);
-  const shoulderR = polarToCartesian(cx, cy, innerR, midDeg + shoulderHalf);
-  const notchRight = polarToCartesian(cx, cy, innerR, midDeg + halfNotch);
-  const flankR = polarToCartesian(cx, cy, flankRadius, midDeg + flankHalf);
-  const notchTip = polarToCartesian(cx, cy, tipR, midDeg);
-  const flankL = polarToCartesian(cx, cy, flankRadius, midDeg - flankHalf);
-  const notchLeft = polarToCartesian(cx, cy, innerR, midDeg - halfNotch);
-  const shoulderL = polarToCartesian(cx, cy, innerR, midDeg - shoulderHalf);
-  const innerStart = polarToCartesian(cx, cy, innerR, startDeg);
+  const maxArcHalf = (degToRad(span) * innerR) * 0.28;
+  const cr = Math.max(3, Math.min(cornerR, (outerR - innerR) * 0.28, maxArcHalf));
+  const outerInsetDeg = (cr / outerR) * (180 / Math.PI);
+  const innerInsetDeg = (cr / innerR) * (180 / Math.PI);
 
-  const largeOuter = span > 180 ? 1 : 0;
-  const largeInnerRight = endDeg - (midDeg + shoulderHalf) > 180 ? 1 : 0;
-  const largeInnerLeft = midDeg - shoulderHalf - startDeg > 180 ? 1 : 0;
+  const oA = polarToCartesian(cx, cy, outerR, startDeg + outerInsetDeg);
+  const oB = polarToCartesian(cx, cy, outerR, endDeg - outerInsetDeg);
+  const oCornerEnd = polarToCartesian(cx, cy, outerR, endDeg);
+  const rOutEnd = polarToCartesian(cx, cy, outerR - cr, endDeg);
+  const rInEnd = polarToCartesian(cx, cy, innerR + cr, endDeg);
+  const iCornerEnd = polarToCartesian(cx, cy, innerR, endDeg);
+  const iB = polarToCartesian(cx, cy, innerR, endDeg - innerInsetDeg);
+  const iA = polarToCartesian(cx, cy, innerR, startDeg + innerInsetDeg);
+  const iCornerStart = polarToCartesian(cx, cy, innerR, startDeg);
+  const rInStart = polarToCartesian(cx, cy, innerR + cr, startDeg);
+  const rOutStart = polarToCartesian(cx, cy, outerR - cr, startDeg);
+  const oCornerStart = polarToCartesian(cx, cy, outerR, startDeg);
+
+  const largeOuter = endDeg - startDeg - outerInsetDeg * 2 > 180 ? 1 : 0;
+  const largeInner = endDeg - startDeg - innerInsetDeg * 2 > 180 ? 1 : 0;
 
   return [
-    `M ${outerStart.x} ${outerStart.y}`,
-    `A ${outerR} ${outerR} 0 ${largeOuter} 1 ${outerEnd.x} ${outerEnd.y}`,
-    `L ${innerEnd.x} ${innerEnd.y}`,
-    `A ${innerR} ${innerR} 0 ${largeInnerRight} 0 ${shoulderR.x} ${shoulderR.y}`,
-    `Q ${notchRight.x} ${notchRight.y} ${flankR.x} ${flankR.y}`,
-    `Q ${notchTip.x} ${notchTip.y} ${flankL.x} ${flankL.y}`,
-    `Q ${notchLeft.x} ${notchLeft.y} ${shoulderL.x} ${shoulderL.y}`,
-    `A ${innerR} ${innerR} 0 ${largeInnerLeft} 0 ${innerStart.x} ${innerStart.y}`,
+    `M ${oA.x} ${oA.y}`,
+    `A ${outerR} ${outerR} 0 ${largeOuter} 1 ${oB.x} ${oB.y}`,
+    `Q ${oCornerEnd.x} ${oCornerEnd.y} ${rOutEnd.x} ${rOutEnd.y}`,
+    `L ${rInEnd.x} ${rInEnd.y}`,
+    `Q ${iCornerEnd.x} ${iCornerEnd.y} ${iB.x} ${iB.y}`,
+    `A ${innerR} ${innerR} 0 ${largeInner} 0 ${iA.x} ${iA.y}`,
+    `Q ${iCornerStart.x} ${iCornerStart.y} ${rInStart.x} ${rInStart.y}`,
+    `L ${rOutStart.x} ${rOutStart.y}`,
+    `Q ${oCornerStart.x} ${oCornerStart.y} ${oA.x} ${oA.y}`,
     'Z',
   ].join(' ');
 }
 
 /**
- * Generates an upper outer-arc specular highlight strip inside a wedge for 3D glass depth.
+ * Generates an upper crystal specular highlight crescent along the outer rim.
  */
-export function describeWedgeSpecularPath({ cx, cy, innerR, outerR, startDeg, endDeg }) {
-  const insetStart = startDeg + 1.4;
-  const insetEnd = endDeg - 1.4;
-  if (insetEnd <= insetStart) return '';
-  const specOuterR = outerR - 2.5;
-  const specInnerR = innerR + (outerR - innerR) * 0.56;
-  const large = insetEnd - insetStart > 180 ? 1 : 0;
+export function describeWedgeSpecularPath({ cx, cy, outerR, startDeg, endDeg, cornerR = RADIAL_VIEWBOX.cornerR }) {
+  const span = endDeg - startDeg;
+  const sDeg = span >= 358 ? -145 : startDeg + (cornerR / outerR) * (180 / Math.PI) + 1.2;
+  const eDeg = span >= 358 ? -35 : endDeg - (cornerR / outerR) * (180 / Math.PI) - 1.2;
+  if (eDeg <= sDeg + 2) return '';
 
-  const p1 = polarToCartesian(cx, cy, specOuterR, insetStart);
-  const p2 = polarToCartesian(cx, cy, specOuterR, insetEnd);
-  const p3 = polarToCartesian(cx, cy, specInnerR, insetEnd);
-  const p4 = polarToCartesian(cx, cy, specInnerR, insetStart);
+  const specOuterR = outerR - 2;
+  const specInnerR = outerR - 14;
+  const large = eDeg - sDeg > 180 ? 1 : 0;
+
+  const p1 = polarToCartesian(cx, cy, specOuterR, sDeg);
+  const p2 = polarToCartesian(cx, cy, specOuterR, eDeg);
+  const p3 = polarToCartesian(cx, cy, specInnerR, eDeg);
+  const p4 = polarToCartesian(cx, cy, specInnerR, sDeg);
 
   return [
     `M ${p1.x} ${p1.y}`,
@@ -102,26 +116,35 @@ export function describeWedgeSpecularPath({ cx, cy, innerR, outerR, startDeg, en
   ].join(' ');
 }
 
-function getArcSpanForCount(count) {
-  if (count <= 1) return 108;
-  if (count === 2) return 164;
-  if (count === 3) return 216;
-  return 270;
-}
-
-function computeCalloutGeometry(cx, cy, outerR, elbowOffset, horizLen, midDeg) {
+function computeCalloutGeometry(cx, cy, outerR, elbowOffset, railHalfWidth, midDeg) {
   const cos = Math.cos(degToRad(midDeg));
+  const start = polarToCartesian(cx, cy, outerR + 5, midDeg);
+
+  if (Math.abs(cos) < 0.12) {
+    const elbow = polarToCartesian(cx, cy, outerR + 24, midDeg);
+    const circleX = elbow.x;
+    const circleY = Number((elbow.y + 4).toFixed(2));
+    return {
+      x1: start.x,
+      y1: start.y,
+      elbowX: elbow.x,
+      elbowY: elbow.y,
+      x2: circleX,
+      y2: Number((circleY - 4).toFixed(2)),
+      circleX,
+      circleY,
+      labelX: circleX,
+      labelY: Number((circleY + 20).toFixed(2)),
+      textAnchor: 'middle',
+    };
+  }
+
   const dir = cos >= 0 ? 1 : -1;
-
-  const start = polarToCartesian(cx, cy, outerR + 4, midDeg);
   const elbow = polarToCartesian(cx, cy, outerR + elbowOffset, midDeg);
-  const circleX = Number((elbow.x + dir * horizLen).toFixed(2));
+  const circleX = Number((cx + dir * railHalfWidth).toFixed(2));
   const circleY = elbow.y;
-  const lineEndX = Number((circleX - dir * 4.5).toFixed(2));
-  const lineEndY = circleY;
-
-  // In SVG with direction="rtl", textAnchor="start" extends LEFTWARD, "end" extends RIGHTWARD
-  const labelX = Number((circleX + dir * 11).toFixed(2));
+  const lineEndX = Number((circleX - dir * 4).toFixed(2));
+  const labelX = Number((circleX + dir * 12).toFixed(2));
   const labelY = Number((circleY + 5).toFixed(2));
   const textAnchor = dir < 0 ? 'start' : 'end';
 
@@ -131,7 +154,7 @@ function computeCalloutGeometry(cx, cy, outerR, elbowOffset, horizLen, midDeg) {
     elbowX: elbow.x,
     elbowY: elbow.y,
     x2: lineEndX,
-    y2: lineEndY,
+    y2: circleY,
     circleX,
     circleY,
     labelX,
@@ -141,35 +164,24 @@ function computeCalloutGeometry(cx, cy, outerR, elbowOffset, horizLen, midDeg) {
 }
 
 /**
- * Computes geometry for 1..6 RBAC-visible suites arranged along an open C-Ring
- * facing right (0 deg) toward the RTL company identity panel.
+ * Computes symmetric 360° orbital geometry for 1..6 RBAC-visible suites.
+ * With 6 suites, distributes 3 symmetrically on the right (-60°, 0°, +60°)
+ * and 3 symmetrically on the left (+120°, 180°, -120°).
  */
 export function computeRadialLayout(suites = [], config = RADIAL_VIEWBOX) {
   const count = Array.isArray(suites) ? suites.length : 0;
   if (count === 0) return [];
 
-  const {
-    cx,
-    cy,
-    innerR,
-    outerR,
-    notchDepth,
-    gapDeg,
-    elbowOffset,
-    horizLen,
-    hoverShiftPx,
-  } = config;
-  const totalSpan = getArcSpanForCount(count);
-  const usableSpan = totalSpan - Math.max(0, count - 1) * gapDeg;
-  const sectorSpan = usableSpan / count;
-
-  // Center the C-Ring around 180 deg (left side), leaving the opening facing 0 deg (right)
-  const topEndDeg = 180 + totalSpan / 2;
-  const iconR = innerR + (outerR - innerR) * 0.52;
+  const { cx, cy, innerR, outerR, cornerR, gapDeg, elbowOffset, railHalfWidth, hoverShiftPx } = config;
+  const slotDeg = 360 / count;
+  const effectiveGap = count === 1 ? 0 : gapDeg;
+  const sectorSpan = slotDeg - effectiveGap;
+  const startOffset = count === 1 ? -180 : -90 + effectiveGap / 2;
+  const iconR = (innerR + outerR) / 2;
 
   return suites.map((suite, index) => {
-    const endDeg = topEndDeg - index * (sectorSpan + gapDeg);
-    const startDeg = endDeg - sectorSpan;
+    const startDeg = startOffset + index * slotDeg;
+    const endDeg = startDeg + sectorSpan;
     const midDeg = (startDeg + endDeg) / 2;
     const midRad = degToRad(midDeg);
 
@@ -179,14 +191,14 @@ export function computeRadialLayout(suites = [], config = RADIAL_VIEWBOX) {
       startDeg,
       endDeg,
       midDeg,
-      path: describeNotchedWedgePath({ cx, cy, innerR, outerR, startDeg, endDeg, notchDepth }),
-      specularPath: describeWedgeSpecularPath({ cx, cy, innerR, outerR, startDeg, endDeg }),
+      path: describeRoundedWedgePath({ cx, cy, innerR, outerR, startDeg, endDeg, cornerR }),
+      specularPath: describeWedgeSpecularPath({ cx, cy, outerR, startDeg, endDeg, cornerR }),
       iconPos: polarToCartesian(cx, cy, iconR, midDeg),
       hoverOffset: {
-        dx: Number((Math.cos(midRad) * hoverShiftPx).toFixed(2)),
-        dy: Number((Math.sin(midRad) * hoverShiftPx).toFixed(2)),
+        dx: count === 1 ? 0 : Number((Math.cos(midRad) * hoverShiftPx).toFixed(2)),
+        dy: count === 1 ? 0 : Number((Math.sin(midRad) * hoverShiftPx).toFixed(2)),
       },
-      callout: computeCalloutGeometry(cx, cy, outerR, elbowOffset, horizLen, midDeg),
+      callout: computeCalloutGeometry(cx, cy, outerR, elbowOffset, railHalfWidth, midDeg),
     };
   });
 }

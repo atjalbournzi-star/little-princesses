@@ -1,4 +1,4 @@
-// Glass3DScreenIcons.jsx — Unified 3D Glass Screen Icon Resolver for /suite/:suiteId Orbs
+// Glass3DScreenIcons.jsx — Unified Luminous White Crystal Screen Icon Resolver for /suite/:suiteId Lenses
 
 import React from 'react';
 import { SCREEN_3D_GLYPHS_A } from './glass3DScreenGlyphsA.jsx';
@@ -9,9 +9,9 @@ const SCREEN_GLYPH_MAP = {
   ...SCREEN_3D_GLYPHS_B,
 };
 
-export function Glass3DScreenIcon({ screenId, className = 'w-14 h-14' }) {
+export function Glass3DScreenIcon({ screenId, className = 'w-12 h-12' }) {
   const key = String(screenId || '').trim().toLowerCase();
-  const layer = SCREEN_GLYPH_MAP[key] || SCREEN_3D_GLYPHS_B.fallback;
+  const glyph = SCREEN_GLYPH_MAP[key] || SCREEN_3D_GLYPHS_B.fallback;
 
   return (
     <svg
@@ -20,14 +20,14 @@ export function Glass3DScreenIcon({ screenId, className = 'w-14 h-14' }) {
       aria-hidden="true"
     >
       <g
-        transform="translate(1.2 1.6)"
-        fill="var(--lp-icon3d-back-fill)"
-        stroke="var(--lp-icon3d-back-stroke)"
-        strokeWidth="1"
+        fill="none"
+        stroke="var(--lp-crystal-icon-stroke)"
+        strokeWidth="1.65"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       >
-        {layer.back}
+        {glyph}
       </g>
-      <g>{layer.front}</g>
     </svg>
   );
 }
