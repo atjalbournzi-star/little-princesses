@@ -1,56 +1,55 @@
 import React from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/feedback/components/FeedbackOperationsViews.jsx
-// جداول عمليات فحص الجودة الميدانية وعيوب التصنيع المتوافقة مع هوية السندات المالية
+// جداول عمليات فحص الجودة الميدانية وعيوب التصنيع المتوافقة مع هوية النظام
 
 export function FeedbackOperationsViews({
   activeTab = 'inspections',
   inspections = [],
   defects = [],
-  currencyDisplay = "ريال",
+  currencyDisplay,
   onOpenModal,
   onOpenCertModal
 }) {
   const [subView, setSubView] = React.useState('inspections');
-  const formattedCurrency = (String(currencyDisplay || 'ريال').includes('ريال') ? 'ريال' : currencyDisplay).replace(/YER/gi, '').trim() || 'ريال';
+  const currCode = CurrencyService.getActiveCurrencyDef(currencyDisplay).code || '';
 
   return (
     <div className="space-y-1.5 select-none text-right" dir="rtl">
       {/* 1. شريط التحويل بين سجل الفحوصات وسجل العيوب المدمج */}
-      <div className="h-8 px-2.5 bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-between gap-2 shadow-xs">
+      <div className="h-8 px-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-between gap-2 shadow-xs">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setSubView('inspections')}
             className={`h-6 px-2 rounded-md font-medium text-[10.5px] transition cursor-pointer flex items-center gap-1 ${
               subView === 'inspections'
-                ? 'bg-pink-600 text-white shadow-xs'
+                ? 'lp-brand-cta shadow-xs'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <span>عمليات الفحص</span>
-            <span className="text-[9.5px] bg-black/20 px-1 py-0.2 rounded font-mono">{inspections.length}</span>
+            <span className="text-[9.5px] bg-black/20 px-1 py-0.2 rounded font-mono tabular-nums">{inspections.length}</span>
           </button>
           <button
             type="button"
             onClick={() => setSubView('defects')}
             className={`h-6 px-2 rounded-md font-medium text-[10.5px] transition cursor-pointer flex items-center gap-1 ${
               subView === 'defects'
-                ? 'bg-amber-600 text-white shadow-xs'
+                ? 'lp-brand-cta shadow-xs'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <span>سجل العيوب</span>
-            <span className="text-[9.5px] bg-black/20 px-1 py-0.2 rounded font-mono">{defects.length}</span>
+            <span className="text-[9.5px] bg-black/20 px-1 py-0.2 rounded font-mono tabular-nums">{defects.length}</span>
           </button>
         </div>
 
         <button
           type="button"
           onClick={() => onOpenModal(subView === 'inspections' ? 'inspection' : 'defect')}
-          className={`h-6 px-2 rounded-md font-medium text-[10.5px] transition flex items-center gap-1 cursor-pointer shadow-xs text-white ${
-            subView === 'inspections' ? 'bg-pink-600 hover:bg-pink-700' : 'bg-amber-600 hover:bg-amber-700'
-          }`}
+          className="lp-brand-cta h-6 px-2.5 rounded-md font-medium text-[10.5px] transition flex items-center gap-1 cursor-pointer shadow-xs"
         >
           <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
@@ -61,10 +60,10 @@ export function FeedbackOperationsViews({
 
       {/* 2. جدول عمليات الفحص المدمج */}
       {subView === 'inspections' && (
-        <div className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 shadow-xs">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 shadow-xs">
           <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 custom-scrollbar">
             <table className="w-full text-right border-collapse">
-              <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800">
+              <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
                 <tr className="h-7.5">
                   <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">كود الفحص والتاريخ</th>
                   <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">المنتج / الطلب</th>
@@ -80,7 +79,7 @@ export function FeedbackOperationsViews({
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent">
                 {inspections.length === 0 ? (
                   <tr>
-                    <td colSpan="9" className="py-8 text-center bg-slate-50/50 dark:bg-[#0B132B]/50">
+                    <td colSpan="9" className="py-8 text-center bg-slate-50/50 dark:bg-slate-950/50">
                       <p className="text-xs font-bold text-slate-800 dark:text-slate-100">لا توجد عمليات فحص مسجلة حتى الآن</p>
                       <span className="text-[10.5px] text-slate-500 dark:text-slate-400">ابدأ بتسجيل أول فحص باستخدام الزر أعلاه</span>
                     </td>
@@ -90,15 +89,15 @@ export function FeedbackOperationsViews({
                     <tr key={idx} className="h-8 border-b border-slate-200 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
                       <td className="py-1 px-2.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold font-mono text-pink-600 dark:text-pink-400">#{insp.inspection_id || insp.id}</span>
+                          <span className="font-bold font-mono" style={{ color: 'var(--lp-ws-medallion-fg)' }}>#{insp.inspection_id || insp.id}</span>
                           <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">({String(insp.inspection_date || '').split('T')[0]})</span>
                         </div>
                       </td>
                       <td className="py-1 px-2.5 font-bold text-slate-900 dark:text-white">{insp.product_name || 'طلب عام'}</td>
                       <td className="py-1 px-2.5 text-slate-700 dark:text-slate-300">{insp.production_stage || '—'}</td>
-                      <td className="py-1 px-2.5 text-center font-mono text-slate-700 dark:text-slate-300">{insp.quantity_checked || 1}</td>
-                      <td className="py-1 px-2.5 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">{insp.quantity_passed || 1}</td>
-                      <td className="py-1 px-2.5 text-center font-mono font-bold text-rose-600 dark:text-rose-400">{insp.quantity_failed || 0}</td>
+                      <td className="py-1 px-2.5 text-center font-mono text-slate-700 dark:text-slate-300 tabular-nums">{insp.quantity_checked || 1}</td>
+                      <td className="py-1 px-2.5 text-center font-mono font-bold tabular-nums" style={{ color: 'var(--lp-ws-success)' }}>{insp.quantity_passed || 1}</td>
+                      <td className="py-1 px-2.5 text-center font-mono font-bold tabular-nums" style={{ color: 'var(--lp-ws-danger)' }}>{insp.quantity_failed || 0}</td>
                       <td className="py-1 px-2.5 text-center">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
                           String(insp.inspection_result || '').toUpperCase() === 'PASS'
@@ -114,7 +113,8 @@ export function FeedbackOperationsViews({
                           <button
                             type="button"
                             onClick={() => onOpenCertModal(insp)}
-                            className="h-5 px-2 bg-pink-50 dark:bg-pink-950/40 hover:bg-pink-100 dark:hover:bg-pink-900/60 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800/60 rounded text-[10px] font-bold transition inline-flex items-center gap-1 cursor-pointer"
+                            className="h-5 px-2 rounded text-[10px] font-bold border transition inline-flex items-center gap-1 cursor-pointer"
+                            style={{ backgroundColor: 'var(--lp-ws-medallion-bg)', color: 'var(--lp-ws-medallion-fg)', borderColor: 'var(--lp-ws-medallion-border)' }}
                           >
                             <span>كرت الفحص</span>
                           </button>
@@ -131,10 +131,10 @@ export function FeedbackOperationsViews({
 
       {/* 3. جدول عيوب التصنيع المدمج */}
       {subView === 'defects' && (
-        <div className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 shadow-xs">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 shadow-xs">
           <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 custom-scrollbar">
             <table className="w-full text-right border-collapse">
-              <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800">
+              <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
                 <tr className="h-7.5">
                   <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">كود العيب والتاريخ</th>
                   <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">المنتج والمرحلة</th>
@@ -148,7 +148,7 @@ export function FeedbackOperationsViews({
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent">
                 {defects.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="py-8 text-center bg-slate-50/50 dark:bg-[#0B132B]/50">
+                    <td colSpan="7" className="py-8 text-center bg-slate-50/50 dark:bg-slate-950/50">
                       <p className="text-xs font-bold text-slate-800 dark:text-slate-100">لا توجد عيوب تشغيلية مسجلة حالياً</p>
                     </td>
                   </tr>
@@ -157,7 +157,7 @@ export function FeedbackOperationsViews({
                     <tr key={idx} className="h-8 border-b border-slate-200 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
                       <td className="py-1 px-2.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold font-mono text-rose-600 dark:text-rose-400">#{def.defect_id || def.id}</span>
+                          <span className="font-bold font-mono" style={{ color: 'var(--lp-ws-danger)' }}>#{def.defect_id || def.id}</span>
                           <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">({String(def.defect_date || '').split('T')[0]})</span>
                         </div>
                       </td>
@@ -170,8 +170,8 @@ export function FeedbackOperationsViews({
                           {def.severity || 'Medium'}
                         </span>
                       </td>
-                      <td className="py-1 px-2.5 text-center font-mono font-bold text-rose-600 dark:text-rose-400">
-                        {(parseFloat(def.rework_cost || 0)).toLocaleString('en-US')} {formattedCurrency}
+                      <td dir="ltr" className="py-1 px-2.5 text-center font-mono font-bold tabular-nums" style={{ color: 'var(--lp-ws-danger)' }}>
+                        {(parseFloat(def.rework_cost || 0)).toLocaleString('en-US')} {currCode}
                       </td>
                       <td className="py-1 px-2.5 text-slate-500 dark:text-slate-400 max-w-xs truncate">{def.root_cause || '—'}</td>
                       <td className="py-1 px-2.5 text-center">

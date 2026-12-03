@@ -37,7 +37,17 @@ def create_order():
     try:
         data = request.get_json(silent=True) or {}
         res = pg_service.add_order(data)
-        return jsonify({'success': True, 'data': res, 'order': res}), 200
+        return jsonify({
+            'success': True,
+            'data': res,
+            'order': res,
+            'order_id': res.get('order_id') or res.get('id'),
+            'order_no': res.get('order_no'),
+            'customer_id': res.get('customer_id'),
+            'voucher_id': res.get('voucher_id'),
+            'voucher_no': res.get('voucher_no'),
+            'receipt_voucher': res.get('receipt_voucher'),
+        }), 200
     except Exception as e:
         code, msg = translate_shield_error(e)
         return jsonify({'success': False, 'error': msg, 'message': msg}), code

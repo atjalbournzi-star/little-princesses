@@ -10,7 +10,7 @@ export const QUALITY_GATES = [
     icon: '🧵',
     stageLabel: 'خامات وأقمشة',
     color: 'from-amber-600/20 to-amber-900/40 border-amber-500/40 text-amber-300',
-    badgeColor: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    badgeColor: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
     description: 'فحص التفته، الحرير، التل، والشك فور التوريد (خلو العيوب، مطابقة اللون، قياس العرض والأمتار).'
   },
   {
@@ -21,7 +21,7 @@ export const QUALITY_GATES = [
     icon: '🪡',
     stageLabel: 'تجميع وخياطة',
     color: 'from-sky-600/20 to-sky-900/40 border-sky-500/40 text-sky-300',
-    badgeColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    badgeColor: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
     description: 'فحص الباترون، استقامة درزات الخياطة، والسحاب المخفي قبل تقفيل الفستان نهائياً.'
   },
   {
@@ -32,7 +32,7 @@ export const QUALITY_GATES = [
     icon: '👑',
     stageLabel: 'اعتماد نهائي',
     color: 'from-emerald-600/20 to-emerald-900/40 border-emerald-500/40 text-emerald-300',
-    badgeColor: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
     description: 'فحص القياسات بالسنتيمتر، ثبات الكريستال والشك اليدوي، النظافة التامة والكي الفاخر.'
   }
 ];

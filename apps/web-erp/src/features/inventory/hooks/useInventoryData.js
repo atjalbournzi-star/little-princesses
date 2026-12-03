@@ -23,14 +23,10 @@ export function useInventoryData({ inventory = [], setInventory, purchases = [],
   const [isLoadingTxns, setIsLoadingTxns] = useState(false);
 
   // تسوية العملة والتحويل
-  const activeTargetCurr = CurrencyService
-    ? CurrencyService.normalizeCode(currency)
-    : (typeof currency === 'string' ? currency : (currency?.code || 'YER'));
-  const activeCurrDef = CurrencyService
-    ? CurrencyService.getCurrencyDef(activeTargetCurr)
-    : { code: 'YER', display: 'YER ﷼', symbol: '﷼', decimals: 0 };
-  const currencyDisplay = activeCurrDef.display;
-  const isBaseCurrency = activeTargetCurr === 'YER';
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
+  const activeTargetCurr = activeCurrDef.code || CurrencyService.BASE_CURRENCY;
+  const currencyDisplay = activeCurrDef.display || activeTargetCurr;
+  const isBaseCurrency = activeTargetCurr === CurrencyService.BASE_CURRENCY;
 
   // مزامنة المخزون السحابي فورياً (مع منع الطلبات المكررة عند الفتح الأول)
   const refreshInventory = useCallback(async (notify = false) => {
@@ -154,8 +150,9 @@ export function useInventoryData({ inventory = [], setInventory, purchases = [],
       const qty = getItemQty(i);
       const rawCost = getItemCost(i);
       const rawVal = qty * rawCost;
-      const iCurr = CurrencyService ? CurrencyService.normalizeCode(i.currency || 'YER') : 'YER';
-      const baseVal = iCurr === 'YER' ? rawVal : (CurrencyService ? CurrencyService.toBase(rawVal, iCurr).base_amount : rawVal);
+      const baseCode = CurrencyService.BASE_CURRENCY;
+      const iCurr = CurrencyService.normalizeCode(i.currency || baseCode);
+      const baseVal = iCurr === baseCode ? rawVal : CurrencyService.toBase(rawVal, iCurr).base_amount;
       baseTotal += baseVal;
 
       if (isReadyDress(i)) {

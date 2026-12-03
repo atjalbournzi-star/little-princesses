@@ -33,10 +33,12 @@ export function WorkerAssignModal({
   const WagesMatrixComponent = StageWagesMatrix || (typeof StageWagesMatrix !== 'undefined' ? StageWagesMatrix : null);
   const FabricCardComponent = FabricDeductionCard || (typeof FabricDeductionCard !== 'undefined' ? FabricDeductionCard : null);
 
+  if (!showOrderForm) return null;
+
   return (
-    <div id="factory-order-form-container" data-factory-form="true" className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden select-none text-right">
+    <div id="factory-order-form-container" data-factory-form="true" className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden select-none text-right">
       {/* Header with Dual Mode Toggle & Collapse Switch */}
-      <div className="h-8 min-h-[32px] px-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#0F172A]">
+      <div className="h-8 min-h-[32px] px-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950">
         <div onClick={() => setShowOrderForm(!showOrderForm)} className="flex items-center gap-2 cursor-pointer select-none group">
           <svg className="w-3.5 h-3.5 text-pink-500 animate-scissor shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879a3 3 0 11-4.242-4.242 3 3 0 014.242 0L12 12zm0 0L9.121 9.121a3 3 0 10-4.242 4.242 3 3 0 004.242 0L12 12z" />
@@ -73,7 +75,7 @@ export function WorkerAssignModal({
       </div>
 
       {showOrderForm && (
-        <form onSubmit={e => { if (e && e.preventDefault) e.preventDefault(); if (typeof handleSubmit === 'function') handleSubmit(e); }} className="p-2.5 space-y-2 border-t border-[#CBD5E1] dark:border-slate-800/80 erp-slide-down">
+        <form onSubmit={e => { if (e && e.preventDefault) e.preventDefault(); if (typeof handleSubmit === 'function') handleSubmit(e); }} className="p-2.5 space-y-2 border-t border-slate-300 dark:border-slate-800/80 erp-slide-down">
           {/* Form Fields Component (Includes Unified Financial Strip) */}
           {FormFieldsComponent && (
             <FormFieldsComponent

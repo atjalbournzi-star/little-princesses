@@ -4,6 +4,7 @@
 
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, execute_query
 from .pg_orders_write import add_order
+from .pg_orders_cancel import cancel_order
 from .pg_audit import log_audit_event, get_active_user_context
 from services.security import assert_period_open
 
@@ -23,7 +24,7 @@ def get_orders(params=None):
             SELECT DISTINCT ON (customer_id) customer_id, id as meas_id, child_id, child_name, date as meas_delivery_date, notes as meas_notes
             FROM measurements ORDER BY customer_id, created_at DESC
         )
-        SELECT o.id, o.order_no, o.customer_id, o.product_id, o.variant_id, o.quantity,
+        SELECT o.id, o.order_no, o.customer_id, o.product_id, o.variant_id, o.quantity, o.campaign_id,
                o.order_date, COALESCE(o.delivery_date, m_item.date, m_cust.meas_delivery_date) as delivery_date,
                o.currency, o.exchange_rate, o.subtotal, o.discount, o.tax, o.total_amount,
                o.paid_amount, o.remaining_amount, o.base_amount, o.payment_status, o.production_status,
@@ -120,8 +121,9 @@ def update_order(payload):
             params.append(clean_str(data['order_date']))
 
         if data.get('notes') is not None:
-            updates.append("notes = %s")
-            params.append(clean_str(data['notes']))
+            updates.append("notes = %s"); params.append(clean_str(data['notes']))
+        if 'campaign_id' in data:
+            updates.append("campaign_id = %s"); params.append(clean_str(data.get('campaign_id')) or None)
 
         if 'delivery_fee' in data or 'delivery' in data:
             df = clean_num(data.get('delivery_fee') if data.get('delivery_fee') is not None else data.get('delivery'))
@@ -178,42 +180,5 @@ def update_order(payload):
 
 
 def delete_order(payload):
-    """حذف أو إلغاء الطلب وعكس حركات المخزون وذمم العملاء والقيود المحاسبية"""
-    data = payload.get('data') or payload
-    oid = clean_str(data.get('id') or data.get('order_id') or data.get('order_no'))
-    if not oid: return {"deleted": False, "error": "Missing order id"}
-
-    with get_db_cursor(commit=True) as cur:
-        cur.execute("SELECT id, order_no, customer_id, order_date, total_amount, paid_amount, remaining_amount FROM orders WHERE id = %s OR order_no = %s LIMIT 1;", (oid, oid))
-        row = cur.fetchone()
-        if not row: return {"deleted": False, "status": "not_found", "id": oid}
-
-        assert_period_open(cur, row.get('order_date'))
-
-        actual_id, cust_id = row['id'], row['customer_id']
-        rem_amt = clean_num(row.get('remaining_amount') or 0.0)
-        tot_amt = clean_num(row.get('total_amount') or 0.0)
-        paid_amt = clean_num(row.get('paid_amount') or 0.0)
-        if rem_amt <= 0 and (tot_amt - paid_amt) > 0: rem_amt = tot_amt - paid_amt
-
-        if rem_amt > 0 and cust_id and cust_id != 'CUST-GENERAL':
-            cur.execute("UPDATE customers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (rem_amt, cust_id))
-
-        cur.execute("SELECT inventory_id, quantity FROM inventory_transactions WHERE reference_type = 'orders' AND reference_id = %s;", (actual_id,))
-        for txn in cur.fetchall():
-            cur.execute("UPDATE inventory SET quantity = quantity + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (abs(clean_num(txn['quantity'])), txn['inventory_id']))
-
-        cur.execute("DELETE FROM inventory_transactions WHERE reference_type = 'orders' AND reference_id = %s;", (actual_id,))
-        cur.execute("DELETE FROM order_items WHERE order_id = %s;", (actual_id,))
-        cur.execute("DELETE FROM production_orders WHERE order_id = %s;", (actual_id,))
-        cur.execute("DELETE FROM payments WHERE order_id = %s;", (actual_id,))
-
-        cur.execute("SELECT id FROM journal_entries WHERE ref_type IN ('Order', 'POSSale', 'POSCOGS') AND ref_id = %s;", (actual_id,))
-        for jv in cur.fetchall():
-            cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (jv['id'],))
-            cur.execute("DELETE FROM journal_entries WHERE id = %s;", (jv['id'],))
-
-        cur.execute("DELETE FROM orders WHERE id = %s;", (actual_id,))
-        log_audit_event('orders', actual_id, 'DELETE', user_id=get_active_user_context('admin'), document_no=row.get('order_no'), details=f"حذف الطلب {row.get('order_no')}", cur=cur)
-
-    return {"deleted": True, "id": oid, "success": True}
+    """إلغاء آمن ومحكوم للطلب وفق معايير IFRS (بدون حذف مادي للسجلات المحاسبية)"""
+    return cancel_order(payload)

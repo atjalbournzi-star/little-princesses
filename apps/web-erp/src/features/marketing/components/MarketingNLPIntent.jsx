@@ -1,13 +1,15 @@
 import React from 'react';
+import { fmtNum, toNum } from '../utils/marketingFormatters.js';
 
 // src/features/marketing/components/MarketingNLPIntent.jsx
 // ====================================================================
 // Component: MarketingNLPIntent — تحليل المشاعر + نية الشراء (NLP)
 // ====================================================================
 
-export function MarketingNLPIntent({ nlpCommentsData, intentConvsData }) {
+export function MarketingNLPIntent({ nlpCommentsData, intentConvsData = [], conversationsData = [] }) {
   const summary = nlpCommentsData?.summary || {};
   const data = nlpCommentsData?.data || [];
+  const convList = (intentConvsData && intentConvsData.length > 0) ? intentConvsData : (conversationsData || []);
 
   return (
     <div className="space-y-1.5 animate-fadeIn select-none">
@@ -84,19 +86,19 @@ export function MarketingNLPIntent({ nlpCommentsData, intentConvsData }) {
           <svg className="w-3.5 h-3.5 text-pink-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           <span>تقييم نية الشراء للمحادثات (Purchase Intent Scoring)</span>
         </h3>
-        {(!intentConvsData || intentConvsData.length === 0) ? (
+        {(!convList || convList.length === 0) ? (
           <div className="text-center py-6 text-slate-500 dark:text-slate-400 text-[11px] font-medium bg-slate-50 dark:bg-[#0F172A] rounded-lg">
             لا توجد محادثات مسجلة لتحليل نية الشراء بعد
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {(intentConvsData || []).map(conv => (
+            {convList.map((conv) => (
               <div key={conv.conversation_id} className="bg-slate-50 dark:bg-[#0F172A] rounded-lg p-2.5 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-2">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="font-bold text-slate-900 dark:text-white text-[11px]">{conv.customer_name || 'محادثة'}</span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-md border ${conv.intent_score >= 90 ? 'bg-pink-500/10 text-pink-600 dark:text-pink-300 border-pink-200 dark:border-pink-800' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}`}>
-                      {conv.intent_bracket}
+                    <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-md border ${toNum(conv.intent_score) >= 90 ? 'bg-pink-500/10 text-pink-600 dark:text-pink-300 border-pink-200 dark:border-pink-800' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}`}>
+                      {conv.intent_bracket || conv.status || 'محادثة'}
                     </span>
                   </div>
                   <div className="space-y-0.5 text-[10.5px] text-slate-600 dark:text-slate-300">
@@ -106,7 +108,7 @@ export function MarketingNLPIntent({ nlpCommentsData, intentConvsData }) {
                 </div>
                 <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-1.5">
                   <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">درجة النية:</span>
-                  <span className="text-xs font-bold font-mono text-indigo-600 dark:text-indigo-400">{conv.intent_score} / 100</span>
+                  <span className="text-xs font-bold font-mono text-indigo-600 dark:text-indigo-400">{fmtNum(conv.intent_score)} / 100</span>
                 </div>
               </div>
             ))}

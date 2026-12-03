@@ -1,32 +1,32 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/hooks/useOrdersData.js
 export function useOrdersData({ orders = [], setOrders, currency }) {
-  const currencyDisplay = currency?.display || "YER ريال";
+  const activeDef = CurrencyService.getActiveCurrencyDef(currency);
+  const currencyDisplay = activeDef.display || activeDef.code;
 
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("الكل");
-  const [deliveryDateFilter, setDeliveryDateFilter] = useState("");
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('الكل');
+  const [deliveryDateFilter, setDeliveryDateFilter] = useState('');
   const didSyncOrdersRef = useRef(false);
 
-  // ── المزامنة التلقائية مع الباك اند السحابي مرة واحدة عند فراغ القائمة ──
   useEffect(() => {
     if (!didSyncOrdersRef.current && (!orders || orders.length === 0) && typeof setOrders === 'function') {
       didSyncOrdersRef.current = true;
       fetch('/api/sales/orders')
-        .then(r => r.json())
-        .then(d => {
+        .then((r) => r.json())
+        .then((d) => {
           const list = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []);
           if (list.length > 0) setOrders(list);
         })
-        .catch(err => console.warn('Orders auto-sync warning:', err));
+        .catch((err) => console.warn('Orders auto-sync warning:', err));
     }
   }, [orders, setOrders]);
 
-  // ── التصفية الذكية للطلبات بحسب البحث والحالة وتاريخ التسليم ──
   const filteredOrders = useMemo(() => {
-    return (orders || []).filter(o => {
+    return (orders || []).filter((o) => {
       if (!o || typeof o !== 'object') return false;
       const s = search.toLowerCase();
       const matchSearch = !search ||
@@ -35,7 +35,17 @@ export function useOrdersData({ orders = [], setOrders, currency }) {
         (o.product_name || '').toLowerCase().includes(s) ||
         (o.child_name || '').toLowerCase().includes(s);
 
-      const matchStatus = statusFilter === "الكل" || o.status === statusFilter;
+      const stVal = String(o.status || o.production_status || '');
+      let matchStatus = true;
+      if (statusFilter === '__in_progress__') {
+        matchStatus = /خياطة|قص|تشطيب|تعديل|فحص|بروفة|قياس|IN_PROGRESS/i.test(stVal);
+      } else if (statusFilter === '__ready__') {
+        matchStatus = (/جاهز|READY/i.test(stVal)) && !(/تم التسليم|DELIVERED/i.test(stVal));
+      } else if (statusFilter === '__delivered__') {
+        matchStatus = /تم التسليم|DELIVERED/i.test(stVal);
+      } else if (statusFilter && statusFilter !== 'الكل') {
+        matchStatus = o.status === statusFilter || o.production_status === statusFilter;
+      }
 
       const orderDelivDate = o.delivery_date ? String(o.delivery_date).split('T')[0] : '';
       const matchDate = !deliveryDateFilter || orderDelivDate === deliveryDateFilter;
@@ -44,7 +54,6 @@ export function useOrdersData({ orders = [], setOrders, currency }) {
     });
   }, [orders, search, statusFilter, deliveryDateFilter]);
 
-  // ── حساب المؤشرات المالية والتشغيلية اللحظية (Studio KPIs) ──
   const stats = useMemo(() => {
     const list = Array.isArray(orders) ? orders : [];
     const todayStr = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10);
@@ -55,6 +64,7 @@ export function useOrdersData({ orders = [], setOrders, currency }) {
     let todayOrdersCount = 0;
     let inProgressCount = 0;
     let readyCount = 0;
+    let deliveredCount = 0;
 
     for (let i = 0; i < list.length; i++) {
       const o = list[i];
@@ -71,17 +81,13 @@ export function useOrdersData({ orders = [], setOrders, currency }) {
       }
 
       const ordDate = o.order_date ? String(o.order_date).split('T')[0] : '';
-      if (ordDate === todayStr) {
-        todayOrdersCount++;
-      }
+      if (ordDate === todayStr) todayOrdersCount++;
 
       const st = String(o.status || o.production_status || '');
-      if (st.includes('خياطة') || st.includes('قص') || st.includes('تشطيب') || st.includes('تعديل') || st.includes('IN_PROGRESS')) {
-        inProgressCount++;
-      }
-      if (st.includes('جاهز') || st.includes('READY')) {
-        readyCount++;
-      }
+      const isDelivered = /تم التسليم|DELIVERED/i.test(st);
+      if (isDelivered) deliveredCount++;
+      else if (/جاهز|READY/i.test(st)) readyCount++;
+      else if (/خياطة|قص|تشطيب|تعديل|فحص|بروفة|قياس|IN_PROGRESS/i.test(st)) inProgressCount++;
     }
 
     return {
@@ -92,7 +98,8 @@ export function useOrdersData({ orders = [], setOrders, currency }) {
       todayOrdersCount,
       inProgressCount,
       readyCount,
-      currencyDisplay
+      deliveredCount,
+      currencyDisplay,
     };
   }, [orders, currencyDisplay]);
 
@@ -105,7 +112,7 @@ export function useOrdersData({ orders = [], setOrders, currency }) {
     setDeliveryDateFilter,
     filteredOrders,
     stats,
-    currencyDisplay
+    currencyDisplay,
   };
 }
 

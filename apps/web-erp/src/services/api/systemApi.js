@@ -37,7 +37,7 @@ import { BrandService } from '../brandService.js';
         success: true,
         company: {
           company_name: localStorage.getItem('erp_company_name') || ((typeof window !== 'undefined' && BrandService) ? BrandService.getProfile().name : 'نظام الإدارة المتكامل الذكي'),
-          phone: localStorage.getItem('erp_phone') || '776773458',
+          phone: localStorage.getItem('erp_phone') || '',
           address: localStorage.getItem('erp_address') || 'اليمن صنعاء',
           fiscal_date: localStorage.getItem('erp_fiscal_date') || '2026-01-01',
           theme_mode: localStorage.getItem('lp_theme') || 'light',

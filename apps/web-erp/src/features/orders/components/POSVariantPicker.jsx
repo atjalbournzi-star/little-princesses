@@ -1,4 +1,5 @@
 import React from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/components/POSVariantPicker.jsx
 // منتقي المقاس واللون الفاخر لشاشة نقاط البيع مع عرض الرصيد الحي وزر طباعة الليبل
@@ -9,22 +10,25 @@ export function POSVariantPicker({
   onClose,
   onSelectVariant,
   onOpenHangtag,
-  currCode = 'YER'
+  currCode
 }) {
   if (!isOpen || !product) return null;
+  const activeCurrCode = CurrencyService.getActiveCurrencyDef(currCode).code || '';
 
   const variants = Array.isArray(product.variants) ? product.variants : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="w-full max-w-2xl bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="p-4 bg-gradient-to-l from-pink-700 via-rose-700 to-purple-800 text-white flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 lp-ws-modal-backdrop backdrop-blur-sm animate-fadeIn" dir="rtl" onClick={onClose}>
+      <div className="w-full max-w-2xl lp-ws-modal-card rounded-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="lp-ws-modal-header p-4 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-12 h-14 rounded-lg bg-white/10 overflow-hidden border border-white/20 shrink-0 flex items-center justify-center">
               {product.image_url ? (
                 <img src={product.image_url} alt={product.name} className="w-full h-full object-cover object-top" />
               ) : (
-                <span className="text-xl">👗</span>
+                <svg className="w-6 h-6 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" d="M9 4l3 2 3-2 2 4-2.5 2.5L17 20H7l2.5-9.5L7 8l2-4z" />
+                </svg>
               )}
             </div>
             <div className="min-w-0">
@@ -55,7 +59,7 @@ export function POSVariantPicker({
                     className={`p-3 rounded-xl border transition flex items-center justify-between gap-2 ${
                       isOut
                         ? 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 opacity-50 cursor-not-allowed'
-                        : 'bg-white dark:bg-[#0F172A] border-slate-200 dark:border-slate-700 hover:border-pink-500 hover:shadow-sm cursor-pointer'
+                        : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 hover:shadow-sm cursor-pointer'
                     }`}
                   >
                     <div className="min-w-0 space-y-1">
@@ -63,7 +67,7 @@ export function POSVariantPicker({
                         <span className="text-xs font-extrabold text-slate-900 dark:text-white">{v.age_size}</span>
                         {v.color_name && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                            <span className="w-2.5 h-2.5 rounded-full border border-black/15" style={{ backgroundColor: v.color_hex || '#D00070' }} />
+                            <span className="w-2.5 h-2.5 rounded-full border border-black/15" style={{ backgroundColor: v.color_hex || 'var(--lp-wedge-start)' }} />
                             <span>{v.color_name}</span>
                           </span>
                         )}
@@ -79,18 +83,20 @@ export function POSVariantPicker({
                     </div>
 
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
-                      <span dir="ltr" className="font-mono font-black text-xs text-pink-600 dark:text-pink-400 tabular-nums">
-                        {price.toLocaleString('en-US')} {currCode}
+                      <span dir="ltr" className="font-mono font-black text-xs tabular-nums" style={{ color: 'var(--lp-ws-medallion-fg)' }}>
+                        {price.toLocaleString('en-US')} {activeCurrCode}
                       </span>
                       <div className="flex items-center gap-1">
                         {onOpenHangtag && (
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); onOpenHangtag(product, v); }}
-                            className="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold cursor-pointer"
+                            className="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold cursor-pointer flex items-center justify-center"
                             title="طباعة ليبل الباركود والسعر"
                           >
-                            🏷️
+                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                            </svg>
                           </button>
                         )}
                         <button
@@ -98,7 +104,7 @@ export function POSVariantPicker({
                           disabled={isOut}
                           onClick={(e) => { e.stopPropagation(); !isOut && onSelectVariant && onSelectVariant(product, v); }}
                           className={`h-6 px-2.5 rounded-md text-[10.5px] font-bold transition ${
-                            isOut ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-pink-600 hover:bg-pink-700 text-white cursor-pointer'
+                            isOut ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'lp-brand-cta cursor-pointer'
                           }`}
                         >
                           + للسلة

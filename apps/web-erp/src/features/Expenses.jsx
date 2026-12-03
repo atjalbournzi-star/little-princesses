@@ -6,6 +6,8 @@ import { ExpenseTable, ExpensesTable } from './expenses/components/ExpensesTable
 import { ExpenseModal, NewExpenseModal } from './expenses/components/NewExpenseModal.jsx';
 import { useExpenseActions } from './expenses/hooks/useExpenseActions.js';
 import { useExpensesData } from './expenses/hooks/useExpensesData.js';
+import { BrandService } from '../services/brandService.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 /**
  * Expenses.jsx - Layout Orchestrator
@@ -32,7 +34,7 @@ export function Expenses({
     fetchFreshExpenses: () => {}, search: '', setSearch: () => {},
     categoryFilter: 'الكل', setCategoryFilter: () => {},
     accountFilter: 'الكل', setAccountFilter: () => {},
-    dateFilter: 'all', setDateFilter: () => {}, currencyDisplay: "YER ﷼"
+    dateFilter: 'all', setDateFilter: () => {}, currencyDisplay: CurrencyService.getActiveCurrencyDef(currency).display
   }));
 
   const useActions = useExpenseActions || (() => ({
@@ -95,7 +97,7 @@ export function Expenses({
       <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
       <head><meta charset="UTF-8"><style>body{font-family:Arial;direction:rtl;}table{border-collapse:collapse;width:100%;direction:rtl;}th{background-color:#1e293b;color:#fff;border:1px solid #ccc;padding:8px;}td{border:1px solid #ccc;padding:6px;}</style></head>
       <body dir="rtl"><table border="1">
-        <tr style="background-color:#0f172a;color:#ffffff;"><th colspan="10" style="font-size:16px;padding:10px;">كشف المصروفات التشغيلية - Little Princesses ERP</th></tr>
+        <tr style="background-color:#0f172a;color:#ffffff;"><th colspan="10" style="font-size:16px;padding:10px;">كشف المصروفات التشغيلية - ${BrandService.getProfile().name}</th></tr>
         <tr style="background-color:#f1f5f9;"><td colspan="10">تاريخ التصدير: ${new Date().toLocaleDateString('ar-EG')} | إجمالي البنود: ${filteredExpenses.length}</td></tr>
         <tr><th>رقم السند</th><th>بند المصروف</th><th>البيان</th><th>المبلغ الصافي</th><th>العملة</th><th>مركز التكلفة</th><th>المستفيد</th><th>حساب الصرف</th><th>الحالة</th><th>التاريخ</th></tr>
         ${rowsHtml}
@@ -116,7 +118,7 @@ export function Expenses({
   };
 
   return (
-    <div className="space-y-2 animate-fadeIn text-right" dir="rtl">
+    <div className="space-y-2.5 animate-fadeIn text-right" dir="rtl">
       {Header && (
         <Header
           stats={stats}
@@ -130,7 +132,7 @@ export function Expenses({
         />
       )}
 
-      <div className="bg-[#111C38] rounded-xl border border-slate-800 shadow-xs overflow-hidden p-2.5 space-y-2 pb-6">
+      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden p-3.5 space-y-3">
         {FilterBar && (
           <FilterBar
             search={search} setSearch={setSearch}

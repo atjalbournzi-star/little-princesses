@@ -1,0 +1,144 @@
+/* enterpriseWorkspaceTokens.css — Concept 3: Sculpted Spatial Crystal Tokens (Light Pearl & Rich Plum Dark) */
+
+:root {
+  --lp-radius-panel: 24px;
+  --lp-radius-card: 20px;
+  --lp-radius-input: 14px;
+  --lp-radius-pill: 9999px;
+
+  /* Unified Plum Floating Capsule Topbar (100% matched to /hub & /suite/:suiteId) */
+  --lp-topbar-bg: linear-gradient(135deg, var(--lp-plum-deep) 0%, var(--lp-plum-mid) 100%);
+  --lp-topbar-border: rgba(255, 255, 255, 0.28);
+  --lp-topbar-shadow: 0 16px 36px -12px rgba(78, 8, 60, 0.44), 0 4px 12px -4px rgba(59, 5, 45, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --lp-topbar-divider: rgba(255, 255, 255, 0.36);
+
+  --lp-ws-optical-canvas: #090D16;
+  --lp-ws-optical-text: #F4EDF3;
+}
+
+:root,
+html:not(.dark) {
+  --lp-ws-canvas: #F6EEF8;
+  --lp-ambient-orb-1: radial-gradient(circle, rgba(232, 99, 196, 0.28) 0%, rgba(232, 99, 196, 0.10) 44%, rgba(232, 99, 196, 0) 74%);
+  --lp-ambient-orb-2: radial-gradient(circle, rgba(127, 23, 100, 0.18) 0%, rgba(182, 50, 141, 0.07) 48%, rgba(182, 50, 141, 0) 76%);
+  --lp-ambient-orb-3: radial-gradient(circle, rgba(244, 179, 226, 0.32) 0%, rgba(244, 179, 226, 0) 72%);
+
+  --lp-ws-glass-surface: rgba(255, 255, 255, 0.95);
+  --lp-ws-surface: rgba(255, 255, 255, 0.96);
+  --lp-ws-surface-solid: #FFFFFF;
+  --lp-ws-surface-muted: #FAF4FC;
+  --lp-ws-surface-hover: #FFFFFF;
+  --lp-ws-glass-pill-bg: rgba(255, 255, 255, 0.90);
+  --lp-ws-glass-pill-hover: rgba(255, 255, 255, 0.92);
+
+  --lp-ws-border: rgba(182, 50, 141, 0.15);
+  --lp-ws-border-strong: rgba(182, 50, 141, 0.34);
+  --lp-ws-elevation-shadow: rgba(78, 8, 60, 0.16);
+  --lp-ws-bevel-top: rgba(255, 255, 255, 0.96);
+  --lp-ws-bevel-bottom: rgba(182, 50, 141, 0.10);
+  --lp-ws-card-shadow: 0 10px 26px -12px var(--lp-ws-elevation-shadow), 0 2px 6px -2px rgba(59, 5, 45, 0.06), inset 0 1px 0 var(--lp-ws-bevel-top);
+  --lp-ws-card-hover-shadow: 0 24px 48px -14px rgba(182, 50, 141, 0.24), 0 8px 18px -6px rgba(78, 8, 60, 0.12), inset 0 1.5px 0 var(--lp-ws-bevel-top), inset 0 -1px 0 rgba(182, 50, 141, 0.16);
+
+  --lp-ws-input-bg: rgba(255, 255, 255, 0.92);
+  --lp-ws-input-border: rgba(182, 50, 141, 0.22);
+  --lp-ws-input-inset: inset 0 2px 5px rgba(78, 8, 60, 0.06), 0 1px 0 rgba(255, 255, 255, 0.88);
+  --lp-ws-text: #1E1320;
+  --lp-ws-text-muted: #645368;
+
+  --lp-ws-medallion-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.44) 0%, var(--lp-wedge-end) 48%, var(--lp-plum-mid) 100%);
+  --lp-ws-medallion-shadow: 0 6px 14px -4px rgba(182, 50, 141, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.68);
+  --lp-ws-medallion-fg: var(--lp-plum-mid);
+  --lp-ws-medallion-icon-fg: var(--lp-white);
+  --lp-ws-medallion-border: rgba(255, 255, 255, 0.54);
+
+  --lp-ws-focus-ring: rgba(182, 50, 141, 0.24);
+  --lp-ws-cta-grad: linear-gradient(135deg, var(--lp-plum-mid) 0%, var(--lp-wedge-start) 52%, var(--lp-wedge-end) 100%);
+  --lp-ws-cta-grad-hover: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 56%, var(--lp-wedge-hover) 100%);
+  --lp-ws-cta-shadow: 0 10px 22px -6px rgba(182, 50, 141, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.44);
+  --lp-ws-header-grad: var(--lp-topbar-bg);
+  --lp-ws-backdrop: rgba(22, 2, 18, 0.56);
+  --lp-ws-danger: #C93545;
+  --lp-ws-danger-bg: rgba(201, 53, 69, 0.09);
+  --lp-ws-danger-border: rgba(201, 53, 69, 0.28);
+  --lp-ws-success: #0F8A62;
+  --lp-ws-success-bg: rgba(15, 138, 98, 0.09);
+  --lp-ws-success-border: rgba(15, 138, 98, 0.28);
+
+  /* Align legacy CRM & Brand CSS custom properties with Sculpted Pearl Crystal */
+  --brand-light-gradient: var(--lp-ws-cta-grad);
+  --brand-light-gradient-hover: var(--lp-ws-cta-grad-hover);
+  --brand-light-shadow: var(--lp-ws-cta-shadow);
+  --crm-accent: var(--lp-plum-mid);
+  --crm-accent-soft: rgba(182, 50, 141, 0.10);
+  --crm-accent-border: rgba(182, 50, 141, 0.35);
+  --crm-kpi-icon-bg: var(--lp-ws-medallion-bg);
+  --crm-kpi-icon-color: var(--lp-ws-medallion-fg);
+  --crm-surface: var(--lp-ws-glass-surface);
+  --crm-surface-muted: var(--lp-ws-surface-muted);
+  --crm-border: var(--lp-ws-border);
+  --crm-text-primary: var(--lp-ws-text);
+  --crm-text-muted: var(--lp-ws-text-muted);
+  --crm-card-shadow: var(--lp-ws-card-shadow);
+}
+
+html:not(.dark) {
+  --lp-topbar-bg: linear-gradient(135deg, rgba(148, 30, 116, 0.78) 0%, rgba(182, 50, 141, 0.72) 52%, rgba(214, 82, 178, 0.74) 100%);
+  --lp-topbar-border: rgba(255, 255, 255, 0.46);
+  --lp-topbar-shadow: 0 14px 32px -12px rgba(182, 50, 141, 0.30), 0 4px 12px -4px rgba(127, 23, 100, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.54), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+  --lp-topbar-divider: rgba(255, 255, 255, 0.50);
+  --lp-topbar-pill-bg: rgba(255, 255, 255, 0.16);
+  --lp-topbar-pill-hover: rgba(255, 255, 255, 0.28);
+  --lp-topbar-pill-border: rgba(255, 255, 255, 0.36);
+  --lp-topbar-pill-border-hover: rgba(255, 255, 255, 0.64);
+  --lp-topbar-cta-bg: rgba(255, 255, 255, 0.28);
+  --lp-topbar-cta-hover: rgba(255, 255, 255, 0.40);
+  --lp-topbar-cta-border: rgba(255, 255, 255, 0.68);
+}
+
+html.dark {
+  --lp-ws-canvas: #150713;
+  --lp-ambient-orb-1: radial-gradient(circle, rgba(214, 72, 176, 0.14) 0%, rgba(152, 34, 116, 0.05) 46%, rgba(21, 7, 19, 0) 74%);
+  --lp-ambient-orb-2: radial-gradient(circle, rgba(127, 23, 100, 0.20) 0%, rgba(78, 8, 60, 0.07) 50%, rgba(21, 7, 19, 0) 76%);
+  --lp-ambient-orb-3: radial-gradient(circle, rgba(232, 99, 196, 0.10) 0%, rgba(21, 7, 19, 0) 72%);
+
+  --lp-ws-glass-surface: #210D1F;
+  --lp-ws-surface: #210D1F;
+  --lp-ws-surface-solid: #261024;
+  --lp-ws-surface-muted: #1B0919;
+  --lp-ws-surface-hover: #2E142B;
+  --lp-ws-glass-pill-bg: rgba(255, 255, 255, 0.07);
+  --lp-ws-glass-pill-hover: rgba(255, 255, 255, 0.14);
+
+  --lp-ws-border: rgba(244, 196, 232, 0.14);
+  --lp-ws-border-strong: rgba(245, 124, 213, 0.42);
+  --lp-ws-elevation-shadow: rgba(6, 1, 5, 0.55);
+  --lp-ws-bevel-top: rgba(255, 255, 255, 0.09);
+  --lp-ws-bevel-bottom: rgba(255, 255, 255, 0.03);
+  --lp-ws-card-shadow: 0 10px 26px -12px var(--lp-ws-elevation-shadow), inset 0 1px 0 var(--lp-ws-bevel-top);
+  --lp-ws-card-hover-shadow: 0 24px 48px -12px rgba(232, 99, 196, 0.28), 0 0 26px rgba(232, 99, 196, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 var(--lp-ws-bevel-bottom);
+
+  --lp-ws-input-bg: #120510;
+  --lp-ws-input-border: rgba(244, 196, 232, 0.18);
+  --lp-ws-input-inset: inset 0 2px 6px rgba(10, 2, 8, 0.48);
+  --lp-ws-text: #F7EEF6;
+  --lp-ws-text-muted: #D2B8CE;
+
+  --lp-ws-medallion-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.30) 0%, var(--lp-wedge-end) 46%, var(--lp-plum-mid) 100%);
+  --lp-ws-medallion-shadow: 0 6px 14px -4px rgba(14, 2, 11, 0.56), inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
+  --lp-ws-medallion-fg: var(--lp-brand-accent);
+  --lp-ws-medallion-icon-fg: var(--lp-white);
+  --lp-ws-medallion-border: rgba(255, 255, 255, 0.28);
+
+  --lp-ws-focus-ring: rgba(245, 124, 213, 0.32);
+  --lp-ws-cta-grad: linear-gradient(135deg, var(--lp-plum-mid) 0%, var(--lp-wedge-start) 52%, var(--lp-wedge-end) 100%);
+  --lp-ws-cta-grad-hover: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 56%, var(--lp-wedge-hover) 100%);
+  --lp-ws-cta-shadow: 0 10px 24px -5px rgba(232, 99, 196, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  --lp-ws-header-grad: var(--lp-topbar-bg);
+  --lp-ws-backdrop: rgba(14, 2, 11, 0.72);
+  --lp-ws-danger: #F87171;
+  --lp-ws-danger-bg: rgba(248, 113, 113, 0.14);
+  --lp-ws-danger-border: rgba(248, 113, 113, 0.32);
+  --lp-ws-success: #34D399;
+  --lp-ws-success-bg: rgba(52, 211, 153, 0.14);
+  --lp-ws-success-border: rgba(52, 211, 153, 0.32);
+}

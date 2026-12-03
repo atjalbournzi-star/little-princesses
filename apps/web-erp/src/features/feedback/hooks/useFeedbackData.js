@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { qualityMetrics } from '../utils/qualityMetrics.js';
 import { qualityProfiles } from '../utils/qualityProfiles.js';
 import { qualityAPI } from '../../../services/api/atelierApi.js';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/feedback/hooks/useFeedbackData.js
 // إدارة بيانات وحالات منظومة الملاحظات ومؤشرات الجودة
@@ -10,7 +11,8 @@ export function useFeedbackData({
   orders = [], factory = [], expenses = [], purchases = [],
   products = [], employees = [], currency
 }) {
-  const currencyDisplay = currency?.display || "YER ريال";
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
+  const currencyDisplay = activeCurrDef.display || activeCurrDef.code;
 
   const [masterEvaluations, setMasterEvaluations] = useState([]);
   const [inspections, setInspections] = useState([]);

@@ -7,7 +7,7 @@ import { formatApiError } from '../../../services/api/apiCore.js';
 import { UnitConversionService } from '../../../services/unitConversionService.js';
 import { MeasurementConverter } from '../../../utils/measurementConverter.js';
 export function useFactoryOrderActions(props) {
-  const { form, setForm, factory, setFactory, employees, orders, products, setInventory, customers, showToast, todayStrIso, stages, fabricInventory, setPrintModalData } = props;
+  const { form, setForm, factory, setFactory, employees, orders, setOrders, products, setInventory, customers, showToast, todayStrIso, stages, fabricInventory, setPrintModalData } = props;
   const service = FactoryService || {}, utils = FactoryUtils || {};
   const [actionLoadingId, setActionLoadingId] = React.useState(null);
   const handleStageEmpChange = (stageRole, empName) => {
@@ -59,7 +59,7 @@ export function useFactoryOrderActions(props) {
     const ordPd = parseFloat(ord.paid_amount ?? ord.advance_paid ?? ord.paid ?? ord.deposit ?? ord.deposit_amount ?? ord.paid_total ?? 0) || 0, ordRem = Math.max(0, finalTot - ordPd);
     const targetDueDate = ord.delivery_date || ord.due_date || ord.delivery_date_iso || ord.target_date || (utils.addDays ? utils.addDays(todayStrIso, 4) : ''), autoM = utils.autoDistributeMilestones ? utils.autoDistributeMilestones(todayStrIso, targetDueDate) : {};
     const wageSvc = WageMatrixService || {}, stageWages = wageSvc.resolveStageWages ? wageSvc.resolveStageWages(prod, form) : {};
-    const pkgW = String(prod?.packaging_cost || prod?.packager_wage || stageWages.packaging_cost || stageWages.packager_wage || p.packager_wage || '');
+    const pkgW = String(prod?.packaging_cost || prod?.packager_wage || stageWages.packaging_cost || stageWages.packager_wage || form.packager_wage || '');
     setForm(p => ({
       ...p, order_no: ord.order_no || val, customer: ord.customer_name || ord.customer || '', customer_name: ord.customer_name || ord.customer || '',
       child_name: ord.child_name || '', selected_color: ordColor, color: ordColor, dress_color: ordColor, product: prod?.model_name || prod?.name || ord.product_name || ord.product || '', product_name: prod?.model_name || prod?.name || ord.product_name || ord.product || '',

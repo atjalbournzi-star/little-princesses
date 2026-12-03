@@ -5,6 +5,8 @@
 from contextlib import contextmanager
 import os
 import threading
+import time
+import psycopg2
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
 from config import get_database_url
@@ -13,23 +15,68 @@ _POOL = None
 _LOCK = threading.RLock()
 
 
+def _create_pool() -> ThreadedConnectionPool:
+    dsn = get_database_url()
+    if not dsn:
+        raise RuntimeError('MARKETING_DATABASE_URL / DATABASE_URL is not configured in .env')
+    min_c = int(os.environ.get('DB_POOL_MIN', 1))
+    max_c = int(os.environ.get('DB_POOL_MAX', 10))
+    last_err = None
+    for attempt in range(3):
+        try:
+            return ThreadedConnectionPool(
+                min_c, max_c, dsn=dsn,
+                connect_timeout=10, keepalives=1,
+                keepalives_idle=20, keepalives_interval=5, keepalives_count=4,
+            )
+        except psycopg2.OperationalError as exc:
+            last_err = exc
+            time.sleep(0.5 * (attempt + 1))
+    raise last_err
+
+
 def _get_pool() -> ThreadedConnectionPool:
     global _POOL
     with _LOCK:
         if _POOL is None:
-            dsn = get_database_url()
-            if not dsn:
-                raise RuntimeError('MARKETING_DATABASE_URL / DATABASE_URL is not configured in .env')
-            min_c = int(os.environ.get('DB_POOL_MIN', 1))
-            max_c = int(os.environ.get('DB_POOL_MAX', 10))
-            _POOL = ThreadedConnectionPool(min_c, max_c, dsn=dsn)
+            _POOL = _create_pool()
         return _POOL
+
+
+def _reset_pool():
+    global _POOL
+    with _LOCK:
+        if _POOL is not None:
+            try:
+                _POOL.closeall()
+            except Exception:
+                pass
+            _POOL = None
+
+
+def _acquire_marketing_conn():
+    for attempt in range(2):
+        pool = _get_pool()
+        conn = pool.getconn()
+        try:
+            if getattr(conn, 'closed', 0):
+                raise psycopg2.InterfaceError('closed connection')
+            with conn.cursor() as chk_cur:
+                chk_cur.execute("SET search_path TO marketing;")
+            return pool, conn
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            try:
+                pool.putconn(conn, close=True)
+            except Exception:
+                pass
+            _reset_pool()
+            if attempt == 1:
+                raise
 
 
 @contextmanager
 def get_marketing_cursor(commit: bool = False):
-    pool = _get_pool()
-    conn = pool.getconn()
+    pool, conn = _acquire_marketing_conn()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("SET search_path TO marketing;")
@@ -37,7 +84,13 @@ def get_marketing_cursor(commit: bool = False):
         if commit:
             conn.commit()
     except Exception:
-        conn.rollback()
+        try:
+            conn.rollback()
+        except Exception:
+            pass
         raise
     finally:
-        pool.putconn(conn)
+        try:
+            pool.putconn(conn)
+        except Exception:
+            pass

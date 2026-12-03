@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { OrdersOpsDropdown } from './OrdersOpsDropdown.jsx';
 
 // src/features/orders/components/POSHeader.jsx
-// شريط ترويسة ومؤشرات نقاط البيع والكاشير السريع محكم الارتفاع
+// الشريط الموحّد لأوامر المبيعات ونقاط البيع بنفس مقاسات وتصميم شاشة العملاء
 
 export function POSHeader({
   activeMode = 'pos',
@@ -10,17 +11,13 @@ export function POSHeader({
   ordersCount = 0,
   onOpenScanDeliver,
   onOpenSizeExchange,
+  onOpenNewOrder,
+  isEditing = false,
+  onCancelEdit,
   stats = {},
-  currencyDisplay = "YER ريال"
 }) {
-  const user = window.currentUser || { full_name: 'الصالة' };
-  const cashierName = user.full_name || user.username || 'الصالة';
-  const currCode = typeof currencyDisplay === 'string'
-    ? currencyDisplay.split(' ')[0]
-    : (currencyDisplay?.code || currencyDisplay?.display?.split(' ')[0] || 'YER');
-
-  const [isZenMode, setIsZenMode] = React.useState(() => {
-    try { return localStorage.getItem('erp_sidebar_collapsed') === 'true'; } catch(e) { return false; }
+  const [isZenMode, setIsZenMode] = useState(() => {
+    try { return localStorage.getItem('erp_sidebar_collapsed') === 'true'; } catch { return false; }
   });
 
   const toggleZenMode = () => {
@@ -29,109 +26,106 @@ export function POSHeader({
     window.dispatchEvent(new CustomEvent('erp:sidebarToggle', { detail: { isCollapsed: next } }));
   };
 
-  const totalOrders = Number(stats.totalOrders ?? ordersCount ?? 0).toLocaleString('en-US');
-  const totalSales = Number(stats.totalSales || 0).toLocaleString('en-US');
-  const totalPaid = Number(stats.totalPaid || 0).toLocaleString('en-US');
+  const totalOrders = Number(stats.totalOrders ?? ordersCount ?? 0);
+  const normalizedMode = activeMode === 'pos' ? 'pos' : 'archive';
 
   return (
-    <div className="min-h-[36px] py-1.5 px-2.5 mb-1.5 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-lg shrink-0 select-none shadow-xs transition-colors" dir="rtl">
-      {/* Right side: Title + Active Cashier badge + Mode switcher + Focus Mode */}
-      <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-        <span className="text-[11.5px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-          <svg className="w-3.5 h-3.5 text-pink-600 fill-pink-600 shrink-0" viewBox="0 0 24 24">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-          </svg>
-          نقطة البيع السريع
+    <div
+      className="lp-crm-portal-card min-h-[48px] py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[20px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 shrink-0 select-none relative z-30 overflow-visible"
+      dir="rtl"
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="text-[13px] font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2.5 min-w-0">
+          <span className="lp-mini-medallion w-8 h-8 rounded-full shrink-0 flex items-center justify-center">
+            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </span>
+          <span className="truncate">أوامر المبيعات ونقاط البيع</span>
+        </div>
+        <span className="lp-crm-kpi-chip text-[10.5px] bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/70 dark:text-pink-300 font-bold px-2.5 py-0.5 rounded-full border dark:border-pink-800/60 font-mono tabular-nums shrink-0">
+          {totalOrders.toLocaleString('en-US')} طلب
         </span>
-        <span className="text-slate-300 dark:text-slate-700 hidden sm:inline shrink-0">|</span>
-        <span className="text-[10.5px] text-emerald-600 dark:text-emerald-400 font-mono font-bold truncate max-w-[130px] shrink-0">
-          الكاشير: {cashierName}
-        </span>
+      </div>
 
-        {/* Zen / Focus Mode Toggle */}
-        <button
-          type="button"
-          onClick={toggleZenMode}
-          className={`flex items-center gap-1 h-6 px-2 text-[10.5px] font-medium rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
-            isZenMode
-              ? 'bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800 shadow-2xs'
-              : 'bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700'
-          }`}
-          title={isZenMode ? "إظهار القائمة الجانبية" : "وضع التركيز (طي القائمة لتوسيع مساحة الشاشة)"}
-        >
-          <span>{isZenMode ? "🖥️ وضع عادي" : "⚡ وضع التركيز"}</span>
-        </button>
-
+      <div className="flex items-center gap-1.5 flex-wrap shrink-0">
         {setActiveMode && (
-          <div className="flex flex-wrap items-center bg-slate-100 dark:bg-slate-900/90 p-0.5 rounded-md border border-slate-200 dark:border-slate-700/80 shrink-0">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-full border border-slate-200 dark:border-slate-700 shrink-0">
             <button
               type="button"
+              data-testid="orders-tab-pos"
               onClick={() => setActiveMode('pos')}
-              className={`h-5 px-2 rounded text-[10px] font-medium transition cursor-pointer flex items-center whitespace-nowrap ${
-                activeMode === 'pos' ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              className={`no-lift h-7 px-3.5 text-[11px] font-bold rounded-full flex items-center gap-1.5 transition cursor-pointer shrink-0 border ${
+                normalizedMode === 'pos'
+                  ? 'lp-brand-active bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800/70 shadow-2xs'
+                  : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/70'
               }`}
             >
-              <span>كاشير</span>
-              {cartCount > 0 && <span className="mr-1 bg-white text-pink-600 px-1 rounded-full text-[8.5px] font-mono">{cartCount}</span>}
+              <span>نقطة البيع</span>
+              {cartCount > 0 && (
+                <span className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-mono tabular-nums ${normalizedMode === 'pos' ? 'bg-white text-fuchsia-800 dark:bg-pink-900/70 dark:text-pink-100' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`}>
+                  {cartCount}
+                </span>
+              )}
             </button>
+
             <button
               type="button"
-              onClick={() => setActiveMode('ready')}
-              className={`h-5 px-2 rounded text-[10px] font-medium transition cursor-pointer flex items-center whitespace-nowrap ${
-                activeMode === 'ready' ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>جاهز للتسليم 📦</span>
-              {Number(stats.readyCount || 0) > 0 && <span className="mr-1 bg-emerald-500 text-white px-1 rounded-full text-[8.5px] font-mono">{stats.readyCount}</span>}
-            </button>
-            <button
-              type="button"
+              data-testid="orders-tab-registry"
               onClick={() => setActiveMode('archive')}
-              className={`h-5 px-2 rounded text-[10px] font-medium transition cursor-pointer flex items-center whitespace-nowrap ${
-                activeMode === 'archive' ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              className={`no-lift h-7 px-3.5 text-[11px] font-bold rounded-full flex items-center gap-1.5 transition cursor-pointer shrink-0 border ${
+                normalizedMode === 'archive'
+                  ? 'lp-brand-active bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800/70 shadow-2xs'
+                  : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/70'
               }`}
             >
-              <span>الأرشيف ({ordersCount})</span>
+              <span>سجل الطلبات</span>
+              <span className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-mono tabular-nums ${normalizedMode === 'archive' ? 'bg-white text-fuchsia-800 dark:bg-pink-900/70 dark:text-pink-100' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`}>
+                {totalOrders.toLocaleString('en-US')}
+              </span>
             </button>
           </div>
         )}
 
-        {onOpenScanDeliver && (
+        <OrdersOpsDropdown
+          onOpenScanDeliver={onOpenScanDeliver}
+          onOpenSizeExchange={onOpenSizeExchange}
+        />
+
+        {normalizedMode === 'archive' && onOpenNewOrder && !isEditing && (
           <button
             type="button"
-            onClick={onOpenScanDeliver}
-            className="hidden md:flex items-center gap-1 h-6 px-2 text-[10.5px] font-medium rounded-md bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-700/60 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-900/50 cursor-pointer shrink-0 whitespace-nowrap transition"
-            title="تسليم فوري بالمسح"
+            onClick={onOpenNewOrder}
+            className="lp-brand-cta no-lift h-7 px-3.5 text-[11px] font-bold rounded-full flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0"
           >
-            <span>📷</span>
-            <span>مسح تسليم</span>
+            <span>+ طلب جديد</span>
           </button>
         )}
 
-        {onOpenSizeExchange && (
+        {isEditing && onCancelEdit && (
           <button
             type="button"
-            onClick={onOpenSizeExchange}
-            className="flex items-center gap-1 h-6 px-2 text-[10.5px] font-bold rounded-md bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-700/60 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 cursor-pointer shrink-0 whitespace-nowrap transition"
-            title="استبدال مقاس لفاتورة سابقة"
+            onClick={onCancelEdit}
+            className="no-lift h-7 px-3 text-[11px] font-bold rounded-full border transition cursor-pointer whitespace-nowrap shrink-0"
+            style={{ backgroundColor: 'var(--lp-ws-danger-bg)', color: 'var(--lp-ws-danger)', borderColor: 'var(--lp-ws-danger-border)' }}
           >
-            <span>🔄</span>
-            <span>استبدال مقاس</span>
+            إلغاء التعديل 
           </button>
         )}
-      </div>
 
-      {/* Left side: Luxury KPI Pills */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] shrink-0 max-w-full">
-        <span className="h-6 px-2.5 rounded-md bg-white dark:bg-[#111C38] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 flex items-center gap-1 text-[11px] font-medium shadow-2xs whitespace-nowrap shrink-0">
-          <span>الطلبات:</span> <b dir="ltr" className="text-slate-900 dark:text-white font-mono font-bold tabular-nums">{totalOrders}</b>
-        </span>
-        <span className="h-6 px-2.5 rounded-md bg-pink-50/70 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-900/60 flex items-center gap-1 text-[11px] font-medium shadow-2xs whitespace-nowrap shrink-0">
-          <span>المبيعات:</span> <b dir="ltr" className="font-mono font-bold text-pink-600 dark:text-pink-400 tabular-nums">{totalSales} {currCode}</b>
-        </span>
-        <span className="h-6 px-2.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 flex items-center gap-1 text-[11px] font-medium shadow-2xs whitespace-nowrap shrink-0">
-          <span>المحصل:</span> <b dir="ltr" className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{totalPaid} {currCode}</b>
-        </span>
+        {normalizedMode === 'pos' && (
+          <button
+            type="button"
+            onClick={toggleZenMode}
+            className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border flex items-center justify-center transition cursor-pointer shrink-0"
+            title={isZenMode ? 'إظهار القائمة الجانبية' : 'وضع التركيز لتوسيع مساحة الشاشة'}
+            aria-label="وضع التركيز"
+          >
+            <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   );

@@ -41,8 +41,8 @@ export function JobOrderFormFields({
   handleOrderSelect, handleStageEmpChange, handleStageChange, handleProductChange,
   handleSizeChange, setModelPreviewData, fabricInventory = []
 }) {
-  const inputCls = 'w-full h-8 px-2.5 py-1 rounded-lg border border-[#CBD5E1] dark:border-slate-700/80 bg-white dark:bg-slate-950/80 text-[#0F172A] dark:text-slate-100 text-xs font-medium focus:border-rose-500/60 focus:ring-1 focus:ring-rose-500/30 transition-all outline-none';
-  const labelCls = 'block text-[11px] font-semibold text-[#0F172A] dark:text-slate-200 mb-1', sizeChart = FactorySizeChart || {}, isReadyToWear = form.production_type === 'ready_to_wear', isOrderSelected = !isReadyToWear && Boolean(form.order_no);
+  const inputCls = 'w-full h-8 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 text-xs font-medium focus:border-rose-500/60 focus:ring-1 focus:ring-rose-500/30 transition-all outline-none';
+  const labelCls = 'block text-[11px] font-semibold text-slate-900 dark:text-slate-200 mb-1', sizeChart = FactorySizeChart || {}, isReadyToWear = form.production_type === 'ready_to_wear', isOrderSelected = !isReadyToWear && Boolean(form.order_no);
   const bespokeList = FactoryUtils?.getBespokeOrdersList ? FactoryUtils.getBespokeOrdersList(orders, customers, products) : (orders || []), selectedOrder = bespokeList.find(o => String(o.order_no || o.id) === String(form.order_no));
   React.useEffect(() => {
     if (/^\d{10,}$/.test(String(form.order_no || '')) || (form.order_no && !bespokeList.some(o => String(o.order_no || o.id) === String(form.order_no)))) {
@@ -115,17 +115,17 @@ export function JobOrderFormFields({
         <label className={labelCls}>{isReadyToWear ? 'رقم دفعة الإنتاج الجاهز' : 'رقم الطلب والفاتورة'} <span className="text-rose-400 font-bold">*</span></label>
         {!isReadyToWear ? (
           <select className={inputCls} value={form.order_no || form.order_id || form.id || ''} onChange={onInternalOrderSelect}>
-            <option value="" className="bg-white dark:bg-slate-900 text-[#0F172A] dark:text-slate-200">-- اختر الطلب المعمد --</option>
+            <option value="" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-200">-- اختر الطلب المعمد --</option>
             {Boolean(form.order_no && !bespokeList.some(o => String(o.order_no || o.id) === String(form.order_no))) && (
-              <option value={form.order_no} className="bg-white dark:bg-slate-900 text-[#0F172A] dark:text-slate-200">[{form.order_no}]{(form.customer_name || form.customer) ? ` - ${form.customer_name || form.customer}` : ''}</option>
+              <option value={form.order_no} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-200">[{form.order_no}]{(form.customer_name || form.customer) ? ` - ${form.customer_name || form.customer}` : ''}</option>
             )}
-            {bespokeList.map(o => <option key={o.order_no || o.id} value={o.order_no || o.id} className="bg-white dark:bg-slate-900 text-[#0F172A] dark:text-slate-200">[{o.display_code || o.order_no || o.id || 'ORD'}]{(o.customer_name || o.customer) ? ` - ${o.customer_name || o.customer}` : ''}{o.child_name ? ` (${o.child_name})` : ''}</option>)}
+            {bespokeList.map(o => <option key={o.order_no || o.id} value={o.order_no || o.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-200">[{o.display_code || o.order_no || o.id || 'ORD'}]{(o.customer_name || o.customer) ? ` - ${o.customer_name || o.customer}` : ''}{o.child_name ? ` (${o.child_name})` : ''}</option>)}
           </select>
         ) : <input type="text" className={inputCls + ' font-mono font-bold text-cyan-600 dark:text-cyan-400'} value={form.order_no || ''} onChange={e => setForm({ ...form, order_no: e.target.value })} />}
       </div>
       {!isReadyToWear ? (
         <React.Fragment>
-          <div className="lg:col-span-2"><div className="flex justify-between items-center mb-1"><label className={labelCls + ' mb-0'}>اسم العميل</label>{isOrderSelected && <span className="text-[10px] text-rose-500 dark:text-rose-400 font-semibold">🔒 مقفل</span>}</div><input type="text" readOnly={isOrderSelected} className={inputCls + (isOrderSelected ? ' bg-[#F8FAFC] dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 cursor-not-allowed border-[#CBD5E1] dark:border-slate-800' : ' font-semibold')} value={form.customer || form.customer_name || ''} onChange={e => setForm({ ...form, customer: e.target.value, customer_name: e.target.value })} /></div>
+          <div className="lg:col-span-2"><div className="flex justify-between items-center mb-1"><label className={labelCls + ' mb-0'}>اسم العميل</label>{isOrderSelected && <span className="text-[10px] text-rose-500 dark:text-rose-400 font-semibold">🔒 مقفل</span>}</div><input type="text" readOnly={isOrderSelected} className={inputCls + (isOrderSelected ? ' bg-slate-50 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 cursor-not-allowed border-slate-200 dark:border-slate-800' : ' font-semibold')} value={form.customer || form.customer_name || ''} onChange={e => setForm({ ...form, customer: e.target.value, customer_name: e.target.value })} /></div>
           <div className="lg:col-span-2"><div className="flex justify-between items-center mb-1"><label className={labelCls + ' mb-0 text-rose-600 dark:text-rose-400'}>اسم المستفيد</label>{isOrderSelected && <span className="text-[10px] text-rose-500 dark:text-rose-400 font-semibold">🔒 مقفل</span>}</div><input type="text" readOnly={isOrderSelected} className={inputCls + ' bg-rose-50 dark:bg-rose-500/10 font-semibold text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/20' + (isOrderSelected ? ' cursor-not-allowed' : '')} value={form.child_name || ''} onChange={e => setForm({ ...form, child_name: e.target.value })} /></div>
         </React.Fragment>
       ) : (
@@ -135,7 +135,7 @@ export function JobOrderFormFields({
         </React.Fragment>
       )}
       {!isReadyToWear && isOrderSelected && (totVal > 0 || paidVal > 0) && (
-        <div className="lg:col-span-6 p-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-900/90 border border-[#CBD5E1] dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs">
+        <div className="lp-crm-section-box lg:col-span-6 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs">
           <div className="flex items-center gap-2">
             <span className="text-pink-600 dark:text-pink-400 font-bold text-[11px]">💳 موقف سداد الفستان:</span>
             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${isPaid ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : (paidVal > 0 ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800')}`}>
@@ -144,7 +144,7 @@ export function JobOrderFormFields({
           </div>
           <div className="flex items-center gap-3 font-mono text-[11px] flex-wrap">
             <span className="text-slate-600 dark:text-slate-300">
-              الإجمالي: <strong className="text-[#0F172A] dark:text-white">{totVal.toLocaleString()} {form.currency || 'YER'}</strong>
+              الإجمالي: <strong className="text-slate-900 dark:text-white">{totVal.toLocaleString()} {form.currency || 'YER'}</strong>
               {((form.delivery_payment_mode || selectedOrder?.delivery_payment_mode) === 'PREPAID_VIA_ATELIER' && Number(form.delivery_fee || selectedOrder?.delivery_fee || 0) > 0) && (
                 <span className="text-[10px] text-cyan-600 dark:text-cyan-400 font-sans mr-1">({(totVal - Number(form.delivery_fee || selectedOrder?.delivery_fee || 0)).toLocaleString()} فستان + {Number(form.delivery_fee || selectedOrder?.delivery_fee || 0).toLocaleString()} توصيل)</span>
               )}
@@ -186,7 +186,7 @@ export function JobOrderFormFields({
           {(curProduct || prodImg) && <button type="button" onClick={() => setModelPreviewData && setModelPreviewData({ isOpen: true, product: curProduct, imageUrl: prodImg, modelName: curProduct?.model_name || curProduct?.name || form.product_name || form.product })} className="text-[10px] text-rose-600 dark:text-rose-400 hover:underline font-semibold flex items-center gap-1 cursor-pointer"><span>👁️ معاينة وتكبير</span></button>}
         </div>
         <div className="flex items-center gap-2">
-          <div onClick={() => { if (setModelPreviewData && (prodImg || curProduct)) setModelPreviewData({ isOpen: true, product: curProduct, imageUrl: prodImg, modelName: curProduct?.model_name || curProduct?.name || form.product_name || form.product }); }} className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer overflow-hidden transition-all ${prodImg ? 'border-rose-500/40 hover:ring-2 hover:ring-rose-500 bg-[#F8FAFC] dark:bg-slate-900' : 'border-[#CBD5E1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900'}`} title={prodImg ? 'انقر لتكبير صورة الموديل 🔍' : 'معاينة الموديل'}>{prodImg ? <img src={prodImg} alt={form.product || 'model'} className="w-full h-full object-cover" /> : <span className="text-sm">👗</span>}</div>
+          <div onClick={() => { if (setModelPreviewData && (prodImg || curProduct)) setModelPreviewData({ isOpen: true, product: curProduct, imageUrl: prodImg, modelName: curProduct?.model_name || curProduct?.name || form.product_name || form.product }); }} className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer overflow-hidden transition-all ${prodImg ? 'border-rose-500/40 hover:ring-2 hover:ring-rose-500 bg-slate-50 dark:bg-slate-900' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900'}`} title={prodImg ? 'انقر لتكبير صورة الموديل 🔍' : 'معاينة الموديل'}>{prodImg ? <img src={prodImg} alt={form.product || 'model'} className="w-full h-full object-cover" /> : <span className="text-sm">👗</span>}</div>
           <select className={inputCls + ' font-semibold'} value={curProduct ? (curProduct.id || curProduct.product_id) : (form.product_id || form.product_name || form.product || '')} onChange={onModelSelectChange}>
             <option value="" className="bg-white dark:bg-slate-900">-- اختر الموديل من الكتالوج --</option>
             {Boolean((form.product_name || form.product) && !curProduct) && <option value={form.product_id || form.product_name || form.product} className="bg-white dark:bg-slate-900">{form.product_name || form.product} [معتمد بالطلب]</option>}

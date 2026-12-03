@@ -166,6 +166,8 @@ def delete_employee(payload):
         cur.execute("SELECT id, name, role FROM employees WHERE id = %s;", (emp_id,))
         emp_row = cur.fetchone()
         emp_name = emp_row['name'] if emp_row else emp_id
+        from .pg_ifrs_reversal import assert_employee_deletable
+        assert_employee_deletable(cur, emp_id)
         cur.execute("DELETE FROM payroll WHERE employee_id = %s;", (emp_id,))
         cur.execute("DELETE FROM employees WHERE id = %s;", (emp_id,))
         log_audit_event(

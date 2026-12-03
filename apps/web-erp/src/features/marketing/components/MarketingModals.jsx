@@ -16,8 +16,8 @@ export function MarketingModals({
     <>
       {/* ── مودال تصدير التقارير ── */}
       {showExportModal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
-          <div className="bg-white dark:bg-[#111C38] rounded-xl p-4 max-w-md w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
+          <div className="bg-white dark:bg-slate-900 rounded-[20px] p-5 max-w-md w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
               <h3 className="font-bold text-slate-900 dark:text-white text-xs">تصدير التقارير التسويقية</h3>
               <button onClick={() => setShowExportModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold text-sm cursor-pointer">✕</button>
@@ -33,7 +33,7 @@ export function MarketingModals({
                   key={opt.fmt}
                   onClick={async () => {
                     const res = await marketingAPI.exportReport(opt.fmt, 'executive');
-                    if (showToast) showToast(res.message);
+                    if (showToast) showToast(res?.message || 'تم تجهيز التقرير بنجاح');
                     setShowExportModal(false);
                   }}
                   className="p-2.5 bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-lg text-center hover:bg-slate-100 dark:hover:bg-slate-800/80 transition cursor-pointer"
@@ -48,8 +48,8 @@ export function MarketingModals({
 
       {/* ── مودال تحليل المحادثة (Customer Intelligence) ── */}
       {selectedCustomerDetail && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
-          <div className="bg-white dark:bg-[#111C38] rounded-xl p-4 max-w-lg w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800 max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
+          <div className="bg-white dark:bg-slate-900 rounded-[20px] p-5 max-w-lg w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
               <div>
                 <h3 className="font-bold text-slate-900 dark:text-white text-xs">تحليل محادثة - {selectedCustomerDetail.name}</h3>
@@ -71,7 +71,7 @@ export function MarketingModals({
             </div>
             <button
               onClick={() => setSelectedCustomerDetail(null)}
-              className="w-full h-7 rounded-lg bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs transition cursor-pointer"
+              className="lp-brand-cta w-full h-8 rounded-full font-bold text-[11px] transition cursor-pointer"
             >إغلاق</button>
           </div>
         </div>
@@ -79,8 +79,8 @@ export function MarketingModals({
 
       {/* ── مودال تفاصيل المنتج ── */}
       {selectedProductDetail && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
-          <div className="bg-white dark:bg-[#111C38] rounded-xl p-4 max-w-xl w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800 max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
+          <div className="bg-white dark:bg-slate-900 rounded-[20px] p-5 max-w-xl w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
               <div>
                 <h3 className="font-bold text-slate-900 dark:text-white text-xs">تفاصيل المنتج - {selectedProductDetail.model_name}</h3>
@@ -98,7 +98,7 @@ export function MarketingModals({
             </div>
             <button
               onClick={() => setSelectedProductDetail(null)}
-              className="w-full h-7 rounded-lg bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs transition cursor-pointer"
+              className="lp-brand-cta w-full h-8 rounded-full font-bold text-[11px] transition cursor-pointer"
             >إغلاق</button>
           </div>
         </div>

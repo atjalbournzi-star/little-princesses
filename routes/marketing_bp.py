@@ -1,6 +1,7 @@
-﻿# routes/marketing_bp.py
+# routes/marketing_bp.py
 # Marketing Campaigns, Content, Social Webhooks & AI Flask Blueprint
 
+import uuid
 from flask import Blueprint, request, jsonify
 from db_client import get_db_cursor
 from services.security import translate_shield_error
@@ -57,7 +58,7 @@ def save_campaign():
     try:
         data = request.get_json(silent=True) or {}
         with get_db_cursor(commit=True) as cur:
-            cid = data.get('campaign_id') or f"CAMP-{int(request.args.get('t', 0)) or 1001}"
+            cid = data.get('campaign_id') or f"CAMP-{uuid.uuid4().hex[:8].upper()}"
             cur.execute("""
                 INSERT INTO campaigns (campaign_id, campaign_name, platform, status, budget, actual_spend, created_at)
                 VALUES (%s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
@@ -116,11 +117,18 @@ def social_webhook():
 
 @marketing_bp.route('/api/marketing/ai/analysis', methods=['GET'])
 def ai_analysis():
-    return jsonify({
-        'success': True,
-        'summary': 'أداء الحملات التسويقية ممتاز ويحقق عائداً إيجابياً',
-        'recommendations': ['زيادة ميزانية إعلانات إنستغرام لفساتين السهرة', 'نشر محتوى فيديو لمراحل الخياطة']
-    }), 200
+    try:
+        with get_db_cursor(commit=False) as cur:
+            cur.execute("SELECT COUNT(*) AS cnt, COALESCE(SUM(budget), 0) AS budget, COALESCE(SUM(actual_spend), 0) AS spend FROM campaigns")
+            s = cur.fetchone() or {}
+        cnt, bud, spd = int(s.get('cnt') or 0), float(s.get('budget') or 0), float(s.get('spend') or 0)
+        util = round((spd / bud) * 100, 1) if bud > 0 else 0.0
+        summary = f"إجمالي الحملات: {cnt} | نسبة استهلاك الميزانية: {util}%" if cnt else "لا توجد حملات كافية للتحليل بعد"
+        recs = [] if cnt == 0 else ([f"تنبيه: تجاوز الإنفاق {util}% من الميزانية المرصودة"] if util > 90 else [])
+        return jsonify({'success': True, 'summary': summary, 'recommendations': recs, 'metrics': {'total_campaigns': cnt, 'budget': bud, 'spend': spd, 'utilization_pct': util}}), 200
+    except Exception as e:
+        code, msg = translate_shield_error(e)
+        return jsonify({'success': False, 'error': msg, 'recommendations': []}), code
 
 
 @marketing_bp.route('/api/marketing/ai/insights', methods=['GET'])

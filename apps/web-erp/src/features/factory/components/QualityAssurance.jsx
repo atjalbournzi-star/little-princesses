@@ -135,39 +135,39 @@ const [selectedOrderCode, setSelectedOrderCode] = React.useState('');
   const setItem = (key, val) => { setChecklist(p => ({ ...p, [key]: val })); if (val === 'fail') setReworkActive(true); };
 
   return (
-    <div onClick={closeHandler} className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/80 backdrop-blur-sm animate-fadeIn cursor-pointer" dir="rtl">
-      <div onClick={e => e.stopPropagation()} className="bg-[#111C38] border border-slate-700/90 rounded-2xl max-w-xl w-full p-5 shadow-2xl text-right max-h-[92vh] overflow-y-auto space-y-4 cursor-default">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-700/60">
+    <div onClick={closeHandler} className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/60 backdrop-blur-xs animate-fadeIn cursor-pointer" dir="rtl">
+      <div onClick={e => e.stopPropagation()} className="lp-crm-portal-card bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700/90 rounded-[24px] max-w-xl w-full p-5 shadow-2xl text-right max-h-[92vh] overflow-y-auto space-y-3.5 cursor-default">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700/60">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-white font-bold text-sm">كود الفستان: #{String(selectedOrderCode).replace(/^#/, '')}</span>
+              <span className="text-slate-900 dark:text-white font-extrabold text-sm">كود الفستان: #{String(selectedOrderCode).replace(/^#/, '')}</span>
               <span className="text-slate-400 text-xs">•</span>
-              <span className="text-white font-bold text-sm">{dressModel}</span>
+              <span className="text-slate-900 dark:text-white font-extrabold text-sm">{dressModel}</span>
               <span className="text-slate-400 text-xs">•</span>
-              <span className="text-white font-bold text-sm">الخياط المسؤول: {tailorName}</span>
+              <span className="text-slate-900 dark:text-white font-extrabold text-sm">الخياط المسؤول: {tailorName}</span>
             </div>
             <div className="flex items-center gap-2 pt-0.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse" />
                 قيد الفحص الفني قبل التسليم
               </span>
             </div>
           </div>
-          <button type="button" onClick={(e) => { setIsVisible(false); closeHandler(e); if (typeof onClose === 'function') onClose(); }} className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center text-xs cursor-pointer transition">✕</button>
+          <button type="button" onClick={(e) => { setIsVisible(false); closeHandler(e); if (typeof onClose === 'function') onClose(); }} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 font-bold flex items-center justify-center text-xs cursor-pointer transition">✕</button>
         </div>
 
         <div className="space-y-2">
           {QC_ITEMS.map(item => {
             const isPass = checklist[item.id] === 'pass';
             return (
-              <div key={item.id} className="p-2.5 rounded-xl bg-[#0B132B] border border-slate-800 flex items-center justify-between gap-3">
+              <div key={item.id} className="lp-crm-section-box p-2.5 rounded-2xl bg-slate-50 dark:bg-[#0B132B] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-white font-bold text-xs">{item.title}</h4>
-                  <p className="text-slate-300 text-[11px] mt-0.5 truncate">{item.desc}</p>
+                  <h4 className="text-slate-900 dark:text-white font-bold text-xs">{item.title}</h4>
+                  <p className="text-slate-500 dark:text-slate-300 text-[11px] mt-0.5 truncate">{item.desc}</p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onClick={() => setItem(item.id, 'pass')} className={`h-7.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${isPass ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-800 text-slate-400 hover:text-white'}`}>✓ Pass</button>
-                  <button type="button" onClick={() => setItem(item.id, 'fail')} className={`h-7.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${!isPass ? 'bg-rose-600 text-white shadow-xs' : 'bg-slate-800 text-slate-400 hover:text-white'}`}>⚠ Fail</button>
+                  <button type="button" onClick={() => setItem(item.id, 'pass')} className={`h-7.5 px-3 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1 ${isPass ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}>✓ Pass</button>
+                  <button type="button" onClick={() => setItem(item.id, 'fail')} className={`h-7.5 px-3 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1 ${!isPass ? 'bg-rose-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}>⚠ Fail</button>
                 </div>
               </div>
             );
@@ -175,12 +175,12 @@ const [selectedOrderCode, setSelectedOrderCode] = React.useState('');
         </div>
 
         {reworkActive && (
-          <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 space-y-2 animate-fadeIn">
-            <span className="text-white font-bold text-xs block">تفاصيل تذكرة التعديل للخياط (Rework Ticket)</span>
+          <div className="p-3 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 space-y-2 animate-fadeIn">
+            <span className="text-rose-800 dark:text-white font-bold text-xs block">تفاصيل تذكرة التعديل للخياط (Rework Ticket)</span>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-white font-bold text-[11px] block mb-1">نوع العيب المرصود</label>
-                <select value={defectReason} onChange={e => setDefectReason(e.target.value)} className="w-full h-7.5 px-2.5 rounded-lg bg-[#0B132B] border border-slate-700 text-white text-xs outline-none">
+                <label className="text-slate-700 dark:text-slate-200 font-bold text-[11px] block mb-1">نوع العيب المرصود</label>
+                <select value={defectReason} onChange={e => setDefectReason(e.target.value)} className="w-full h-8 px-2.5 rounded-xl bg-white dark:bg-[#0B132B] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs outline-none">
                   <option value="مطابقة المقاسات">📏 مقاسات غير مطابقة للأميرة</option>
                   <option value="سلامة الدرزات والسحاب">🪡 عيب في الدرزات أو السحاب</option>
                   <option value="ثبات الشك والتطريز">✨ عيب في الشك أو التطريز</option>
@@ -188,18 +188,18 @@ const [selectedOrderCode, setSelectedOrderCode] = React.useState('');
                 </select>
               </div>
               <div>
-                <label className="text-white font-bold text-[11px] block mb-1">الإجراء المطلوب من الخياط</label>
-                <input type="text" value={reworkAction} onChange={e => setReworkAction(e.target.value)} className="w-full h-7.5 px-2.5 rounded-lg bg-[#0B132B] border border-slate-700 text-white text-xs outline-none" />
+                <label className="text-slate-700 dark:text-slate-200 font-bold text-[11px] block mb-1">الإجراء المطلوب من الخياط</label>
+                <input type="text" value={reworkAction} onChange={e => setReworkAction(e.target.value)} className="w-full h-8 px-2.5 rounded-xl bg-white dark:bg-[#0B132B] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs outline-none" />
               </div>
             </div>
           </div>
         )}
 
-        <div className="pt-2 border-t border-slate-700/60 flex items-center gap-2">
-          <button type="button" disabled={submittingQc} onClick={handleApprove} className="flex-1 h-9 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex items-center gap-2">
+          <button type="button" disabled={submittingQc} onClick={handleApprove} className="flex-1 h-9 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             <span>{submittingQc ? '⏳' : '✓'}</span><span>{submittingQc ? 'جاري الاعتماد...' : 'اعتماد ومطابق للمواصفات'}</span>
           </button>
-          <button type="button" disabled={submittingQc} onClick={handleRework} className="flex-1 h-9 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          <button type="button" disabled={submittingQc} onClick={handleRework} className="flex-1 h-9 rounded-full bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             <span>⚠</span><span>{reworkActive ? 'تأكيد تذكرة التعديل وإرجاع للخياط' : 'رفض / تذكرة تعديل للخياط'}</span>
           </button>
         </div>

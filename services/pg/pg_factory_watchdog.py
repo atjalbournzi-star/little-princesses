@@ -1,5 +1,6 @@
 import logging
 from .db_pool import get_db_cursor, clean_num, clean_str
+from .pg_marketing_bridge import notify_marketing_attribution_async
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryWatchdog")
 
@@ -169,8 +170,13 @@ def scan_to_deliver_order(payload):
                 res_ord[fld] = str(res_ord[fld])
 
         child_name = ord_row['real_child_name']
-        return {
-            "success": True,
-            "order": res_ord,
-            "message": f"ألف مبارك! تم تسليم الفستان الملكي لأميرتنا ({child_name}) بنجاح تام وتسوية الحساب 👑🌸"
-        }
+        camp_id = clean_str(ord_row.get('campaign_id'))
+        ord_curr = clean_str(ord_row.get('currency') or 'YER')
+
+    if camp_id:
+        notify_marketing_attribution_async(o_id, res_ord.get('order_no') or o_id, camp_id, tot, ord_curr, tot, 'order_delivered', ord_row.get('customer_id'))
+    return {
+        "success": True,
+        "order": res_ord,
+        "message": f"ألف مبارك! تم تسليم الفستان الملكي لأميرتنا ({child_name}) بنجاح تام وتسوية الحساب 👑🌸"
+    }

@@ -96,7 +96,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
   const handlePOSCheckout = async (posParams) => {
     setIsSubmittingPOS(true);
     try {
-      const ordCurr = CurrencyService ? CurrencyService.normalizeCode(currencyDisplay) : 'YER';
+      const ordCurr = CurrencyService.normalizeCode(currencyDisplay || CurrencyService.getActiveCurrencyCode());
       const ordRate = CurrencyService ? CurrencyService.getRate(ordCurr) : 1.0;
       const rawPaid = posParams.posCashReceived !== '' ? Math.max(0, Math.min(parseFloat(posParams.posCashReceived) || 0, posParams.posNetTotal)) : 0;
       let actualPaid = posParams.posPaymentMethod === 'آجل / جزئي' ? rawPaid : posParams.posNetTotal;
@@ -114,6 +114,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
         qty: posParams.cart.reduce((s, i) => s + (i.qty || 1), 0), subtotal: posParams.posSubtotal, discount: posParams.posDiscountNum,
         gift_wrap: !!posParams.posGiftWrap, gift_wrap_fee: posParams.posGiftWrapFee || 0,
         split_payment_details: posParams.splitDetails || null,
+        cash_account_id: posParams.cashAccountId || undefined, bank_account_id: posParams.bankAccountId || undefined,
         total_amount: posParams.posNetTotal, total: posParams.posNetTotal, paid_amount: actualPaid, paid: actualPaid,
         remaining: Math.max(0, posParams.posNetTotal - actualPaid), payment_method: posParams.posPaymentMethod, currency: ordCurr, exchange_rate: ordRate,
         order_type: 'pos', is_pos: true, order_date: TODAY_STR_ISO, delivery_date: TODAY_STR_ISO, status: 'جاهز للتسليم 🛍️', production_status: 'جاهز للتسليم 🛍️',
@@ -144,7 +145,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
   };
 
   return (
-    <div className={`animate-fadeIn text-right ${activeMode === 'pos' ? 'h-full flex flex-col overflow-hidden' : 'h-full flex flex-col p-4 space-y-4 overflow-y-auto custom-scrollbar'}`} dir="rtl">
+    <div className={`animate-fadeIn text-right ${activeMode === 'pos' ? 'h-full flex flex-col overflow-hidden' : 'h-full flex flex-col px-3 md:px-5 py-2.5 space-y-2.5 overflow-y-auto custom-scrollbar'}`} dir="rtl">
       {activeMode === 'pos' && PosStudioComp && (
         <PosStudioComp
           products={products} orders={orders} customers={customers} currencyDisplay={currencyDisplay}
@@ -155,27 +156,11 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
         />
       )}
 
-      {activeMode === 'ready' && (
-        <div className="h-full flex flex-col space-y-1.5 overflow-hidden">
-          {POSHeader && React.createElement(POSHeader, {
-            activeMode, setActiveMode, cartCount: cart.reduce((s, i) => s + (i.qty || 1), 0),
-            ordersCount: orders.length, onOpenScanDeliver: () => setScanDeliverModalOpen(true), stats, currencyDisplay
-          })}
-          {ReadyOrdersComp && (
-            <ReadyOrdersComp
-              orders={orders} customers={customers} currencyDisplay={currencyDisplay}
-              onOpenDeliveryModal={setDeliveryModalOrder} onOpenCustomerMessage={openCustomerMessageModal}
-              onOpenPrintModal={openPrintModal} setActiveMode={setActiveMode}
-            />
-          )}
-        </div>
-      )}
-
-      {activeMode === 'archive' && (
-        <div className="space-y-6">
+      {activeMode !== 'pos' && (
+        <div className="space-y-2.5">
           {HeaderComp && (
             <HeaderComp
-              activeMode={activeMode}
+              activeMode="archive"
               setActiveMode={setActiveMode}
               cartCount={cart.reduce((s, i) => s + (i.qty || 1), 0)}
               ordersCount={orders.length}
@@ -184,19 +169,35 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
               onCancelEdit={handleCancelEdit}
               onOpenNewOrder={() => { handleCancelEdit(); setShowFormModal(true); }}
               stats={stats}
+              currencyDisplay={currencyDisplay}
             />
           )}
-          <div className="bg-white dark:bg-[#0f172a] rounded-2xl border border-[#E8E5EA] dark:border-slate-800 p-6 space-y-4 shadow-2xs">
-            {FilterBarComp && <FilterBarComp search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} deliveryDateFilter={deliveryDateFilter} setDeliveryDateFilter={setDeliveryDateFilter} count={filteredOrders.length} />}
-            {TableComp && <TableComp orders={filteredOrders} customers={customers} currencyDisplay={currencyDisplay} handleUpdateStatus={handleUpdateStatus} handleEdit={handleEdit} handleDelete={handleDelete} onOpenDeliveryModal={setDeliveryModalOrder} onOpenCustomerMessage={openCustomerMessageModal} onOpenPrintModal={openPrintModal} onOpenAlterationModal={setAlterationModalOrder} onViewOrderDetail={setSelectedOrderDetail} onReturnPosOrder={handleReturnPosOrder} returningOrderId={returningOrderId} />}
+          <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-2xs">
+            {FilterBarComp && (
+              <FilterBarComp
+                search={search} setSearch={setSearch}
+                statusFilter={statusFilter} setStatusFilter={setStatusFilter}
+                deliveryDateFilter={deliveryDateFilter} setDeliveryDateFilter={setDeliveryDateFilter}
+                count={filteredOrders.length} stats={stats}
+              />
+            )}
+            {TableComp && (
+              <TableComp
+                orders={filteredOrders} customers={customers} currencyDisplay={currencyDisplay}
+                handleUpdateStatus={handleUpdateStatus} handleEdit={handleEdit} handleDelete={handleDelete}
+                onOpenDeliveryModal={setDeliveryModalOrder} onOpenCustomerMessage={openCustomerMessageModal}
+                onOpenPrintModal={openPrintModal} onOpenAlterationModal={setAlterationModalOrder}
+                onViewOrderDetail={setSelectedOrderDetail} onReturnPosOrder={handleReturnPosOrder}
+                returningOrderId={returningOrderId}
+              />
+            )}
           </div>
         </div>
       )}
-
       {/* Modals */}
       {(showFormModal || isEditing) && FormModalComp && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center p-4 overflow-y-auto erp-modal-backdrop" onClick={handleCancelEdit}>
-          <div className="w-full max-w-4xl my-auto erp-modal-enter" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center pt-16 pb-4 px-4 overflow-hidden erp-modal-backdrop" onClick={handleCancelEdit}>
+          <div className="w-full max-w-4xl mx-auto erp-modal-enter" onClick={e => e.stopPropagation()}>
             <FormModalComp isOpen={showFormModal || isEditing} onClose={handleCancelEdit} isEditing={isEditing} editingOrderId={editingOrderId} editingOrder={editingOrder} customers={customers} products={products} campaigns={campaigns} currencyDisplay={currencyDisplay} onSaveInvoice={handleSaveInvoice} onOpenQuote={handleOpenQuote} />
           </div>
         </div>

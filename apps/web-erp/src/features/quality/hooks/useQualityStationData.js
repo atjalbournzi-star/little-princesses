@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/quality/hooks/useQualityStationData.js
 // إدارة حالة طابور الفحص الفني ومؤشرات الجودة المؤسسية (Telemetry & Inspection Queue State)
 export function useQualityStationData(props = {}) {
-  const { factory = [], orders = [], customers = [] } = props;
+  const { factory = [], orders = [], customers = [], currency } = props;
+  const activeCurrCode = CurrencyService.getActiveCurrencyDef(currency).code || '';
   const [activeGate, setActiveGate] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedInspection, setSelectedInspection] = useState(null);
@@ -86,7 +88,12 @@ export function useQualityStationData(props = {}) {
           status: f.tailor_status === 'rework' ? 'rework' : (f.tailor_status === 'approved' ? 'passed' : 'pending'),
           status_label: f.tailor_status === 'rework' ? 'مطلوب تعديل ✂️' : (f.tailor_status === 'approved' ? 'مجاز ومعتمد ✓' : 'بانتظار الفحص'),
           created_time: 'اليوم',
-          priority: 'عادي'
+          priority: 'عادي',
+          item_mode: String(f.item_mode || matchedOrder?.item_mode || 'CATALOG_MTO').toUpperCase(),
+          material_source: String(f.material_source || matchedOrder?.material_source || 'WORKSHOP_STOCK').toUpperCase(),
+          sizing_mode: String(f.sizing_mode || matchedOrder?.sizing_mode || 'CUSTOM').toUpperCase(),
+          size_code: f.size_code || f.measurements_spec?.size_code || f.measurements_spec?.size_label || matchedOrder?.size_code || '',
+          size_matrix_id: f.size_matrix_id || matchedOrder?.size_matrix_id || ''
         };
       });
 
@@ -126,10 +133,10 @@ export function useQualityStationData(props = {}) {
       pending: pendingCount,
       fpy: `${fpy}%`,
       rework: reworkCount,
-      copq: `${copqAmount.toLocaleString()} ريال`,
+      copq: `${copqAmount.toLocaleString('en-US')} ${activeCurrCode}`.trim(),
       totalInspections: queue.length
     };
-  }, [queue, apiMetrics]);
+  }, [queue, apiMetrics, activeCurrCode]);
 
   // الاستماع لتحديثات الجودة لحذف الطلبات المجازة فوراً من الطابور التشغيلي
   useEffect(() => {

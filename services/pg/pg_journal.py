@@ -201,18 +201,18 @@ def add_journal_entry(payload):
 
 def delete_journal_entry(payload):
     data = payload.get('data') or payload
-    jid, entry_no, ref_id = clean_str(data.get('id')), clean_str(data.get('entry_no')), clean_str(data.get('ref_id'))
-    raw_uid = clean_str(data.get('user_id') or data.get('deleted_by') or '')
+    t_id = clean_str(data.get('id') or data.get('entry_no') or data.get('ref_id'))
+    if not t_id: return {"deleted": False, "success": False, "error": "معرف القيد مطلوب"}
     with get_db_cursor(commit=True) as cur:
-        u_id = resolve_active_user_id(cur, raw_uid)
-        t_id = jid or entry_no or ref_id
-        if jid:
-            cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (jid,))
-            cur.execute("DELETE FROM journal_entries WHERE id = %s;", (jid,))
-        elif entry_no:
-            cur.execute("DELETE FROM journal_entries WHERE entry_no = %s;", (entry_no,))
-        elif ref_id:
-            cur.execute("DELETE FROM journal_entries WHERE ref_id = %s;", (ref_id,))
+        u_id = resolve_active_user_id(cur, clean_str(data.get('user_id') or data.get('deleted_by') or ''))
+        cur.execute("SELECT id, entry_no, entry_date, status FROM journal_entries WHERE id = %s OR entry_no = %s OR ref_id = %s LIMIT 1 FOR UPDATE;", (t_id, t_id, t_id))
+        row = cur.fetchone()
+        if not row: return {"deleted": False, "success": False, "error": "القيد المحاسبي غير موجود"}
+        assert_period_open(cur, row.get('entry_date'))
+        if str(row.get('status') or '') in ('Posted', 'Reversed'):
+            raise ValueError("مخالفة معايير المحاسبة (IFRS): لا يمكن حذف قيد مرحّل أو معكوس؛ يرجى إنشاء قيد عكسي بدلاً من الحذف.")
+        cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s OR entry_id = %s;", (row['id'], row['entry_no']))
+        cur.execute("DELETE FROM journal_entries WHERE id = %s;", (row['id'],))
         refresh_chart_balances_atomic(cur)
-        log_audit_event('journal_entries', t_id or 'UNKNOWN', 'DELETE', user_id=u_id, document_no=entry_no, details="حذف قيد يومية", cur=cur)
-    return {"deleted": True}
+        log_audit_event('journal_entries', row['id'], 'DELETE', user_id=u_id, document_no=row['entry_no'], details="حذف مسودة قيد يومية", cur=cur)
+    return {"deleted": True, "success": True}

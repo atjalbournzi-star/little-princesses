@@ -3,16 +3,39 @@
 # Architectural Standards: Strictly < 220 lines per file
 
 from functools import wraps
+import threading
+import time
 from flask import request, g
 from .error_translator import ForbiddenRoleError, UnauthorizedError
 from .token_auth import verify_auth_token
 from db_client import get_db_cursor
+
+_USER_AUTH_CACHE_TTL_SEC = 15.0
+_user_auth_cache = {}
+_user_auth_cache_lock = threading.Lock()
+
+
+def invalidate_user_auth_cache(user_id=None, username=None):
+    """Clears cached active-user records on role or status mutation."""
+    with _user_auth_cache_lock:
+        if not user_id and not username:
+            _user_auth_cache.clear()
+            return
+        uid = str(user_id or '').strip()
+        uname = str(username or '').strip().lower()
+        stale_keys = [
+            k for k in _user_auth_cache
+            if (uid and k[0] == uid) or (uname and k[1].lower() == uname)
+        ]
+        for k in stale_keys:
+            _user_auth_cache.pop(k, None)
 
 ROLE_MAP = {
     'admin': 'المدير العام',
     'accountant': 'محاسب',
     'workshop_manager': 'مدير ورشة',
     'data_entry': 'مدخل بيانات',
+    'sales_rep': 'مندوب مبيعات',
     'tailor': 'خياط / فني تفصيل',
     'المدير العام': 'admin',
     'محاسب': 'accountant',
@@ -20,6 +43,7 @@ ROLE_MAP = {
     'مدير ورشة': 'workshop_manager',
     'كاشير ومبيعات': 'data_entry',
     'مدخل بيانات': 'data_entry',
+    'مندوب مبيعات': 'sales_rep',
     'خياط': 'tailor'
 }
 
@@ -27,7 +51,7 @@ def normalize_role(role_str):
     if not role_str:
         return 'data_entry'
     role_str = str(role_str).strip()
-    if role_str in ('admin', 'accountant', 'workshop_manager', 'data_entry', 'tailor'):
+    if role_str in ('admin', 'accountant', 'workshop_manager', 'data_entry', 'sales_rep', 'tailor'):
         return role_str
     return ROLE_MAP.get(role_str, 'data_entry')
 
@@ -36,7 +60,27 @@ ROLE_ADMIN = 'admin'
 ROLE_ACCOUNTANT = 'accountant'
 ROLE_WORKSHOP_MANAGER = 'workshop_manager'
 ROLE_DATA_ENTRY = 'data_entry'
+ROLE_SALES_REP = 'sales_rep'
 ROLE_TAILOR = 'tailor'
+
+ROLE_PERMISSIONS = {
+    ROLE_ADMIN: [
+        'dashboard', 'customers', 'customers:create', 'orders', 'orders:create',
+        'products', 'factory', 'measurement', 'inventory', 'purchases',
+        'accounts', 'vouchers', 'expenses', 'journal', 'reports',
+        'marketing', 'hr', 'feedback', 'settings',
+    ],
+    ROLE_DATA_ENTRY: ['dashboard', 'customers', 'customers:create', 'orders', 'orders:create', 'measurement', 'marketing'],
+    ROLE_SALES_REP: ['dashboard', 'customers', 'customers:create', 'orders', 'orders:create', 'measurement', 'marketing'],
+    ROLE_ACCOUNTANT: ['dashboard', 'measurement', 'purchases', 'accounts', 'vouchers', 'expenses', 'journal', 'reports', 'settings'],
+    ROLE_WORKSHOP_MANAGER: ['dashboard', 'products', 'factory', 'measurement', 'inventory', 'feedback'],
+    ROLE_TAILOR: ['factory', 'measurement'],
+}
+
+
+def get_role_permissions(role_str):
+    norm = normalize_role(role_str)
+    return list(ROLE_PERMISSIONS.get(norm, []))
 
 
 def resolve_request_user(req=None):
@@ -66,6 +110,13 @@ def resolve_request_user(req=None):
     if not user_id and not username:
         return None
 
+    cache_key = (user_id, username)
+    now = time.monotonic()
+    with _user_auth_cache_lock:
+        cached_entry = _user_auth_cache.get(cache_key)
+        if cached_entry and (now - cached_entry[0]) < _USER_AUTH_CACHE_TTL_SEC:
+            return dict(cached_entry[1])
+
     try:
         with get_db_cursor(commit=False) as cur:
             if user_id and username:
@@ -91,6 +142,9 @@ def resolve_request_user(req=None):
                 return None
             u['role'] = normalize_role(u.get('role'))
             u['role_label'] = ROLE_MAP.get(u['role'], u['role'])
+            u['permissions'] = get_role_permissions(u['role'])
+            with _user_auth_cache_lock:
+                _user_auth_cache[cache_key] = (time.monotonic(), dict(u))
             return u
     except Exception:
         return None

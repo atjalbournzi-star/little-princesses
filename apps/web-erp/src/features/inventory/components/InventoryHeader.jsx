@@ -1,143 +1,85 @@
 import React from 'react';
-
-// src/features/inventory/components/InventoryHeader.jsx
-// ترويسة إدارة المخزون وبطاقات المؤشرات العليا وأزرار العمليات السريعة المدمجة
+import { CurrencyService } from '../../../services/currencyService.js';
 
 export function InventoryHeader({
-  stats = {},
-  onOpenAdd,
-  onOpenAddReadyProduct,
-  onReconcile,
-  onOpenTransfer,
-  onOpenAddWarehouse,
-  onOpenManageWarehouses
+  stats = {}, onOpenAdd, onOpenAddReadyProduct, onOpenManageWarehouses, onOpenOpsHub, onOpenTransfer,
+  activeTab, setActiveTab, stockAlertFilter = 'all', setStockAlertFilter
 }) {
-  const currencyDisplay = (stats.currencyDisplay || 'YER').replace('﷼', '').trim();
-  const isBaseCurrency = stats.isBaseCurrency ?? true;
+  const activeDef = CurrencyService.getActiveCurrencyDef(stats.activeCurrDef || stats.currencyDisplay);
+  const currCode = activeDef.code || (stats.currencyDisplay || '').trim();
+  const isBase = stats.isBaseCurrency ?? (currCode === CurrencyService.BASE_CURRENCY);
+  const opsClick = onOpenOpsHub || onOpenTransfer;
+
+  const toggleLowAlert = () => {
+    if (!setStockAlertFilter) return;
+    if (setActiveTab && activeTab !== 'stock' && activeTab !== 'ready_dresses') setActiveTab('stock');
+    setStockAlertFilter(stockAlertFilter === 'low' ? 'all' : 'low');
+  };
+
+  const secBtn = "h-8 px-3 text-[11px] font-bold bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-full flex items-center gap-1.5 transition cursor-pointer shrink-0";
+
+  const kpis = [
+    { id: 'total-items', label: 'إجمالي الأصناف', val: (stats.totalItems || 0).toLocaleString('en-US'), unit: 'صنف', tone: 'var(--lp-ws-text)' },
+    { id: 'fabrics-meters', label: 'أمتار الخامات', val: (stats.totalFabricsMeters || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), unit: 'متر', tone: 'var(--lp-ws-medallion-fg)', active: activeTab === 'stock' && stockAlertFilter === 'all', onClick: () => { setActiveTab?.('stock'); setStockAlertFilter?.('all'); } },
+    { id: 'ready-dresses', label: 'فساتين تامة', val: (stats.totalReadyDresses || 0).toLocaleString('en-US'), unit: 'قطعة', tone: 'var(--lp-ws-medallion-fg)', active: activeTab === 'ready_dresses' && stockAlertFilter === 'all', onClick: () => { setActiveTab?.('ready_dresses'); setStockAlertFilter?.('all'); } },
+    { id: 'total-value', label: 'قيمة المخزون', val: `${(stats.totalInventoryValue || 0).toLocaleString('en-US', { minimumFractionDigits: isBase ? 0 : 2, maximumFractionDigits: 2 })} ${currCode}`.trim(), unit: '', tone: 'var(--lp-ws-success)', ltr: true },
+    { id: 'low-stock', label: 'تنبيهات النقص', val: (stats.lowStockCount || 0).toLocaleString('en-US'), unit: 'صنف', tone: (stats.lowStockCount || 0) > 0 ? 'var(--lp-ws-danger)' : 'var(--lp-ws-success)', active: stockAlertFilter === 'low', onClick: toggleLowAlert, span: true },
+  ];
 
   return (
-    <div className="shrink-0 space-y-1 select-none text-right" dir="rtl">
-      {/* 1. ترويسة مدمجة ورشيقة في سطر واحد مع أزرار الإجراءات المصغرة */}
-      <div className="h-8 min-h-[32px] px-2.5 bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-between shrink-0">
-        {/* Right: عنوان الشاشة المدمج وأيقونة هندسية خطية */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          <div className="text-[11.5px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 shrink-0">
-            <svg className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-            <span>إدارة المخزون وسلاسل الإمداد</span>
-          </div>
+    <div className="shrink-0 space-y-2 select-none text-right" dir="rtl">
+      <div className="lp-crm-portal-card min-h-[48px] py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[20px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="lp-mini-medallion w-8 h-8 rounded-full shrink-0 flex items-center justify-center">
+            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+          </span>
+          <span className="text-[13px] font-extrabold text-slate-900 dark:text-slate-100 truncate">إدارة المخزون والمستودعات</span>
+          <span className="lp-crm-kpi-chip text-[10.5px] bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/70 dark:text-pink-300 font-bold px-2.5 py-0.5 rounded-full border dark:border-pink-800/60 font-mono tabular-nums shrink-0">
+            {(stats.totalItems || 0).toLocaleString('en-US')} صنف
+          </span>
         </div>
 
-        {/* Left: أزرار العمليات الخمس المصغرة في صف أفقي واحد مدمج */}
-        <div className="flex items-center gap-1 shrink-0 flex-wrap sm:flex-nowrap">
-          {onOpenAddReadyProduct && (
-            <button
-              type="button"
-              onClick={onOpenAddReadyProduct}
-              className="h-6 px-2.5 text-[10.5px] font-bold bg-gradient-to-r from-pink-600 to-fuchsia-700 hover:from-pink-500 hover:to-fuchsia-600 text-white rounded-md shadow-xs flex items-center gap-1 transition cursor-pointer"
-              title="إضافة فستان أو منتج جاهز بمصفوفة المقاسات"
-            >
-              <span>👗</span>
-              <span>+ إضافة فستان / منتج جاهز</span>
+        <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+          {onOpenManageWarehouses && (
+            <button type="button" onClick={onOpenManageWarehouses} data-testid="inv-pillar-manage-warehouses" title="إدارة المستودعات" className={secBtn}>
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" /></svg>
+              <span>المستودعات</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={onOpenAdd}
-            className="h-6 px-2 text-[10.5px] font-medium bg-teal-600 hover:bg-teal-700 text-white rounded-md shadow-xs flex items-center gap-1 transition cursor-pointer"
-            title="إضافة خامة أو قماش جديد للمخزون"
-          >
-            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" /></svg>
-            <span>+ إضافة خامة / قماش</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAddWarehouse}
-            className="h-6 px-2 text-[10.5px] font-medium bg-fuchsia-50 dark:bg-fuchsia-950/40 text-fuchsia-700 dark:text-fuchsia-300 hover:bg-fuchsia-100 dark:hover:bg-fuchsia-900/60 border border-fuchsia-200 dark:border-fuchsia-800/60 rounded-md flex items-center gap-1 transition cursor-pointer"
-            title="إضافة مستودع أو فرع جديد"
-          >
-            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-            <span>مستودع جديد</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenManageWarehouses}
-            className="h-6 px-2 text-[10.5px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-md flex items-center gap-1 transition cursor-pointer"
-            title="إدارة وتعديل المستودعات والفروع"
-          >
-            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-            <span>إدارة المستودعات</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenTransfer}
-            className="h-6 px-2 text-[10.5px] font-medium bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/60 rounded-md flex items-center gap-1 transition cursor-pointer"
-            title="مناقلة مخزنية بين المستودعات والفروع"
-          >
-            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
-            <span>مناقلة مخزنية</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onReconcile}
-            className="h-6 px-2 text-[10.5px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/60 rounded-md flex items-center gap-1 transition cursor-pointer"
-            title="مطابقة وتسوية أرصدة المخزون بالكامل"
-          >
-            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" /></svg>
-            <span>تسوية الحوكمة</span>
-          </button>
+          {opsClick && (
+            <button type="button" onClick={opsClick} data-testid="inv-pillar-ops-hub" title="المناقلات والتسويات" className={secBtn}>
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+              <span>مناقلات وتسويات</span>
+            </button>
+          )}
+          {onOpenAdd && (
+            <button type="button" onClick={onOpenAdd} data-testid="inv-pillar-add-raw" title="إضافة خامة / قماش" className={secBtn}>
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 4v16m8-8H4" /></svg>
+              <span>خامة / قماش</span>
+            </button>
+          )}
+          {onOpenAddReadyProduct && (
+            <button type="button" onClick={onOpenAddReadyProduct} data-testid="inv-pillar-add-ready" title="إضافة فستان / منتج جاهز" className="lp-brand-cta h-8 px-3.5 text-[11px] font-bold rounded-full shadow-xs flex items-center gap-1.5 transition cursor-pointer shrink-0">
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" /></svg>
+              <span>فستان جاهز</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 2. شريط المؤشرات الإحصائية الخمس المدمج - صف أفقي واحد متناسق تماماً */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 my-0.5 shrink-0">
-        <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs cursor-default">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">إجمالي الأصناف</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-slate-100 font-mono tracking-tight">
-            {(stats.totalItems || 0).toLocaleString('en-US')} <span className="text-[9.5px] text-slate-500 dark:text-slate-400">صنف</span>
-          </span>
-        </div>
-
-        <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs cursor-default">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">أمتار الخامات والأقمشة</span>
-          <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400 font-mono tracking-tight">
-            {(stats.totalFabricsMeters || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} <span className="text-[9.5px] text-slate-500 dark:text-slate-400">متر</span>
-          </span>
-        </div>
-
-        <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs cursor-default">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">فساتين ومنتجات تامة</span>
-          <span className="text-[11px] font-bold text-fuchsia-600 dark:text-fuchsia-400 font-mono tracking-tight">
-            {(stats.totalReadyDresses || 0).toLocaleString('en-US')} <span className="text-[9.5px] text-slate-500 dark:text-slate-400">قطعة</span>
-          </span>
-        </div>
-
-        <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs cursor-default">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">إجمالي قيمة المخزون</span>
-          <span dir="ltr" className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 font-mono tracking-tight tabular-nums">
-            {(stats.totalInventoryValue || 0).toLocaleString('en-US', { minimumFractionDigits: isBaseCurrency ? 0 : 2, maximumFractionDigits: 2 })} {currencyDisplay}
-          </span>
-        </div>
-
-        <div className="py-1 px-2.5 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs cursor-default col-span-2 sm:col-span-1">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">تنبيهات نقص المخزون</span>
-          <span className={`text-[11px] font-bold font-mono tracking-tight ${(stats.lowStockCount || 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-            {(stats.lowStockCount || 0).toLocaleString('en-US')} <span className="text-[9.5px] text-slate-500 dark:text-slate-400">صنف</span>
-          </span>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 shrink-0">
+        {kpis.map((k) => (
+          <div key={k.id} onClick={k.onClick} className={`py-2 px-3 rounded-2xl border flex items-center justify-between gap-2 whitespace-nowrap transition ${k.span ? 'col-span-2 sm:col-span-1' : ''} ${k.onClick ? 'cursor-pointer' : ''} ${k.active ? 'border-rose-300 bg-rose-50/50 dark:border-pink-700 dark:bg-pink-950/30' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'}`}>
+            <span className="text-[11px] font-medium truncate" style={{ color: 'var(--lp-ws-text-muted)' }}>{k.label}</span>
+            <span dir={k.ltr ? 'ltr' : undefined} className="text-[12px] font-extrabold font-mono tracking-tight tabular-nums shrink-0" style={{ color: k.tone }}>
+              {k.val}{k.unit ? <span className="text-[9.5px] font-semibold mr-1" style={{ color: 'var(--lp-ws-text-muted)' }}>{k.unit}</span> : null}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = InventoryHeader;
-}
-
+if (typeof module !== 'undefined' && module.exports) module.exports = InventoryHeader;
 export default InventoryHeader;

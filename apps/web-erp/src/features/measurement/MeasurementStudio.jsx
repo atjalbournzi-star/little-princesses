@@ -117,7 +117,7 @@ export function MeasurementStudio({ showToast }) {
     showToast && showToast('تم تصدير صورة الفستان الهندسية بنجاح! 📸');
   };
   return (
-    <div className="w-full h-full flex flex-col bg-[#090D16] text-slate-100 overflow-hidden select-none border border-slate-700/60 rounded-xl shadow-2xl">
+    <div className="w-full h-full flex flex-col gap-2 text-slate-900 dark:text-slate-100 overflow-hidden select-none">
       {Header && (
         <Header
           unit={state.unit} onSetUnit={state.setUnit} onAutoDetect={() => runSubPixelAutoMeasure()}
@@ -130,7 +130,7 @@ export function MeasurementStudio({ showToast }) {
           backdropDim={state.backdropDim} onToggleBackdropDim={state.setBackdropDim} showUncertainty={state.showUncertainty} onToggleUncertainty={state.setShowUncertainty}
         />
       )}
-      <main className="flex-1 flex flex-row items-stretch gap-2.5 p-2 h-[calc(100vh-125px)] min-h-0 overflow-hidden relative" dir="rtl">
+      <main className="flex-1 flex flex-row items-stretch gap-2.5 h-[calc(100vh-138px)] min-h-0 overflow-hidden relative" dir="rtl">
         {CalibSidebar && (
           <CalibSidebar
             orderId={state.orderId} onSetOrderId={state.setOrderId} customerName={state.customerName} onSetCustomerName={state.setCustomerName}

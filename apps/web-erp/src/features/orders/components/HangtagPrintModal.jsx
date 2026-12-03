@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { generateCode128SvgMarkup } from '../utils/barcodeSvg.js';
 import { escapeHtml } from '../../../services/api/apiCore.js';
 import { BrandService } from '../../../services/brandService.js';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/components/HangtagPrintModal.jsx
 // نافذة معاينة وطباعة ليبل الباركود والسعر للملابس (Hangtag 50x30mm)
-export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = null, currencyCode = 'YER' }) {
+export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = null, currencyCode }) {
   const variants = Array.isArray(product?.variants) ? product.variants : [];
   const [selectedVarId, setSelectedVarId] = useState(initialVariant?.id || variants[0]?.id || '');
 
@@ -25,11 +26,12 @@ export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = n
     selling_price: product.selling_price || product.sell_price || 0
   };
 
-  const brandName = BrandService ? BrandService.getProfile().shortName || BrandService.getProfile().name : 'Little Princesses';
+  const profile = BrandService.getProfile();
+  const brandName = profile.shortName || profile.name;
   const barcodeVal = activeVar.barcode || activeVar.sku || product.style_code || 'LP800001';
   const skuVal = activeVar.sku || barcodeVal;
   const priceVal = parseFloat(activeVar.selling_price || product.selling_price || 0) || 0;
-  const curr = product.currency || currencyCode || 'YER';
+  const curr = product.currency || currencyCode || CurrencyService.getActiveCurrencyCode();
   const svgMarkup = generateCode128SvgMarkup ? generateCode128SvgMarkup(barcodeVal, 26) : '';
 
   const esc = escapeHtml || ((v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
@@ -67,13 +69,13 @@ export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = n
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="w-full max-w-md bg-white dark:bg-[#111C38] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="px-4 py-3 bg-[#0F172A] text-white flex items-center justify-between border-b border-pink-600/50">
+      <div className="lp-crm-portal-card w-full max-w-md bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="lp-crm-portal-header px-5 py-3.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <span>🏷️</span>
-            <h3 className="text-xs font-extrabold">طباعة ليبل الباركود والسعر (Hangtag 50×30mm)</h3>
+            <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">طباعة ليبل الباركود والسعر (Hangtag 50×30mm)</h3>
           </div>
-          <button type="button" onClick={onClose} className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">✕</button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer">✕</button>
         </div>
 
         <div className="p-5 space-y-4">
@@ -113,8 +115,8 @@ export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = n
           </div>
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="h-9 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">إغلاق</button>
-            <button type="button" onClick={handlePrintHangtag} className="h-9 px-5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-extrabold shadow-xs cursor-pointer">
+            <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift h-8 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">إغلاق</button>
+            <button type="button" onClick={handlePrintHangtag} className="lp-brand-cta no-lift h-8 px-5 rounded-full text-xs font-extrabold shadow-xs cursor-pointer">
               🖨️ طباعة الليبل (50×30mm)
             </button>
           </div>

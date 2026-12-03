@@ -27,7 +27,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
         model_image: payload.model_image || '', fabrics_data: payload.fabrics_data || [],
         qty: parseInt(payload.qty || 1), order_date: payload.order_date, delivery_date: payload.delivery_date, total: tot, paid: pd, remaining: rem,
         delivery_fee: parseFloat(payload.delivery_fee) || 0, delivery_payment_mode: payload.delivery_payment_mode || 'DIRECT_TO_COURIER',
-        campaign_id: payload.campaign_id, currency: currencyDisplay
+        payment_method: payload.payment_method || 'نقد (كاش)', account_id: payload.account_id || '', notes: payload.notes || '', campaign_id: payload.campaign_id, currency: currencyDisplay
       };
       setOrders && setOrders(orders.map(o => o.id === editingOrderId ? { ...o, ...updatedOrd } : o));
       try {
@@ -50,7 +50,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
         model_image: payload.model_image || '', fabrics_data: payload.fabrics_data || [],
         qty: parseInt(payload.qty || 1), order_date: payload.order_date, delivery_date: payload.delivery_date, total: tot, paid: pd, remaining: rem,
         delivery_fee: parseFloat(payload.delivery_fee) || 0, delivery_payment_mode: payload.delivery_payment_mode || 'DIRECT_TO_COURIER',
-        currency: ordCurrCode, exchange_rate: ordRate, base_total: baseTot.base_amount, base_paid: basePd.base_amount,
+        payment_method: payload.payment_method || 'نقد (كاش)', account_id: payload.account_id || '', notes: payload.notes || '', currency: ordCurrCode, exchange_rate: ordRate, base_total: baseTot.base_amount, base_paid: basePd.base_amount,
         campaign_id: payload.campaign_id, status: "قيد الخياطة 🪡",
         item_mode: payload.item_mode || "CATALOG_MTO", material_source: payload.material_source || "WORKSHOP_STOCK",
         sizing_mode: payload.sizing_mode || "CUSTOM", custom_design_title: payload.custom_design_title || "",
@@ -150,7 +150,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
   };
 
   // ── التسليم السريع بالمسح (Scan-to-Deliver) ──
-  const handleConfirmScanDelivery = async ({ scannedOrder, scanCollectRemaining, onSuccess }) => {
+  const handleConfirmScanDelivery = async ({ scannedOrder, scanCollectRemaining, accountId, paymentMethod, onSuccess }) => {
     if (!scannedOrder) return;
     setScanDeliveryLoading(true);
     try {
@@ -162,7 +162,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           scan_code: orderNo, order_id: scannedOrder.id, amount_collected: collectAmt,
-          account_id: 'ACC-101', payment_method: 'نقد (كاش)', notes: 'تسليم فوري بالباركود (Scan to Deliver)'
+          account_id: accountId || 'ACC-101', payment_method: paymentMethod || 'نقد (كاش)', notes: 'تسليم فوري بالباركود (Scan to Deliver)'
         })
       }).then(r => r.json());
 

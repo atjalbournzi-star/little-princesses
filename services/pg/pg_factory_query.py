@@ -137,7 +137,7 @@ def _format_factory_row(r, emp_phones, emp_names):
         except Exception: raw_ms = {}
     d['measurements_spec'] = raw_ms if isinstance(raw_ms, (dict, list)) else {}
     d['pieces_count'] = int(d.get('pieces_count') or d.get('quantity') or 1)
-    d['size_code'] = d.get('size_code') or ''
+    d['size_code'], d['item_mode'], d['material_source'], d['sizing_mode'], d['size_matrix_id'] = d.get('size_code') or '', (d.get('item_mode') or 'CATALOG_MTO').upper(), (d.get('material_source') or 'WORKSHOP_STOCK').upper(), (d.get('sizing_mode') or 'CUSTOM').upper(), d.get('size_matrix_id') or ''
     d['product_image'] = d.get('product_image') or d.get('model_image') or ''
     d['dress_color'] = d.get('dress_color') or d.get('selected_color') or d.get('color') or ''
     d['selected_color'] = d['dress_color']
@@ -169,7 +169,7 @@ def get_factory(params=None):
                po.tailor_wage, po.tailor_status, po.tailor_completed_at, po.is_on_time, po.quality_score, po.quality_notes,
                po.wage_credited, po.fabric_name, po.cut_meters, po.cut_unit, po.pieces_count, po.production_type,
                po.cutter_name, po.cutter_wage, po.tailor_name, po.embroiderer_name, po.embroiderer_wage,
-               po.finisher_name, po.finisher_wage, po.packager_name, po.packager_wage, po.packager_id, po.size_code,
+               po.finisher_name, po.finisher_wage, po.packager_name, po.packager_wage, po.packager_id, po.size_code, po.item_mode, po.material_source, po.sizing_mode, po.size_matrix_id,
                (po.measurements_spec - 'model_img' - 'model_image' - 'image_url') as measurements_spec,
                COALESCE(o.order_no, po.order_id, po.production_order_no) as readable_order_no,
                o.order_no as ord_order_no,

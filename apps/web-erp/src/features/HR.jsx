@@ -12,6 +12,7 @@ import { PayrollView as _ext_PayrollView } from './hr/components/PayrollView.jsx
 import { PieceRateDetailsModal, PiecesModal as _ext_PiecesModal } from './hr/components/PieceRateDetailsModal.jsx';
 import { useHRActions } from './hr/hooks/useHRActions.js';
 import { useHRData } from './hr/hooks/useHRData.js';
+import { CurrencyService } from '../services/currencyService.js';
 // HR.jsx - المنسق والمجمع الرئيسي لإدارة الموارد البشرية والرواتب
 export function HR({
   employees = [], setEmployees, payroll = [], setPayroll,
@@ -25,9 +26,10 @@ export function HR({
   // فلاتر ونوافذ الموظفين والسلف ومستحقات الصرف
   const [searchQuery, setSearchQuery] = useState(''), [roleFilter, setRoleFilter] = useState('all'), [statusFilter, setStatusFilter] = useState('all');
   const [employeeModalOpen, setEmployeeModalOpen] = useState(false), [editingEmployee, setEditingEmployee] = useState(null);
-  const [advanceModalOpen, setAdvanceModalOpen] = useState(false), [advanceEmp, setAdvanceEmp] = useState(''), [advanceAmount, setAdvanceAmount] = useState(''), [advanceBox, setAdvanceBox] = useState('ACC-101-1'), [advanceNotes, setAdvanceNotes] = useState(''), [submittingAdvance, setSubmittingAdvance] = useState(false);
-  const [selectedTailorForPayout, setSelectedTailorForPayout] = useState(null), [payoutCashAccount, setPayoutCashAccount] = useState('ACC-101'), [payoutMethod, setPayoutMethod] = useState('نقدي / كاش'), [payoutDeductions, setPayoutDeductions] = useState(0), [payoutNotes, setPayoutNotes] = useState(''), [submittingPayout, setSubmittingPayout] = useState(false), [activeVoucherForPrint, setActiveVoucherForPrint] = useState(null);
-  const currencyDisplay = currency?.symbol || (currency?.code === 'YER' ? '﷼' : (currency?.code || '﷼'));
+  const [advanceModalOpen, setAdvanceModalOpen] = useState(false), [advanceEmp, setAdvanceEmp] = useState(''), [advanceAmount, setAdvanceAmount] = useState(''), [advanceBox, setAdvanceBox] = useState(''), [advanceNotes, setAdvanceNotes] = useState(''), [submittingAdvance, setSubmittingAdvance] = useState(false);
+  const [selectedTailorForPayout, setSelectedTailorForPayout] = useState(null), [payoutCashAccount, setPayoutCashAccount] = useState(''), [payoutMethod, setPayoutMethod] = useState('نقدي / كاش'), [payoutDeductions, setPayoutDeductions] = useState(0), [payoutNotes, setPayoutNotes] = useState(''), [submittingPayout, setSubmittingPayout] = useState(false), [activeVoucherForPrint, setActiveVoucherForPrint] = useState(null);
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
+  const currencyDisplay = currency?.symbol || activeCurrDef.symbol || activeCurrDef.code;
   // استدعاء الخطافات والمكونات بأمان تام من window
   const useData = useHRData || (typeof useHRData !== 'undefined' ? useHRData : () => ({}));
   const useActions = useHRActions || (typeof useHRActions !== 'undefined' ? useHRActions : () => ({}));
@@ -105,7 +107,7 @@ export function HR({
     } finally { setSubmittingPayout(false); }
   };
   return (
-    <div className="h-[calc(100vh-3.8rem)] max-h-[calc(100vh-3.8rem)] overflow-hidden flex flex-col p-2 bg-[#0B132B] select-none text-right" dir="rtl">
+    <div className="h-[calc(100vh-4.6rem)] max-h-[calc(100vh-4.6rem)] overflow-hidden flex flex-col gap-2.5 bg-transparent dark:bg-[#0B132B] select-none text-right" dir="rtl">
       <HRHeader
         activeTab={activeTab} setActiveTab={setActiveTab} employees={employees}
         payroll={payroll} currentPayroll={currentPayroll} advances={advances}
@@ -113,7 +115,7 @@ export function HR({
       />
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 pb-14">
         {activeTab === 'employees' && (
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             <HRFilterBar
               searchQuery={searchQuery} setSearchQuery={setSearchQuery} roleFilter={roleFilter}
               setRoleFilter={setRoleFilter} statusFilter={statusFilter} setStatusFilter={setStatusFilter}
@@ -132,7 +134,7 @@ export function HR({
           <CommissionsView
             commissions={commissions} tailorSummaries={tailorSummaries} loadCommissions={loadCommissions}
             loadTailorSummaries={loadTailorSummaries} onOpenPiecesModal={(t) => handleOpenPiecesModal(t, showToast)}
-            onOpenPayoutModal={(t) => { setSelectedTailorForPayout(t); setPayoutCashAccount('ACC-101'); setPayoutMethod('نقدي / كاش'); setPayoutDeductions(0); setPayoutNotes(''); }}
+            onOpenPayoutModal={(t) => { setSelectedTailorForPayout(t); setPayoutCashAccount(''); setPayoutMethod('نقدي / كاش'); setPayoutDeductions(0); setPayoutNotes(''); }}
             currencyDisplay={currencyDisplay}
           />
         )}
@@ -140,7 +142,7 @@ export function HR({
           <AdvancesView
             advances={advances} loadingAdvances={loadingAdvances} payrollMonth={payrollMonth}
             setPayrollMonth={setPayrollMonth} loadAdvances={loadAdvances}
-            onOpenNewAdvanceModal={() => { setAdvanceEmp(''); setAdvanceAmount(''); setAdvanceBox('ACC-101-1'); setAdvanceNotes(''); setAdvanceModalOpen(true); }}
+            onOpenNewAdvanceModal={() => { setAdvanceEmp(''); setAdvanceAmount(''); setAdvanceBox(''); setAdvanceNotes(''); setAdvanceModalOpen(true); }}
             onPrintVoucher={(adv) => setActiveVoucherForPrint({
               voucher_no: adv.payment_no || `PAY-ADV-${adv.id}`, date: adv.date ? adv.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
               employee_name: adv.employee_name, payment_method: 'نقدي (كاش)', account_id: adv.account_id || 'ACC-101-1', pieces_count: 0,
@@ -156,7 +158,7 @@ export function HR({
             bonus={bonus} setBonus={setBonus} currencyDisplay={currencyDisplay}
             handleGeneratePayroll={handleGeneratePayroll}
             handleAddAdvance={(rec) => {
-              setAdvanceEmp(rec.empId || rec.name); setAdvanceAmount(''); setAdvanceBox('ACC-101-1');
+              setAdvanceEmp(rec.empId || rec.name); setAdvanceAmount(''); setAdvanceBox('');
               setAdvanceNotes(`سلفة نقدية للموظف ${rec.name} - شهر ${payrollMonth}`); setAdvanceModalOpen(true);
             }}
             handlePaySalary={handlePaySalary}
@@ -181,18 +183,19 @@ export function HR({
         employees={employees} advanceEmp={advanceEmp} setAdvanceEmp={setAdvanceEmp}
         advanceAmount={advanceAmount} setAdvanceAmount={setAdvanceAmount} advanceBox={advanceBox}
         setAdvanceBox={setAdvanceBox} advanceNotes={advanceNotes} setAdvanceNotes={setAdvanceNotes}
-        submittingAdvance={submittingAdvance}
+        submittingAdvance={submittingAdvance} showToast={showToast}
       />
       <PiecesModal
         selectedTailorForPieces={selectedTailorForPieces} onClose={() => setSelectedTailorForPieces(null)}
         loadingPieces={loadingPieces} tailorPieces={tailorPieces} piecesError={hrData.piecesError} currencyDisplay={currencyDisplay}
+        showToast={showToast}
         onLiquidatePieces={async (wId, ids) => {
           const res = await handleLiquidatePieces(wId, ids);
           if (showToast) showToast(res?.message || "تم اعتماد وصرف أجور القطع بنجاح 💸", "success");
         }}
         onProceedToPayout={(t) => {
           setSelectedTailorForPieces(null); setSelectedTailorForPayout(t);
-          setPayoutCashAccount('ACC-101'); setPayoutMethod('نقدي / كاش'); setPayoutDeductions(0); setPayoutNotes('');
+          setPayoutCashAccount(''); setPayoutMethod('نقدي / كاش'); setPayoutDeductions(0); setPayoutNotes('');
         }}
       />
       <PayoutModal

@@ -5,6 +5,7 @@ import { POSCatalog } from './POSCatalog.jsx';
 import { POSExchangeModal } from './POSExchangeModal.jsx';
 import { POSHeader } from './POSHeader.jsx';
 import { POSVariantPicker } from './POSVariantPicker.jsx';
+import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/components/POS.jsx
 // المنسق الرئيسي لشاشة نقاط البيع والكاشير السريع (POS Orchestrator)
@@ -12,7 +13,7 @@ export function POS({
   products = [],
   orders = [],
   customers = [],
-  currencyDisplay = "YER ريال",
+  currencyDisplay,
   cart = [],
   setCart,
   onCheckout,
@@ -39,9 +40,7 @@ export function POS({
   const [exchangeModalOpen, setExchangeModalOpen] = useState(false);
   const barcodeInputRef = useRef(null);
 
-  const currCode = typeof currencyDisplay === 'string'
-    ? currencyDisplay.split(' ')[0]
-    : (currencyDisplay?.code || currencyDisplay?.display?.split(' ')[0] || 'YER');
+  const currCode = CurrencyService.getActiveCurrencyDef(currencyDisplay).code || '';
 
   const HeaderComp = POSHeader || (typeof POSHeader !== 'undefined' ? POSHeader : null);
   const CatalogComp = POSCatalog || (typeof POSCatalog !== 'undefined' ? POSCatalog : null);
@@ -159,7 +158,7 @@ export function POS({
   };
 
   return (
-    <div className="w-full h-full max-h-full overflow-hidden flex flex-col px-4 md:px-6 lg:px-8 py-6 space-y-3 select-none" dir="rtl">
+    <div className="w-full h-full max-h-full overflow-hidden flex flex-col px-3 md:px-5 py-2.5 space-y-2 select-none" dir="rtl">
       {HeaderComp && (
         <HeaderComp
           activeMode={activeMode} setActiveMode={setActiveMode}
@@ -198,7 +197,7 @@ export function POS({
               onOpenNewOrder={onOpenNewOrder}
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-slate-400">
+            <div className="w-full h-full flex flex-col items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-slate-400">
               <span className="text-xs font-medium">جاري تحميل كتالوج المنتجات...</span>
             </div>
           )}

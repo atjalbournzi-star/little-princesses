@@ -16,28 +16,28 @@ export function AddFeedbackModal({
 }) {
   if (!isOpen) return null;
 
-  const inputCls = "w-full h-11 px-3.5 py-2.5 rounded-xl border border-[#E8E5EA] bg-white text-[#25232A] text-xs font-medium placeholder:text-[#6F6B75] focus:bg-white focus:border-[#009FAE] focus:ring-2 focus:ring-[#E2F5F7] transition-all outline-none";
-  const labelCls = "block text-xs font-semibold text-[#25232A] mb-1.5";
+  const inputCls = "w-full h-9 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs font-medium placeholder:text-slate-400 focus:border-fuchsia-600 transition-all outline-none";
+  const labelCls = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-[#E8E5EA] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#E8E5EA] pb-3">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
+      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] overflow-y-auto text-right">
+        <div className="lp-crm-portal-header flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
           <div className="flex items-center gap-2">
             <span className="text-xl">⭐</span>
-            <h3 className="font-bold text-sm text-[#25232A]">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">
               تسجيل تقييم واستبيان عميل (Customer Feedback)
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="text-[#6F6B75] hover:text-[#25232A] font-bold cursor-pointer"
+            className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="p-5 space-y-3.5">
           <div className="grid grid-cols-2 gap-3.5">
             <div>
               <label className={labelCls}>اسم العميل</label>
@@ -120,23 +120,23 @@ export function AddFeedbackModal({
               rows="3"
               value={feedbackForm.comment}
               onChange={e => setFeedbackForm({ ...feedbackForm, comment: e.target.value })}
-              className="w-full p-3 bg-white border border-[#E8E5EA] rounded-xl text-xs outline-none resize-none focus:border-[#009FAE]"
+              className="w-full p-3 bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs outline-none resize-none focus:border-fuchsia-600"
               placeholder="اكتب تعليق العميل هنا بدقة..."
             />
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2 border-t border-[#E8E5EA]">
+          <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 bg-[#FAFAFB] hover:bg-[#E8E5EA] text-[#25232A] rounded-xl font-bold text-xs border border-[#E8E5EA] cursor-pointer"
+              className="lp-crm-btn-secondary no-lift h-8 px-4 rounded-full font-bold text-xs border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               إلغاء
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 bg-[#009FAE] hover:bg-[#007F8C] text-white rounded-xl font-bold text-xs shadow-xs cursor-pointer flex items-center gap-1.5"
+              className="lp-brand-cta no-lift h-8 px-5 rounded-full font-bold text-xs shadow-xs cursor-pointer flex items-center gap-1.5"
             >
               <span>{isSubmitting ? 'جاري الحفظ...' : 'اعتماد وحفظ تقييم العميل ✓'}</span>
             </button>

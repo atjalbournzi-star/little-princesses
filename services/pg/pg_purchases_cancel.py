@@ -1,8 +1,15 @@
 # services/pg/pg_purchases_cancel.py
 # Purchase cancellation, reversal journal entries, stock reconciliation, and governance policy enforcement
 
-from .db_pool import get_db_cursor, clean_str, generate_id, logger
+from decimal import Decimal, ROUND_HALF_UP
+from .db_pool import get_db_cursor, clean_str, to_decimal, generate_id, logger
 from .pg_audit import log_audit_event
+from .pg_delivery_cogs import refresh_chart_balances_atomic
+from .journal_lines_helper import insert_sorted_journal_lines
+from services.security import assert_period_open
+
+Q2 = Decimal("0.01")
+Q4 = Decimal("0.0001")
 
 
 def _reverse_journal_entry(cur, orig_jv, auto_rev_no, actual_id, desc_prefix):
@@ -17,13 +24,28 @@ def _reverse_journal_entry(cur, orig_jv, auto_rev_no, actual_id, desc_prefix):
             INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes)
             VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'Purchase_Reversal', %s, %s, %s, 'Posted', %s)
             ON CONFLICT (entry_no) DO NOTHING;
-        """, (generate_id("JV"), auto_rev_no, desc_prefix, orig_jv.get('credit_account_id'), orig_jv.get('debit_account_id'), orig_jv.get('amount'), orig_jv.get('total_amount'), orig_jv.get('base_amount'), actual_id, orig_jv.get('currency'), orig_jv.get('exchange_rate'), desc_prefix))
+        """, (
+            generate_id("JV"), auto_rev_no, desc_prefix,
+            orig_jv.get('credit_account_id'), orig_jv.get('debit_account_id'),
+            to_decimal(orig_jv.get('amount')), to_decimal(orig_jv.get('total_amount')),
+            to_decimal(orig_jv.get('base_amount')), actual_id,
+            orig_jv.get('currency'), to_decimal(orig_jv.get('exchange_rate') or 1), desc_prefix
+        ))
         cur.execute("SELECT id FROM journal_entries WHERE entry_no = %s LIMIT 1;", (auto_rev_no,))
         rev_jv = cur.fetchone()
         if rev_jv:
-            for ol in orig_lines:
-                cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, %s, %s, %s);",
-                            (generate_id("JVL"), rev_jv['id'], ol.get('account_id'), f"عكس قيد - {ol.get('line_description') or ''}", float(ol.get('credit') or 0.0), float(ol.get('debit') or 0.0), float(ol.get('credit_base') or 0.0), float(ol.get('debit_base') or 0.0)))
+            rev_lines = [
+                (
+                    ol.get('account_id'),
+                    f"عكس قيد - {ol.get('line_description') or ''}",
+                    to_decimal(ol.get('credit')).quantize(Q4, rounding=ROUND_HALF_UP),
+                    to_decimal(ol.get('debit')).quantize(Q4, rounding=ROUND_HALF_UP),
+                    to_decimal(ol.get('credit_base')).quantize(Q4, rounding=ROUND_HALF_UP),
+                    to_decimal(ol.get('debit_base')).quantize(Q4, rounding=ROUND_HALF_UP),
+                )
+                for ol in orig_lines
+            ]
+            insert_sorted_journal_lines(cur, rev_jv['id'], rev_lines)
     cur.execute("UPDATE journal_entries SET status = 'Reversed', notes = COALESCE(notes, '') || ' | [تم إنشاء قيد عكسي]' WHERE id = %s;", (orig_jv_id,))
 
 
@@ -45,7 +67,8 @@ def cancel_purchase(payload):
     for c in raw_candidates:
         if '-' in c:
             parts = c.rsplit('-', 1)
-            if parts[1].isdigit(): candidates.append(parts[0])
+            if parts[1].isdigit():
+                candidates.append(parts[0])
 
     with get_db_cursor(commit=True) as cur:
         cur.execute("SELECT * FROM purchases WHERE id = ANY(%s) OR invoice_no = ANY(%s) ORDER BY created_at DESC LIMIT 1 FOR UPDATE;", (candidates, candidates))
@@ -72,45 +95,46 @@ def cancel_purchase(payload):
         if p_row.get('receipt_status') == 'Cancelled':
             return {"success": True, "message": f"الفاتورة {actual_inv} ملغاة مسبقاً", "id": actual_id}
 
+        assert_period_open(cur, p_row.get('invoice_date') or p_row.get('purchase_date') or p_row.get('date'))
+
         clean_ref = actual_id[4:] if str(actual_id).startswith('PUR-') else actual_id
         jv_no = f"JV-PUR-{clean_ref}"
         pay_no = f"PAY-{clean_ref}"
         auto_rev_no = f"REV-JV-PUR-{clean_ref}"
 
-        # 1. Reverse stock quantities (inventory + warehouse_stock + inventory_transactions)
         wh_id = p_row.get('warehouse_id') or 'WH-MAIN'
         cur.execute("SELECT * FROM purchase_items WHERE purchase_id = %s;", (actual_id,))
         for itm in cur.fetchall():
             inv_id = itm.get('inventory_id')
-            it_qty = float(itm.get('quantity') or 0.0)
-            it_price = float(itm.get('unit_price') or 0.0)
+            it_qty = to_decimal(itm.get('quantity'))
+            it_price = to_decimal(itm.get('unit_price'))
             if inv_id and it_qty > 0:
                 cur.execute("UPDATE inventory SET quantity = GREATEST(0, quantity - %s), status = CASE WHEN (quantity - %s) <= 0 THEN 'OutOfStock' ELSE status END, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (it_qty, it_qty, inv_id))
                 cur.execute("UPDATE warehouse_stock SET quantity = GREATEST(0, quantity - %s), updated_at = CURRENT_TIMESTAMP WHERE warehouse_id = %s AND inventory_id = %s;", (it_qty, wh_id, inv_id))
                 cur.execute("INSERT INTO inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_type, reference_id, notes) VALUES (%s, %s, %s, 'PURCHASE_CANCEL', %s, %s, 'purchases', %s, %s);",
                             (generate_id("ITXN"), inv_id, wh_id, -it_qty, it_price, actual_id, f"إلغاء توريد فاتورة {actual_inv}"))
 
-        # 2. Reverse purchase journal entry and any associated payment journal entry
         cur.execute("SELECT * FROM journal_entries WHERE id = %s OR entry_no = %s OR (ref_id IN (%s, %s) AND ref_type = 'Purchase') LIMIT 1;", (f"JV-{actual_id}", jv_no, actual_id, actual_inv))
         _reverse_journal_entry(cur, cur.fetchone(), auto_rev_no, actual_id, f"قيد عكسي لإلغاء فاتورة المشتريات {actual_inv}")
         cur.execute("SELECT * FROM journal_entries WHERE id = %s OR (ref_id IN (%s, %s) AND ref_type = 'Payment') LIMIT 1;", (f"JV-PAY-{actual_id}", actual_id, actual_inv))
         _reverse_journal_entry(cur, cur.fetchone(), f"REV-JV-PAY-{clean_ref}", actual_id, f"قيد عكسي لإلغاء سداد فاتورة المشتريات {actual_inv}")
 
-        # 3. Cancel payment
         cur.execute("UPDATE payments SET status = 'Cancelled', notes = COALESCE(notes, '') || ' | [ملغى بحكم إلغاء الفاتورة]' WHERE invoice_id = %s OR invoice_id = %s OR payment_no = %s OR payment_no = %s;", (actual_id, actual_inv, pay_no, f"PAY-{actual_inv}"))
 
-        # 4. Supplier ledger adjustment
         supp_id = p_row.get('supplier_id')
-        net_paid = max(0.0, (float(p_row.get('original_amount') or 0) + float(p_row.get('shipping_cost') or 0) + float(p_row.get('transfer_fee') or 0)) - float(p_row.get('discount') or 0))
+        net_paid = max(
+            Decimal('0'),
+            (to_decimal(p_row.get('original_amount')) + to_decimal(p_row.get('shipping_cost')) + to_decimal(p_row.get('transfer_fee'))) - to_decimal(p_row.get('discount'))
+        ).quantize(Q4, rounding=ROUND_HALF_UP)
         is_credit = ('آجل' in str(p_row.get('payment_method') or '')) or ('credit' in str(p_row.get('payment_method') or '').lower())
         if is_credit and supp_id and supp_id != 'SUPP-GENERAL':
             cur.execute("UPDATE suppliers SET current_balance = GREATEST(0, current_balance - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (net_paid, supp_id))
 
-        # 5. Soft-cancel purchase (No Hard Delete)
         cur.execute("UPDATE purchases SET receipt_status = 'Cancelled', payment_status = 'Cancelled', notes = COALESCE(notes, '') || ' | [ملغاة وموثقة في سجل التدقيق]' WHERE id = %s;", (actual_id,))
+        refresh_chart_balances_atomic(cur)
 
-        log_audit_event('purchases', actual_id, 'CANCEL', old_values=dict(p_row), new_values={'receipt_status': 'Cancelled', 'payment_status': 'Cancelled', 'reversal_jv': auto_rev_no}, user_id=created_by)
-        return {"success": True, "cancelled": actual_id, "invoice_no": actual_inv, "reversal_jv": auto_rev_no, "message": f"✅ تم إلغاء الفاتورة {actual_inv} بنجاح وترحيل القيد المحاسبي العكسي وتوثيق العملية بسجل التدقيق"}
+        log_audit_event('purchases', actual_id, 'CANCEL', old_values=dict(p_row), new_values={'receipt_status': 'Cancelled', 'payment_status': 'Cancelled', 'reversal_jv': auto_rev_no}, user_id=created_by, cur=cur)
+        return {"success": True, "cancelled": actual_id, "invoice_no": actual_inv, "reversal_jv": auto_rev_no, "message": f" تم إلغاء الفاتورة {actual_inv} بنجاح وترحيل القيد المحاسبي العكسي وتوثيق العملية بسجل التدقيق"}
 
 
 def delete_purchase(payload):
@@ -131,22 +155,22 @@ def reconcile_inventory_governance(payload=None):
         details = []
         for item in items:
             inv_id = item['id']
-            curr_qty = float(item.get('quantity') or 0.0)
-            u_cost = float(item.get('unit_cost') or 0.0)
-            curr_tot = float(item.get('total_value') or 0.0)
+            curr_qty = to_decimal(item.get('quantity'))
+            u_cost = to_decimal(item.get('unit_cost'))
+            curr_tot = to_decimal(item.get('total_value'))
 
-            cur.execute("SELECT COALESCE(SUM(quantity), 0.0) as net_qty FROM inventory_transactions WHERE inventory_id = %s;", (inv_id,))
+            cur.execute("SELECT COALESCE(SUM(quantity), 0) AS net_qty FROM inventory_transactions WHERE inventory_id = %s;", (inv_id,))
             tx_res = cur.fetchone()
-            net_tx_qty = float(tx_res.get('net_qty') or 0.0) if tx_res else 0.0
-            expected_qty = max(0.0, net_tx_qty)
-            expected_tot = round(expected_qty * u_cost, 2)
+            net_tx_qty = to_decimal(tx_res.get('net_qty')) if tx_res else Decimal('0')
+            expected_qty = max(Decimal('0'), net_tx_qty)
+            expected_tot = (expected_qty * u_cost).quantize(Q2, rounding=ROUND_HALF_UP)
 
-            if abs(curr_qty - expected_qty) > 0.0001 or abs(curr_tot - expected_tot) > 0.01:
-                new_status = 'OutOfStock' if expected_qty <= 0 else ('LowStock' if expected_qty < 5.0 else 'Available')
+            if abs(curr_qty - expected_qty) > Decimal('0.0001') or abs(curr_tot - expected_tot) > Decimal('0.01'):
+                new_status = 'OutOfStock' if expected_qty <= 0 else ('LowStock' if expected_qty < Decimal('5') else 'Available')
                 cur.execute("UPDATE inventory SET quantity = %s, status = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (expected_qty, new_status, inv_id))
-                log_audit_event('inventory', inv_id, 'RECONCILE', old_values={'quantity': curr_qty, 'total_value': curr_tot, 'status': item.get('status')}, new_values={'quantity': expected_qty, 'total_value': expected_tot, 'status': new_status, 'reason': 'مطابقة المخزون الرقابي مع صافي الحركات والفواتير'}, user_id='system_governance')
+                log_audit_event('inventory', inv_id, 'RECONCILE', old_values={'quantity': float(curr_qty), 'total_value': float(curr_tot), 'status': item.get('status')}, new_values={'quantity': float(expected_qty), 'total_value': float(expected_tot), 'status': new_status, 'reason': 'مطابقة المخزون الرقابي مع صافي الحركات والفواتير'}, user_id='system_governance', cur=cur)
                 reconciled_count += 1
-                details.append({'id': inv_id, 'name': item.get('name'), 'old_qty': curr_qty, 'reconciled_qty': expected_qty, 'unit_cost': u_cost, 'total_value': expected_tot, 'status': new_status})
+                details.append({'id': inv_id, 'name': item.get('name'), 'old_qty': float(curr_qty), 'reconciled_qty': float(expected_qty), 'unit_cost': float(u_cost), 'total_value': float(expected_tot), 'status': new_status})
 
         return {"success": True, "reconciled_count": reconciled_count, "items": details, "message": f"تمت مطابقة وتسوية المخزون الرقابي بنجاح: {reconciled_count} أصناف تم تصحيح أرصدتها"}
 

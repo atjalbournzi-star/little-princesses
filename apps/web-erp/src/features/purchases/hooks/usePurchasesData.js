@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
 
-export function usePurchasesData({ purchases, setPurchases, headerData, setHeaderData }) {
+export function usePurchasesData({ purchases, setPurchases, headerData, setHeaderData, currency }) {
   // ── حالة الموردين الديناميكية من السحابة والقائمة الذكية ──
   const [suppliers, setSuppliers] = useState([]);
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState(false);
@@ -93,30 +94,38 @@ export function usePurchasesData({ purchases, setPurchases, headerData, setHeade
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
 
   // إحصائيات المؤشرات القياسية لشريط الهيدر (KPI Metrics)
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
+  const targetCode = activeCurrDef.code || CurrencyService.BASE_CURRENCY;
+  const isBaseCurr = targetCode === CurrencyService.BASE_CURRENCY;
+
   const stats = useMemo(() => {
     const list = Array.isArray(purchases) ? purchases : [];
-    let totalYER = 0, cashYER = 0, creditYER = 0;
+    let totalBase = 0, cashBase = 0, creditBase = 0;
     list.forEach(p => {
       if (!p || typeof p !== 'object') return;
-      const isForeign = p.currency && p.currency !== 'YER' && !String(p.currency).includes('YER');
-      const rate = parseFloat(p.exchange_rate) || (p.currency === 'SAR' ? 142 : (p.currency === 'USD' ? 535 : 1));
+      const pCode = CurrencyService.normalizeCode(p.currency || CurrencyService.BASE_CURRENCY);
+      const isForeign = pCode !== CurrencyService.BASE_CURRENCY;
+      const rate = parseFloat(p.exchange_rate) || CurrencyService.getRate(pCode);
       const tot = parseFloat(p.grand_total_yer || p.total_amount_yer || p.total || 0) || 0;
-      const amountYER = tot > 0 ? (tot <= 1000 && isForeign ? tot * rate : tot) : 0;
-      totalYER += amountYER;
+      const amountBase = tot > 0 ? (tot <= 1000 && isForeign ? tot * rate : tot) : 0;
+      totalBase += amountBase;
       if (String(p.pay_type || '').includes('آجل')) {
-        creditYER += amountYER;
+        creditBase += amountBase;
       } else {
-        cashYER += amountYER;
+        cashBase += amountBase;
       }
     });
+    const toTarget = (amt) => (isBaseCurr ? amt : CurrencyService.fromBase(amt, targetCode));
     return {
       totalInvoices: list.length,
-      totalAmountYER: totalYER,
-      cashYER,
-      creditYER,
-      currencyDisplay: 'YER ﷼'
+      totalAmountYER: toTarget(totalBase),
+      cashYER: toTarget(cashBase),
+      creditYER: toTarget(creditBase),
+      currencyCode: targetCode,
+      currencyDisplay: activeCurrDef.display || `${targetCode} ${activeCurrDef.symbol || ''}`.trim(),
+      isBaseCurrency: isBaseCurr,
     };
-  }, [purchases]);
+  }, [purchases, targetCode, isBaseCurr, activeCurrDef.display, activeCurrDef.symbol]);
 
   const filteredPurchases = useMemo(() => {
     const list = Array.isArray(purchases) ? purchases : [];

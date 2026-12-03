@@ -54,7 +54,7 @@ export function Settings({ showToast, currency }) {
   const AuditModal = AuditLogsModal;
 
   return (
-    <div className="space-y-1.5 animate-fadeIn select-none text-right" dir="rtl">
+    <div className="space-y-2.5 animate-fadeIn select-none text-right" dir="rtl">
       {/* الترويسة الرئيسية وشريط التبويبات */}
       {HeaderComp && (
         <HeaderComp

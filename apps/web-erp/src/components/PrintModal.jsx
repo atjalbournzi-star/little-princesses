@@ -25,7 +25,7 @@ export function PrintModal({ order, customer, measurements, product, products, i
         shortName: 'ERP Master',
         tagline: 'نظام تخطيط موارد المؤسسات المتكامل',
         commercialRegister: '1010-009283',
-        phone: '776773458',
+        phone: '',
         address: 'اليمن - الإدارة العامة',
         systemIcon: '🏢'
       };
@@ -143,7 +143,7 @@ export function PrintModal({ order, customer, measurements, product, products, i
     { id: 'garment_bag', label: '🛍️ ملصق كيس حفظ الفستان (Garment Bag)' },
     { id: 'dress_card', label: '👑 وثيقة فستان الأميرة (Dress Card)' }
   ];
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
     <div className="fixed inset-0 z-[9999] bg-black/65 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4 animate-fadeIn" dir="rtl" onClick={onClose}>
       <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] shadow-2xl border border-[#E8E5EA] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>

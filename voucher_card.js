@@ -42,7 +42,7 @@ async function fetchVoucherData(voucherId) {
     notes: v.notes || 'تسديد دفعة حساب وفق الأصول المالية',
     brand_name: s.company_name || s.name || v.brand_name || 'مؤسسة الأميرات الصغيرات',
     brand_subtitle: s.tagline || v.brand_subtitle || 'وثيقة مالية معتمدة عبر النظام المحاسبي الموحد',
-    brand_phone: s.phone || v.brand_phone || '776773458',
+    brand_phone: s.phone || v.brand_phone || '',
     brand_address: s.address || v.brand_address || 'اليمن - صنعاء',
     brand_tax: s.commercialRegister || s.commercial_register || v.brand_tax_id || 'CR-1010-009283',
     brand_logo: s.logoUrl || s.logo_url || v.brand_logo || '',

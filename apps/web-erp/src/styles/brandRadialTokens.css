@@ -1,0 +1,213 @@
+/* brandRadialTokens.css — Centralized Color Tokens & Motion Rules for 360° Crystal Orbital Hub */
+
+:root {
+  --lp-plum-deep: #4E083C;
+  --lp-plum-mid: #680F51;
+  --lp-plum-blob-light: #7F1764;
+  --lp-plum-blob-dark: #3B052D;
+
+  --lp-wedge-start: #B6328D;
+  --lp-wedge-end: #E863C4;
+  --lp-wedge-hover: #F57CD5;
+  --lp-wedge-stroke: rgba(255, 255, 255, 0.22);
+  --lp-wedge-active-stroke: rgba(255, 194, 240, 0.92);
+
+  --lp-brand-accent: #F4B3E2;
+  --lp-white: #FFFFFF;
+  --lp-callout-stroke: rgba(255, 255, 255, 0.88);
+
+  --lp-ring-halo-core: rgba(232, 99, 196, 0.24);
+  --lp-ring-halo-mid: rgba(182, 50, 141, 0.12);
+  --lp-ring-halo-edge: rgba(78, 8, 60, 0);
+
+  --lp-workspace-bg: #F8F5F9;
+  --lp-border-soft: #EAE2ED;
+
+  --lp-radial-glass-bg: rgba(255, 255, 255, 0.08);
+  --lp-radial-glass-bg-hover: rgba(255, 255, 255, 0.16);
+  --lp-radial-glass-border: rgba(255, 255, 255, 0.18);
+  --lp-radial-glass-border-hover: rgba(255, 194, 240, 0.56);
+  --lp-radial-pill-bg: rgba(255, 255, 255, 0.09);
+  --lp-radial-pill-hover: rgba(255, 255, 255, 0.18);
+
+  /* Smoked Translucent Crystal Orbital Sectors & Specular Rim */
+  --lp-crystal-sector-top: rgba(255, 255, 255, 0.16);
+  --lp-crystal-sector-mid: rgba(212, 107, 184, 0.09);
+  --lp-crystal-sector-bottom: rgba(59, 5, 45, 0.28);
+  --lp-crystal-hover-top: rgba(255, 255, 255, 0.26);
+  --lp-crystal-hover-mid: rgba(245, 124, 213, 0.28);
+  --lp-crystal-hover-bottom: rgba(182, 50, 141, 0.34);
+  --lp-crystal-specular-start: rgba(255, 252, 250, 0.24);
+  --lp-crystal-specular-mid: rgba(246, 216, 180, 0.06);
+  --lp-crystal-specular-end: rgba(255, 255, 255, 0);
+  --lp-crystal-rim-stroke: rgba(255, 248, 252, 0.36);
+  --lp-crystal-rim-active: rgba(246, 216, 180, 0.92);
+  --lp-crystal-inner-bevel: rgba(255, 255, 255, 0.15);
+  --lp-crystal-shadow-color: rgba(20, 2, 15, 0.46);
+  --lp-crystal-glow-color: rgba(246, 216, 180, 0.42);
+
+  /* Orbital Hairlines, Callouts & Central Crystal Core Heart */
+  --lp-orbital-ring-stroke: rgba(255, 255, 255, 0.09);
+  --lp-orbital-ring-accent: rgba(245, 124, 213, 0.16);
+  --lp-orbital-track-stroke: rgba(255, 255, 255, 0.16);
+  --lp-callout-idle-stroke: rgba(255, 255, 255, 0.44);
+  --lp-callout-active-stroke: rgba(255, 194, 240, 0.96);
+  --lp-callout-text-idle: rgba(255, 255, 255, 0.90);
+  --lp-crystal-core-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.22) 0%, rgba(212, 107, 184, 0.14) 46%, rgba(59, 5, 45, 0.36) 100%);
+  --lp-crystal-core-border: rgba(255, 255, 255, 0.38);
+  --lp-crystal-core-ring: rgba(255, 255, 255, 0.18);
+  --lp-crystal-core-shadow: 0 22px 48px -14px rgba(20, 2, 15, 0.64), 0 0 34px rgba(232, 99, 196, 0.24), inset 0 1px 2px rgba(255, 255, 255, 0.48), inset 0 -10px 22px rgba(59, 5, 45, 0.34);
+
+  /* Pure White Luminous Crystal Icons & Overlay Tokens */
+  --lp-crystal-icon-stroke: rgba(255, 252, 250, 0.96);
+  --lp-crystal-icon-fill: rgba(255, 246, 252, 0.08);
+  --lp-crystal-icon-accent: #F6D8B4;
+  --lp-icon3d-glow: rgba(246, 216, 180, 0.28);
+  --lp-modal-scrim: rgba(20, 2, 15, 0.58);
+  --lp-input-glass-bg: rgba(255, 255, 255, 0.10);
+  --lp-input-glass-border: rgba(255, 255, 255, 0.18);
+  --lp-input-placeholder: rgba(255, 255, 255, 0.58);
+  --lp-kbd-bg: rgba(24, 2, 18, 0.34);
+}
+
+.lp-radial-hub {
+  min-height: 100vh;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: radial-gradient(circle at 50% 46%, var(--lp-plum-mid) 0%, var(--lp-plum-deep) 66%, var(--lp-plum-blob-dark) 100%);
+  color: var(--lp-white);
+  opacity: 1;
+  visibility: visible;
+}
+
+.lp-radial-hub:not(.fixed) { position: relative; }
+.lp-radial-hub.fixed {
+  position: fixed !important; inset: 0 !important; z-index: 9999 !important;
+  min-height: 100vh; width: 100%; opacity: 1 !important; visibility: visible !important;
+}
+@media (min-width: 1024px) {
+  .lp-radial-hub:not(.fixed) { height: 100vh; overflow: hidden; }
+}
+
+.lp-radial-ring-halo {
+  background: radial-gradient(circle at 50% 50%, var(--lp-ring-halo-core) 0%, var(--lp-ring-halo-mid) 44%, var(--lp-ring-halo-edge) 72%);
+  filter: blur(28px);
+}
+
+html .lp-radial-hub,
+html:not(.dark) .lp-radial-hub,
+html.dark .lp-radial-hub { color: var(--lp-white); }
+
+html .lp-radial-hub .lp-radial-text-white,
+html:not(.dark) .lp-radial-hub .lp-radial-text-white,
+html.dark .lp-radial-hub .lp-radial-text-white { color: var(--lp-white) !important; }
+
+html .lp-radial-hub .lp-radial-text-accent,
+html:not(.dark) .lp-radial-hub .lp-radial-text-accent,
+html.dark .lp-radial-hub .lp-radial-text-accent { color: var(--lp-brand-accent) !important; }
+
+html .lp-radial-hub .lp-radial-text-muted,
+html:not(.dark) .lp-radial-hub .lp-radial-text-muted,
+html.dark .lp-radial-hub .lp-radial-text-muted { color: var(--lp-callout-stroke) !important; }
+
+html .lp-radial-hub .lp-radial-topbar,
+html.dark .lp-radial-hub .lp-radial-topbar {
+  background-color: transparent !important; background-image: none !important;
+  border: none !important; box-shadow: none !important;
+}
+
+.lp-radial-pill-btn {
+  background-color: var(--lp-radial-pill-bg);
+  border: 1px solid var(--lp-radial-glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--lp-white) !important;
+  transition: background-color 220ms ease, border-color 220ms ease, transform 220ms ease;
+}
+.lp-radial-pill-btn:hover { background-color: var(--lp-radial-pill-hover); border-color: var(--lp-radial-glass-border-hover); }
+
+.lp-radial-glass-panel {
+  background: var(--lp-radial-glass-bg);
+  border: 1px solid var(--lp-radial-glass-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 44px -16px var(--lp-crystal-shadow-color);
+}
+
+.lp-radial-subscreen-btn {
+  background: var(--lp-radial-glass-bg);
+  border: 1px solid var(--lp-radial-glass-border);
+  color: var(--lp-white) !important;
+  transition: transform 220ms ease, background-color 220ms ease, border-color 220ms ease;
+}
+.lp-radial-subscreen-btn:hover,
+.lp-radial-subscreen-btn:focus-visible {
+  background: linear-gradient(135deg, var(--lp-wedge-start) 0%, var(--lp-wedge-end) 100%);
+  border-color: var(--lp-crystal-rim-active);
+  transform: translateX(-2px);
+}
+
+.lp-radial-mobile-card {
+  background: var(--lp-crystal-core-bg);
+  border: 1px solid var(--lp-crystal-core-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--lp-crystal-core-shadow);
+  transition: transform 220ms ease, border-color 220ms ease;
+}
+.lp-radial-mobile-card:hover { border-color: var(--lp-crystal-rim-active); }
+
+.lp-crystal-stage-box { width: min(100%, 960px, calc((100vh - 96px) * 1.7857)); }
+
+.lp-crystal-core {
+  background: var(--lp-crystal-core-bg);
+  border: 1px solid var(--lp-crystal-core-border);
+  box-shadow: var(--lp-crystal-core-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.lp-crystal-core-ring { border: 1px solid var(--lp-crystal-core-ring); }
+.lp-icon-3d-depth { filter: drop-shadow(0 2px 4px rgba(20, 2, 15, 0.44)) drop-shadow(0 0 6px var(--lp-icon3d-glow)); }
+
+.lp-radial-wedge-group {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease, opacity 220ms ease;
+  filter: drop-shadow(0 10px 18px var(--lp-crystal-shadow-color));
+  cursor: pointer; outline: none;
+}
+.lp-radial-wedge-group[data-active="true"] { filter: drop-shadow(0 12px 22px rgba(20, 2, 15, 0.52)) drop-shadow(0 0 14px var(--lp-crystal-glow-color)); }
+
+.lp-radial-callout-line,
+.lp-radial-callout-ring,
+.lp-radial-callout-label {
+  transition: opacity 220ms ease, stroke-width 220ms ease, fill 220ms ease, stroke 220ms ease;
+}
+
+.lp-crystal-modal-scrim { background-color: var(--lp-modal-scrim); }
+.lp-crystal-input {
+  background-color: var(--lp-input-glass-bg);
+  border: 1px solid var(--lp-input-glass-border);
+  color: var(--lp-white);
+}
+.lp-crystal-input::placeholder { color: var(--lp-input-placeholder); }
+.lp-crystal-kbd { background-color: var(--lp-kbd-bg); border: 1px solid var(--lp-radial-glass-border); }
+
+.lp-radial-desktop-stage { display: flex; }
+.lp-radial-mobile-stage { display: none; }
+@media (max-width: 899px) {
+  .lp-radial-desktop-stage { display: none; }
+  .lp-radial-mobile-stage { display: grid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-radial-hub, .lp-radial-hub.fixed,
+  .lp-radial-desktop-stage, .lp-radial-mobile-stage,
+  .lp-crystal-core, .lp-radial-wedge-group {
+    opacity: 1 !important; visibility: visible !important; animation: none !important;
+  }
+  .lp-radial-wedge-group, .lp-radial-callout-line, .lp-radial-callout-ring,
+  .lp-radial-callout-label, .lp-radial-subscreen-btn, .lp-radial-pill-btn,
+  .lp-radial-mobile-card {
+    transition: none !important; transform: none !important; animation: none !important;
+  }
+}

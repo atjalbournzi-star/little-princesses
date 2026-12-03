@@ -1,13 +1,19 @@
 import React from 'react';
+import { CurrencyService } from '../../../services/currencyService.js';
+import { EnterpriseIcons } from '../../../components/icons/EnterpriseDuotoneIcons.jsx';
 import { customerUtils } from '../utils/customerUtils.js';
+import { CustomerEmptyState } from './CustomerEmptyState.jsx';
 
 // src/features/customers/components/CustomerTable.jsx
 // جدول استعراض العملاء وسجل المقاسات والحساب المالي والإجراءات المؤطرة
 
 export function CustomerTable({
   customers = [],
+  totalCount = 0,
   orders = [],
-  currency = { display: 'YER', symbol: '﷼' },
+  currency = {},
+  onOpenAddCustomer,
+  onClearFilters,
   onEditCustomer,
   onOpenMeasurements,
   onOpenHistory,
@@ -31,13 +37,11 @@ export function CustomerTable({
 
   if (!customers || customers.length === 0) {
     return (
-      <div className="rounded-xl border border-[#E2E8F0] dark:border-[#263248] bg-white dark:bg-[#111C38] p-8 text-center space-y-2 select-none">
-        <div className="w-10 h-10 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/80 text-[#475569] dark:text-gray-400 flex items-center justify-center text-xl mx-auto">
-          👥
-        </div>
-        <h3 className="text-xs font-bold text-[#0F172A] dark:text-white">لا يوجد عملاء يطابقون شروط البحث</h3>
-        <p className="text-[11px] text-[#475569] dark:text-slate-400">يمكنك تعديل معايير الفلترة أو إضافة عميل جديد للقائمة</p>
-      </div>
+      <CustomerEmptyState
+        totalCount={totalCount}
+        onOpenAddCustomer={onOpenAddCustomer}
+        onClearFilters={onClearFilters}
+      />
     );
   }
 
@@ -59,7 +63,7 @@ export function CustomerTable({
           </thead>
           <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800/60 bg-white dark:bg-slate-900/20">
             {customers.map((c, idx) => {
-              const custId = c.customer_id || c.id || `CUST-${idx + 1001}`;
+              const custId = c.customer_id || c.id || '';
               const cOrders = (orders || []).filter(o => (o.customer_id && (String(o.customer_id) === String(custId) || String(o.customer_id) === String(c.id))) || (o.customer_name && String(o.customer_name).trim() === String(c.name || c.customer_name).trim()));
               const calcRemFn = customerUtils?.calculateCustomerRemainingBalance;
               const rem = typeof calcRemFn === 'function' ? calcRemFn(c, orders) : parseFloat(c.ledger?.remaining ?? c.remaining ?? c.current_balance ?? 0);
@@ -81,17 +85,17 @@ export function CustomerTable({
               const shouldPulseDebt = rem > 0 && hasReadyOrder;
 
               return (
-                <tr key={custId} className="h-8 border-b border-[#E2E8F0] dark:border-slate-800/60 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
+                <tr key={custId || idx} className="h-8 border-b border-[#E2E8F0] dark:border-slate-800/60 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
                   {/* كود العميل */}
                   <td className="py-1.5 px-2 text-[11px] whitespace-nowrap overflow-hidden">
                     <span className="font-mono bg-[#F8FAFC] dark:bg-slate-800/90 text-sky-700 dark:text-sky-300 border border-[#E2E8F0] dark:border-slate-700/80 px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums shrink-0 shadow-xs inline-block truncate max-w-full">
-                      {custId}
+                      {custId || '—'}
                     </span>
                   </td>
 
                   {/* اسم العميل */}
                   <td className="py-1.5 px-2 text-[11px] whitespace-nowrap truncate overflow-hidden" title={c.name || c.customer_name}>
-                    <button type="button" onClick={() => onEditCustomer && onEditCustomer(c)} className="text-right text-[#0F172A] dark:text-slate-100 hover:text-[#E11D48] dark:hover:text-pink-400 hover:underline transition-colors font-semibold text-[11px] cursor-pointer truncate max-w-full block">
+                    <button type="button" onClick={() => onEditCustomer && onEditCustomer(c)} className="text-right text-slate-900 dark:text-slate-100 hover:text-[#E11D48] dark:hover:text-pink-400 hover:underline transition-colors font-semibold text-[11px] cursor-pointer truncate max-w-full block">
                       {c.name || c.customer_name || 'بدون اسم'}
                     </button>
                   </td>
@@ -99,7 +103,7 @@ export function CustomerTable({
                   {/* الهاتف والمنصة */}
                   <td className="py-1.5 px-2 text-[11px] whitespace-nowrap overflow-hidden">
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="font-mono text-[11px] font-bold text-[#0F172A] dark:text-slate-100 tracking-wide" dir="ltr">{c.phone || '—'}</span>
+                      <span className="font-mono text-[11px] font-bold text-slate-900 dark:text-slate-100 tracking-wide" dir="ltr">{c.phone || '—'}</span>
                       {c.platform && (
                         <span className="text-[9.5px] px-1.5 py-0.2 rounded font-medium bg-[#F8FAFC] dark:bg-slate-800/90 text-[#475569] dark:text-slate-300 border border-[#E2E8F0] dark:border-slate-700/80 shrink-0 font-sans">
                           {c.platform}
@@ -126,7 +130,7 @@ export function CustomerTable({
                       <div className="flex flex-wrap gap-1 items-center">
                         {measurementsList.slice(0, 2).map((m, mIdx) => (
                           <span key={m.id || mIdx} className="text-[9.5px] py-0.5 px-1.5 bg-slate-900 border border-slate-700 rounded text-slate-200 font-medium flex items-center gap-1 shrink-0">
-                            <span>👑</span>
+                            <EnterpriseIcons.Crown className="w-3 h-3 text-[#7F1764] dark:text-pink-300 shrink-0" />
                             <span className="truncate max-w-[65px]">{m.child_name || ''}</span>
                           </span>
                         ))}
@@ -137,7 +141,7 @@ export function CustomerTable({
                         )}
                       </div>
                     ) : (childrenList.length > 0 && childrenList[0]?.child_name) ? (
-                      <span className="text-[10px] text-slate-300 font-medium truncate block">👧 {childrenList[0].child_name}</span>
+                      <span className="text-[10px] text-slate-300 font-medium truncate block"><EnterpriseIcons.Crown className="w-3 h-3 inline ml-1 text-[#7F1764] dark:text-pink-300" />{childrenList[0].child_name}</span>
                     ) : (
                       <span className="text-slate-500 text-[11px]">—</span>
                     )}
@@ -151,12 +155,12 @@ export function CustomerTable({
                           shouldPulseDebt
                             ? 'bg-amber-500/25 text-amber-300 border-amber-500/80 animate-pulse ring-1 ring-amber-500/40 shadow-xs'
                             : 'bg-amber-950/70 text-amber-300 border-amber-600/70'
-                        }`}>
-                          {rem.toLocaleString('en-US')} {currency.symbol || ''}
+                        }`} dir="ltr">
+                          {CurrencyService?.format ? CurrencyService.format(rem, currency) : `${rem.toLocaleString('en-US')} ${currency?.display || currency?.code || ''}`.trim()}
                         </span>
                       ) : (trueTotal > 0 && rem === 0) ? (
                         <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border bg-emerald-950/70 text-emerald-300 border-emerald-600/70">
-                          مسدد ✅
+                          <span className="inline-flex items-center gap-1"><EnterpriseIcons.CheckCircle className="w-3 h-3 shrink-0" /><span>مسدد</span></span>
                         </span>
                       ) : (
                         <span className="text-[11px] font-mono font-bold text-slate-500">

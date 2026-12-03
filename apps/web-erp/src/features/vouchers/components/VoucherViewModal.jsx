@@ -1,87 +1,47 @@
 import React from 'react';
 
-export function VoucherViewModal({
-  voucher,
-  onClose,
-  onPrint
-}) {
+export function VoucherViewModal({ voucher, onClose, onPrint }) {
   if (!voucher) return null;
-
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
+  const rowCls = 'flex justify-between items-center border-b border-slate-200/70 dark:border-slate-800 pb-2';
   const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-[4px] animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="bg-white dark:bg-[#1e2433] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-[#E8E5EA] dark:border-[#2d3748] text-right" onClick={e => e.stopPropagation()}>
-        <div className="px-6 py-3.5 border-b border-[#E8E5EA] dark:border-[#2d3748] flex items-center justify-between bg-[#FAFAFB] dark:bg-[#181d2a] shrink-0">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
+      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 text-right" onClick={(e) => e.stopPropagation()}>
+        <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="text-xl">{voucher.isReceipt ? '📥' : '📤'}</span>
+            <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            </span>
             <div>
-              <h3 className="font-bold text-xs sm:text-sm text-[#25232A] dark:text-white">تفاصيل {voucher.v_type}</h3>
-              <span className="text-xs font-mono font-bold text-[#8F2A87] dark:text-pink-400" dir="ltr">{voucher.v_no}</span>
+              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">تفاصيل {voucher.v_type}</h3>
+              <span className="text-xs font-mono font-bold" style={{ color: 'var(--lp-ws-medallion-fg)' }} dir="ltr">{voucher.v_no}</span>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#2d3748] dark:hover:bg-[#374151] text-gray-500 dark:text-gray-300 flex items-center justify-center cursor-pointer text-xs">✕</button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
         </div>
 
-        <div className="p-5 overflow-y-auto flex-1 custom-scrollbar space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FAFAFB] dark:bg-[#181d2a]/70 p-4 rounded-xl border border-[#E8E5EA] dark:border-[#2d3748] text-xs">
-            <div className="flex justify-between items-center border-b border-[#E8E5EA] dark:border-[#2d3748] pb-2">
-              <span className="text-[#6F6B75] dark:text-gray-400 font-semibold">{voucher.isReceipt ? 'استلمنا من:' : 'صرفنا إلى (المستفيد):'}</span>
-              <span className="font-bold text-[#25232A] dark:text-white text-sm">{voucher.party}</span>
-            </div>
-            <div className="flex justify-between items-center border-b border-[#E8E5EA] dark:border-[#2d3748] pb-2">
-              <span className="text-[#6F6B75] dark:text-gray-400 font-semibold">المبلغ:</span>
-              <span className="font-bold font-mono text-base text-[#007F8C] dark:text-[#00E5FF]" dir="ltr">
-                {Number(voucher.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })} {voucher.currency}
-              </span>
-            </div>
-            <div className="flex justify-between items-center border-b border-[#E8E5EA] dark:border-[#2d3748] pb-2">
-              <span className="text-[#6F6B75] dark:text-gray-400 font-semibold">طريقة الدفع:</span>
-              <span className="font-bold text-[#25232A] dark:text-white">{voucher.pay_method}</span>
-            </div>
-            <div className="flex justify-between items-center border-b border-[#E8E5EA] dark:border-[#2d3748] pb-2">
-              <span className="text-[#6F6B75] dark:text-gray-400 font-semibold">الحساب المالي:</span>
-              <span className="font-bold text-[#25232A] dark:text-white">{voucher.account}</span>
-            </div>
-            <div className="flex justify-between items-center border-b border-[#E8E5EA] dark:border-[#2d3748] pb-2">
-              <span className="text-[#6F6B75] dark:text-gray-400 font-semibold">تاريخ السند:</span>
-              <span className="font-mono text-[#25232A] dark:text-white" dir="ltr">{voucher.date}</span>
-            </div>
-            <div className="flex justify-between items-center border-b border-[#E8E5EA] dark:border-[#2d3748] pb-2">
-              <span className="text-[#6F6B75] dark:text-gray-400 font-semibold">رقم السند:</span>
-              <span className="font-mono text-[#25232A] dark:text-white" dir="ltr">{voucher.v_no}</span>
-            </div>
+        <div className="p-5 overflow-y-auto flex-1 custom-scrollbar">
+          <div className="lp-crm-section-box grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-[#0B132B]/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
+            <div className={rowCls}><span className="text-slate-500 font-semibold">{voucher.isReceipt ? 'استلمنا من:' : 'صرفنا إلى:'}</span><span className="font-bold text-slate-900 dark:text-white">{voucher.party}</span></div>
+            <div className={rowCls}><span className="text-slate-500 font-semibold">المبلغ:</span><span className="font-extrabold font-mono text-sm text-emerald-700 dark:text-emerald-400" dir="ltr">{Number(voucher.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })} {voucher.currency}</span></div>
+            <div className={rowCls}><span className="text-slate-500 font-semibold">طريقة الدفع:</span><span className="font-bold text-slate-900 dark:text-white">{voucher.pay_method}</span></div>
+            <div className={rowCls}><span className="text-slate-500 font-semibold">الحساب المالي:</span><span className="font-bold text-slate-900 dark:text-white">{voucher.account}</span></div>
+            <div className={rowCls}><span className="text-slate-500 font-semibold">تاريخ السند:</span><span className="font-mono text-slate-900 dark:text-white" dir="ltr">{voucher.date}</span></div>
+            <div className={rowCls}><span className="text-slate-500 font-semibold">رقم السند:</span><span className="font-mono text-slate-900 dark:text-white" dir="ltr">{voucher.v_no}</span></div>
             <div className="sm:col-span-2 pt-1">
-              <span className="text-[#6F6B75] dark:text-gray-400 font-semibold block mb-1">البيان والملاحظات:</span>
-              <p className="text-[#25232A] dark:text-white font-medium bg-white dark:bg-[#111827] p-2.5 rounded-lg border border-[#E8E5EA] dark:border-[#2d3748]">{voucher.notes || '—'}</p>
+              <span className="text-slate-500 font-semibold block mb-1">البيان والملاحظات:</span>
+              <p className="text-slate-800 dark:text-white font-medium bg-white dark:bg-[#0F172A] p-3 rounded-xl border border-slate-200 dark:border-slate-800">{voucher.notes || '—'}</p>
             </div>
           </div>
         </div>
 
-        <div className="px-6 py-3 border-t border-[#E8E5EA] dark:border-[#2d3748] bg-[#FAFAFB] dark:bg-[#181d2a] flex gap-2.5 shrink-0">
-          <button 
-            type="button"
-            onClick={() => {
-              onPrint?.(voucher);
-              onClose();
-            }} 
-            className="flex-1 py-2 bg-[#009FAE] hover:bg-[#007F8C] text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <span>🧾</span>
-            <span>طباعة سند رسمي وإيصال حراري 🖨️</span>
-          </button>
-          <button 
-            type="button"
-            onClick={onClose} 
-            className="px-5 py-2 bg-white dark:bg-[#2d3748] hover:bg-[#E8E5EA] dark:hover:bg-[#374151] text-[#25232A] dark:text-white font-bold text-xs rounded-xl border border-[#E8E5EA] dark:border-[#374151] cursor-pointer"
-          >
-            إغلاق
-          </button>
+        <div className="lp-crm-portal-footer px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex gap-2.5 justify-end shrink-0">
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift h-9 px-5 rounded-full border border-slate-200 dark:border-slate-700 font-bold text-xs cursor-pointer">إغلاق</button>
+          <button type="button" onClick={() => { onPrint?.(voucher); onClose(); }} className="lp-brand-cta no-lift h-9 px-6 rounded-full font-bold text-xs shadow-xs cursor-pointer">طباعة السند الرسمي</button>
         </div>
       </div>
     </div>
   );
-  if (typeof document !== 'undefined' && createPortal) return createPortal(content, document.body);
-  return content;
+  return (typeof document !== 'undefined' && createPortal) ? createPortal(content, document.body) : content;
 }
-
 export default VoucherViewModal;

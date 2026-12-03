@@ -32,18 +32,18 @@ export function PayoutVoucher({ activeVoucherForPrint, onClose }) {
 
   const voucherNode = (
     <div
-      className="print-modal-root fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/80 backdrop-blur-sm select-none print:p-0 print:bg-white"
+      className="print-modal-root fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none print:p-0 print:bg-white"
       dir="rtl"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl max-h-[85vh] bg-[#111C38] border border-slate-700 rounded-xl shadow-2xl overflow-hidden flex flex-col text-right print:bg-white print:border-none print:shadow-none print:max-h-none print:w-full print:p-0 animate-scaleUp"
+        className="w-full max-w-xl max-h-[85vh] lp-crm-portal-card bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden flex flex-col text-right print:bg-white print:border-none print:shadow-none print:max-h-none print:w-full print:p-0 animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* شريط الإجراءات العلوي */}
-        <div className="h-8 px-3 shrink-0 flex items-center justify-between border-b border-slate-800 bg-[#0F172A] print:hidden">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-            <svg className="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <div className="lp-crm-portal-header min-h-[44px] py-2 px-4 shrink-0 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 print:hidden">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+            <svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
             <span>تم اعتماد وترحيل السند بنجاح • جاهز للطباعة</span>
@@ -51,7 +51,7 @@ export function PayoutVoucher({ activeVoucherForPrint, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition cursor-pointer"
+            className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-rose-700 dark:text-slate-300 dark:hover:text-white transition cursor-pointer"
             title="إغلاق (Esc)"
           >
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -169,18 +169,18 @@ export function PayoutVoucher({ activeVoucherForPrint, onClose }) {
         </div>
 
         {/* شريط الأزرار السفلي المحمي بالكامل داخل إطار الشاشة */}
-        <div className="h-8 px-3 shrink-0 flex items-center justify-end gap-2 border-t border-slate-800 bg-[#0F172A] print:hidden">
+        <div className="lp-crm-portal-footer min-h-[48px] py-2 px-4 shrink-0 flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-800 print:hidden">
           <button
             type="button"
             onClick={onClose}
-            className="h-6 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-md transition cursor-pointer"
+            className="lp-crm-btn-secondary no-lift h-8 px-4 border border-slate-200 dark:border-slate-700 font-bold text-xs rounded-full transition cursor-pointer"
           >
             إغلاق
           </button>
           <button
             type="button"
             onClick={handlePrintVoucher}
-            className="h-6 px-3.5 bg-[#8F2A87] hover:bg-[#73216C] text-white font-bold text-xs rounded-md shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+            className="lp-brand-cta no-lift h-8 px-5 font-bold text-xs rounded-full shadow-xs transition flex items-center gap-1.5 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5 text-white shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -192,8 +192,8 @@ export function PayoutVoucher({ activeVoucherForPrint, onClose }) {
     </div>
   );
 
-  if (typeof document !== 'undefined' && typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) {
-    return ReactDOM.createPortal(voucherNode, document.body);
+  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.ReactDOM?.createPortal) {
+    return window.ReactDOM.createPortal(voucherNode, document.body);
   }
   return voucherNode;
 }

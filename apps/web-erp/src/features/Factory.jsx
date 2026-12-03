@@ -94,7 +94,7 @@ export function Factory(props) {
   const ModelImage = ModelImageModal || (typeof ModelImageModal !== 'undefined' ? ModelImageModal : null);
   const isPipeline = activeMainTab !== 'analytics' && activeMainTab !== 'alterations';
   return (
-    <div className="h-[calc(100vh-3.8rem)] max-h-[calc(100vh-3.8rem)] flex flex-col gap-2 p-2 bg-[#0B132B] select-none text-right overflow-hidden" dir="rtl">
+    <div className="w-full flex-1 min-h-0 flex flex-col gap-2 select-none text-right overflow-hidden" dir="rtl">
       {Header && (
         <Header
           factory={factory || []} stages={stages} activeMainTab={activeMainTab}
@@ -102,11 +102,11 @@ export function Factory(props) {
           fetchAlterations={fetchAlterations} onOpenScanModal={() => setScanProgressModalOpen(true)}
           showOrderForm={showOrderForm} setShowOrderForm={setShowOrderForm}
           onToggleOrderForm={handleToggleOrderForm}
-          onOpenNewOrder={handleOpenOrderForm}
+          onOpenNewOrder={handleOpenOrderForm} stageFilter={stageFilter} setStageFilter={setStageFilter}
         />
       )}
       {isPipeline && (
-        <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto custom-scrollbar pb-6 pr-0.5">
+        <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto custom-scrollbar pb-2">
           {AssignModal && (
             <div id="factory-order-form-container" className="shrink-0 rounded-xl">
               <AssignModal
@@ -124,7 +124,7 @@ export function Factory(props) {
               />
             </div>
           )}
-          <div className="flex-1 min-h-[380px] flex flex-col bg-white dark:bg-[#111C38] p-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-1.5">
+          <div className="flex-1 min-h-[380px] flex flex-col bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-1.5">
             {FilterBar && (
               <FilterBar
                 filteredCount={filteredFactory?.length || 0} totalCount={factory?.length || 0}
@@ -189,8 +189,8 @@ export function Factory(props) {
       )}
       {jobTicketData && JobTicket && <JobTicket isOpen={!!jobTicketData} job={jobTicketData.job} product={jobTicketData.product} onClose={() => setJobTicketData(null)} />}
       {modelPreviewData && ModelImage && <ModelImage isOpen={!!modelPreviewData} product={modelPreviewData.product} imageUrl={modelPreviewData.imageUrl} modelName={modelPreviewData.modelName} onClose={() => setModelPreviewData(null)} />}
-      {selectedJobCustomer && typeof JobCardModal !== 'undefined' && (
-        <JobCardModal customer={selectedJobCustomer} onClose={() => setSelectedJobCustomer(null)} />
+      {selectedJobCustomer && typeof window !== 'undefined' && window.JobCardModal && (
+        <window.JobCardModal customer={selectedJobCustomer} onClose={() => setSelectedJobCustomer(null)} />
       )}
       {tailoringModal && FactoryTailoringModals && (
         <FactoryTailoringModals

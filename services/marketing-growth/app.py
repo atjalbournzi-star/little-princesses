@@ -16,6 +16,8 @@ sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 from config import get_allowed_origins, get_host, get_port, is_async_worker_enabled
 from nlp_worker import start_async_worker
 from routes_marketing import marketing_bp
+from routes_marketing_ai import marketing_ai_bp
+from routes_internal import marketing_internal_bp
 from routes_social import social_bp
 
 
@@ -47,6 +49,8 @@ def create_app() -> Flask:
     )
 
     flask_app.register_blueprint(marketing_bp)
+    flask_app.register_blueprint(marketing_ai_bp)
+    flask_app.register_blueprint(marketing_internal_bp)
     flask_app.register_blueprint(social_bp)
 
     if is_async_worker_enabled():

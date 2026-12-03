@@ -32,7 +32,7 @@ def _clean_date(date_val):
     return f"{int(m.group(1)):04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else None
 
 
-def add_customer(payload):
+def add_customer(payload, cur=None):
     data = payload.get('data') or payload
     raw_uid = clean_str(data.get('created_by') or data.get('user_id') or '')
     resolved_user = raw_uid or get_active_user_context('admin')
@@ -43,23 +43,23 @@ def add_customer(payload):
     city, street, notes = clean_str(data.get('city') or ''), clean_str(data.get('street') or ''), clean_str(data.get('notes') or '')
     children_cnt, reg_date = int(clean_num(data.get('children_count') or 0)), _clean_date(data.get('reg_date') or data.get('created_at'))
 
-    with get_db_cursor(commit=True) as cur:
-        cur._audit_buffer = []
-        valid_user_id = _resolve_user_id(cur, resolved_user)
+    def _execute(c):
+        c._audit_buffer = []
+        valid_user_id = _resolve_user_id(c, resolved_user)
         existing_c = None
         if cust_id and not cust_id.startswith('CUST-NEW'):
-            cur.execute("SELECT id FROM customers WHERE id = %s LIMIT 1 FOR UPDATE;", (cust_id,))
-            existing_c = cur.fetchone()
+            c.execute("SELECT id FROM customers WHERE id = %s LIMIT 1 FOR UPDATE;", (cust_id,))
+            existing_c = c.fetchone()
         if not existing_c and phone:
-            cur.execute("SELECT id FROM customers WHERE phone = %s LIMIT 1 FOR UPDATE;", (phone,))
-            existing_c = cur.fetchone()
+            c.execute("SELECT id FROM customers WHERE phone = %s LIMIT 1 FOR UPDATE;", (phone,))
+            existing_c = c.fetchone()
         if not existing_c and name:
-            cur.execute("SELECT id FROM customers WHERE name = %s LIMIT 1 FOR UPDATE;", (name,))
-            existing_c = cur.fetchone()
+            c.execute("SELECT id FROM customers WHERE name = %s LIMIT 1 FOR UPDATE;", (name,))
+            existing_c = c.fetchone()
 
-        cust_id = existing_c['id'] if existing_c else get_next_sequence_number(cur, 'CUST', fallback_prefix='CUST-')
+        final_cid = existing_c['id'] if existing_c else get_next_sequence_number(c, 'CUST', fallback_prefix='CUST-')
 
-        cur.execute("""
+        c.execute("""
             INSERT INTO customers (
                 id, name, phone, phone_alt, platform, handle, category, city, street,
                 children_count, notes, status, created_by, created_at, updated_at
@@ -74,49 +74,62 @@ def add_customer(payload):
                 notes = EXCLUDED.notes, created_by = COALESCE(customers.created_by, EXCLUDED.created_by),
                 created_at = COALESCE(%s::timestamptz, customers.created_at), updated_at = CURRENT_TIMESTAMP
             RETURNING *;
-        """, (cust_id, name, phone, phone_alt, platform, handle, category, city, street, children_cnt, notes, valid_user_id, reg_date, reg_date))
-        res = dict(cur.fetchone())
+        """, (final_cid, name, phone, phone_alt, platform, handle, category, city, street, children_cnt, notes, valid_user_id, reg_date, reg_date))
+        res = dict(c.fetchone())
         res['customer_name'] = res.get('name')
 
         if platform or handle or phone:
-            safe_platform, safe_handle, safe_phone = platform or 'واتساب (WhatsApp)', handle or phone or '', phone or ''
-            cur.execute("SELECT mapping_id FROM customer_platform_mappings WHERE customer_id = %s LIMIT 1;", (cust_id,))
-            ex_map = cur.fetchone()
-            if ex_map:
-                cur.execute("UPDATE customer_platform_mappings SET platform = COALESCE(NULLIF(%s, ''), platform), platform_user_id = COALESCE(NULLIF(%s, ''), platform_user_id), whatsapp_phone_reference = COALESCE(NULLIF(%s, ''), whatsapp_phone_reference) WHERE mapping_id = %s;", (safe_platform, safe_handle, safe_phone, ex_map['mapping_id']))
-            else:
-                cur.execute("INSERT INTO customer_platform_mappings (customer_id, platform, platform_user_id, whatsapp_phone_reference) VALUES (%s, %s, %s, %s);", (cust_id, safe_platform, safe_handle, safe_phone))
+            c.execute("SELECT to_regclass('public.customer_platform_mappings') AS tbl;")
+            if (c.fetchone() or {}).get('tbl'):
+                safe_platform, safe_handle, safe_phone = platform or '', handle or phone or '', phone or ''
+                c.execute("SELECT mapping_id FROM customer_platform_mappings WHERE customer_id = %s LIMIT 1;", (final_cid,))
+                ex_map = c.fetchone()
+                if ex_map:
+                    c.execute("UPDATE customer_platform_mappings SET platform = COALESCE(NULLIF(%s, ''), platform), platform_user_id = COALESCE(NULLIF(%s, ''), platform_user_id), whatsapp_phone_reference = COALESCE(NULLIF(%s, ''), whatsapp_phone_reference) WHERE mapping_id = %s;", (safe_platform, safe_handle, safe_phone, ex_map['mapping_id']))
+                elif safe_platform:
+                    c.execute("INSERT INTO customer_platform_mappings (customer_id, platform, platform_user_id, whatsapp_phone_reference) VALUES (%s, %s, %s, %s);", (final_cid, safe_platform, safe_handle, safe_phone))
 
         meas_list = data.get('measurements') or []
         ch_list = data.get('children') or []
-        saved_children, saved_meas = _save_meas_and_children(cur, cust_id, meas_list, children_list=ch_list, user_id=valid_user_id or resolved_user)
-        cur.execute("UPDATE customers SET children_count = (SELECT COUNT(*) FROM children WHERE customer_id = customers.id AND status != 'Deleted') WHERE id = %s;", (cust_id,))
-        total_sales, deposit, remaining, pay_method, order_no, del_fee, total_ord_amt, del_mode = _save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=bool(existing_c))
+        saved_children, saved_meas = _save_meas_and_children(c, final_cid, meas_list, children_list=ch_list, user_id=valid_user_id or resolved_user)
+        c.execute("UPDATE customers SET children_count = (SELECT COUNT(*) FROM children WHERE customer_id = customers.id AND status != 'Deleted') WHERE id = %s;", (final_cid,))
+        total_sales, deposit, remaining, pay_method, order_no, del_fee, total_ord_amt, del_mode, receipt_voucher, production_order_nos = _save_customer_financials(c, final_cid, name, data, meas_list, is_existing=bool(existing_c))
 
         if not saved_children and existing_c:
-            cur.execute("SELECT id, customer_id, child_name, gender, age, notes, status FROM children WHERE customer_id = %s AND status != 'Deleted' ORDER BY created_at ASC;", (cust_id,))
-            saved_children = [dict(c) for c in cur.fetchall()]
+            c.execute("SELECT id, customer_id, child_name, gender, age, notes, status FROM children WHERE customer_id = %s AND status != 'Deleted' ORDER BY created_at ASC;", (final_cid,))
+            saved_children = [dict(ch) for ch in c.fetchall()]
         if not saved_meas and existing_c:
-            cur.execute("SELECT * FROM measurements WHERE customer_id = %s ORDER BY created_at DESC;", (cust_id,))
-            saved_meas = [dict(m) for m in cur.fetchall()]
+            c.execute("SELECT * FROM measurements WHERE customer_id = %s ORDER BY created_at DESC;", (final_cid,))
+            saved_meas = [dict(m) for m in c.fetchall()]
             for m in saved_meas:
                 for k in ('created_at', 'updated_at', 'date', 'measurement_date'):
                     if m.get(k): m[k] = str(m[k])
 
-        log_audit_event(entity_type='customers', entity_id=cust_id, action='UPDATE' if existing_c else 'INSERT',
-                        new_values={'id': cust_id, 'name': name, 'phone': phone, 'city': city},
-                        user_id=valid_user_id or resolved_user, document_no=cust_id, details=f"حفظ بيانات عميل {name} ({cust_id})", cur=cur)
-        flush_audit_events(cur)
+        log_audit_event(entity_type='customers', entity_id=final_cid, action='UPDATE' if existing_c else 'INSERT',
+                        new_values={'id': final_cid, 'name': name, 'phone': phone, 'city': city},
+                        user_id=valid_user_id or resolved_user, document_no=final_cid, details=f"حفظ بيانات عميل {name} ({final_cid})", cur=c)
+        flush_audit_events(c)
 
+        v_id = receipt_voucher.get('id') if isinstance(receipt_voucher, dict) else None
+        v_no = (receipt_voucher.get('payment_no') or v_id) if isinstance(receipt_voucher, dict) else None
+        first_po = production_order_nos[0] if production_order_nos else None
         res.update({
-            'id': cust_id, 'customer_id': cust_id, 'current_balance': float(remaining), 'total_sales': float(total_sales),
+            'id': final_cid, 'customer_id': final_cid, 'current_balance': float(remaining), 'total_sales': float(total_sales),
             'subtotal': float(total_sales), 'total_order_amount': float(total_ord_amt), 'total_paid': float(deposit),
             'deposit': float(deposit), 'delivery_fee': float(del_fee), 'delivery_payment_mode': del_mode, 'remaining': float(remaining),
-            'latest_order_no': order_no, 'child_id': saved_children[0]['id'] if saved_children else None,
+            'order_id': order_no, 'order_no': order_no, 'latest_order_no': order_no,
+            'production_order_id': first_po, 'production_order_no': first_po, 'production_orders': production_order_nos or [],
+            'voucher_id': v_id, 'voucher_no': v_no, 'latest_voucher_no': v_no, 'receipt_voucher': receipt_voucher,
+            'child_id': saved_children[0]['id'] if saved_children else None,
             'child_name': saved_children[0]['child_name'] if saved_children else '',
             'reg_date': reg_date or (str(res.get('created_at', ''))[:10] if res.get('created_at') else today_str()),
             'measurements': saved_meas if saved_meas else meas_list, 'children': saved_children,
-            'ledger': {'total_sales': float(total_sales), 'subtotal': float(total_sales), 'total_paid': float(deposit), 'deposit': float(deposit), 'delivery': float(del_fee), 'delivery_fee': float(del_fee), 'delivery_payment_mode': del_mode, 'total_order_amount': float(total_ord_amt), 'remaining': float(remaining), 'pay_method': pay_method}
+            'ledger': {'total_sales': float(total_sales), 'subtotal': float(total_sales), 'total_paid': float(deposit), 'deposit': float(deposit), 'delivery': float(del_fee), 'delivery_fee': float(del_fee), 'delivery_payment_mode': del_mode, 'total_order_amount': float(total_ord_amt), 'remaining': float(remaining), 'pay_method': pay_method, 'latest_voucher_no': v_no, 'voucher_id': v_id}
         })
         for k in ('created_at', 'updated_at'): (res.get(k) and res.update({k: str(res[k])}))
-    return res
+        return res
+
+    if cur is not None:
+        return _execute(cur)
+    with get_db_cursor(commit=True) as auto_cur:
+        return _execute(auto_cur)

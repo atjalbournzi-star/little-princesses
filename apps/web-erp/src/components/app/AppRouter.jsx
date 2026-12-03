@@ -51,9 +51,15 @@ export function AppRouter(props) {
 
   const isAllowed = canAccessTab(currentUser, activeTab);
   const fullHeight = activeTab === 'orders' || activeTab === 'hr' || activeTab === 'measurement';
+  const isCompactTab = activeTab === 'customers';
+  const mainPadCls = fullHeight
+    ? 'h-full flex flex-col overflow-hidden p-0 m-0 max-w-none'
+    : isCompactTab
+      ? 'px-1 sm:px-2 py-0.5 max-w-[1600px] mx-auto'
+      : 'px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 max-w-[1600px] mx-auto pb-20';
 
   return (
-    <main className={`flex-1 w-full ${fullHeight ? 'h-full flex flex-col overflow-hidden p-0 m-0 max-w-none' : 'px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 max-w-[1600px] mx-auto pb-20'}`}>
+    <main className={`flex-1 w-full ${mainPadCls}`}>
       <ErrorBoundary key={activeTab} resetKey={activeTab} inline sectionTitle={activeTab} onGoHome={() => setActiveTab('dashboard')}>
         {!isAllowed && (
           <div className="flex flex-col items-center justify-center p-12 text-center min-h-[350px] animate-fadeIn">
@@ -62,17 +68,17 @@ export function AppRouter(props) {
           </div>
         )}
         {isAllowed && activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} orders={orders} accounts={accounts} journal={journal} vouchers={vouchers} purchases={purchases} expenses={expenses} factory={factory} customers={customers} inventory={inventory} currency={systemCurrency} />}
-        {isAllowed && activeTab === 'customers' && <Customers customers={customers} setCustomers={setCustomers} products={products} orders={orders} showToast={showToast} currency={systemCurrency} onSendToFactory={handleSendToFactory} />}
+        {isAllowed && activeTab === 'customers' && <Customers customers={customers} setCustomers={setCustomers} products={products} orders={orders} inventory={inventory} currentUser={currentUser} showToast={showToast} currency={systemCurrency} onSendToFactory={handleSendToFactory} />}
         {isAllowed && activeTab === 'products' && <Products products={products} setProducts={setProducts} inventory={inventory} jobRoles={jobRoles} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'orders' && <Orders orders={orders} setOrders={setOrders} customers={customers} products={products} campaigns={campaigns} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'purchases' && <Purchases purchases={purchases} setPurchases={setPurchases} inventory={inventory} setInventory={setInventory} accounts={accounts} setAccounts={setAccounts} vouchers={vouchers} setVouchers={setVouchers} journal={journal} setJournal={setJournal} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'inventory' && <Inventory inventory={inventory} setInventory={setInventory} purchases={purchases} orders={orders} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'accounts' && <Accounts accounts={accounts} setAccounts={setAccounts} journal={journal} setJournal={setJournal} vouchers={vouchers} setVouchers={setVouchers} showToast={showToast} currency={systemCurrency} />}
-        {isAllowed && activeTab === 'factory' && <Factory factory={factory} setFactory={setFactory} employees={employees} setEmployees={setEmployees} orders={orders} setOrders={setOrders} products={products} setProducts={setProducts} inventory={inventory} setInventory={setInventory} customers={customers} setCustomers={setCustomers} accounts={accounts} jobRoles={jobRoles} showToast={showToast} targetJob={targetProductionJob} onClearTargetJob={handleClearTargetJob} />}
+        {isAllowed && activeTab === 'factory' && <Factory factory={factory} setFactory={setFactory} employees={employees} setEmployees={setEmployees} orders={orders} setOrders={setOrders} products={products} setProducts={setProducts} inventory={inventory} setInventory={setInventory} customers={customers} setCustomers={setCustomers} accounts={accounts} jobRoles={jobRoles} showToast={showToast} currency={systemCurrency} targetJob={targetProductionJob} onClearTargetJob={handleClearTargetJob} />}
         {isAllowed && activeTab === 'vouchers' && <Vouchers vouchers={vouchers} setVouchers={setVouchers} accounts={accounts} setAccounts={setAccounts} journal={journal} setJournal={setJournal} showToast={showToast} currency={systemCurrency} customers={customers} setCustomers={setCustomers} orders={orders} setOrders={setOrders} expenses={expenses} setExpenses={setExpenses} purchases={purchases} employees={employees} />}
         {isAllowed && activeTab === 'expenses' && <Expenses expenses={expenses} setExpenses={setExpenses} accounts={accounts} setAccounts={setAccounts} vouchers={vouchers} setVouchers={setVouchers} journal={journal} setJournal={setJournal} showToast={showToast} currency={systemCurrency} />}
-        {isAllowed && activeTab === 'journal' && <Journal journal={journal} setJournal={setJournal} accounts={accounts} setAccounts={setAccounts} vouchers={vouchers} setVouchers={setVouchers} showToast={showToast} currency={systemCurrency} customers={customers} purchases={purchases} employees={employees} />}
-        {isAllowed && activeTab === 'reports' && <Reports orders={orders} expenses={expenses} vouchers={vouchers} journal={journal} accounts={accounts} purchases={purchases} customers={customers} inventory={inventory} products={products} showToast={showToast} currency={systemCurrency} />}
+        {isAllowed && activeTab === 'journal' && <Reports initialFinancialSubTab="journal_register" orders={orders} expenses={expenses} vouchers={vouchers} journal={journal} setJournal={setJournal} accounts={accounts} setAccounts={setAccounts} purchases={purchases} customers={customers} inventory={inventory} products={products} employees={employees} showToast={showToast} currency={systemCurrency} />}
+        {isAllowed && activeTab === 'reports' && <Reports orders={orders} expenses={expenses} vouchers={vouchers} journal={journal} setJournal={setJournal} accounts={accounts} setAccounts={setAccounts} purchases={purchases} customers={customers} inventory={inventory} products={products} employees={employees} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'hr' && <HR employees={employees} setEmployees={setEmployees} payroll={payroll} setPayroll={setPayroll} accounts={accounts} journal={journal} setJournal={setJournal} factory={factory} jobRoles={jobRoles} setJobRoles={setJobRoles} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'feedback' && <Feedback feedback={feedback} setFeedback={setFeedback} customers={customers} setCustomers={setCustomers} products={products} orders={orders} setOrders={setOrders} factory={factory} setFactory={setFactory} inventory={inventory} purchases={purchases} expenses={expenses} setExpenses={setExpenses} journal={journal} setJournal={setJournal} employees={employees} campaigns={campaigns} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'settings' && <Settings showToast={showToast} currency={systemCurrency} />}

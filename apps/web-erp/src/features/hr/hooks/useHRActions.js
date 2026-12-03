@@ -7,7 +7,7 @@ export function useHRActions({
   employees, setEmployees, payroll, setPayroll, journal, setJournal,
   factory, payrollMonth, bonus, setBonus, deduction, currentPayroll,
   currencyDisplay, showToast, setAdvances, setAdvanceModalOpen,
-  setActiveVoucherForPrint, loadTailorSummaries, loadCommissions, commissions,
+  setActiveVoucherForPrint, loadTailorSummaries, loadCommissions, commissions, loadAccounts,
 }) {
   const activeEmployees = useMemo(() => employees.filter(e => e.status === 'نشط'), [employees]);
 
@@ -141,7 +141,7 @@ export function useHRActions({
     return false;
   };
 
-  const handlePaySalary = async (record) => {
+  const handlePaySalary = async (record, accountId) => {
     if (!currentPayroll) return;
     const b = bonus[record.empId] ? parseFloat(bonus[record.empId]) : 0;
     const finalBonus = record.bonus + b, finalNet = record.netSalary + b;
@@ -152,16 +152,16 @@ export function useHRActions({
     try {
       if (hrAPI?.postPayroll) {
         const updatedRecord = { ...record, bonus: finalBonus, netSalary: finalNet, status: 'تم الصرف ✅' };
-        const res = await hrAPI.postPayroll({ month: currentPayroll.month, records: [updatedRecord] });
+        const res = await hrAPI.postPayroll({ month: currentPayroll.month, account_id: accountId || undefined, records: [updatedRecord] });
         setPayroll(payroll.map(p => p.id === record.id ? { ...p, status: 'تم الصرف ✅', bonus: finalBonus, netSalary: finalNet } : p));
         const newBonus = { ...bonus }; delete newBonus[record.empId]; setBonus(newBonus);
         showToast(res.message || "تم تسليم الراتب وإنشاء القيد المحاسبي المركب 💸", "success");
         if (res.processed_records?.[0]) {
           const proc = res.processed_records[0];
-          setActiveVoucherForPrint({ voucher_no: proc.payment_no, date: proc.date, employee_name: proc.emp_name, payment_method: 'نقدي (كاش)', account_id: 'ACC-101-1', pieces_count: record.piecesCount || 0, entry_no: proc.entry_no, net_amount: proc.net, currency: proc.currency || 'YER', title: `سند صرف راتب ومستحقات شهر ${currentPayroll.month}`, created_by: 'المحاسب المالي' });
+          setActiveVoucherForPrint({ voucher_no: proc.payment_no, date: proc.date, employee_name: proc.emp_name, payment_method: 'نقدي (كاش)', account_id: proc.account_id || accountId || 'ACC-101-1', pieces_count: record.piecesCount || 0, entry_no: proc.entry_no, net_amount: proc.net, currency: proc.currency || 'YER', title: `سند صرف راتب ومستحقات شهر ${currentPayroll.month}`, created_by: 'المحاسب المالي' });
         }
       } else {
-        const res = await fetch('/api/hr/payroll/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: currentPayroll.month, records: [{ ...record, bonus: finalBonus, netSalary: finalNet }] }) }).then(r => r.json());
+        const res = await fetch('/api/hr/payroll/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: currentPayroll.month, account_id: accountId || undefined, records: [{ ...record, bonus: finalBonus, netSalary: finalNet }] }) }).then(r => r.json());
         if (res?.success) {
           setPayroll(payroll.map(p => p.id === record.id ? { ...p, status: 'تم الصرف ✅', bonus: finalBonus, netSalary: finalNet } : p));
           const newBonus = { ...bonus }; delete newBonus[record.empId]; setBonus(newBonus);
@@ -171,7 +171,7 @@ export function useHRActions({
     } catch (e) { showToast(e.message || "حدث خطأ أثناء صرف الراتب", "error"); }
   };
 
-  const handleConsolidatedPayrollPay = async (pendingRecords) => {
+  const handleConsolidatedPayrollPay = async (pendingRecords, accountId) => {
     if (!currentPayroll || !pendingRecords || pendingRecords.length === 0) return false;
     try {
       const recordsToPay = pendingRecords.map(r => {
@@ -184,7 +184,7 @@ export function useHRActions({
       }
       const res = await fetch('/api/hr/payroll/disburse-bulk', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ month: currentPayroll.month, records: recordsToPay })
+        body: JSON.stringify({ month: currentPayroll.month, account_id: accountId || undefined, records: recordsToPay })
       }).then(r => r.json());
       if (res?.success) {
         showToast(res.message || "تم اعتماد وصرف المسير المجمع بنجاح 💸", "success");

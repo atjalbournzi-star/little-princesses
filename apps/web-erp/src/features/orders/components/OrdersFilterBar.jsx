@@ -10,79 +10,96 @@ export function OrdersFilterBar({
   setStatusFilter,
   deliveryDateFilter,
   setDeliveryDateFilter,
-  count = 0
+  count = 0,
+  stats = {},
 }) {
-  const statuses = ORDER_STATUSES || [
-    "مسودة 📝", "تم أخذ المقاسات 📐", "مؤكد ومحجوز 🏷️", "بانتظار توفر الأقمشة ⏳",
-    "مرحلة القص ✂️", "قيد الخياطة 🪡", "جلسة تجربة وقياس 👗", "تعديل مقاسات ورتوش 🪡",
-    "مرحلة التشطيب والشك 👑", "فحص الجودة والمطابقة 🔍", "جاهز للتسليم 🎁",
-    "تم التسليم للعميل ✔️", "ملغي ❌"
+  const statuses = Array.isArray(ORDER_STATUSES) ? ORDER_STATUSES : [];
+  const quickFilters = [
+    { id: 'الكل', label: 'الكل', badge: Number(stats.totalOrders ?? count ?? 0) },
+    { id: '__in_progress__', label: 'قيد التفصيل', badge: Number(stats.inProgressCount ?? 0) },
+    { id: '__ready__', label: 'جاهز للتسليم', badge: Number(stats.readyCount ?? 0) },
+    { id: '__delivered__', label: 'تم التسليم', badge: Number(stats.deliveredCount ?? 0) },
   ];
+  const selectValue = String(statusFilter || 'الكل').startsWith('__') ? 'الكل' : (statusFilter || 'الكل');
 
   return (
-    <div className="flex flex-col md:flex-row items-center justify-between gap-3 pb-3 border-b border-[#E8E5EA] dark:border-slate-800">
-      <div className="flex items-center gap-2.5 w-full md:w-auto">
-        <h3 className="font-bold text-sm text-[#25232A] dark:text-slate-100">سجل الطلبات والفواتير المعتمدة</h3>
-        <span className="text-xs bg-[#FCE8F2] dark:bg-rose-950/50 text-[#B0005A] dark:text-rose-300 font-bold px-2.5 py-0.5 rounded-full font-mono">
-          {count}
-        </span>
-      </div>
+    <div className="space-y-3 pb-3 border-b" style={{ borderColor: 'var(--lp-ws-border)' }}>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {quickFilters.map((qf) => {
+            const active = statusFilter === qf.id;
+            return (
+              <button
+                key={qf.id}
+                type="button"
+                onClick={() => setStatusFilter && setStatusFilter(qf.id)}
+                className={`no-lift h-7 px-3 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer border ${
+                  active ? 'lp-brand-active shadow-2xs' : 'lp-crm-btn-secondary'
+                }`}
+              >
+                <span>{qf.label}</span>
+                <span className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-mono tabular-nums ${active ? 'bg-white text-fuchsia-800 dark:bg-pink-900/70 dark:text-pink-100' : 'bg-slate-200/80 dark:bg-white/10'}`}>
+                  {qf.badge.toLocaleString('en-US')}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-      <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
-        {/* Status Filter */}
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          className="h-10 px-3 rounded-xl border border-[#E8E5EA] dark:border-slate-700 bg-[#FAFAFB] dark:bg-slate-900 text-xs font-semibold text-[#25232A] dark:text-slate-100 outline-none focus:border-[#B0005A]"
-        >
-          <option value="الكل">جميع الحالات</option>
-          {statuses.map(st => (
-            <option key={st} value={st}>{st}</option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+          <select
+            value={selectValue}
+            onChange={(e) => setStatusFilter && setStatusFilter(e.target.value)}
+            className="h-9 px-3 rounded-xl border text-xs font-semibold outline-none"
+          >
+            <option value="الكل">جميع الحالات التفصيلية</option>
+            {statuses.map((st) => (
+              <option key={st} value={st}>{st}</option>
+            ))}
+          </select>
 
-        {/* Date Filter */}
-        {setDeliveryDateFilter && (
-          <div className="relative">
+          {setDeliveryDateFilter && (
+            <div className="relative">
+              <input
+                type="date"
+                lang="en-GB"
+                dir="ltr"
+                value={deliveryDateFilter || ''}
+                onChange={(e) => setDeliveryDateFilter(e.target.value)}
+                className="h-9 px-2.5 rounded-xl border text-xs font-medium outline-none"
+                title="فلترة بموعد التسليم"
+              />
+              {deliveryDateFilter && (
+                <button
+                  type="button"
+                  onClick={() => setDeliveryDateFilter('')}
+                  className="no-lift absolute left-1 top-1/2 -translate-y-1/2 text-[10px] opacity-70 hover:opacity-100 p-1 cursor-pointer"
+                  title="إلغاء فلتر التاريخ"
+                >
+                  
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="relative flex-1 md:w-60">
             <input
-              type="date"
-              lang="en-GB"
-              dir="ltr"
-              value={deliveryDateFilter || ''}
-              onChange={e => setDeliveryDateFilter(e.target.value)}
-              className="h-10 px-2.5 rounded-xl border border-[#E8E5EA] dark:border-slate-700 bg-[#FAFAFB] dark:bg-slate-900 text-xs font-medium text-[#25232A] dark:text-slate-100 outline-none focus:border-[#B0005A]"
-              title="فلترة بموعد التسليم"
+              value={search}
+              onChange={(e) => setSearch && setSearch(e.target.value)}
+              placeholder="ابحث برقم الطلب أو العميل..."
+              className="pl-7 pr-8 h-9 rounded-xl border text-xs font-medium w-full outline-none"
             />
-            {deliveryDateFilter && (
+            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs opacity-60 pointer-events-none"></span>
+            {search && (
               <button
                 type="button"
-                onClick={() => setDeliveryDateFilter('')}
-                className="absolute left-1 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 hover:text-red-500 p-1"
-                title="إلغاء فلتر التاريخ"
+                onClick={() => setSearch && setSearch('')}
+                className="no-lift absolute left-2.5 top-1/2 -translate-y-1/2 text-xs opacity-70 hover:opacity-100 cursor-pointer"
               >
-                ✕
+                
               </button>
             )}
           </div>
-        )}
-
-        {/* Search input */}
-        <div className="relative flex-1 md:w-64">
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-7 pr-8 h-10 rounded-xl border border-[#E8E5EA] dark:border-slate-700 bg-[#FAFAFB] dark:bg-slate-900 text-xs font-medium text-[#25232A] dark:text-slate-100 w-full focus:bg-white dark:focus:bg-slate-800 focus:border-[#B0005A] outline-none"
-          />
-          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6F6B75] dark:text-slate-400 text-xs pointer-events-none">🔍</span>
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6F6B75] dark:text-slate-400 hover:text-[#25232A] dark:hover:text-slate-100 text-xs"
-            >
-              ✕
-            </button>
-          )}
         </div>
       </div>
     </div>

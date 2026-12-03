@@ -44,3 +44,19 @@ export function canAccessTab(user, tabId) {
 export function getAllowedTabs(user) {
   return Object.keys(MODULE_PERMISSIONS).filter((tabId) => canAccessTab(user, tabId));
 }
+
+export function canCreateCustomer(user) {
+  if (!user || !user.role) return false;
+  if (Array.isArray(user.permissions)) {
+    return user.permissions.includes('customers:create');
+  }
+  return canAccessTab(user, 'customers');
+}
+
+export function canCreateOrder(user) {
+  if (!user || !user.role) return false;
+  if (Array.isArray(user.permissions)) {
+    return user.permissions.includes('orders:create');
+  }
+  return canAccessTab(user, 'orders');
+}

@@ -88,14 +88,26 @@
   animation: erp-step-fade-kf 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+html.lp-theme-switching *,
+html.lp-theme-switching *::before,
+html.lp-theme-switching *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
   .erp-modal-backdrop,
   .erp-modal-enter,
   .erp-slide-down,
   .erp-cart-pop,
-  .erp-badge-bump,
   .erp-toast-in,
   .erp-step-fade {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .erp-badge-bump {
     animation: none !important;
   }
   *, *::before, *::after {

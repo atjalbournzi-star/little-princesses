@@ -147,8 +147,8 @@ export const ACCOUNT_TYPES = ["أصول", "خصوم", "حقوق ملكية", "إ
 
 export const PAY_METHODS = ["نقد (كاش)", "حوالة بنكية", "آجل (على الحساب)"];
 
-export const INITIAL_ACCOUNTS = (typeof window !== 'undefined' && INITIAL_ACCOUNTS) 
-  ? INITIAL_ACCOUNTS 
+export const INITIAL_ACCOUNTS = (typeof window !== 'undefined' && Array.isArray(window.INITIAL_ACCOUNTS))
+  ? window.INITIAL_ACCOUNTS
   : [];
 
 

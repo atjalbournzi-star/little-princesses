@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { POS } from './POS.jsx';
+import { CurrencyService } from '../../../services/currencyService.js';
+import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
 // src/features/orders/components/POSExchangeModal.jsx
 // نافذة استبدال المقاس للفواتير السابقة ذرياً مع تسوية المخزون وفارق السعر
-export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = [], showToast, onExchangeComplete, currCode = 'YER' }) {
+export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = [], showToast, onExchangeComplete, currCode }) {
+  const activeCurrCode = CurrencyService.getActiveCurrencyDef(currCode).code || '';
   const posOrders = useMemo(() => (orders || []).filter(o => String(o?.order_no || o?.id || '').startsWith('POS-')), [orders]);
 
   const [selectedOrderNo, setSelectedOrderNo] = useState('');
@@ -13,6 +15,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
   const [newVariantId, setNewVariantId] = useState('');
   const [qty, setQty] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState('نقد (كاش)');
+  const [accountId, setAccountId] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -62,7 +65,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           order_no: selectedOrderNo, old_variant_id: oldVariantId, new_variant_id: newVariantId,
-          quantity: parseInt(qty) || 1, payment_method: paymentMethod, notes
+          quantity: parseInt(qty) || 1, payment_method: paymentMethod, account_id: accountId || undefined, notes
         })
       }).then(r => r.json());
       if (!res?.success) throw new Error(res?.error || res?.message || 'فشل استبدال المقاس');
@@ -76,17 +79,16 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
   };
 
   if (!isOpen) return null;
-  const inp = "w-full h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs text-slate-900 dark:text-white outline-none focus:border-pink-500";
+  const inp = "w-full h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white outline-none";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="w-full max-w-lg bg-white dark:bg-[#111C38] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="px-5 py-3.5 bg-[#0F172A] text-white flex items-center justify-between border-b border-pink-600/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 lp-ws-modal-backdrop backdrop-blur-sm animate-fadeIn" dir="rtl" onClick={onClose}>
+      <div className="w-full max-w-lg lp-ws-modal-card rounded-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="lp-ws-modal-header px-5 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span>🔄</span>
             <h3 className="text-xs font-extrabold">استبدال مقاس لفاتورة مبيعات سابقة (ACID)</h3>
           </div>
-          <button type="button" onClick={onClose} className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">✕</button>
+          <button type="button" onClick={onClose} className="no-lift w-7 h-7 rounded-lg lp-radial-pill-btn text-xs cursor-pointer">✕</button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-3.5 text-xs">
@@ -96,7 +98,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
               <option value="">-- اختر فاتورة POS --</option>
               {posOrders.map(o => (
                 <option key={o.id || o.order_no} value={o.order_no || o.id}>
-                  {o.order_no} — {o.customer_name || 'عميل عام'} ({(parseFloat(o.total_amount || o.total || 0)).toLocaleString('en-US')} {currCode})
+                  {o.order_no} — {o.customer_name || 'عميل عام'} ({(parseFloat(o.total_amount || o.total || 0)).toLocaleString('en-US')} {activeCurrCode})
                 </option>
               ))}
             </select>
@@ -131,17 +133,21 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
               <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">الكمية:</label>
               <input type="number" min="1" max={oldItem?.quantity || 1} dir="ltr" className={inp + " font-mono"} value={qty} onChange={e => setQty(e.target.value)} />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">طريقة تسوية الفرق:</label>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">طريقة التسوية:</label>
               <select className={inp} value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}>
                 <option value="نقد (كاش)">نقد (كاش)</option>
                 <option value="بنك / تحويل">بنك / تحويل</option>
               </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">الصندوق / البنك:</label>
+              <TreasuryAccountSelect value={accountId} onChange={setAccountId} paymentMethod={paymentMethod} currency={activeCurrCode} className={inp} />
             </div>
           </div>
 
@@ -149,7 +155,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <span className="font-bold text-slate-700 dark:text-slate-300">فارق السعر المحاسبي:</span>
               <span dir="ltr" className={`font-mono font-extrabold text-sm tabular-nums ${priceDiff > 0 ? 'text-emerald-600' : (priceDiff < 0 ? 'text-rose-600' : 'text-slate-600')}`}>
-                {priceDiff > 0 ? `+${priceDiff.toLocaleString('en-US')}` : priceDiff.toLocaleString('en-US')} {currCode}
+                {priceDiff > 0 ? `+${priceDiff.toLocaleString('en-US')}` : priceDiff.toLocaleString('en-US')} {activeCurrCode}
               </span>
             </div>
           )}

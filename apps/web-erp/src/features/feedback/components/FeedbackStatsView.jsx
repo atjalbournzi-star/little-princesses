@@ -17,7 +17,7 @@ export function FeedbackStatsView({
       {activeAlerts.map(alert => (
         <div
           key={alert.id}
-          className="h-8 min-h-[32px] px-2.5 bg-white dark:bg-[#111C38] rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs shadow-xs"
+          className="h-8 min-h-[32px] px-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs shadow-xs"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <svg className="w-3.5 h-3.5 text-pink-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -37,8 +37,8 @@ export function FeedbackStatsView({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {alert.financialImpact && alert.financialImpact !== '0.00 YER ريال' && (
-              <span className="text-[10.5px] font-mono text-rose-600 dark:text-rose-400 font-bold">
+            {alert.financialImpact && !String(alert.financialImpact).startsWith('0.00 ') && (
+              <span dir="ltr" className="text-[10.5px] font-mono text-rose-600 dark:text-rose-400 font-bold tabular-nums">
                 {alert.financialImpact}
               </span>
             )}

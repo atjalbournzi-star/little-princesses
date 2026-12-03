@@ -3,43 +3,33 @@ import { SmartSizingMatcher } from '../../factory/utils/smartSizingMatcher.js';
 import { TailoringAPI } from '../../../services/api/tailoringApi.js';
 import { UnitConversionService } from '../../../services/unitConversionService.js';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
+import { KIDS_MEASUREMENT_FIELDS, ADULT_MEASUREMENT_FIELDS } from '../utils/customerUtils.js';
+import { LatinDateInput } from './LatinDateInput.jsx';
 
 // src/features/customers/components/CustomerMeasurementsForm.jsx
 // نموذج مدخلات المقاسات الفنية واختيار الموديل والألوان المعتمدة لنمطي الأطفال والكبار
 
 export function CustomerMeasurementsForm({
-  currM, activeChildIdx, targetMode, customerName = '', uniqueModels, activeFields,
-  inputCls, labelCls, onUpdate, onSelectModel, selectedProduct
+  portalMeta = {}, currM, activeChildIdx, targetMode, customerName = '', uniqueModels, activeFields,
+  inputCls, labelCls, onUpdate, onSelectModel, selectedProduct, fieldErrors = {}, childNameRef, modelSelectRef
 }) {
-const mData = currM || {};
-  const [sizeMatrices, setSizeMatrices] = useState([]);
+  const mData = currM || {};
+  const [sizeMatrices, setSizeMatrices] = useState(() => Array.isArray(portalMeta?.size_matrices) ? portalMeta.size_matrices : []);
   useEffect(() => {
+    if (Array.isArray(portalMeta?.size_matrices) && portalMeta.size_matrices.length > 0) { setSizeMatrices(portalMeta.size_matrices); return; }
     let active = true;
     const load = TailoringAPI?.getSizeMatrices ? TailoringAPI.getSizeMatrices('', false) : fetch('/api/size-matrices').then(r => r.json());
-    Promise.resolve(load).then(res => {
-      if (!active) return;
-      const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
-      setSizeMatrices(rows);
-    }).catch(() => {});
+    Promise.resolve(load).then(res => { if (active) setSizeMatrices(Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])); }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [portalMeta?.size_matrices]);
+  const segmentOptions = Array.isArray(portalMeta?.segments) ? portalMeta.segments : [];
+  const comfortOptions = Array.isArray(portalMeta?.comfort_options) ? portalMeta.comfort_options : [];
 
   const isSelf = String(mData.wearer_type || (targetMode === 'women_adults' ? 'SELF' : 'DEPENDENT')).toUpperCase() === 'SELF';
   const activeSegment = String(mData.target_segment || (isSelf ? 'WOMEN_APPAREL' : 'GIRLS_DRESS')).toUpperCase();
   const isAdult = targetMode === 'women_adults' || isSelf || activeSegment === 'WOMEN_APPAREL';
   const segMatrices = useMemo(() => (sizeMatrices || []).filter(m => String(m.segment_code || '').toUpperCase() === activeSegment), [sizeMatrices, activeSegment]);
-  const KIDS_FIELDS = [
-    ['dress_length', 'طول الفستان'], ['chest_circ', 'محيط الصدر'], ['waist_circ', 'محيط الخصر'],
-    ['shoulder_width', 'عرض الكتفين'], ['chest_length', 'طول الصدر'], ['skirt_length', 'طول التنورة'],
-    ['sleeve_length', 'طول الكم'], ['armhole_circ', 'محيط الإبط'], ['neck_circ', 'محيط الرقبة'], ['total_height', 'الطول الكلي']
-  ];
-  const ADULT_FIELDS = [
-    ['chest_circ', 'محيط الصدر'], ['waist_circ', 'محيط الخصر'], ['hips_circ', 'محيط الأرداف'],
-    ['dress_length', 'طول الفستان'], ['shoulder_width', 'عرض الكتفين'], ['sleeve_length', 'طول الكم'],
-    ['arm_circ', 'محيط الذراع'], ['chest_length', 'طول الصدر'], ['skirt_length', 'طول التنورة'],
-    ['armhole_circ', 'محيط الإبط'], ['neck_circ', 'محيط الرقبة'], ['bust_drop', 'نزول الصدر']
-  ];
-  const fieldsToRender = isAdult ? ADULT_FIELDS : KIDS_FIELDS;
+  const fieldsToRender = (Array.isArray(activeFields) && activeFields.length > 0) ? activeFields : (isAdult ? ADULT_MEASUREMENT_FIELDS : KIDS_MEASUREMENT_FIELDS);
   const modelImg = mData.model_image || mData.model_img || selectedProduct?.image_url || selectedProduct?.image || selectedProduct?.image_data;
   const rawColors = selectedProduct?.colors || selectedProduct?.approved_colors || [];
   let approvedColors = [];
@@ -68,55 +58,58 @@ const mData = currM || {};
     onUpdate(activeChildIdx, patch);
   };
 
-  const fldCls = "w-full h-7 px-2 text-xs font-bold bg-white dark:bg-[#111C38] border border-[#CBD5E1] dark:border-slate-700 rounded-lg text-[#0F172A] dark:text-white placeholder-[#64748B] outline-none focus:border-pink-500";
-  const lblCls = "block text-[10px] font-semibold text-[#334155] dark:text-slate-300 mb-0.5";
+  const fldCls = "w-full h-8 px-2.5 text-xs font-semibold bg-white dark:bg-[#111C38] border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-fuchsia-500 transition-all";
+  const lblCls = "block text-[10.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5 truncate";
 
   return (
     <div className="space-y-2 select-none" dir="rtl">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 bg-[#F8FAFC] dark:bg-[#0B132B] rounded-xl border border-[#CBD5E1] dark:border-slate-800">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-bold text-[#334155] dark:text-slate-300 shrink-0">نوع المستفيد:</span>
+      {/* شبكة متوازنة موحّدة لبيانات المستفيدة والموديل والمقاس المعياري والتاريخ */}
+      <div className="lp-crm-section-box grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 p-2.5 bg-slate-50/80 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800">
+        <div className="lg:col-span-3 min-w-0">
+          <label className={lblCls}>نوع المستفيد</label>
           <select value={mData.wearer_type || (isAdult ? 'SELF' : 'DEPENDENT')} onChange={e => {
             const v = e.target.value, isS = v === 'SELF';
             onUpdate(activeChildIdx, { wearer_type: v, target_segment: isS ? 'WOMEN_APPAREL' : 'GIRLS_DRESS', target_mode: isS ? 'women_adults' : 'kids', manual_tier: '', size_code: '', ...(isS && customerName && !mData.child_name ? { child_name: customerName } : {}) });
-          }} className="h-7 flex-1 px-2 text-[11px] font-bold bg-white dark:bg-[#111C38] border border-[#CBD5E1] dark:border-slate-700 rounded-lg text-[#0F172A] dark:text-white outline-none focus:border-pink-500">
+          }} className={fldCls + " cursor-pointer"}>
             <option value="SELF">العميلة نفسها (مقاس شخصي)</option>
             <option value="DEPENDENT">تابع / ابنة</option>
           </select>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-bold text-[#334155] dark:text-slate-300 shrink-0">الفئة القياسية:</span>
+        <div className="lg:col-span-3 min-w-0">
+          <label className={lblCls}>الفئة القياسية</label>
           <select value={activeSegment} onChange={e => {
             const v = e.target.value;
             onUpdate(activeChildIdx, { target_segment: v, target_mode: v === 'WOMEN_APPAREL' ? 'women_adults' : 'kids', manual_tier: '', size_code: '' });
-          }} className="h-7 flex-1 px-2 text-[11px] font-bold bg-white dark:bg-[#111C38] border border-[#CBD5E1] dark:border-slate-700 rounded-lg text-[#0F172A] dark:text-white outline-none focus:border-pink-500">
-            <option value="WOMEN_APPAREL">ملابس نسائية</option>
-            <option value="GIRLS_DRESS">فساتين بنات</option>
-            <option value="SCHOOL_UNIFORM">زي مدرسي</option>
+          }} className={fldCls + " cursor-pointer"}>
+            {segmentOptions.map(seg => <option key={seg.code} value={seg.code}>{seg.label}</option>)}
+            {activeSegment && !segmentOptions.some(s => s.code === activeSegment) && <option value={activeSegment}>{activeSegment}</option>}
           </select>
         </div>
-      </div>
-      {/* Model & Basic Data */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 p-2 bg-[#F8FAFC] dark:bg-[#0F172A] rounded-xl border border-[#CBD5E1] dark:border-slate-800">
-        <div>
-          <label className={lblCls}>{isSelf ? 'اسم العميلة (شخصي) *' : 'اسم المستفيدة / الابنة *'}</label>
-          <input value={mData.child_name || ''} onChange={e => onUpdate(activeChildIdx, 'child_name', e.target.value)} className={fldCls} />
+        <div className="lg:col-span-3 min-w-0">
+          <label className={lblCls}>{isSelf ? 'اسم العميلة (شخصي)' : 'اسم المستفيدة / الابنة'} <span className="text-rose-500">*</span></label>
+          <input ref={childNameRef} value={mData.child_name || ''} onChange={e => onUpdate(activeChildIdx, 'child_name', e.target.value)} className={fldCls + (fieldErrors.child_name ? ' border-rose-500 ring-2 ring-rose-500/20' : '')} />
+          {fieldErrors.child_name && <p className="mt-1 text-[10px] font-bold text-rose-600 dark:text-rose-400">{fieldErrors.child_name}</p>}
         </div>
-        <div>
-          <label className={lblCls}>الموديل من الكتالوج</label>
-          <div className="flex items-center gap-1.5">
+        <div className="lg:col-span-3 min-w-0">
+          <label className={lblCls}>تاريخ المناسبة والتسليم</label>
+          <LatinDateInput value={mData.event_date || ''} onChange={v => onUpdate(activeChildIdx, 'event_date', v)} className={fldCls} ariaLabel="تاريخ المناسبة والتسليم" />
+        </div>
+        <div className="lg:col-span-4 min-w-0">
+          <label className={lblCls}>الموديل من الكتالوج <span className="text-rose-500">*</span></label>
+          <div className="flex items-center gap-1.5 min-w-0">
             {modelImg && (
-              <div className="w-7 h-7 rounded-md bg-white dark:bg-slate-800 border border-[#CBD5E1] dark:border-slate-700 overflow-hidden shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 overflow-hidden shrink-0">
                 <img src={modelImg} alt="" className="w-full h-full object-cover" />
               </div>
             )}
-            <select value={mData.selected_model || ''} onChange={e => onSelectModel(e.target.value)} className={fldCls + " cursor-pointer"}>
+            <select ref={modelSelectRef} value={mData.selected_model || ''} onChange={e => onSelectModel(e.target.value)} className={fldCls + " min-w-0 flex-1 cursor-pointer" + (fieldErrors.selected_model ? ' border-rose-500 ring-2 ring-rose-500/20' : '')}>
               <option value="">-- اختر الموديل --</option>
               {uniqueModels.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
+          {fieldErrors.selected_model && <p className="mt-1 text-[10px] font-bold text-rose-600 dark:text-rose-400">{fieldErrors.selected_model}</p>}
         </div>
-        <div>
+        <div className="lg:col-span-4 min-w-0">
           <label className={lblCls}>اللون المختار للطلب</label>
           <select value={selectedCol} onChange={e => { const val = e.target.value; onUpdate(activeChildIdx, { dress_color: val, selected_color: val, color: val }); }} className={fldCls + " cursor-pointer"}>
             <option value="">-- اختر اللون المعتمد --</option>
@@ -124,11 +117,11 @@ const mData = currM || {};
             {selectedCol && !approvedColors.includes(selectedCol) && <option value={selectedCol}>{selectedCol}</option>}
           </select>
         </div>
-        <div>
-          <div className="flex items-center justify-between mb-0.5">
-            <label className="block text-[10px] font-semibold text-[#334155] dark:text-slate-300">المقاس المعياري</label>
+        <div className="lg:col-span-4 min-w-0">
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-[10.5px] font-semibold text-slate-700 dark:text-slate-300 truncate">المقاس المعياري</label>
             {mData.manual_tier && (
-              <button type="button" onClick={() => onUpdate(activeChildIdx, { manual_tier: '', size_code: '' })} className="text-[9px] text-pink-600 dark:text-pink-400 hover:underline cursor-pointer">آلي ↺</button>
+              <button type="button" onClick={() => onUpdate(activeChildIdx, { manual_tier: '', size_code: '' })} className="text-[10px] text-fuchsia-700 dark:text-pink-400 hover:underline cursor-pointer shrink-0">آلي ↺</button>
             )}
           </div>
           <select value={mData.manual_tier || mData.size_code || ''} onChange={e => handleSelectStandardSize(e.target.value)} className={fldCls + " cursor-pointer"}>
@@ -136,32 +129,27 @@ const mData = currM || {};
             {segMatrices.map(t => <option key={t.id} value={t.size_label}>{t.size_label}</option>)}
           </select>
         </div>
-        <div>
-          <label className={lblCls}>تاريخ المناسبة والتسليم</label>
-          <input type="date" lang="en" dir="ltr" value={mData.event_date || ''} onChange={e => onUpdate(activeChildIdx, 'event_date', e.target.value)} className={fldCls + " font-mono text-left"} />
-        </div>
       </div>
 
       {/* إنذار التباين الفني (Fit Variance Alert) للقصاص */}
       {varianceAlert && (
-        <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-600/70 text-amber-800 dark:text-amber-200 text-xs flex items-center justify-between animate-fadeIn">
+        <div className="p-1.5 px-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-600/70 text-amber-800 dark:text-amber-200 text-[11px] flex items-center justify-between animate-fadeIn">
           <div className="flex items-center gap-1.5 font-bold">
-            <span className="text-sm">⚠️</span>
             <span>{varianceAlert}</span>
           </div>
-          <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 font-mono shrink-0">إنذار فني للورشة</span>
+          <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 font-sans shrink-0">إنذار فني للورشة</span>
         </div>
       )}
 
       {/* شريط الألوان المعتمدة للموديل إن وجدت */}
       {approvedColors.length > 0 && (
-        <div className="flex items-center gap-1.5 flex-wrap p-1.5 bg-[#F8FAFC] dark:bg-[#0B132B] rounded-lg border border-[#CBD5E1] dark:border-slate-800 text-[10.5px]">
-          <span className="font-bold text-pink-700 dark:text-pink-300 shrink-0">🎨 ألوان الموديل المعتمدة:</span>
+        <div className="lp-crm-section-box flex items-center gap-1.5 flex-wrap p-1.5 bg-slate-50 dark:bg-[#0B132B] rounded-lg border border-slate-200 dark:border-slate-800 text-[10.5px]">
+          <span className="font-bold text-pink-700 dark:text-pink-300 shrink-0">ألوان الموديل المعتمدة:</span>
           {approvedColors.map(col => {
             const isSel = String(selectedCol).trim() === String(col).trim();
             return (
               <button key={col} type="button" onClick={() => onUpdate(activeChildIdx, { dress_color: col, selected_color: col, color: col })}
-                className={`h-6 px-2.5 rounded-md text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${isSel ? 'bg-pink-600 text-white shadow ring-2 ring-pink-400 font-extrabold' : 'bg-white dark:bg-slate-800 text-[#334155] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white border border-[#CBD5E1] dark:border-slate-700'}`}>
+                className={`h-6 px-2 rounded-md text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${isSel ? 'lp-brand-active dark:bg-pink-600 text-white shadow-xs font-extrabold' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700'}`}>
                 <span>{col}</span>
                 {isSel && <span>✓</span>}
               </button>
@@ -170,47 +158,51 @@ const mData = currM || {};
         </div>
       )}
 
-      {/* Micro-Dimension 5x2 Grid */}
-      <div className={`grid grid-cols-2 ${isAdult ? 'sm:grid-cols-4' : 'sm:grid-cols-5'} gap-1.5`}>
+      {/* شبكة حقول المقاسات الكاملة */}
+      <div className={`grid grid-cols-2 sm:grid-cols-5 ${isAdult ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-2`}>
         {fieldsToRender.map(([f, lbl]) => {
           const val = mData[f], hasVal = val !== undefined && val !== null && val !== '' && !isNaN(parseFloat(val)), num = hasVal ? parseFloat(val) : null;
-          const isInch = /^(inch|in|إنش|انش)$/i.test(String(mData?.unit || '').trim());
+          const unitLabel = String(mData?.unit || '').trim(), isInch = /^(inch|in|إنش|انش)$/i.test(unitLabel);
           const sub = hasVal ? (isInch ? `≈ ${UnitConversionService ? UnitConversionService.convert(num, 'إنش', 'سم', 1) : (num * 2.54).toFixed(1)} سم` : `≈ ${UnitConversionService ? UnitConversionService.convert(num, 'سم', 'إنش', 1) : (num / 2.54).toFixed(1)}"`) : '';
           return (
-            <div key={f} className="h-10 p-1 bg-white dark:bg-slate-900/80 border border-[#CBD5E1] dark:border-slate-700 rounded-lg text-center flex flex-col justify-between">
-              <div className="flex items-center justify-between text-[10px] font-bold text-[#334155] dark:text-slate-300 leading-tight px-1">
+            <div key={f} className="p-2 bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col">
+              <div className="flex items-center justify-between text-[10.5px] font-bold text-slate-700 dark:text-slate-300 leading-tight mb-1.5 px-0.5">
                 <span className="truncate">{lbl}</span>
-                <span className="text-[8.5px] text-[#64748B] dark:text-slate-400 font-mono">{sub}</span>
+                <span className="text-[8.5px] text-slate-500 dark:text-slate-400 font-sans tabular-nums" dir="ltr">{sub}</span>
               </div>
-              <input type="number" step="0.1" min="0" inputMode="decimal" data-numeric="decimal" lang="en" dir="ltr" value={val ?? ''} onChange={e => onUpdate(activeChildIdx, f, InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)}
-                className="h-5 w-full text-center text-xs font-mono font-bold text-[#0F172A] dark:text-white bg-transparent outline-none focus:border-pink-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+              <div className="relative flex items-center" dir="ltr">
+                <input type="text" inputMode="decimal" data-numeric="decimal" lang="en" dir="ltr" placeholder="0.0" style={{ direction: 'ltr', unicodeBidi: 'isolate' }} value={val ?? ''} onChange={e => onUpdate(activeChildIdx, f, InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)}
+                  className="h-8 w-full pl-2 pr-9 text-center text-xs font-sans tabular-nums font-bold text-slate-900 dark:text-white bg-white dark:bg-[#111C38] border border-slate-300 dark:border-slate-700 rounded-lg placeholder-slate-400 outline-none focus:ring-2 focus:ring-rose-500/25 focus:border-rose-500 transition-all" />
+                {unitLabel && <span className="pointer-events-none absolute right-2 text-[10px] font-semibold text-slate-400 dark:text-slate-400 select-none" dir="rtl">{unitLabel}</span>}
+              </div>
             </div>
           );
         })}
       </div>
 
-      {/* Preferences & Workshop Notes */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-        <div className="p-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] rounded-xl border border-[#CBD5E1] dark:border-slate-800">
-          <label className="block text-[10.5px] font-bold text-[#0F172A] dark:text-slate-200 mb-1">✨ تفضيلات الراحة والتفصيل:</label>
-          <div className="grid grid-cols-2 gap-1">
-            {['حساسية من التل', 'بطانة قطن ناعم', 'فتحة سحاب مخفي', 'كشكشة مضاعفة'].map(pref => {
+      {/* تفضيلات الراحة وتعليمات التشغيل والقص */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
+        <div className="lp-crm-section-box lg:col-span-7 p-2.5 bg-slate-50/80 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800">
+          <label className="block text-[10.5px] font-bold text-slate-800 dark:text-slate-200 mb-1.5">تفضيلات الراحة والتفصيل:</label>
+          <div className="flex flex-wrap gap-1.5">
+            {comfortOptions.map(pref => {
               const checked = (mData.comfort_profile || []).includes(pref);
               return (
-                <label key={pref} className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-[10px] font-semibold cursor-pointer transition-colors ${checked ? 'bg-pink-50 dark:bg-pink-950/60 border-pink-400 dark:border-pink-700 text-pink-700 dark:text-pink-300' : 'bg-white dark:bg-[#111C38] border-[#CBD5E1] dark:border-slate-700 text-[#334155] dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600'}`}>
+                <label key={pref} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-semibold cursor-pointer transition-all select-none ${checked ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-950/60 dark:border-pink-700 dark:text-pink-200 shadow-2xs' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600'}`}>
                   <input type="checkbox" checked={checked} onChange={e => {
                     const cur = mData.comfort_profile || [];
                     onUpdate(activeChildIdx, 'comfort_profile', e.target.checked ? [...cur, pref] : cur.filter(p => p !== pref));
-                  }} className="accent-pink-600" />
-                  <span className="truncate">{pref}</span>
+                  }} className="sr-only" />
+                  <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] border shrink-0 ${checked ? 'bg-rose-600 text-white border-rose-600 dark:bg-pink-500 dark:border-pink-500' : 'border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800'}`}>{checked ? '✓' : ''}</span>
+                  <span className="whitespace-nowrap">{pref}</span>
                 </label>
               );
             })}
           </div>
         </div>
-        <div className="p-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] rounded-xl border border-[#CBD5E1] dark:border-slate-800">
-          <label className="block text-[10.5px] font-bold text-[#0F172A] dark:text-slate-200 mb-1">🧵 تعليمات التشغيل والقص للمعمل:</label>
-          <textarea rows={2} value={mData.sewing_notes || ''} onChange={e => onUpdate(activeChildIdx, 'sewing_notes', e.target.value)} className="w-full h-11 p-1.5 text-xs font-medium bg-white dark:bg-[#111C38] border border-[#CBD5E1] dark:border-slate-700 rounded-lg text-[#0F172A] dark:text-white placeholder-[#64748B] outline-none focus:border-pink-500 resize-none" />
+        <div className="lp-crm-section-box lg:col-span-5 p-2.5 bg-slate-50/80 dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col">
+          <label className="block text-[10.5px] font-bold text-slate-800 dark:text-slate-200 mb-1.5">تعليمات التشغيل والقص للمعمل:</label>
+          <textarea rows={2} value={mData.sewing_notes || ''} onChange={e => onUpdate(activeChildIdx, 'sewing_notes', e.target.value)} className="w-full h-[52px] p-1.5 text-xs font-medium bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-fuchsia-500 resize-none" />
         </div>
       </div>
     </div>

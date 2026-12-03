@@ -19,6 +19,7 @@ from services.security import (
     ROLE_ADMIN,
     translate_shield_error,
 )
+from services.security.rbac import get_role_permissions, invalidate_user_auth_cache
 from services.pg.pg_audit import log_audit_event
 import pg_service
 
@@ -71,6 +72,7 @@ def login():
             user_dict.pop('password_hash', None)
             user_dict['role'] = normalize_role(user_dict.get('role'))
             user_dict['role_label'] = ROLE_MAP.get(user_dict['role'], user_dict['role'])
+            user_dict['permissions'] = get_role_permissions(user_dict['role'])
             token = generate_auth_token(user_dict)
 
             log_audit_event('AUTH', user_dict['id'], 'LOGIN_SUCCESS', user_id=user_dict['id'], ip_address=ip_addr, details=f"تسجيل دخول ناجح للمستخدم {user_dict['username']}", cur=cur)
@@ -141,6 +143,7 @@ def save_user():
         if password:
             payload['password_hash'] = hash_password(password)
         saved = pg_service.sync_user_to_pg(payload)
+        invalidate_user_auth_cache(saved.get('id') or user_id, username)
         actor = getattr(request, 'active_user', {}) or {}
         log_audit_event('USERS', saved.get('id') or username, 'UPDATE' if user_id else 'INSERT', user_id=actor.get('id'), new_values={'username': username, 'role': role, 'is_active': is_active}, details=f"حفظ بيانات المستخدم {username}")
         return jsonify({'success': True, 'message': f'تم حفظ بيانات المستخدم {full_name} بنجاح 👑', 'user_id': saved.get('id'), 'user': saved}), 200
@@ -168,6 +171,7 @@ def delete_user(user_id=None):
             if str(row['username']).lower() == 'admin':
                 return jsonify({'success': False, 'message': 'لا يمكن تعطيل حساب المدير العام الرئيسي (admin)'}), 400
             cur.execute("UPDATE public.users SET is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (row['id'],))
+            invalidate_user_auth_cache(row['id'], row['username'])
             actor = getattr(request, 'active_user', {}) or {}
             log_audit_event('USERS', row['id'], 'DEACTIVATE', user_id=actor.get('id'), details=f"تعطيل حساب المستخدم {row['username']}", cur=cur)
         return jsonify({'success': True, 'message': 'تم تعطيل حساب المستخدم بنجاح مع الحفاظ على سجل التدقيق'}), 200

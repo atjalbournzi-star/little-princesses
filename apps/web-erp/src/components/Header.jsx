@@ -1,3 +1,4 @@
+import { applyThemeMode } from '../utils/themeBootstrap.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from './Icons.jsx';
 import { BrandHeader } from './header/BrandHeader.jsx';
@@ -9,6 +10,7 @@ import { getActiveTenantInfo } from '../services/api/apiCore.js';
 import { tenantAPI } from '../services/api/authApi.js';
 import { fetchSyncStatus, settingsAPI } from '../services/api/systemApi.js';
 import { BrandService } from '../services/brandService.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 /**
  * ============================================================================
@@ -54,11 +56,12 @@ export function Header({
   const [watchdogData, setWatchdogData] = useState(null);
 
   const [currentCurrency, setCurrentCurrency] = useState(() => {
-    const opts = [
-      { code: 'YER', symbol: '﷼', label: 'ريال يمني (الأساس)', flag: '🇾🇪', display: 'YER ﷼' },
-      { code: 'SAR', symbol: '﷼', label: 'ريال سعودي',        flag: '🇸🇦', display: 'SAR ﷼' },
-      { code: 'USD', symbol: '$',  label: 'دولار أمريكي',       flag: '🇺🇸', display: 'USD $' }
-    ];
+    const opts = CurrencyService.getSupportedCurrencies().map((c) => ({
+      code: c.code,
+      symbol: c.symbol,
+      label: c.is_base ? `${c.name} (الأساس)` : c.name,
+      display: `${c.code} ${c.symbol}`.trim(),
+    }));
     if (currency && currency.code) return opts.find(c => c.code === currency.code) || currency;
     try {
       const stored = localStorage.getItem('erp_system_currency');
@@ -75,20 +78,9 @@ export function Header({
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    try {
-      localStorage.setItem('lp_theme', next);
-      if (next === 'dark') {
-        document.documentElement.classList.add('dark');
-        document.body && document.body.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-        document.body && document.body.classList.remove('dark');
-      }
-      window.dispatchEvent(new CustomEvent('lp:themeChanged', { detail: { theme: next } }));
-      if (settingsAPI && settingsAPI.saveSettings) {
-        settingsAPI.saveSettings({ theme_mode: next }).catch(() => {});
-      }
-    } catch(e) {}
+    applyThemeMode(next, {
+      onPersist: (m) => settingsAPI?.saveSettings && settingsAPI.saveSettings({ theme_mode: m }).catch(() => {}),
+    });
   };
 
   const user = currentUser || { id: 1, username: 'admin', full_name: 'المدير العام', role: 'admin', role_label: 'المدير العام' };

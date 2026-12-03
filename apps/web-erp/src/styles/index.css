@@ -86,7 +86,7 @@ html:not(.dark) .border-slate-700\/80,
 html:not(.dark) .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
   border-color: #CBD5E1 !important;
 }
-html:not(.dark) .text-white:not([class*="bg-[#E11D48]"]):not([class*="bg-[#B0005A]"]):not([class*="bg-[#D00070]"]):not([class*="bg-pink-"]):not([class*="bg-rose-"]):not([class*="bg-fuchsia-"]):not([class*="bg-emerald-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-indigo-"]):not([class*="bg-teal-"]):not([class*="bg-amber-"]):not([class*="bg-gradient-to-"]):not(.lp-brand-cta):not(.lp-brand-active),
+html:not(.dark) .text-white:not([class*="bg-[#E11D48]"]):not([class*="bg-[#B0005A]"]):not([class*="bg-[#D00070]"]):not([class*="bg-pink-"]):not([class*="bg-rose-"]):not([class*="bg-fuchsia-"]):not([class*="bg-emerald-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-indigo-"]):not([class*="bg-teal-"]):not([class*="bg-amber-"]):not([class*="bg-gradient-to-"]):not(.lp-brand-cta):not(.lp-brand-active):not(.lp-topbar-quick-btn),
 html:not(.dark) .text-slate-100,
 html:not(.dark) .text-slate-200 {
   color: #0F172A !important;
@@ -104,56 +104,55 @@ html:not(.dark) .text-white[class*="bg-teal-"],
 html:not(.dark) .text-white[class*="bg-gradient-to-"] {
   color: #FFFFFF !important;
 }
-/* 4c. Unified Brand Gradient Token (Light Mode Only) — Header & CTA rules in light-theme.css */
+/* 4c. Unified Brand Gradient & CRM Surface Tokens (Light Mode Only) — Rules in light-theme.css */
 html:not(.dark) {
   --brand-light-gradient: linear-gradient(to right, #db2777 0%, #a21caf 100%);
   --brand-light-gradient-hover: linear-gradient(to right, #be185d 0%, #86198f 100%);
   --brand-light-shadow: 0 4px 12px -2px rgba(162, 28, 175, 0.28);
+  --topbar-btn-bg: rgba(255, 255, 255, 0.18);
+  --topbar-btn-bg-hover: rgba(255, 255, 255, 0.30);
+  --topbar-btn-border: rgba(255, 255, 255, 0.45);
+  --topbar-btn-border-hover: rgba(255, 255, 255, 0.70);
+  --topbar-btn-text: #FFFFFF;
+  --crm-accent: #a21caf;
+  --crm-accent-soft: rgba(162, 28, 175, 0.08);
+  --crm-accent-border: rgba(162, 28, 175, 0.38);
+  --crm-kpi-icon-bg: #FFF1F2;
+  --crm-kpi-icon-color: #E11D48;
+  --crm-kpi-chip-bg: #F8FAFC;
+  --crm-kpi-chip-border: #E2E8F0;
+  --crm-kpi-chip-text: #334155;
+  --crm-surface: #FFFFFF;
+  --crm-surface-muted: #F8FAFC;
+  --crm-border: #E2E8F0;
+  --crm-text-primary: #0F172A;
+  --crm-text-muted: #475569;
+  --crm-card-shadow: 0 2px 10px -3px rgba(15, 23, 42, 0.08);
 }
 html:not(.dark) .lp-sidebar-header .lp-brand-title,
 html:not(.dark) .lp-top-header .lp-currency-btn,
-html:not(.dark) .lp-top-header .lp-currency-btn span {
-  color: #FFFFFF !important;
-}
+html:not(.dark) .lp-top-header .lp-currency-btn span,
+html:not(.dark) .lp-top-header .lp-topbar-quick-btn,
+html:not(.dark) .lp-top-header .lp-topbar-quick-btn *,
+html:not(.dark) .lp-top-header .lp-topbar-btn,
+html:not(.dark) .lp-top-header .lp-topbar-btn * { color: var(--topbar-btn-text) !important; }
 html:not(.dark) .text-slate-300,
-html:not(.dark) .text-slate-400 {
-  color: #475569 !important;
-}
+html:not(.dark) .text-slate-400 { color: #475569 !important; }
 html.dark .border-slate-800,
-html.dark .border-slate-800\/80 {
-  border-color: #263248 !important;
-}
+html.dark .border-slate-800\/80 { border-color: #263248 !important; }
 
 /* 5. Tactile Press Feedback */
 button:not(:disabled):active,
-.luxury-btn:active {
-  transform: translateY(0px) scale(0.98) !important;
-  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.2) !important;
-}
+.luxury-btn:active { transform: translateY(0px) scale(0.98) !important; box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.2) !important; }
 
 /* 6. Luxury Card & Container Hover Highlights */
 .luxury-card,
-.card-interactive {
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-              border-color 0.25s ease !important;
-}
-
+.card-interactive { transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.25s ease !important; }
 .luxury-card:hover,
-.card-interactive:hover {
-  transform: translateY(-2px);
-  border-color: rgba(168, 85, 247, 0.4) !important;
-  box-shadow: 0 10px 25px -5px rgba(147, 51, 234, 0.15),
-              0 4px 8px -2px rgba(0, 0, 0, 0.2) !important;
-}
+.card-interactive:hover { transform: translateY(-2px); border-color: rgba(168, 85, 247, 0.4) !important; box-shadow: 0 10px 25px -5px rgba(147, 51, 234, 0.15), 0 4px 8px -2px rgba(0, 0, 0, 0.2) !important; }
 
 /* 7. Subtle Glow on Focus & Inputs */
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: rgba(168, 85, 247, 0.6) !important;
-  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2) !important;
-}
+input:focus, select:focus, textarea:focus { border-color: rgba(168, 85, 247, 0.6) !important; box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2) !important; }
 
 /* 8. Production Floor Live Keyframe Animations */
 @keyframes scissor-snip {
@@ -197,6 +196,8 @@ textarea:focus {
 
 /* 9. Universal Viewport-Centered Fixed Modals & High-Z Overlays */
 .fixed.inset-0[class*="z-"] {
+  position: fixed !important;
+  inset: 0 !important;
   z-index: 9999 !important;
   backdrop-filter: blur(4px) !important;
   -webkit-backdrop-filter: blur(4px) !important;

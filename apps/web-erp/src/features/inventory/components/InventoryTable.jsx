@@ -7,14 +7,16 @@ import { CurrencyService } from '../../../services/currencyService.js';
 
 export function InventoryTable({
   items = [],
-  activeCurrDef = { code: 'YER', display: 'YER' },
-  isBaseCurrency = true,
-  activeTargetCurr = 'YER',
+  activeCurrDef,
+  isBaseCurrency,
+  activeTargetCurr,
   onOpenAdjust,
   onOpenTransfer,
   onOpenMovements,
   onOpenHangtag
 }) {
+  const resolvedDef = activeCurrDef?.code ? activeCurrDef : CurrencyService.getActiveCurrencyDef(activeTargetCurr);
+  const resolvedBase = isBaseCurrency ?? (resolvedDef.code === CurrencyService.BASE_CURRENCY);
   const u = inventoryUtils || {};
   const getItemName = u.getItemName || (i => i?.item_name || i?.name || '');
   const getItemQty = u.getItemQty || (i => parseFloat(i?.qty || i?.quantity || 0) || 0);
@@ -34,7 +36,7 @@ export function InventoryTable({
     );
   }
 
-  const currCode = (activeCurrDef?.code || activeTargetCurr || 'YER').replace('﷼', '').trim();
+  const currCode = resolvedDef.code || activeTargetCurr || CurrencyService.BASE_CURRENCY;
 
   const columns = [
     { key: 'code', label: 'الرمز', width: 'w-[85px]', align: 'text-right' },
@@ -73,12 +75,13 @@ export function InventoryTable({
             const loc = i.location || i.warehouse_name || (Array.isArray(i.warehouse_details) && i.warehouse_details[0]?.warehouse_name) || '—';
             const supplier = i.supplier_name || i.supplier || i.supplier_id || 'مورد عام';
 
-            const iCurr = CurrencyService ? CurrencyService.normalizeCode(i.currency || 'YER') : 'YER';
-            const baseCost = iCurr === 'YER' ? rawCost : (CurrencyService ? CurrencyService.toBase(rawCost, iCurr).base_amount : rawCost);
+            const baseCode = CurrencyService.BASE_CURRENCY;
+            const iCurr = CurrencyService.normalizeCode(i.currency || baseCode);
+            const baseCost = iCurr === baseCode ? rawCost : CurrencyService.toBase(rawCost, iCurr).base_amount;
             const baseTotal = qty * baseCost;
 
-            const displayCost = isBaseCurrency ? baseCost : (CurrencyService ? CurrencyService.fromBase(baseCost, activeTargetCurr) : baseCost);
-            const displayTotal = isBaseCurrency ? baseTotal : (CurrencyService ? CurrencyService.fromBase(baseTotal, activeTargetCurr) : baseTotal);
+            const displayCost = resolvedBase ? baseCost : CurrencyService.fromBase(baseCost, resolvedDef.code);
+            const displayTotal = resolvedBase ? baseTotal : CurrencyService.fromBase(baseTotal, resolvedDef.code);
 
             const outOfStock = isOutOfStock(i);
             const lowStock = isLowStock(i);

@@ -6,7 +6,7 @@ import { canAccessTab } from '../../config/rbac.js';
 const PRESERVED_KEYS = new Set([
   'erp_active_user', 'lp_user', 'currentUser', 'token', 'authToken', 'erp_token', 'erp_user_id',
   'erp_auth_token', 'lp_erp_token', 'lp_active_tenant_id', 'lp_active_tenant_info',
-  'lp_theme', 'theme', 'erp_system_currency', 'erp_company_name', 'erp_phone', 'erp_address',
+  'lp_theme', 'theme', 'lp_nav_mode', 'erp_system_currency', 'erp_company_name', 'erp_phone', 'erp_address',
   'erp_company_profile_v1', 'erp_sidebar_collapsed', 'RESET_V1',
 ]);
 
@@ -108,7 +108,24 @@ export function useAppData({ activeTab = 'dashboard', isAuthenticated = false, c
     fetchBackground('/api/sales/orders', setOrders);
     fetchBackground('/api/factory', setFactory);
     fetchBackground('/api/journal', setJournal);
-  }, [isAuthenticated, fetchBackground, setAccounts, setOrders, setFactory, setJournal]);
+    const onCustChanged = () => fetchBackground('/api/customers', setCustomers, 0);
+    const onOrdChanged = () => {
+      fetchBackground('/api/sales/orders', setOrders, 0);
+      fetchBackground('/api/customers', setCustomers, 0);
+      fetchBackground('/api/factory', setFactory, 0);
+      fetchBackground('/api/accounts/list', setAccounts, 0);
+      fetchBackground('/api/vouchers', setVouchers, 0);
+      fetchBackground('/api/journal', setJournal, 0);
+    };
+    window.addEventListener('erp:customersChanged', onCustChanged);
+    window.addEventListener('erp:ordersChanged', onOrdChanged);
+    window.addEventListener('erp:financialsChanged', onOrdChanged);
+    return () => {
+      window.removeEventListener('erp:customersChanged', onCustChanged);
+      window.removeEventListener('erp:ordersChanged', onOrdChanged);
+      window.removeEventListener('erp:financialsChanged', onOrdChanged);
+    };
+  }, [isAuthenticated, fetchBackground, setAccounts, setOrders, setFactory, setJournal, setCustomers, setVouchers]);
 
   useEffect(() => {
     if (!isAuthenticated || !activeTab) return;
@@ -121,6 +138,7 @@ export function useAppData({ activeTab = 'dashboard', isAuthenticated = false, c
       case 'pos':
         fetchBackground('/api/customers', setCustomers);
         fetchBackground('/api/products', setProducts);
+        fetchBackground('/api/v1/marketing/campaigns', setCampaigns);
         break;
       case 'factory':
       case 'quality':
@@ -140,6 +158,8 @@ export function useAppData({ activeTab = 'dashboard', isAuthenticated = false, c
         break;
       case 'customers':
         fetchBackground('/api/customers', setCustomers);
+        fetchBackground('/api/products', setProducts);
+        fetchBackground('/api/inventory', setInventory);
         break;
       case 'products':
         fetchBackground('/api/products', setProducts);
@@ -161,7 +181,7 @@ export function useAppData({ activeTab = 'dashboard', isAuthenticated = false, c
         fetchBackground('/api/feedback', setFeedback);
         break;
       case 'marketing':
-        if (canAccessTab(currentUser, 'marketing')) fetchBackground('/api/marketing/campaigns', setCampaigns);
+        if (canAccessTab(currentUser, 'marketing')) fetchBackground('/api/v1/marketing/campaigns', setCampaigns);
         break;
       case 'reports':
         fetchBackground('/api/journal', setJournal);

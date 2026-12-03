@@ -6,6 +6,7 @@ import { LivePipeline, UpcomingDeliveriesCard } from './dashboard/components/Upc
 import { useDashboardActions } from './dashboard/hooks/useDashboardActions.js';
 import { useDashboardData } from './dashboard/hooks/useDashboardData.js';
 import { qualityMetrics } from './feedback/utils/qualityMetrics.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 // src/features/Dashboard.jsx - المنسق والمجمع الرئيسي للوحة القيادة التنفيذية (Layout Orchestrator)
 
@@ -20,11 +21,13 @@ export function Dashboard({
   factory = [],
   customers = [],
   inventory = [],
-  currency = { display: 'YER ﷼', symbol: '﷼', code: 'YER' }
+  currency
 }) {
+  const activeCurrency = CurrencyService.getActiveCurrencyDef(currency);
+  const baseCode = CurrencyService.BASE_CURRENCY;
   // 1. استدعاء الخطافات المعيارية مع الحماية البديلة
   const useData = useDashboardData || (() => ({
-    targetCode: 'YER', filteredOrders: orders, treasury: {},
+    targetCode: activeCurrency.code || baseCode, filteredOrders: orders, treasury: {},
     totalSales: 0, totalPaid: 0, totalRemaining: 0, effectiveExpenses: 0,
     totalProfit: 0, profitMarginPct: '0.0', cashFlow: {}, atelierStages: {},
     qualityMetrics: {}, trendData: { points: [] }, svgCoordinates: { dots: [] },
@@ -47,13 +50,13 @@ export function Dashboard({
 
   // 3. تجميع وحساب البيانات والمؤشرات التنفيذية
   const {
-    targetCode = 'YER', filteredOrders = [], treasury = {}, totalSales = 0, totalPaid = 0, totalRemaining = 0,
+    targetCode = activeCurrency.code || baseCode, filteredOrders = [], treasury = {}, totalSales = 0, totalPaid = 0, totalRemaining = 0,
     effectiveExpenses = 0, totalProfit = 0, profitMarginPct = '0.0', cashFlow = {}, atelierStages = {},
     qualityMetrics = {}, svgCoordinates = { dots: [] }, urgentOrders = [], avgOrderValue = 0,
     chartWidth = 600, chartHeight = 180, chartPadding = 24, fmt = (n) => String(n)
   } = useData({
     orders, accounts, journal, vouchers, purchases, expenses, factory, customers,
-    currency, timeHorizon, trendMode
+    currency: activeCurrency, timeHorizon, trendMode
   }) || {};
 
   // 4. استدعاء المكونات من النطاق العام
@@ -63,7 +66,7 @@ export function Dashboard({
   const DeliveriesComp = UpcomingDeliveriesCard || LivePipeline;
 
   return (
-    <div className="px-2.5 pb-2.5 pt-1.5 mt-0.5 space-y-2 animate-fadeIn text-right font-sans overflow-x-hidden select-none" dir="rtl">
+    <div className="pb-2 space-y-2.5 animate-fadeIn text-right font-sans overflow-x-hidden select-none" dir="rtl">
       {/* المستوى 1: شريط الفلترة والتنبيهات المدمج (h-9) */}
       {HeaderComp && (
         <HeaderComp
@@ -92,7 +95,7 @@ export function Dashboard({
       )}
 
       {/* المستوى 3: مساحة العمليات المقسمة (60% أوامر وتسليمات / 40% تدفق تشغيلي ومخطط) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
         {/* الجانب الأيمن (60%): مواعيد التسليم ورادار المشغل */}
         <div className="lg:col-span-7">
           {DeliveriesComp && (

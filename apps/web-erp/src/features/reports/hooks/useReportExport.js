@@ -6,7 +6,7 @@ export function useReportExport({
   dateRange, reportCurrency, brandProfile, accounts,
   pnlData, balanceSheetData, trialBalanceData, generalLedgerRows,
   cashBankReconciliation, statementData, dailySalesData, modelProfitabilityData,
-  productionStats, inventoryStats, inventory, orders, showToast
+  productionStats, inventoryStats, inventory, orders, filteredJournal = [], showToast
 }) {
   const getTabTitle = useCallback(() => {
     if (activeTab === 'financial') {
@@ -19,6 +19,7 @@ export function useReportExport({
           const curName = curAcc ? (curAcc.account_name || curAcc.name || curAcc.name_ar || curAcc.code) : selectedLedgerAcc;
           return `كشف حركة دفتر الأستاذ العام (${curName || selectedLedgerAcc})`;
         }
+        case 'journal_register': return 'سجل القيود اليومية المرحلة (Journal Register)';
         case 'statements': {
           if (statementType === 'treasury') return 'مطابقة حركة وأرصدة الصناديق والبنوك والخزائن';
           if (statementType === 'supplier') return 'كشف حساب ومطابقات موردي الأقمشة والذمم الدائنة';
@@ -72,6 +73,12 @@ export function useReportExport({
         <tr><th>الكود</th><th>الحساب</th><th>رصيد سابق</th><th>مجموع مدين</th><th>مجموع دائن</th><th>رصيد مدين</th><th>رصيد دائن</th></tr>
         ${trialBalanceData.rows.map(r => `<tr><td>${r.code}</td><td>${r.name}</td><td style="${numFmt}">${r.opening_target || 0}</td><td style="${numFmt}">${r.total_debit_target}</td><td style="${numFmt}">${r.total_credit_target}</td><td style="${numFmt}">${r.debit_balance_target}</td><td style="${numFmt}">${r.credit_balance_target}</td></tr>`).join('')}
         <tr style="background-color:#E2F5F7;font-weight:bold;"><td colspan="2">الإجمالي:</td><td style="${numFmt}">${trialBalanceData.grandOpening}</td><td style="${numFmt}">${trialBalanceData.grandDebit}</td><td style="${numFmt}">${trialBalanceData.grandCredit}</td><td style="${numFmt}">${trialBalanceData.grandDebitBal}</td><td style="${numFmt}">${trialBalanceData.grandCreditBal}</td></tr>`;
+    } else if (activeTab === 'financial' && financialSubTab === 'journal_register') {
+      filename = `سجل_القيود_اليومية_${reportCurrency.replace(/[^a-zA-Z]/g, '')}.xls`;
+      tableHtml = `
+        <tr style="background-color:#007F8C;color:#ffffff;"><th colspan="6">سجل القيود اليومية المرحلة</th></tr>
+        <tr><th>رقم القيد</th><th>التاريخ</th><th>مدين</th><th>دائن</th><th>البيان</th><th>المبلغ</th></tr>
+        ${(filteredJournal || []).map(j => `<tr><td>${j.entry_no || j.id}</td><td>${(j.date || j.entry_date || '').slice(0,10)}</td><td>${j.debit || j.debit_code || ''}</td><td>${j.credit || j.credit_code || ''}</td><td>${j.notes || j.statement || ''}</td><td style="${numFmt}">${j.amount || 0}</td></tr>`).join('')}`;
     } else if (activeTab === 'orders') {
       filename = `حركة_المبيعات_وربحية_الموديلات_${reportCurrency.replace(/[^a-zA-Z]/g, '')}.xls`;
       tableHtml = `

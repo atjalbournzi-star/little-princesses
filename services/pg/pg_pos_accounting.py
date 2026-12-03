@@ -46,7 +46,7 @@ def post_pos_journal_entries(cur, ctx):
     base_rem = (base_tot - base_cash - base_bank).quantize(DEC_4, rounding=ROUND_HALF_UP)
 
     rev_acc = resolve_leaf_account(cur, resolve_sales_revenue_account(cur, 'ACC-401'), 'YER')
-    cash_acc = resolve_leaf_account(cur, resolve_cash_account_by_currency(cur, curr), 'YER')
+    cash_acc = resolve_leaf_account(cur, ctx.get('cash_account_id') or resolve_cash_account_by_currency(cur, curr), 'YER')
     bank_acc = resolve_leaf_account(cur, ctx.get('bank_account_id') or resolve_bank_account_by_currency(cur, curr), 'YER')
     ar_acc = resolve_leaf_account(cur, resolve_receivables_account(cur, 'ACC-104'), 'YER')
 

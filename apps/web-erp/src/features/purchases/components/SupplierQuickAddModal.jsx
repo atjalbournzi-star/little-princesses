@@ -11,8 +11,8 @@ export function SupplierQuickAddModal({
   setIsSupplierDropdownOpen,
   fetchSuppliers,
   showToast,
-  inputCls = "w-full h-8 px-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-xs font-medium focus:border-pink-500 transition-all outline-none",
-  labelCls = "block text-[11px] font-medium text-slate-300 mb-1"
+  inputCls = "w-full h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-medium focus:border-pink-500 transition-all outline-none",
+  labelCls = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1"
 }) {
   const [quickSupplierData, setQuickSupplierData] = useState({
     name: '',
@@ -95,20 +95,20 @@ export function SupplierQuickAddModal({
     }
   };
 
-  const createPortal = (typeof ReactDOM !== 'undefined' && ReactDOM.createPortal) ? ReactDOM.createPortal : null;
+  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
 
   const modalContent = (
-    <div className="fixed inset-0 w-screen h-screen backdrop-blur-sm bg-slate-950/80 z-[10000] flex items-center justify-center p-4 transition-all select-none" dir="rtl" onClick={onClose}>
-      <div className="bg-slate-900 rounded-xl p-4 sm:p-5 w-full max-w-lg shadow-2xl border border-slate-800 space-y-3" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center border-b border-slate-800 pb-2.5">
+    <div className="fixed inset-0 w-screen h-screen backdrop-blur-xs bg-slate-900/50 dark:bg-slate-950/80 z-[10000] flex items-center justify-center p-4 transition-all select-none" dir="rtl" onClick={onClose}>
+      <div className="bg-white dark:bg-slate-900 rounded-[20px] p-5 w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3.5" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-slate-800/90 text-pink-400 border border-pink-700/60 flex items-center justify-center text-xs shadow-xs">🏢</span>
+            <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0">🏢</span>
             <div>
-              <h3 className="font-bold text-white text-sm">إضافة مورد جديد</h3>
-              <p className="text-[10.5px] text-slate-400">تسجيل بيانات المورد الجديد واعتماده في النظام</p>
+              <h3 className="font-extrabold text-slate-900 dark:text-white text-[13px]">إضافة مورد جديد</h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">تسجيل بيانات المورد الجديد واعتماده في النظام</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="w-6 h-6 flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-bold cursor-pointer transition">✕</button>
+          <button type="button" onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-700 dark:text-slate-300 dark:hover:text-white hover:bg-rose-50 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer transition">✕</button>
         </div>
 
         <form onSubmit={handleSave} className="space-y-3">
@@ -156,18 +156,18 @@ export function SupplierQuickAddModal({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs rounded-lg transition cursor-pointer"
+              className="h-8 px-4 bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-[11px] rounded-full transition cursor-pointer"
             >
               إلغاء
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="h-8 px-5 bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white font-semibold text-xs rounded-lg transition cursor-pointer shadow-xs"
+              className="lp-brand-cta h-8 px-5 disabled:opacity-50 font-bold text-[11px] rounded-full transition cursor-pointer shadow-xs"
             >
               {isSaving ? 'جاري الحفظ...' : 'حفظ المورد'}
             </button>

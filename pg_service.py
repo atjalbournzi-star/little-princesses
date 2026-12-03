@@ -11,6 +11,8 @@ from services.pg.db_pool import (
 from services.pg.uom_service import normalize_uom, convert_uom
 from services.pg.account_resolver import resolve_exchange_rate, resolve_account_id
 from services.pg.pg_customers import get_customers, add_customer, delete_customer
+from services.pg.pg_customer_meta import get_customer_portal_metadata, get_customer_by_id
+from services.pg.pg_customer_stats import get_customer_kpi_stats
 from services.pg.pg_financial_sync import sync_customer_order_from_voucher, retroactive_financial_sync
 from services.pg.pg_products import (
     get_products, add_product, delete_product,

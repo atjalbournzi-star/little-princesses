@@ -145,7 +145,7 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
         UPDATE payroll SET status = 'تم الصرف ✅', basic_salary = %s, allowances = %s, deductions = %s,
             pieces_count = %s, payment_date = CURRENT_DATE, notes = COALESCE(notes, '') || %s
         WHERE id = %s OR (employee_id = %s AND month = %s);
-    """, (float(base_val), float(bonus_col), float(eff_ded), real_piece_cnt, tag, p_id, emp_id, month))
+    """, (base_val, bonus_col, eff_ded, real_piece_cnt, tag, p_id, emp_id, month))
 
     pay_id = generate_id("PAY")
     pay_no = f"PAY-SAL-{int(time.time())}-{uuid.uuid4().hex[:4].upper()}"
@@ -154,24 +154,24 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
         INSERT INTO payments (id, payment_no, payment_type, date, amount, currency, exchange_rate,
             base_amount, party_name, payment_method, account_id, target_account_id, notes, status, created_at)
         VALUES (%s, %s, 'Payment', CURRENT_DATE, %s, %s, %s, %s, %s, 'Cash', %s, %s, %s, 'Confirmed', CURRENT_TIMESTAMP);
-    """, (pay_id, pay_no, float(net), curr, float(rate), float(base_net), emp_name, credit_acc, target_acc, pay_desc))
+    """, (pay_id, pay_no, net, curr, rate, base_net, emp_name, credit_acc, target_acc, pay_desc))
 
     jv_id, jv_no = generate_id("JV"), f"JV-SAL-{int(time.time())}-{uuid.uuid4().hex[:4].upper()}"
     cur.execute("""
         INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
             amount, total_amount, base_amount, currency, exchange_rate, ref_type, ref_id, status, notes, created_at)
         VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, %s, %s, 'Payroll', %s, 'Posted', %s, CURRENT_TIMESTAMP);
-    """, (jv_id, jv_no, f"قيد صرف مسير رواتب شهر {month} للموظف {emp_name}", target_acc, credit_acc, float(gross), float(gross), float(base_gross), curr, float(rate), pay_id, f"مسير رواتب {month}"))
+    """, (jv_id, jv_no, f"قيد صرف مسير رواتب شهر {month} للموظف {emp_name}", target_acc, credit_acc, gross, gross, base_gross, curr, rate, pay_id, f"مسير رواتب {month}"))
 
     pay_lines = []
     if piece_part > 0:
-        pay_lines.append((payable_acc, f"إقفال مستحقات أجور قطع شهر {month}: {emp_name}", float(piece_part), 0.0, float(base_piece), 0.0))
+        pay_lines.append((payable_acc, f"إقفال مستحقات أجور قطع شهر {month}: {emp_name}", piece_part, Decimal('0'), base_piece, Decimal('0')))
     if salary_part > 0:
-        pay_lines.append((expense_acc, f"استحقاق راتب ومكافآت شهر {month}: {emp_name}", float(salary_part), 0.0, float(base_salary), 0.0))
+        pay_lines.append((expense_acc, f"استحقاق راتب ومكافآت شهر {month}: {emp_name}", salary_part, Decimal('0'), base_salary, Decimal('0')))
     if eff_ded > 0:
-        pay_lines.append((advance_acc, f"استرداد وتسوية سلف موظف: {emp_name}", 0.0, float(eff_ded), 0.0, float(base_ded)))
+        pay_lines.append((advance_acc, f"استرداد وتسوية سلف موظف: {emp_name}", Decimal('0'), eff_ded, Decimal('0'), base_ded))
         settle_employee_advances_fifo(cur, emp_id, emp_name, eff_ded)
-    pay_lines.append((credit_acc, f"صرف صافي راتب شهر {month}: {emp_name}", 0.0, float(net), 0.0, float(base_net)))
+    pay_lines.append((credit_acc, f"صرف صافي راتب شهر {month}: {emp_name}", Decimal('0'), net, Decimal('0'), base_net))
     insert_sorted_journal_lines(cur, jv_id, pay_lines)
 
     if locked_ids:

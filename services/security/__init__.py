@@ -30,6 +30,7 @@ from .rbac import (
     ROLE_ACCOUNTANT,
     ROLE_WORKSHOP_MANAGER,
     ROLE_DATA_ENTRY,
+    ROLE_SALES_REP,
     ROLE_TAILOR
 )
 from .idempotency import idempotent_op
@@ -54,6 +55,7 @@ __all__ = [
     "ROLE_ACCOUNTANT",
     "ROLE_WORKSHOP_MANAGER",
     "ROLE_DATA_ENTRY",
+    "ROLE_SALES_REP",
     "ROLE_TAILOR",
     "idempotent_op",
     "validate_phone",

@@ -85,7 +85,7 @@ export function Products({
   } = actions;
 
   return (
-    <div className="space-y-1 animate-fadeIn text-right" dir="rtl">
+    <div className="space-y-2.5 animate-fadeIn text-right" dir="rtl">
       {/* 1. ترويسة استوديو الموديلات وبطاقات المؤشرات العليا */}
       {HeaderComp && (
         <HeaderComp
@@ -97,7 +97,7 @@ export function Products({
       )}
 
       {/* 2. حاوية السجل والفلاتر والجدول المتطابقة مع الهوية البصرية لشاشة السندات */}
-      <div className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-2 space-y-1.5">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden p-3 space-y-2.5 shadow-xs">
         {FilterBarComp && (
           <FilterBarComp
             search={search}
@@ -130,14 +130,14 @@ export function Products({
         {viewMode === "grid" && (
           <div className="overflow-y-auto custom-scrollbar pr-0.5">
             {filteredProducts.length === 0 ? (
-              <div className="flex flex-col items-center justify-center bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-slate-700 dark:text-white text-xs font-semibold select-none">
+              <div className="flex flex-col items-center justify-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-slate-700 dark:text-white text-xs font-semibold select-none">
                 <svg className="w-7 h-7 text-slate-400 dark:text-slate-300 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                 </svg>
                 <span>لا توجد موديلات تطابق معايير البحث والتصفية</span>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                 {filteredProducts.map(p => (
                   CardComp ? (
                     <CardComp
@@ -176,6 +176,7 @@ export function Products({
           isOpen={!!qrProduct}
           product={qrProduct}
           onClose={() => setQrProduct(null)}
+          showToast={showToast}
         />
       )}
     </div>

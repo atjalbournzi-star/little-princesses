@@ -7,7 +7,7 @@ import { UnitConversionService } from '../../../services/unitConversionService.j
 export function InventoryPurchasesTable({ purchases = [], currencyDisplay = 'YER ﷼' }) {
   if (!purchases || purchases.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-[#E8E5EA] shadow-[0_2px_12px_rgba(0,0,0,0.02)] p-12 text-center text-[#6F6B75] text-xs font-medium">
+      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-xs p-10 text-center text-slate-500 dark:text-slate-400 text-xs font-medium">
         لا توجد فواتير توريد مسجلة حالياً تطابق معايير البحث 🧾
       </div>
     );
@@ -49,11 +49,11 @@ export function InventoryPurchasesTable({ purchases = [], currencyDisplay = 'YER
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E8E5EA] shadow-[0_2px_12px_rgba(0,0,0,0.02)] overflow-hidden">
+    <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
-            <tr className="bg-[#FAFAFB] text-[#6F6B75] font-semibold border-b border-[#E8E5EA]">
+            <tr className="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
               <th className="px-4 py-3 text-right">رقم الفاتورة</th>
               <th className="px-4 py-3 text-right">المورد</th>
               <th className="px-4 py-3 text-right">الصنف / الخامة الموردة</th>
@@ -65,7 +65,7 @@ export function InventoryPurchasesTable({ purchases = [], currencyDisplay = 'YER
               <th className="px-4 py-3 text-center">الحالة</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E8E5EA] bg-white">
+          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]">
             {purchases.map((p, idx) => {
               const pBill = p.purchase_no || p.bill_no || `PUR-${idx + 1}`;
               const pSup = p.supplier_name || p.supplier || 'مورد عام';
@@ -80,37 +80,37 @@ export function InventoryPurchasesTable({ purchases = [], currencyDisplay = 'YER
               const pStatus = p.status || p.receipt_status || 'تم الاستلام';
 
               return (
-                <tr key={p.id || idx} className="hover:bg-[#FAFAFB] transition-colors">
-                  <td className="px-4 py-3 font-mono font-bold text-[#007F8C]">{pBill}</td>
-                  <td className="px-4 py-3 font-bold text-[#25232A]">{pSup}</td>
-                  <td className="px-4 py-3 font-semibold text-[#25232A]" title={pItem}>{pItem}</td>
-                  <td className="px-4 py-3 font-bold font-mono text-[#25232A]">
+                <tr key={p.id || idx} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
+                  <td className="px-4 py-3 font-mono font-bold text-teal-700 dark:text-teal-400">{pBill}</td>
+                  <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{pSup}</td>
+                  <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white" title={pItem}>{pItem}</td>
+                  <td className="px-4 py-3 font-bold font-mono text-slate-900 dark:text-white">
                     {formatQtyAndUnit(p)}
                   </td>
-                  <td className="px-4 py-3 font-mono text-[#6F6B75]">
+                  <td className="px-4 py-3 font-mono text-slate-500 dark:text-slate-400">
                     {hasMultiItems ? 'متعدد' : (pCost > 0 ? pCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—')}
                   </td>
-                  <td className="px-4 py-3 font-bold font-mono text-[#8F2A87]">
+                  <td className="px-4 py-3 font-bold font-mono text-fuchsia-700 dark:text-pink-300">
                     <div>
                       {netOrig.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
                       <span className="text-[10px] font-normal font-sans">{curr}</span>
                     </div>
                     {isForeign && grandYer > 0 && (
-                      <div className="text-[9.5px] font-mono text-[#6F6B75] font-normal">
+                      <div className="text-[9.5px] font-mono text-slate-500 dark:text-slate-400 font-normal">
                         ({grandYer.toLocaleString('en-US', { maximumFractionDigits: 0 })} YER)
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold border ${
-                      pPay === 'آجل' ? 'bg-[#FFF1DC] text-[#C97300] border-[#FFE4B9]' : 'bg-[#E2F5F7] text-[#007F8C] border-[#C5ECF0]'
+                      pPay === 'آجل' ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60' : 'bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-300 border-sky-200 dark:border-sky-800/60'
                     }`}>
                       {pPay}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-mono text-[#6F6B75] text-[11px]">{String(pDate).split('T')[0]}</td>
+                  <td className="px-4 py-3 font-mono text-slate-500 dark:text-slate-400 text-[11px]">{String(pDate).split('T')[0]}</td>
                   <td className="px-4 py-3 text-center">
-                    <span className="bg-[#E6F4EA] text-[#137333] border border-[#CEEAD6] px-2 py-0.5 rounded-full text-[10.5px] font-bold">
+                    <span className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 px-2 py-0.5 rounded-full text-[10.5px] font-bold">
                       ✅ {pStatus}
                     </span>
                   </td>

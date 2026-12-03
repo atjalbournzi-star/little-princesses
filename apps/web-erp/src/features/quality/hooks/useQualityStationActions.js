@@ -6,7 +6,7 @@ import { FactoryService } from '../../factory/services/factoryService.js';
 export function useQualityStationActions({
   queue, setQueue,
   selectedInspection, setSelectedInspection,
-  setFactory, setOrders, refreshStats
+  factory, setFactory, orders, setOrders, refreshStats, showToast
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showReworkDrawer, setShowReworkDrawer] = useState(false);

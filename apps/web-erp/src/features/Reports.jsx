@@ -11,21 +11,17 @@ import { ReportsAuditFooter as AuditFooter } from './reports/components/ReportsA
 import { useReportExport } from './reports/hooks/useReportExport.js';
 import { useReportsData } from './reports/hooks/useReportsData.js';
 import { BrandService } from '../services/brandService.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 // src/features/Reports.jsx
 
 export function Reports({
   orders = [], expenses = [], vouchers = [], journal = [],
   accounts = [], purchases = [], customers = [], inventory = [],
-  products = [], showToast, currency
+  products = [], setJournal, setAccounts, employees = [], initialFinancialSubTab = null, showToast, currency
 }) {
-  const brandProfile = (typeof window !== 'undefined' && BrandService)
-    ? BrandService.getProfile()
-    : {
-        name: 'نظام الإدارة المتكامل', shortName: 'ERP Master',
-        tagline: 'Enterprise Financial & Accounting System', commercialRegister: '1010-009283',
-        phone: '776773458', systemIcon: '👑'
-      };
+  const brandProfile = BrandService.getProfile();
+  const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
 
   const useData = useReportsData || (() => ({}));
   const useExport = useReportExport || (() => ({}));
@@ -33,9 +29,9 @@ export function Reports({
   const {
     activeTab = 'financial', setActiveTab = () => {}, financialSubTab = 'pnl', setFinancialSubTab = () => {},
     periodPreset = 'this_month', setPeriodPreset = () => {}, dateRange = { start: '', end: '' }, setDateRange = () => {},
-    reportCurrency = 'ريال يمني', setReportCurrency = () => {}, selectedLedgerAcc = '', setSelectedLedgerAcc = () => {},
+    reportCurrency = activeCurrDef.name || activeCurrDef.code, setReportCurrency = () => {}, selectedLedgerAcc = '', setSelectedLedgerAcc = () => {},
     statementType = 'treasury', setStatementType = () => {}, selectedPartyId = '', setSelectedPartyId = () => {},
-    targetCode = 'YER', toReportAmount = (a) => parseFloat(a) || 0, fmtMoney = (n) => String(n),
+    targetCode = activeCurrDef.code, toReportAmount = (a) => parseFloat(a) || 0, fmtMoney = (n) => String(n),
     filteredJournal = [], liveAccountsMap = {}, pnlData = {}, balanceSheetData = {},
     trialBalanceData = [], generalLedgerRows = [], cashBankReconciliation = {},
     statementData = {}, dailySalesData = [], modelProfitabilityData = [],
@@ -44,12 +40,16 @@ export function Reports({
     isTBLoading = false, isGLLoading = false
   } = useData({ orders, expenses, vouchers, journal, accounts, purchases, customers, inventory, products, currency }) || {};
 
+  React.useEffect(() => {
+    if (initialFinancialSubTab) { setActiveTab('financial'); setFinancialSubTab(initialFinancialSubTab); }
+  }, [initialFinancialSubTab, setActiveTab, setFinancialSubTab]);
+
   const { getTabTitle, handleExportExcel, handlePrint } = useExport({
     activeTab, financialSubTab, statementType, selectedLedgerAcc,
     dateRange, reportCurrency, brandProfile, accounts,
     pnlData, balanceSheetData, trialBalanceData, generalLedgerRows,
     cashBankReconciliation, statementData, dailySalesData, modelProfitabilityData,
-    productionStats, inventoryStats, inventory, orders, showToast
+    productionStats, inventoryStats, inventory, orders, filteredJournal, showToast
   });
 
   const testedCount = activeTab === 'financial'
@@ -61,7 +61,7 @@ export function Reports({
         : (inventoryStats?.totalItems ?? 0)));
 
   return (
-    <div className="space-y-1 animate-fadeIn text-right pb-6 select-none" dir="rtl">
+    <div className="space-y-2.5 animate-fadeIn text-right pb-6 select-none" dir="rtl">
       {/* ترويسة الطباعة الرسمية المعتمدة */}
       {PrintHeader && <PrintHeader brandProfile={brandProfile} getTabTitle={getTabTitle} dateRange={dateRange} reportCurrency={reportCurrency} />}
 
@@ -120,6 +120,13 @@ export function Reports({
           selectedLedgerAcc={selectedLedgerAcc}
           setSelectedLedgerAcc={setSelectedLedgerAcc}
           accounts={accounts}
+          filteredJournal={filteredJournal}
+          setJournal={setJournal}
+          setAccounts={setAccounts}
+          customers={customers}
+          purchases={purchases}
+          employees={employees}
+          showToast={showToast}
         />
       )}
 
