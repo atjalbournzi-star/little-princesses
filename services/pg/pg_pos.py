@@ -63,7 +63,7 @@ def _resolve_split_amounts(data, tot_amt, pay_method):
         raise ValueError("المبلغ المستلم مقدماً لا يمكن أن يتجاوز صافي الفاتورة")
     paid_amt = min(tot_amt, paid_amt)
     if any(w in pm_low for w in ['بنك', 'شبك', 'تحويل', 'كريمي', 'bank', 'card']):
-        return Decimal('0.0000'), paid_amt, None, None
+        return Decimal('0.0000'), paid_amt, clean_str(data.get('bank_account_id') or data.get('account_id')) or None, None
     return paid_amt, Decimal('0.0000'), None, None
 
 
@@ -205,7 +205,7 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
     jv_info = post_pos_journal_entries(cur, {
         'order_id': order_id, 'order_no': order_no, 'order_date': order_date, 'cust_id': cust_id, 'c_name': c_name,
         'curr': curr, 'rate': rate, 'tot_amt': tot_amt, 'paid_cash': paid_cash, 'paid_bank': paid_bank,
-        'bank_account_id': bank_acc_id, 'total_cogs': total_cogs, 'wh_acc': wh_acc, 'notes': notes
+        'cash_account_id': clean_str((split_json or {}).get('cash_account_id') or data.get('cash_account_id') or data.get('account_id')) or None, 'bank_account_id': bank_acc_id, 'total_cogs': total_cogs, 'wh_acc': wh_acc, 'notes': notes
     })
     log_audit_event('orders', order_id, 'INSERT', user_id=resolved_user, document_no=order_no, details=f"عملية بيع POS {order_no} بمبلغ {float(tot_amt)} {curr} وتكلفة {float(total_cogs)} YER", cur=cur)
     res.update({'order_no': order_no, 'id': order_id, 'cogs_amount': float(total_cogs), 'status': 'Delivered', 'is_pos': True, **jv_info})

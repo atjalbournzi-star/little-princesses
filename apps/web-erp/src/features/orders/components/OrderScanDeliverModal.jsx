@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Header } from '../../../components/Header.jsx';
+import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
 // src/features/orders/components/OrderScanDeliverModal.jsx
 export function OrderScanDeliverModal({
@@ -16,6 +16,8 @@ export function OrderScanDeliverModal({
   const [scanCodeInput, setScanCodeInput] = useState('');
   const [scannedOrder, setScannedOrder] = useState(null);
   const [scanCollectRemaining, setScanCollectRemaining] = useState(true);
+  const [scanPayMethod, setScanPayMethod] = useState('نقد (كاش)');
+  const [scanAccountId, setScanAccountId] = useState('');
 
   const handleSearch = (code) => {
     const q = (code || scanCodeInput || '').trim().toLowerCase();
@@ -39,7 +41,7 @@ export function OrderScanDeliverModal({
     if (!scannedOrder) return;
     onConfirmScanDelivery({
       scannedOrder,
-      scanCollectRemaining,
+      scanCollectRemaining, paymentMethod: scanPayMethod, accountId: scanAccountId,
       onSuccess: () => {
         setScannedOrder(null);
         setScanCodeInput('');

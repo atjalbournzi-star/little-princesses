@@ -8,7 +8,7 @@ from .pg_receipt_sync import sync_advance_receipt
 from .pg_order_stages import create_order_stages
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context
-from .account_resolver import resolve_receiving_account
+from .account_resolver import resolve_receiving_account, resolve_account_id
 from .pg_pos import is_pos_payload, process_pos_sale_atomic
 from .pg_tailoring_engine import (
     resolve_tailoring_axes, build_standard_size_spec,
@@ -137,7 +137,8 @@ def add_order(payload):
                     """, (itm_id, order_id, p_id, itm.get('measurement_id') or data.get('measurement_id'), p_id, i_name, color_val, color_val, model_img, img_url, qty, u_price, t_price, t_price, paid_amt, max(0.0, t_price - paid_amt), json.dumps(itm.get('fabrics_data') or raw_ord_fb, ensure_ascii=False), clean_str(itm.get('notes') or ''), i_ax['item_mode'], i_ax['material_source'], i_ax['sizing_mode'], i_ax['size_matrix_id'], i_ax['size_adjustments_json'], i_ax['custom_design_title'], i_ax['standard_size_disclaimer']))
                     create_order_stages(cur, order_id, itm_id, p_id, i_name, f"PO-{order_no}")
 
-            cash_acc = resolve_receiving_account(cur, pay_method, curr)
+            raw_acc = clean_str(data.get('account_id') or '')
+            cash_acc = resolve_account_id(cur, raw_acc, currency=curr) if raw_acc else resolve_receiving_account(cur, pay_method, curr)
             receipt_res = None
             if paid_amt > 0:
                 receipt_res = sync_advance_receipt(cur, {'id': f"PAY-{order_id}", 'order_id': order_id, 'order_no': order_no, 'customer_id': cust_id, 'party_name': c_name or 'العميل', 'amount': paid_amt, 'currency': curr, 'exchange_rate': rate, 'base_amount': (paid_amt * rate), 'payment_method': pay_method, 'account_id': cash_acc, 'date': order_date, 'notes': f"دفعة عربون طلب {order_no} ({c_name or 'العميل'})", 'created_by': resolved_user})

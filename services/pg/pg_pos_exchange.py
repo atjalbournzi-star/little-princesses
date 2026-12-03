@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
 from .pg_sequences import get_next_sequence_number
 from .account_resolver import (
-    resolve_receiving_account, resolve_sales_revenue_account, resolve_leaf_account
+    resolve_receiving_account, resolve_sales_revenue_account, resolve_leaf_account, resolve_account_id
 )
 from .pg_wip_accounting import resolve_cogs_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -155,7 +155,8 @@ def exchange_pos_size_atomic(payload):
 
         # 5. Financial & COGS journal settlement
         rev_acc = resolve_leaf_account(cur, resolve_sales_revenue_account(cur, 'ACC-401'), 'YER')
-        cash_acc = resolve_leaf_account(cur, resolve_receiving_account(cur, pay_method, 'YER'), 'YER')
+        raw_ex_acc = clean_str(data.get('account_id') or '')
+        cash_acc = resolve_leaf_account(cur, resolve_account_id(cur, raw_ex_acc, currency='YER') if raw_ex_acc else resolve_receiving_account(cur, pay_method, 'YER'), 'YER')
         cogs_acc = resolve_leaf_account(cur, resolve_cogs_account(cur, 'ACC-504'), 'YER')
         cur.execute("SELECT account_id FROM public.warehouses WHERE id = %s LIMIT 1;", (new_wh,))
         wh_acc = resolve_leaf_account(cur, (cur.fetchone() or {}).get('account_id') or 'ACC-105-03', 'YER')

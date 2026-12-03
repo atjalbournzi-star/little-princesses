@@ -90,7 +90,7 @@ export function POSCatalog({
           </div>
           {onOpenNewOrder && (
             <button type="button" onClick={onOpenNewOrder} className="lp-brand-cta h-6 px-2.5 active:scale-95 text-[10.5px] font-bold rounded-md cursor-pointer transition shadow-xs shrink-0 whitespace-nowrap">
-              + طلب تفصيل جديد (4 حالات)
+              + طلب تفصيل جديد
             </button>
           )}
         </div>

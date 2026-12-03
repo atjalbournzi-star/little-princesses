@@ -81,6 +81,20 @@ html:not(.dark) {
   --crm-card-shadow: var(--lp-ws-card-shadow);
 }
 
+html:not(.dark) {
+  --lp-topbar-bg: linear-gradient(135deg, rgba(148, 30, 116, 0.78) 0%, rgba(182, 50, 141, 0.72) 52%, rgba(214, 82, 178, 0.74) 100%);
+  --lp-topbar-border: rgba(255, 255, 255, 0.46);
+  --lp-topbar-shadow: 0 14px 32px -12px rgba(182, 50, 141, 0.30), 0 4px 12px -4px rgba(127, 23, 100, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.54), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+  --lp-topbar-divider: rgba(255, 255, 255, 0.50);
+  --lp-topbar-pill-bg: rgba(255, 255, 255, 0.16);
+  --lp-topbar-pill-hover: rgba(255, 255, 255, 0.28);
+  --lp-topbar-pill-border: rgba(255, 255, 255, 0.36);
+  --lp-topbar-pill-border-hover: rgba(255, 255, 255, 0.64);
+  --lp-topbar-cta-bg: rgba(255, 255, 255, 0.28);
+  --lp-topbar-cta-hover: rgba(255, 255, 255, 0.40);
+  --lp-topbar-cta-border: rgba(255, 255, 255, 0.68);
+}
+
 html.dark {
   --lp-ws-canvas: #24061D;
   --lp-ambient-orb-1: radial-gradient(circle, rgba(232, 99, 196, 0.28) 0%, rgba(182, 50, 141, 0.10) 46%, rgba(78, 8, 60, 0) 74%);

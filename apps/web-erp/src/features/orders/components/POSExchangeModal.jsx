@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
+import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
 // src/features/orders/components/POSExchangeModal.jsx
 // نافذة استبدال المقاس للفواتير السابقة ذرياً مع تسوية المخزون وفارق السعر
@@ -14,6 +15,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
   const [newVariantId, setNewVariantId] = useState('');
   const [qty, setQty] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState('نقد (كاش)');
+  const [accountId, setAccountId] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -63,7 +65,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           order_no: selectedOrderNo, old_variant_id: oldVariantId, new_variant_id: newVariantId,
-          quantity: parseInt(qty) || 1, payment_method: paymentMethod, notes
+          quantity: parseInt(qty) || 1, payment_method: paymentMethod, account_id: accountId || undefined, notes
         })
       }).then(r => r.json());
       if (!res?.success) throw new Error(res?.error || res?.message || 'فشل استبدال المقاس');
@@ -131,17 +133,21 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
               <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">الكمية:</label>
               <input type="number" min="1" max={oldItem?.quantity || 1} dir="ltr" className={inp + " font-mono"} value={qty} onChange={e => setQty(e.target.value)} />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">طريقة تسوية الفرق:</label>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">طريقة التسوية:</label>
               <select className={inp} value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}>
                 <option value="نقد (كاش)">نقد (كاش)</option>
                 <option value="بنك / تحويل">بنك / تحويل</option>
               </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">الصندوق / البنك:</label>
+              <TreasuryAccountSelect value={accountId} onChange={setAccountId} paymentMethod={paymentMethod} currency={activeCurrCode} className={inp} />
             </div>
           </div>
 

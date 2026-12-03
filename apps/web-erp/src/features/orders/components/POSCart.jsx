@@ -42,6 +42,8 @@ export function POSCart({
   const [posGiftWrapFee, setPosGiftWrapFee] = React.useState('0');
   const [posSplitCash, setPosSplitCash] = React.useState('');
   const [posSplitBank, setPosSplitBank] = React.useState('');
+  const [posCashAccId, setPosCashAccId] = React.useState('');
+  const [posBankAccId, setPosBankAccId] = React.useState('');
 
   const posDiscountNum = Math.max(0, parseFloat(posDiscount) || 0);
   const posGiftWrapFeeNum = posGiftWrap ? Math.max(0, parseFloat(posGiftWrapFee) || 0) : 0;
@@ -89,11 +91,11 @@ export function POSCart({
     }
     const splitCashNum = Math.max(0, parseFloat(posSplitCash) || 0);
     const splitBankNum = Math.max(0, parseFloat(posSplitBank) || 0);
-    const splitDetails = posPaymentMethod === 'مقسّم (نقد + بنك)' ? { cash: splitCashNum, bank: splitBankNum } : null;
+    const splitDetails = posPaymentMethod === 'مقسّم (نقد + بنك)' ? { cash: splitCashNum, bank: splitBankNum, cash_account_id: posCashAccId || undefined, bank_account_id: posBankAccId || undefined } : null;
     onCheckout && onCheckout({
       cart, posCustomerId: posCustomerId || 'CUST-GENERAL', posCustomerName, posChildName, posPaymentMethod,
       posDiscountNum, posGiftWrap, posGiftWrapFee: posGiftWrapFeeNum,
-      splitDetails, posSubtotal, posNetTotal, posCashReceived, posReceivedNum, clearCart
+      splitDetails, cashAccountId: posCashAccId, bankAccountId: posBankAccId, posSubtotal, posNetTotal, posCashReceived, posReceivedNum, clearCart
     });
   };
 
@@ -205,7 +207,7 @@ export function POSCart({
           posGiftWrap={posGiftWrap} setPosGiftWrap={setPosGiftWrap} posGiftWrapFee={posGiftWrapFee} setPosGiftWrapFee={setPosGiftWrapFee}
           posNetTotal={posNetTotal} posPaymentMethod={posPaymentMethod} setPosPaymentMethod={setPosPaymentMethod}
           posCashReceived={posCashReceived} setPosCashReceived={setPosCashReceived}
-          posSplitCash={posSplitCash} setPosSplitCash={setPosSplitCash} posSplitBank={posSplitBank} setPosSplitBank={setPosSplitBank}
+          posSplitCash={posSplitCash} setPosSplitCash={setPosSplitCash} posSplitBank={posSplitBank} setPosSplitBank={setPosSplitBank} posCashAccId={posCashAccId} setPosCashAccId={setPosCashAccId} posBankAccId={posBankAccId} setPosBankAccId={setPosBankAccId}
           cart={cart} isSubmittingPOS={isSubmittingPOS} handleCheckoutClick={handleCheckoutClick}
         />
       )}

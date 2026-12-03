@@ -140,3 +140,52 @@ html.dark .lp-radial-hub button:hover .lp-suite-orb svg {
     animation: none !important;
   }
 }
+
+/* Light-Mode Crystal Glass Topbar & Unified Translucent Controls (Dark Mode Untouched) */
+html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.lp-workspace-shell header.lp-suite-topbar.lp-suite-topbar.lp-suite-topbar {
+  background-image: var(--lp-topbar-bg) !important;
+  background-color: transparent !important;
+  border: 1px solid var(--lp-topbar-border) !important;
+  box-shadow: var(--lp-topbar-shadow) !important;
+  backdrop-filter: blur(22px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
+}
+html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.lp-workspace-shell header.lp-suite-topbar.lp-suite-topbar.lp-suite-topbar :is(
+  button.lp-suite-back-btn, button.lp-suite-pill, button.lp-topbar-quick-btn, .lp-suite-notif-slot > div > button
+) {
+  background-color: var(--lp-topbar-pill-bg) !important;
+  background-image: none !important;
+  border: 1px solid var(--lp-topbar-pill-border) !important;
+  border-radius: var(--lp-radius-pill) !important;
+  color: var(--lp-white) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.lp-workspace-shell header.lp-suite-topbar.lp-suite-topbar.lp-suite-topbar :is(
+  button.lp-suite-back-btn, button.lp-suite-pill, button.lp-topbar-quick-btn, .lp-suite-notif-slot > div > button
+):hover {
+  background-color: var(--lp-topbar-pill-hover) !important;
+  border-color: var(--lp-topbar-pill-border-hover) !important;
+}
+html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.lp-workspace-shell header.lp-suite-topbar.lp-suite-topbar.lp-suite-topbar button.lp-topbar-order-btn {
+  background-color: var(--lp-topbar-cta-bg) !important;
+  background-image: none !important;
+  border: 1px solid var(--lp-topbar-cta-border) !important;
+  border-radius: var(--lp-radius-pill) !important;
+  color: var(--lp-white) !important;
+  box-shadow: 0 4px 12px -4px rgba(78, 8, 60, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.lp-workspace-shell header.lp-suite-topbar.lp-suite-topbar.lp-suite-topbar button.lp-topbar-order-btn:hover {
+  background-color: var(--lp-topbar-cta-hover) !important;
+}
+html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.lp-workspace-shell header.lp-suite-topbar.lp-suite-topbar.lp-suite-topbar :is(
+  button.lp-suite-back-btn, button.lp-suite-pill, button.lp-topbar-quick-btn, button.lp-topbar-order-btn, .lp-suite-notif-slot > div > button
+) :is(span, svg, kbd) {
+  color: var(--lp-white) !important;
+}
+html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.lp-workspace-shell header.lp-suite-topbar.lp-suite-topbar.lp-suite-topbar .lp-suite-notif-slot > div > button {
+  height: 28px !important; width: 28px !important; padding: 0 !important;
+}

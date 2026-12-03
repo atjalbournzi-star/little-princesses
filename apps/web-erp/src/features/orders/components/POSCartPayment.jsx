@@ -1,38 +1,22 @@
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
+import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
 // src/features/orders/components/POSCartPayment.jsx
 // منطقة التحصيل المالي ووسائل الدفع وزر الاعتماد المالي لشاشة نقاط البيع
 
-function toAsciiDigits(val) {
-  return String(val ?? '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
-}
+const toAsciiDigits = (val) => String(val ?? '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
 
+const PAY_ICON_PATHS = {
+  'نقد (كاش)': 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
+  'شبكة / مدى': 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
+  'مقسّم (نقد + بنك)': 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4',
+};
+const DEFAULT_PAY_ICON = 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z';
 function PayMethodIcon({ id }) {
-  if (id === 'نقد (كاش)') {
-    return (
-      <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-      </svg>
-    );
-  }
-  if (id === 'شبكة / مدى') {
-    return (
-      <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-      </svg>
-    );
-  }
-  if (id === 'مقسّم (نقد + بنك)') {
-    return (
-      <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-      </svg>
-    );
-  }
   return (
     <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={PAY_ICON_PATHS[id] || DEFAULT_PAY_ICON} />
     </svg>
   );
 }
@@ -42,7 +26,7 @@ export function POSCartPayment({
   posGiftWrap = false, setPosGiftWrap, posGiftWrapFee = '0', setPosGiftWrapFee,
   posNetTotal = 0, posPaymentMethod = 'نقد (كاش)', setPosPaymentMethod,
   posCashReceived = '', setPosCashReceived,
-  posSplitCash = '', setPosSplitCash, posSplitBank = '', setPosSplitBank,
+  posSplitCash = '', setPosSplitCash, posSplitBank = '', setPosSplitBank, posCashAccId = '', setPosCashAccId, posBankAccId = '', setPosBankAccId,
   cart = [], isSubmittingPOS = false, handleCheckoutClick
 }) {
   const activeCurrCode = CurrencyService.getActiveCurrencyDef(currCode).code || '';
@@ -198,6 +182,15 @@ export function POSCartPayment({
           </div>
         </div>
       )}
+
+      <div className={`grid ${posPaymentMethod === 'مقسّم (نقد + بنك)' ? 'grid-cols-2' : 'grid-cols-1'} gap-1 text-[10px]`}>
+        {(posPaymentMethod !== 'شبكة / مدى') && (
+          <TreasuryAccountSelect value={posCashAccId} onChange={setPosCashAccId} mode="cash" currency={activeCurrCode} className="w-full h-6 px-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-bold text-slate-800 dark:text-slate-100 outline-none" />
+        )}
+        {(posPaymentMethod === 'شبكة / مدى' || posPaymentMethod === 'مقسّم (نقد + بنك)') && (
+          <TreasuryAccountSelect value={posBankAccId} onChange={setPosBankAccId} mode="bank" currency={activeCurrCode} className="w-full h-6 px-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-bold text-slate-800 dark:text-slate-100 outline-none" />
+        )}
+      </div>
 
       <button
         type="button" disabled={cart.length === 0 || isSubmittingPOS} onClick={handleCheckoutClick}
