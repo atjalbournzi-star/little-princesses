@@ -42,10 +42,22 @@ export function RadialRingSvg({
             <stop offset="100%" stopColor="var(--lp-crystal-hover-bottom)" />
           </linearGradient>
 
-          <linearGradient id="lp-crystal-specular-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient id="lp-crystal-specular-grad" x1="15%" y1="0%" x2="75%" y2="100%">
             <stop offset="0%" stopColor="var(--lp-crystal-specular-start)" />
-            <stop offset="55%" stopColor="var(--lp-crystal-specular-mid)" />
+            <stop offset="52%" stopColor="var(--lp-crystal-specular-mid)" />
             <stop offset="100%" stopColor="var(--lp-crystal-specular-end)" />
+          </linearGradient>
+          <linearGradient id="lp-rim-bevel-idle" x1="12%" y1="8%" x2="88%" y2="92%">
+            <stop offset="0%" stopColor="rgba(255,252,250,0.74)" />
+            <stop offset="38%" stopColor="rgba(246,216,180,0.32)" />
+            <stop offset="72%" stopColor="rgba(255,255,255,0.08)" />
+            <stop offset="100%" stopColor="rgba(244,185,224,0.34)" />
+          </linearGradient>
+          <linearGradient id="lp-rim-bevel-active" x1="10%" y1="6%" x2="90%" y2="94%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.98)" />
+            <stop offset="42%" stopColor="rgba(246,216,180,0.88)" />
+            <stop offset="76%" stopColor="rgba(255,204,236,0.52)" />
+            <stop offset="100%" stopColor="rgba(255,244,230,0.84)" />
           </linearGradient>
         </defs>
 
@@ -104,8 +116,8 @@ export function RadialRingSvg({
               <path
                 d={path}
                 fill={isActive ? 'url(#lp-crystal-hover-grad)' : 'url(#lp-crystal-sector-grad)'}
-                stroke={isActive ? 'var(--lp-crystal-rim-active)' : 'var(--lp-crystal-rim-stroke)'}
-                strokeWidth={isActive ? '1.85' : '1.05'}
+                stroke={isActive ? 'url(#lp-rim-bevel-active)' : 'url(#lp-rim-bevel-idle)'}
+                strokeWidth={isActive ? '1.65' : '1.15'}
               />
 
               {specularPath && (

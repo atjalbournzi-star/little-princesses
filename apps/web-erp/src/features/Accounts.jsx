@@ -132,7 +132,7 @@ export function Accounts({
   const Table = AccountsTable || (typeof AccountsTable !== 'undefined' ? AccountsTable : null);
   // ── العرض ────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-1 animate-fadeIn text-right" dir="rtl">
+    <div className="space-y-2.5 animate-fadeIn text-right" dir="rtl">
       {Header && (
         <Header
           searchTerm={searchTerm} setSearchTerm={setSearchTerm}

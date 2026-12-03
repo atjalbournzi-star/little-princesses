@@ -1,15 +1,15 @@
 /* suitePortalTokens.css — Plum Breadcrumb Topbar & Crystal Orbital Lenses Styles */
 
 :root {
-  --lp-orb-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.20) 0%, rgba(212, 107, 184, 0.11) 46%, rgba(59, 5, 45, 0.34) 100%);
-  --lp-orb-bg-hover: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.30) 0%, rgba(245, 124, 213, 0.30) 48%, rgba(182, 50, 141, 0.40) 100%);
-  --lp-orb-border: rgba(255, 255, 255, 0.30);
-  --lp-orb-border-hover: rgba(255, 194, 240, 0.90);
-  --lp-orb-inner-ring: rgba(255, 255, 255, 0.16);
-  --lp-orb-shadow: 0 20px 44px -14px rgba(20, 2, 15, 0.62), 0 0 22px rgba(232, 99, 196, 0.16), inset 0 1px 2px rgba(255, 255, 255, 0.46), inset 0 -10px 20px rgba(59, 5, 45, 0.28);
-  --lp-orb-shadow-hover: 0 26px 52px -12px rgba(245, 124, 213, 0.56), 0 0 38px rgba(245, 124, 213, 0.52), inset 0 1px 3px rgba(255, 255, 255, 0.72), inset 0 -8px 18px rgba(182, 50, 141, 0.28);
-  --lp-orb-specular: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.08) 54%, rgba(255, 255, 255, 0) 100%);
-  --lp-orb-aura: radial-gradient(circle, rgba(245, 124, 213, 0.48) 0%, rgba(182, 50, 141, 0) 70%);
+  --lp-orb-bg: radial-gradient(circle at 28% 22%, rgba(255, 250, 252, 0.16) 0%, rgba(168, 56, 134, 0.12) 48%, rgba(44, 4, 34, 0.46) 100%);
+  --lp-orb-bg-hover: radial-gradient(circle at 28% 20%, rgba(255, 248, 244, 0.24) 0%, rgba(212, 96, 176, 0.24) 50%, rgba(112, 20, 86, 0.48) 100%);
+  --lp-orb-border: rgba(255, 250, 252, 0.12);
+  --lp-orb-border-hover: rgba(246, 216, 180, 0.42);
+  --lp-orb-inner-ring: rgba(246, 216, 180, 0.18);
+  --lp-orb-shadow: 0 22px 44px -16px rgba(16, 2, 12, 0.68), 0 0 18px rgba(246, 216, 180, 0.09), inset 0 1px 1.5px rgba(255, 252, 250, 0.44), inset 0 -12px 22px rgba(34, 3, 26, 0.36);
+  --lp-orb-shadow-hover: 0 26px 50px -14px rgba(16, 2, 12, 0.72), 0 0 26px rgba(246, 216, 180, 0.28), inset 0 1px 2px rgba(255, 252, 250, 0.72), inset 0 -10px 20px rgba(108, 18, 82, 0.32);
+  --lp-orb-specular: linear-gradient(156deg, rgba(255, 252, 250, 0.26) 0%, rgba(246, 216, 180, 0.06) 44%, rgba(255, 255, 255, 0) 70%);
+  --lp-orb-aura: radial-gradient(circle, rgba(246, 216, 180, 0.34) 0%, rgba(182, 50, 141, 0) 68%);
   --lp-orb-track-line: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.22) 16%, rgba(245, 124, 213, 0.38) 50%, rgba(255, 255, 255, 0.22) 84%, rgba(255, 255, 255, 0) 100%);
   --lp-orb-track-node: rgba(255, 255, 255, 0.36);
 }
@@ -86,10 +86,10 @@ html:not(.dark) .lp-suite-topbar .lp-suite-notif-slot > div > button {
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 260ms ease, border-color 260ms ease, box-shadow 280ms ease;
 }
 
-.lp-suite-lens-inner-ring {
-  border: 1px solid var(--lp-orb-inner-ring);
-  pointer-events: none;
-}
+.lp-suite-orb::before { content: ''; position: absolute; inset: 0; border-radius: 9999px; padding: 1.5px; pointer-events: none; background: linear-gradient(138deg, rgba(255,252,250,0.78) 0%, rgba(246,216,180,0.34) 30%, rgba(255,255,255,0.06) 62%, rgba(244,185,224,0.34) 100%); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; transition: background 280ms ease; }
+.group:hover .lp-suite-orb::before, .group:focus-visible .lp-suite-orb::before { background: linear-gradient(138deg, rgba(255,255,255,0.98) 0%, rgba(246,216,180,0.82) 36%, rgba(255,208,238,0.38) 70%, rgba(255,244,230,0.84) 100%); }
+.lp-suite-lens-inner-ring { border: 1px solid var(--lp-orb-inner-ring); pointer-events: none; transition: border-color 260ms ease; }
+.group:hover .lp-suite-lens-inner-ring { border-color: rgba(246, 216, 180, 0.40); }
 
 .lp-suite-orb-specular {
   background: var(--lp-orb-specular);
@@ -125,7 +125,7 @@ html .lp-radial-hub .lp-radial-wedge-group svg,
 html.dark .lp-radial-hub button:hover .lp-suite-medallion svg,
 html.dark .lp-radial-hub button:hover .lp-suite-orb svg {
   color: var(--lp-white) !important;
-  filter: drop-shadow(0 0 8px var(--lp-icon3d-glow));
+  filter: drop-shadow(0 2px 5px rgba(20, 2, 15, 0.46)) drop-shadow(0 0 6px var(--lp-icon3d-glow));
 }
 
 @media (prefers-reduced-motion: reduce) {

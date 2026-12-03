@@ -107,7 +107,7 @@ export function HR({
     } finally { setSubmittingPayout(false); }
   };
   return (
-    <div className="h-[calc(100vh-3.8rem)] max-h-[calc(100vh-3.8rem)] overflow-hidden flex flex-col p-2 bg-[#0B132B] select-none text-right" dir="rtl">
+    <div className="h-[calc(100vh-4.6rem)] max-h-[calc(100vh-4.6rem)] overflow-hidden flex flex-col gap-2.5 bg-transparent dark:bg-[#0B132B] select-none text-right" dir="rtl">
       <HRHeader
         activeTab={activeTab} setActiveTab={setActiveTab} employees={employees}
         payroll={payroll} currentPayroll={currentPayroll} advances={advances}
@@ -115,7 +115,7 @@ export function HR({
       />
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 pb-14">
         {activeTab === 'employees' && (
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             <HRFilterBar
               searchQuery={searchQuery} setSearchQuery={setSearchQuery} roleFilter={roleFilter}
               setRoleFilter={setRoleFilter} statusFilter={statusFilter} setStatusFilter={setStatusFilter}

@@ -37,14 +37,14 @@
   --lp-crystal-hover-top: rgba(255, 255, 255, 0.26);
   --lp-crystal-hover-mid: rgba(245, 124, 213, 0.28);
   --lp-crystal-hover-bottom: rgba(182, 50, 141, 0.34);
-  --lp-crystal-specular-start: rgba(255, 255, 255, 0.46);
-  --lp-crystal-specular-mid: rgba(255, 255, 255, 0.10);
+  --lp-crystal-specular-start: rgba(255, 252, 250, 0.24);
+  --lp-crystal-specular-mid: rgba(246, 216, 180, 0.06);
   --lp-crystal-specular-end: rgba(255, 255, 255, 0);
-  --lp-crystal-rim-stroke: rgba(255, 255, 255, 0.30);
-  --lp-crystal-rim-active: rgba(255, 194, 240, 0.94);
+  --lp-crystal-rim-stroke: rgba(255, 248, 252, 0.36);
+  --lp-crystal-rim-active: rgba(246, 216, 180, 0.92);
   --lp-crystal-inner-bevel: rgba(255, 255, 255, 0.15);
   --lp-crystal-shadow-color: rgba(20, 2, 15, 0.46);
-  --lp-crystal-glow-color: rgba(245, 124, 213, 0.82);
+  --lp-crystal-glow-color: rgba(246, 216, 180, 0.42);
 
   /* Orbital Hairlines, Callouts & Central Crystal Core Heart */
   --lp-orbital-ring-stroke: rgba(255, 255, 255, 0.09);
@@ -59,9 +59,10 @@
   --lp-crystal-core-shadow: 0 22px 48px -14px rgba(20, 2, 15, 0.64), 0 0 34px rgba(232, 99, 196, 0.24), inset 0 1px 2px rgba(255, 255, 255, 0.48), inset 0 -10px 22px rgba(59, 5, 45, 0.34);
 
   /* Pure White Luminous Crystal Icons & Overlay Tokens */
-  --lp-crystal-icon-stroke: rgba(255, 255, 255, 0.96);
-  --lp-crystal-icon-fill: rgba(255, 255, 255, 0.12);
-  --lp-icon3d-glow: rgba(245, 124, 213, 0.58);
+  --lp-crystal-icon-stroke: rgba(255, 252, 250, 0.96);
+  --lp-crystal-icon-fill: rgba(255, 246, 252, 0.08);
+  --lp-crystal-icon-accent: #F6D8B4;
+  --lp-icon3d-glow: rgba(246, 216, 180, 0.28);
   --lp-modal-scrim: rgba(20, 2, 15, 0.58);
   --lp-input-glass-bg: rgba(255, 255, 255, 0.10);
   --lp-input-glass-border: rgba(255, 255, 255, 0.18);
@@ -167,14 +168,14 @@ html.dark .lp-radial-hub .lp-radial-topbar {
   -webkit-backdrop-filter: blur(18px);
 }
 .lp-crystal-core-ring { border: 1px solid var(--lp-crystal-core-ring); }
-.lp-icon-3d-depth { filter: drop-shadow(0 0 8px var(--lp-icon3d-glow)); }
+.lp-icon-3d-depth { filter: drop-shadow(0 2px 4px rgba(20, 2, 15, 0.44)) drop-shadow(0 0 6px var(--lp-icon3d-glow)); }
 
 .lp-radial-wedge-group {
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease, opacity 220ms ease;
   filter: drop-shadow(0 10px 18px var(--lp-crystal-shadow-color));
   cursor: pointer; outline: none;
 }
-.lp-radial-wedge-group[data-active="true"] { filter: drop-shadow(0 0 22px var(--lp-crystal-glow-color)); }
+.lp-radial-wedge-group[data-active="true"] { filter: drop-shadow(0 12px 22px rgba(20, 2, 15, 0.52)) drop-shadow(0 0 14px var(--lp-crystal-glow-color)); }
 
 .lp-radial-callout-line,
 .lp-radial-callout-ring,

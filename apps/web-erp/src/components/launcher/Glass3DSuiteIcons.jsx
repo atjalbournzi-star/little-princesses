@@ -1,60 +1,53 @@
-// Glass3DSuiteIcons.jsx — Luminous Pure-White Linear Crystal SVG Icons for the 6 ERP Suites
-
+// Glass3DSuiteIcons.jsx  Haute Couture Fine-Line Crystal & Champagne SVG Icons
 import React from 'react';
+const ACC = 'var(--lp-crystal-icon-accent, #F6D8B4)';
+const FILL = 'var(--lp-crystal-icon-fill)';
 
 const SUITE_CRYSTAL_GLYPHS = {
   sales: (
     <>
-      <path
-        d="M7.2 8V6.2a4.8 4.8 0 0 1 9.6 0V8h2a1.6 1.6 0 0 1 1.58 1.85l-1.22 8.5A2.2 2.2 0 0 1 16.98 20.2H7.02a2.2 2.2 0 0 1-2.18-1.85l-1.22-8.5A1.6 1.6 0 0 1 5.2 8h2Z"
-        fill="var(--lp-crystal-icon-fill)"
-      />
-      <path d="M9.4 12.2v.6M14.6 12.2v.6" strokeLinecap="round" />
+      <path d="M5.6 8.4h12.8l1.1 10.2a2 2 0 0 1-2 2.2H6.5a2 2 0 0 1-2-2.2l1.1-10.2Z" fill={FILL} />
+      <path d="M8.6 8.4V6.6a3.4 3.4 0 0 1 6.8 0v1.8" />
+      <path d="M9.6 12.6 12 14.4l2.4-1.8M12 14.4v2.8" stroke={ACC} strokeWidth="1.2" />
+      <circle cx="12" cy="11.4" r="0.85" fill={ACC} stroke="none" />
     </>
   ),
   atelier: (
     <>
-      <path
-        d="M8.6 3.2 10 6.4h4l1.4-3.2 2.1 1.15-2 5.1.75 1.95 3.15 7.45a1.15 1.15 0 0 1-1.06 1.6H5.66a1.15 1.15 0 0 1-1.06-1.6l3.15-7.45.75-1.95-2-5.1L8.6 3.2Z"
-        fill="var(--lp-crystal-icon-fill)"
-      />
-      <path d="M8.6 10h6.8M12 10.6v8.2" strokeLinecap="round" />
+      <path d="M9.2 4.2 10.6 7h2.8l1.4-2.8 1.5 1.1-1.6 4.1 3.7 8.8a1.2 1.2 0 0 1-1.1 1.7H6.7a1.2 1.2 0 0 1-1.1-1.7l3.7-8.8-1.6-4.1 1.5-1.1Z" fill={FILL} />
+      <path d="M9.2 9.8h5.6" stroke={ACC} strokeWidth="1.35" />
+      <path d="M12 10.2v8.8M9.4 18.8c.8-2.6 1.5-5.2 2.6-8.4 1.1 3.2 1.8 5.8 2.6 8.4" strokeWidth="1" opacity="0.72" />
+      <path d="M18.6 4.2v2.4M17.4 5.4h2.4" stroke={ACC} strokeWidth="1.15" />
     </>
   ),
   supply: (
     <>
-      <path
-        d="M12 3 4.2 7.3v9.4L12 21l7.8-4.3V7.3L12 3Z"
-        fill="var(--lp-crystal-icon-fill)"
-      />
-      <path d="M4.5 7.5 12 11.7l7.5-4.2M12 11.7v9M8.3 5.2l7.4 4.1" strokeLinecap="round" />
+      <path d="M12 3.2 4.4 7.4v9.2L12 20.8l7.6-4.2V7.4L12 3.2Z" fill={FILL} />
+      <path d="M4.6 7.5 12 11.6l7.4-4.1M12 11.6v9" />
+      <path d="M8.2 5.3 15.8 9.5v3.2" stroke={ACC} strokeWidth="1.25" />
     </>
   ),
   finance: (
     <>
-      <path
-        d="M5 4.2A1.8 1.8 0 0 1 6.8 2.4h7.9a1.8 1.8 0 0 1 1.27.53l2.7 2.7a1.8 1.8 0 0 1 .53 1.27v12.9a1.8 1.8 0 0 1-1.8 1.8H6.8A1.8 1.8 0 0 1 5 19.8V4.2Z"
-        fill="var(--lp-crystal-icon-fill)"
-      />
-      <path d="M8.4 8h4.8M8.8 17v-3.4M12 17v-5.8M15.2 17v-4.4" strokeLinecap="round" />
+      <path d="M12 3 4.8 6.2v5.4c0 4.6 3 8.1 7.2 9.4 4.2-1.3 7.2-4.8 7.2-9.4V6.2L12 3Z" fill={FILL} />
+      <path d="M8.8 15.2v-2.6M12 15.2v-5.2M15.2 15.2v-3.6" stroke={ACC} strokeWidth="1.35" />
+      <path d="M8.2 9.4 12 7.2l3.8 2.2" strokeWidth="1.1" opacity="0.82" />
     </>
   ),
   marketing: (
     <>
-      <path
-        d="M18.6 4.8a1.1 1.1 0 0 0-1.26-.22L7.5 8.8H5a2.2 2.2 0 0 0-2.2 2.2v2A2.2 2.2 0 0 0 5 15.2h1.2l1.1 3.7a1 1 0 0 0 .96.7h1.4a.9.9 0 0 0 .86-1.18l-.84-2.82 7.66 3.18a1.1 1.1 0 0 0 1.52-1.02V5.74a1.1 1.1 0 0 0-.26-.94Z"
-        fill="var(--lp-crystal-icon-fill)"
-      />
-      <path d="M7.6 9v6M21.2 9.4v5.2" strokeLinecap="round" />
+      <path d="M12 3.4 13.7 9.1 19.4 10.8 13.7 12.5 12 18.2 10.3 12.5 4.6 10.8 10.3 9.1 12 3.4Z" fill={FILL} />
+      <path d="M17.8 4.2v2.8M16.4 5.6h2.8M6.2 16.4v2.4M5 17.6h2.4" stroke={ACC} strokeWidth="1.2" />
+      <circle cx="12" cy="10.8" r="1.1" fill={ACC} stroke="none" />
     </>
   ),
   executive: (
     <>
-      <path
-        d="M3.6 8a1.05 1.05 0 0 1 1.66-.44l3.54 2.74L11.12 5.6a1 1 0 0 1 1.76 0l2.32 4.7 3.54-2.74a1.05 1.05 0 0 1 1.66 1.08l-1.56 7.9a1.4 1.4 0 0 1-1.37 1.14H6.53a1.4 1.4 0 0 1-1.37-1.14L3.6 8Z"
-        fill="var(--lp-crystal-icon-fill)"
-      />
-      <path d="M6.5 20.2h11M12 12.8v.2" strokeLinecap="round" />
+      <path d="M4 17.4 3 8.6l4.6 3.1L12 5.4l4.4 6.3 4.6-3.1-1 8.8H4Z" fill={FILL} />
+      <path d="M5.2 20h13.6" stroke={ACC} strokeWidth="1.35" />
+      <circle cx="12" cy="4.2" r="1" fill={ACC} stroke="none" />
+      <circle cx="3" cy="7.4" r="0.8" fill={ACC} stroke="none" />
+      <circle cx="21" cy="7.4" r="0.8" fill={ACC} stroke="none" />
     </>
   ),
 };
@@ -62,13 +55,7 @@ const SUITE_CRYSTAL_GLYPHS = {
 function renderCrystalSuiteGlyph(iconKey) {
   const glyph = SUITE_CRYSTAL_GLYPHS[iconKey] || SUITE_CRYSTAL_GLYPHS.executive;
   return (
-    <g
-      fill="none"
-      stroke="var(--lp-crystal-icon-stroke)"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <g fill="none" stroke="var(--lp-crystal-icon-stroke)" strokeWidth="1.32" strokeLinecap="round" strokeLinejoin="round">
       {glyph}
     </g>
   );
@@ -77,15 +64,7 @@ function renderCrystalSuiteGlyph(iconKey) {
 export function Glass3DSuiteSvgGlyph({ iconKey, x, y, size = 34 }) {
   const half = size / 2;
   return (
-    <svg
-      x={Number((x - half).toFixed(2))}
-      y={Number((y - half).toFixed(2))}
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      className="pointer-events-none lp-icon-3d-depth"
-      aria-hidden="true"
-    >
+    <svg x={Number((x - half).toFixed(2))} y={Number((y - half).toFixed(2))} width={size} height={size} viewBox="0 0 24 24" className="pointer-events-none lp-icon-3d-depth" aria-hidden="true">
       {renderCrystalSuiteGlyph(iconKey)}
     </svg>
   );
@@ -93,14 +72,9 @@ export function Glass3DSuiteSvgGlyph({ iconKey, x, y, size = 34 }) {
 
 export function Glass3DSuiteIcon({ iconKey, className = 'w-6 h-6' }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className={`lp-icon-3d-depth ${className}`}
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 24 24" className={`lp-icon-3d-depth ${className}`} aria-hidden="true">
       {renderCrystalSuiteGlyph(iconKey)}
     </svg>
   );
 }
-
 export default Glass3DSuiteIcon;

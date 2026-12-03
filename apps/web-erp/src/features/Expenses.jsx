@@ -118,7 +118,7 @@ export function Expenses({
   };
 
   return (
-    <div className="space-y-2 animate-fadeIn text-right" dir="rtl">
+    <div className="space-y-2.5 animate-fadeIn text-right" dir="rtl">
       {Header && (
         <Header
           stats={stats}
@@ -132,7 +132,7 @@ export function Expenses({
         />
       )}
 
-      <div className="bg-[#111C38] rounded-xl border border-slate-800 shadow-xs overflow-hidden p-2.5 space-y-2 pb-6">
+      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden p-3.5 space-y-3">
         {FilterBar && (
           <FilterBar
             search={search} setSearch={setSearch}

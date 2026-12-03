@@ -57,7 +57,7 @@ export function Reports({
         : (inventoryStats?.totalItems ?? 0)));
 
   return (
-    <div className="space-y-1 animate-fadeIn text-right pb-6 select-none" dir="rtl">
+    <div className="space-y-2.5 animate-fadeIn text-right pb-6 select-none" dir="rtl">
       {/* ترويسة الطباعة الرسمية المعتمدة */}
       {PrintHeader && <PrintHeader brandProfile={brandProfile} getTabTitle={getTabTitle} dateRange={dateRange} reportCurrency={reportCurrency} />}
 

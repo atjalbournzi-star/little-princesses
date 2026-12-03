@@ -19,128 +19,102 @@ export function Vouchers({
   purchases = [], employees = []
 }) {
   const activeDef = CurrencyService.getActiveCurrencyDef(currency);
-  const useData = useVouchersData || (typeof useVouchersData !== 'undefined' ? useVouchersData : null) || (() => ({}));
-  const useOps = useVoucherOperations || (typeof useVoucherOperations !== 'undefined' ? useVoucherOperations : null) || (() => ({}));
-
   const {
-    currencyDisplay = `${activeDef.code} ${activeDef.symbol}`.trim(), activeTargetCurr = activeDef.code, search = '', setSearch = () => {},
-    typeFilter = 'الكل', setTypeFilter = () => {}, isRefreshing = false, loading = false,
-    fetchError = null,
-    partnerAccounts = [], getCleanPartnerName = (a) => '', findPartnerAccount = () => null,
+    currencyDisplay = `${activeDef.code} ${activeDef.symbol}`.trim(), activeTargetCurr = activeDef.code,
+    search = '', setSearch = () => {}, typeFilter = 'الكل', setTypeFilter = () => {},
+    isRefreshing = false, loading = false, fetchError = null,
+    partnerAccounts = [], getCleanPartnerName = () => '', findPartnerAccount = () => null,
     normalizeVoucher = (v) => v, filteredVouchers = [],
     totals = { receipts: 0, payments: 0, net: 0, count: 0 },
     stats = { totalCount: 0, totalIn: 0, totalOut: 0, netCash: 0 },
     refreshVouchers = () => {}
-  } = useData({ vouchers, setVouchers, accounts, setAccounts, currency }) || {};
+  } = (useVouchersData ? useVouchersData({ vouchers, setVouchers, accounts, setAccounts, currency }) : {}) || {};
 
   const {
     reversingVoucher = null, reversalReason = '', setReversalReason = () => {}, isReversing = false,
-    handleOpenReverseModal = () => {}, handleConfirmReverse = () => {}, handleDeleteVoucher = () => {},
+    handleOpenReverseModal = () => {}, handleConfirmReverse = () => {},
     isSubmittingVoucher = false, handleSaveNewVoucher = () => {}, handleSendWhatsAppNotification = () => {}
-  } = useOps({ setVouchers, setJournal, setAccounts, setExpenses, setOrders, setCustomers, showToast }) || {};
+  } = (useVoucherOperations ? useVoucherOperations({ setVouchers, setJournal, setAccounts, setExpenses, setOrders, setCustomers, showToast }) : {}) || {};
 
   const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [capitalMode, setCapitalMode] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showCompoundModal, setShowCompoundModal] = useState(false);
   const [viewVoucher, setViewVoucher] = useState(null);
   const [printVoucher, setPrintVoucher] = useState(null);
 
-  const Header = VouchersHeader || (typeof VouchersHeader !== 'undefined' ? VouchersHeader : null);
-  const FilterBar = VouchersFilterBar || (typeof VouchersFilterBar !== 'undefined' ? VouchersFilterBar : null);
-  const Table = VouchersTable || (typeof VouchersTable !== 'undefined' ? VouchersTable : null);
-  const ReceiptModal = ReceiptVoucherModal || (typeof ReceiptVoucherModal !== 'undefined' ? ReceiptVoucherModal : null);
-  const PaymentModal = PaymentVoucherModal || (typeof PaymentVoucherModal !== 'undefined' ? PaymentVoucherModal : null);
-  const JournalModal = JournalVoucherModal || (typeof JournalVoucherModal !== 'undefined' ? JournalVoucherModal : null);
-  const ViewModal = VoucherViewModal || (typeof VoucherViewModal !== 'undefined' ? VoucherViewModal : null);
-  const ReversalModal = VoucherReversalModal || (typeof VoucherReversalModal !== 'undefined' ? VoucherReversalModal : null);
-
   return (
-    <div className="flex-1 flex flex-col space-y-2 text-right" dir="rtl">
-      {Header && (
-        <Header
-          totals={totals}
-          stats={stats}
-          vouchersCount={totals?.count || stats?.totalCount || (filteredVouchers || []).length}
-          onOpenReceiptModal={() => setShowReceiptModal(true)}
-          onOpenPaymentModal={() => setShowPaymentModal(true)}
-          onOpenCompoundModal={() => setShowCompoundModal(true)}
-          onOpenCapitalDeposit={() => setShowReceiptModal(true)}
-        />
-      )}
+    <div className="flex-1 flex flex-col space-y-2.5 animate-fadeIn text-right" dir="rtl">
+      <VouchersHeader
+        totals={totals} stats={stats}
+        vouchersCount={totals?.count || stats?.totalCount || (filteredVouchers || []).length}
+        onOpenReceiptModal={() => { setCapitalMode(false); setShowReceiptModal(true); }}
+        onOpenPaymentModal={() => setShowPaymentModal(true)}
+        onOpenCompoundModal={() => setShowCompoundModal(true)}
+        onOpenCapitalDeposit={() => { setCapitalMode(true); setShowReceiptModal(true); }}
+      />
 
-      <div className="flex-1 flex flex-col bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-2 space-y-1.5">
-        {FilterBar && (
-          <FilterBar
-            search={search} setSearch={setSearch}
-            typeFilter={typeFilter} setTypeFilter={setTypeFilter}
-            isRefreshing={isRefreshing} onRefresh={refreshVouchers}
-            filteredCount={(filteredVouchers || []).length}
-          />
-        )}
+      <div className="lp-crm-portal-card flex-1 flex flex-col bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-800 overflow-hidden p-3.5 space-y-3">
+        <VouchersFilterBar
+          search={search} setSearch={setSearch}
+          typeFilter={typeFilter} setTypeFilter={setTypeFilter}
+          isRefreshing={isRefreshing} onRefresh={refreshVouchers}
+          filteredCount={(filteredVouchers || []).length}
+        />
 
         {loading && (!filteredVouchers || filteredVouchers.length === 0) ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center text-slate-400">
-            <div className="w-7 h-7 border-2 border-teal-500/30 border-t-teal-600 rounded-full animate-spin mb-2"></div>
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">جاري تحميل السندات والمعاملات المالية...</p>
+          <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500">
+            <div className="w-7 h-7 border-2 border-fuchsia-500/30 border-t-fuchsia-600 rounded-full animate-spin mb-2" />
+            <p className="text-xs font-bold text-slate-700 dark:text-slate-300">جاري تحميل السندات والمعاملات المالية...</p>
           </div>
         ) : fetchError ? (
-          <div className="flex flex-col items-center justify-center py-10 text-center text-rose-400 bg-rose-950/20 rounded-xl border border-rose-800/40 m-2 p-6">
-            <div className="text-2xl mb-1.5">⚠️</div>
-            <p className="text-xs font-bold text-rose-300 mb-2">{fetchError}</p>
-            <button type="button" onClick={refreshVouchers} className="px-3 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded text-xs font-bold transition cursor-pointer">
-              إعادة المحاولة 🔄
+          <div className="flex flex-col items-center justify-center py-10 text-center text-rose-600 dark:text-rose-400 bg-rose-50/60 dark:bg-rose-950/20 rounded-2xl border border-rose-200 dark:border-rose-800/40 m-2 p-6">
+            <p className="text-xs font-bold mb-3">{fetchError}</p>
+            <button type="button" onClick={refreshVouchers} className="lp-brand-cta no-lift h-8 px-4 rounded-full text-xs font-bold cursor-pointer">
+              إعادة المحاولة
             </button>
           </div>
-        ) : Table ? (
-          <Table
+        ) : (
+          <VouchersTable
             vouchers={filteredVouchers || []} accounts={accounts}
             activeTargetCurr={activeTargetCurr} currencyDisplay={currencyDisplay}
             onViewVoucher={setViewVoucher}
-            onOpenReverseModal={v => handleOpenReverseModal(v, normalizeVoucher)}
-            onSendWhatsApp={v => handleSendWhatsAppNotification(v, customers)}
+            onOpenReverseModal={(v) => handleOpenReverseModal(v, normalizeVoucher)}
+            onSendWhatsApp={(v) => handleSendWhatsAppNotification(v, customers)}
           />
-        ) : null}
+        )}
       </div>
 
-      {ReceiptModal && (
-        <ReceiptModal
-          isOpen={showReceiptModal} onClose={() => setShowReceiptModal(false)}
-          accounts={accounts} customers={customers} partnerAccounts={partnerAccounts}
-          getCleanPartnerName={getCleanPartnerName} findPartnerAccount={findPartnerAccount}
-          onSaveVoucher={handleSaveNewVoucher} isSubmitting={isSubmittingVoucher} showToast={showToast}
-        />
-      )}
+      <ReceiptVoucherModal
+        isOpen={showReceiptModal} isCapitalMode={capitalMode}
+        onClose={() => { setShowReceiptModal(false); setCapitalMode(false); }}
+        accounts={accounts} customers={customers} partnerAccounts={partnerAccounts}
+        getCleanPartnerName={getCleanPartnerName} findPartnerAccount={findPartnerAccount}
+        onSaveVoucher={handleSaveNewVoucher} isSubmitting={isSubmittingVoucher} showToast={showToast}
+      />
 
-      {PaymentModal && (
-        <PaymentModal
-          isOpen={showPaymentModal} onClose={() => setShowPaymentModal(false)}
-          accounts={accounts} purchases={purchases} employees={employees}
-          partnerAccounts={partnerAccounts} getCleanPartnerName={getCleanPartnerName}
-          findPartnerAccount={findPartnerAccount} onSaveVoucher={handleSaveNewVoucher}
-          isSubmitting={isSubmittingVoucher} showToast={showToast}
-        />
-      )}
+      <PaymentVoucherModal
+        isOpen={showPaymentModal} onClose={() => setShowPaymentModal(false)}
+        accounts={accounts} purchases={purchases} employees={employees}
+        partnerAccounts={partnerAccounts} getCleanPartnerName={getCleanPartnerName}
+        findPartnerAccount={findPartnerAccount} onSaveVoucher={handleSaveNewVoucher}
+        isSubmitting={isSubmittingVoucher} showToast={showToast}
+      />
 
-      {JournalModal && (
-        <JournalModal
-          isOpen={showCompoundModal} onClose={() => setShowCompoundModal(false)}
-          accounts={accounts} customers={customers} purchases={purchases}
-          employees={employees} setJournal={setJournal} setAccounts={setAccounts}
-          showToast={showToast}
-        />
-      )}
+      <JournalVoucherModal
+        isOpen={showCompoundModal} onClose={() => setShowCompoundModal(false)}
+        accounts={accounts} customers={customers} purchases={purchases}
+        employees={employees} setJournal={setJournal} setAccounts={setAccounts}
+        showToast={showToast}
+      />
 
-      {ViewModal && (
-        <ViewModal voucher={viewVoucher} onClose={() => setViewVoucher(null)} onPrint={v => setPrintVoucher(v)} />
-      )}
+      <VoucherViewModal voucher={viewVoucher} onClose={() => setViewVoucher(null)} onPrint={(v) => setPrintVoucher(v)} />
 
-      {ReversalModal && (
-        <ReversalModal
-          voucher={reversingVoucher} reversalReason={reversalReason}
-          setReversalReason={setReversalReason} isReversing={isReversing}
-          onConfirm={handleConfirmReverse} onClose={() => handleOpenReverseModal(null)}
-        />
-      )}
+      <VoucherReversalModal
+        voucher={reversingVoucher} reversalReason={reversalReason}
+        setReversalReason={setReversalReason} isReversing={isReversing}
+        onConfirm={handleConfirmReverse} onClose={() => handleOpenReverseModal(null)}
+      />
 
       {printVoucher && typeof PrintModal !== 'undefined' && (
         <PrintModal
@@ -161,8 +135,6 @@ export function Vouchers({
     </div>
   );
 }
-
 export const FinancialVouchersTab = Vouchers;
 export const VouchersTab = Vouchers;
-
 export default Vouchers;
