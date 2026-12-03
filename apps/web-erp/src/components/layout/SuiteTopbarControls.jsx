@@ -104,7 +104,7 @@ export function SuiteTopbarControls({
             title="تبديل عملة العرض"
           >
             <span>{activeCurrency.code}</span>
-            <span className="text-[8px] opacity-85">▼</span>
+            <svg className="w-2.5 h-2.5 opacity-85 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg>
           </button>
 
           {currencyOpen && (
@@ -143,10 +143,10 @@ export function SuiteTopbarControls({
         onClick={toggleTheme}
         data-testid="suite-theme-toggle"
         className="lp-radial-pill-btn lp-suite-pill no-lift w-7 h-7 rounded-lg flex items-center justify-center text-xs cursor-pointer shrink-0"
-        title={theme === 'dark' ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع المظلم'}
+        title={theme === 'dark' ? (<svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" fill="currentColor" fillOpacity="0.22"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg>) : (<svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M20.2 14.8A8.3 8.3 0 0 1 9.2 3.8a8.5 8.5 0 1 0 11 11Z" fill="currentColor" fillOpacity="0.22"/></svg>)}
         aria-label="تبديل المظهر"
       >
-        {theme === 'dark' ? '☀️' : '🌙'}
+        {theme === 'dark' ? (<svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" fill="currentColor" fillOpacity="0.22"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg>) : (<svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M20.2 14.8A8.3 8.3 0 0 1 9.2 3.8a8.5 8.5 0 1 0 11 11Z" fill="currentColor" fillOpacity="0.22"/></svg>)}
       </button>
 
       <div className="lp-suite-notif-slot shrink-0">

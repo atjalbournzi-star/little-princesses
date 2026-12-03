@@ -120,7 +120,7 @@ export function UserProfileDropdown({
             onClick={() => { setUserDropdown(false); if (onOpenLogin) onOpenLogin(); }}
             className="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-[#25232A] dark:text-slate-200 hover:bg-[#E2F5F7] dark:hover:bg-cyan-950/40 hover:text-[#007F8C] dark:hover:text-cyan-300 flex items-center gap-2 transition cursor-pointer"
           >
-            <span>🔄</span>
+            <svg className="w-4 h-4 text-[#007F8C] dark:text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H8a4 4 0 0 0-4 4v1"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h12a4 4 0 0 0 4-4v-1"/></svg>
             <span>تبديل المستخدم (Switch Role)</span>
           </button>
 
@@ -130,7 +130,7 @@ export function UserProfileDropdown({
               onClick={() => { setUserDropdown(false); if (onLogout) onLogout(); }}
               className="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-[#D64545] hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 transition cursor-pointer"
             >
-              <span>🚪</span>
+              <svg className="w-4 h-4 text-[#D64545] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               <span>تسجيل الخروج</span>
             </button>
           </div>

@@ -1,9 +1,9 @@
 // CustomerEmptyState.jsx — Dynamic Empty State Card (Zero Backend Records vs Filter Mismatch)
 import React from 'react';
-import { UiIcons } from '../../../components/icons/UiIcons.jsx';
+import { EnterpriseIcons } from '../../../components/icons/EnterpriseDuotoneIcons.jsx';
 
 export function CustomerEmptyState({ totalCount = 0, onOpenAddCustomer, onClearFilters }) {
-  const UserPlusIcon = UiIcons.UserPlus;
+  const UserPlusIcon = EnterpriseIcons.UserPlus;
 
   if (totalCount === 0) {
     return (
@@ -41,7 +41,7 @@ export function CustomerEmptyState({ totalCount = 0, onOpenAddCustomer, onClearF
       className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] p-8 text-center flex flex-col items-center justify-center gap-2.5 select-none"
     >
       <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 flex items-center justify-center text-lg">
-        🔍
+        <EnterpriseIcons.SearchEmpty className="w-5 h-5" />
       </div>
       <div className="space-y-1">
         <h3 className="text-xs font-bold text-slate-900 dark:text-white">لا يوجد عملاء يطابقون معايير البحث الحالية</h3>

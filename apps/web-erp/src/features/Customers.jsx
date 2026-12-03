@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { PrintModal } from '../components/PrintModal.jsx';
 import { canCreateCustomer } from '../config/rbac.js';
 import { CustomersHeader as HeaderComp } from './customers/components/CustomersHeader.jsx';
@@ -15,6 +15,7 @@ export function Customers({
   currentUser = null, showToast, currency = {}, onSendToFactory
 }) {
   const canCreate = canCreateCustomer(currentUser);
+  const crmCustomers = useMemo(() => (Array.isArray(customers) ? customers.filter((c) => String(c?.customer_id || c?.id || '') !== 'CUST-GENERAL') : []), [customers]);
   const [viewMode, setViewMode] = useState(() => (canCreate ? 'portal' : 'registry'));
   const [activeStep, setActiveStep] = useState(1);
   const [modalCustomer, setModalCustomer] = useState(() => ({ isDraftOrder: true, isNew: true }));
@@ -30,7 +31,7 @@ export function Customers({
   const {
     search, setSearch, categoryFilter, setCategoryFilter, kpiFilter, applyKpiFilter, kpiStats,
     sortBy, setSortBy, filteredCustomers, getKnownPrincesses, effectiveOrders
-  } = useData({ customers, setCustomers, orders, currency });
+  } = useData({ customers: crmCustomers, setCustomers, orders, currency });
   const {
     isSaving, handleSaveCustomer, handleSaveMeasurements, handleSaveLedger,
     handleDeleteCustomer, handleOpenDressCard, handleSendWhatsAppDressCard, handleDispatchToFactory
@@ -128,12 +129,12 @@ export function Customers({
               kpiFilter={kpiFilter} onClearKpiFilter={() => applyKpiFilter && applyKpiFilter('all')}
               portalMeta={portalMeta}
               sortBy={sortBy} setSortBy={setSortBy}
-              filteredCount={filteredCustomers.length} totalCount={customers.length}
+              filteredCount={filteredCustomers.length} totalCount={crmCustomers.length}
             />
           )}
           {TableComp && (
             <TableComp
-              customers={filteredCustomers} totalCount={customers.length} orders={effectiveOrders || orders} currency={currency}
+              customers={filteredCustomers} totalCount={crmCustomers.length} orders={effectiveOrders || orders} currency={currency}
               onOpenAddCustomer={openAddCustomer}
               onClearFilters={() => { setSearch(''); applyKpiFilter && applyKpiFilter('all'); }}
               onEditCustomer={(c) => openCustomerInPortal(c, 1)}

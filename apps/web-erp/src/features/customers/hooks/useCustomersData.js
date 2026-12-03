@@ -124,6 +124,7 @@ export function useCustomersData({ customers = [], setCustomers, orders = [], cu
     const filtered = list.filter(c => {
       if (!c) return false;
       const rawId = String(c.customer_id || c.id || '');
+      if (rawId === 'CUST-GENERAL') return false;
       const cName = String(c.name || c.customer_name || '').toLowerCase();
       const cPhone = String(c.phone || '');
       const cPhoneAlt = String(c.phone_alt || '');

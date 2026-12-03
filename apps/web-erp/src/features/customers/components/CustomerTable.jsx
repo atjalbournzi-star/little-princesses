@@ -1,5 +1,6 @@
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
+import { EnterpriseIcons } from '../../../components/icons/EnterpriseDuotoneIcons.jsx';
 import { customerUtils } from '../utils/customerUtils.js';
 import { CustomerEmptyState } from './CustomerEmptyState.jsx';
 
@@ -129,7 +130,7 @@ export function CustomerTable({
                       <div className="flex flex-wrap gap-1 items-center">
                         {measurementsList.slice(0, 2).map((m, mIdx) => (
                           <span key={m.id || mIdx} className="text-[9.5px] py-0.5 px-1.5 bg-slate-900 border border-slate-700 rounded text-slate-200 font-medium flex items-center gap-1 shrink-0">
-                            <span>👑</span>
+                            <EnterpriseIcons.Crown className="w-3 h-3 text-[#7F1764] dark:text-pink-300 shrink-0" />
                             <span className="truncate max-w-[65px]">{m.child_name || ''}</span>
                           </span>
                         ))}
@@ -140,7 +141,7 @@ export function CustomerTable({
                         )}
                       </div>
                     ) : (childrenList.length > 0 && childrenList[0]?.child_name) ? (
-                      <span className="text-[10px] text-slate-300 font-medium truncate block">👧 {childrenList[0].child_name}</span>
+                      <span className="text-[10px] text-slate-300 font-medium truncate block"><EnterpriseIcons.Crown className="w-3 h-3 inline ml-1 text-[#7F1764] dark:text-pink-300" />{childrenList[0].child_name}</span>
                     ) : (
                       <span className="text-slate-500 text-[11px]">—</span>
                     )}
@@ -159,7 +160,7 @@ export function CustomerTable({
                         </span>
                       ) : (trueTotal > 0 && rem === 0) ? (
                         <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border bg-emerald-950/70 text-emerald-300 border-emerald-600/70">
-                          مسدد ✅
+                          <span className="inline-flex items-center gap-1"><EnterpriseIcons.CheckCircle className="w-3 h-3 shrink-0" /><span>مسدد</span></span>
                         </span>
                       ) : (
                         <span className="text-[11px] font-mono font-bold text-slate-500">
