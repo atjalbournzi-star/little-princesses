@@ -1,0 +1,87 @@
+/* enterpriseWorkspaceDark.css — Rich Velvet Plum Dark Crystal Rules (html.dark) */
+
+html.dark body,
+html.dark #root,
+html.dark #root .lp-workspace-shell,
+html.dark #root .lp-workspace-shell .bg-\[\#F8FAFC\],
+html.dark #root .lp-workspace-shell .bg-\[\#0B132B\] {
+  background-color: var(--lp-ws-canvas) !important;
+  color: var(--lp-ws-text) !important;
+}
+
+/* Smoked Translucent Plum Crystal Surfaces */
+html.dark #root .lp-workspace-shell :is(
+  .bg-white,
+  .bg-\[\#111C38\],
+  .bg-\[\#0F172A\],
+  .bg-slate-900,
+  .bg-slate-900\/90,
+  .bg-slate-900\/80,
+  .bg-\[\#1e293b\],
+  .lp-crm-portal-card,
+  .lp-crm-kpi-card
+) {
+  background-color: var(--lp-ws-glass-surface) !important;
+  color: var(--lp-ws-text) !important;
+  border-color: var(--lp-ws-border) !important;
+}
+
+html.dark #root .lp-workspace-shell :is(
+  .bg-slate-50,
+  .bg-slate-50\/80,
+  .bg-\[\#FAFAFB\],
+  .bg-slate-800,
+  .bg-slate-800\/90,
+  .bg-slate-950,
+  .bg-slate-950\/60,
+  .bg-slate-950\/95,
+  .lp-crm-portal-header,
+  .lp-crm-portal-footer,
+  .lp-crm-section-box
+) {
+  background-color: var(--lp-ws-surface-muted) !important;
+  border-color: var(--lp-ws-border) !important;
+}
+
+/* Rich Plum Dark Typography Harmony */
+html.dark #root .lp-workspace-shell :is(.text-slate-900, .text-slate-800, .text-\[\#0F172A\], .text-\[\#25232A\]) {
+  color: var(--lp-ws-text) !important;
+}
+
+html.dark #root .lp-workspace-shell :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-\[\#475569\], .text-\[\#6F6B75\]) {
+  color: var(--lp-ws-text-muted) !important;
+}
+
+/* Dark Accounting Tables (Zero backdrop-filter on rows for smooth 60fps scroll) */
+html.dark #root .lp-workspace-shell table thead,
+html.dark #root .lp-workspace-shell table thead tr,
+html.dark #root .lp-workspace-shell table thead th {
+  background-color: var(--lp-ws-surface-solid) !important;
+  color: var(--lp-ws-text) !important;
+}
+
+html.dark #root .lp-workspace-shell table tbody tr {
+  background-color: var(--lp-ws-surface-solid) !important;
+}
+
+html.dark #root .lp-workspace-shell table tbody tr:hover {
+  background-color: var(--lp-ws-surface-hover) !important;
+}
+
+/* Dark Mode Active KPI & Secondary Pills */
+html.dark #root .lp-workspace-shell .lp-crm-kpi-card-active {
+  background-color: var(--lp-ws-surface-hover) !important;
+  border-color: var(--lp-ws-border-strong) !important;
+  box-shadow: var(--lp-ws-card-hover-shadow) !important;
+}
+
+html.dark #root .lp-workspace-shell .lp-ws-modal-card {
+  background-color: var(--lp-ws-surface-solid) !important;
+  border-color: var(--lp-ws-border) !important;
+  color: var(--lp-ws-text) !important;
+}
+
+html.dark #root .lp-workspace-shell .bg-\[\#090D16\] {
+  background-color: var(--lp-ws-optical-canvas) !important;
+  color: var(--lp-ws-optical-text) !important;
+}

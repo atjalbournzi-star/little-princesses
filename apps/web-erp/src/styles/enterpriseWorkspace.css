@@ -1,82 +1,97 @@
 /* enterpriseWorkspace.css — Concept 3: Sculpted Spatial Crystal Workspace & Capsule Topbar */
 
-/* 1. Sculpted Workspace Canvas & Atmospheric Mesh */
+/* 1. Sculpted Workspace Canvas & Ambient Light Orbs */
 html:not(.dark) body,
 html:not(.dark) #root,
-html.dark body,
-html.dark #root,
-.lp-workspace-shell,
-.lp-workspace-shell .bg-\[\#F8FAFC\],
-.lp-workspace-shell .bg-\[\#0B132B\] {
+#root .lp-workspace-shell,
+#root .lp-workspace-shell .bg-\[\#F8FAFC\],
+#root .lp-workspace-shell .bg-\[\#0B132B\] {
   background-color: var(--lp-ws-canvas) !important;
   color: var(--lp-ws-text) !important;
 }
-.lp-workspace-shell { background-image: var(--lp-ws-canvas-mesh) !important; }
+.lp-ambient-orb-1 { background: var(--lp-ambient-orb-1); }
+.lp-ambient-orb-2 { background: var(--lp-ambient-orb-2); }
+.lp-ambient-orb-3 { background: var(--lp-ambient-orb-3); }
 
 /* 2. Unified Plum Floating Capsule Topbar (100% matched to /hub & /suite/:suiteId) */
-html:not(.dark) .lp-workspace-shell .lp-suite-topbar,
-html.dark .lp-workspace-shell .lp-suite-topbar {
+html:not(.dark) #root .lp-workspace-shell .lp-suite-topbar,
+html.dark #root .lp-workspace-shell .lp-suite-topbar {
   background-image: var(--lp-topbar-bg) !important;
   background-color: transparent !important;
   border: 1px solid var(--lp-topbar-border) !important;
-  border-radius: var(--lp-radius-pill);
+  border-radius: var(--lp-radius-pill) !important;
   box-shadow: var(--lp-topbar-shadow) !important;
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
   overflow-x: visible;
   max-width: 100%;
 }
-.lp-workspace-shell .lp-suite-topbar-divider { color: var(--lp-topbar-divider); }
+#root .lp-workspace-shell .lp-suite-topbar-divider { color: var(--lp-topbar-divider); }
 
-/* 3. Sculpted Crystal Cards, Panels & Modals (Squircle Radii + Inner Bevel + Elevation) */
-.lp-workspace-shell .bg-white,
-.lp-workspace-shell .bg-\[\#111C38\],
-.lp-workspace-shell .bg-\[\#0F172A\],
-.lp-workspace-shell .bg-slate-900,
-.lp-workspace-shell .bg-slate-900\/90,
-.lp-workspace-shell .bg-slate-900\/80,
-.lp-workspace-shell .bg-\[\#1e293b\] {
-  background-color: var(--lp-ws-surface) !important;
+/* 3. Sculpted Pearl Crystal Surfaces (Overrides light-theme.css & Tailwind utilities) */
+html:not(.dark) #root .lp-workspace-shell :is(
+  .bg-white, .bg-\[\#111C38\], .bg-\[\#0F172A\], .bg-slate-900,
+  .lp-crm-portal-card, .lp-crm-kpi-card
+):not(button.lp-brand-cta):not(button.lp-brand-active):not(.bg-\[\#090D16\]) {
+  background-color: var(--lp-ws-glass-surface) !important;
   color: var(--lp-ws-text) !important;
   border-color: var(--lp-ws-border) !important;
 }
-.lp-workspace-shell .bg-slate-50,
-.lp-workspace-shell .bg-\[\#FAFAFB\],
-.lp-workspace-shell .bg-slate-800,
-.lp-workspace-shell .bg-slate-800\/90,
-.lp-workspace-shell .bg-slate-950\/60 {
+html:not(.dark) #root .lp-workspace-shell :is(
+  .bg-slate-50, .bg-slate-50\/80, .bg-\[\#FAFAFB\],
+  .lp-crm-portal-header, .lp-crm-portal-footer, .lp-crm-section-box
+) {
   background-color: var(--lp-ws-surface-muted) !important;
   border-color: var(--lp-ws-border) !important;
 }
-.lp-workspace-shell .border-slate-200,
-.lp-workspace-shell .border-slate-700,
-.lp-workspace-shell .border-slate-800,
-.lp-workspace-shell .border-\[\#E2E8F0\],
-.lp-workspace-shell .border-\[\#263248\],
-.lp-workspace-shell .border-\[\#E8E5EA\] {
+#root .lp-workspace-shell :is(
+  .border-slate-200, .border-slate-300, .border-slate-700, .border-slate-800,
+  .border-\[\#E2E8F0\], .border-\[\#263248\], .border-\[\#E8E5EA\]
+) { border-color: var(--lp-ws-border) !important; }
+
+/* Main Panels & Modals: 24px Squircle + Frosted Blur + Multi-Layer Elevation & Inner Bevel */
+#root .lp-workspace-shell :is(
+  .lp-crm-portal-card, .lp-ws-modal-card,
+  .rounded-2xl.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-crm-kpi-card):not(.lp-inv-pillar-card),
+  .rounded-3xl.border:not(.rounded-full):not(.bg-\[\#090D16\])
+) {
+  background-color: var(--lp-ws-glass-surface) !important;
+  border-radius: var(--lp-radius-panel) !important;
+  box-shadow: var(--lp-ws-card-shadow) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+}
+#root .lp-workspace-shell .lp-crm-portal-footer { border-bottom-left-radius: var(--lp-radius-panel); border-bottom-right-radius: var(--lp-radius-panel); }
+
+/* KPI & Command Cards: 20px Squircle + Frosted Blur + Elevation */
+#root .lp-workspace-shell :is(
+  .lp-crm-kpi-card, .lp-inv-pillar-card, .lp-crystal-kpi-card,
+  .rounded-xl.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-crm-section-box),
+  div.rounded-lg.border:not(.rounded-full):not(.bg-\[\#090D16\])
+) {
+  background-color: var(--lp-ws-glass-surface) !important;
   border-color: var(--lp-ws-border) !important;
+  border-radius: var(--lp-radius-card) !important;
+  box-shadow: var(--lp-ws-card-shadow) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
 }
-
-.lp-workspace-shell .rounded-xl.border:not(.rounded-full):not(.bg-\[\#090D16\]),
-.lp-workspace-shell .rounded-2xl.border:not(.rounded-full):not(.bg-\[\#090D16\]),
-.lp-workspace-shell .rounded-3xl.border:not(.rounded-full):not(.bg-\[\#090D16\]),
-.lp-ws-modal-card {
-  box-shadow: var(--lp-ws-card-shadow);
-  backdrop-filter: blur(16px) saturate(145%);
-  -webkit-backdrop-filter: blur(16px) saturate(145%);
+#root .lp-workspace-shell :is(.lp-crm-kpi-card, .lp-inv-pillar-card, .card-interactive, .luxury-card) {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease, background-color 220ms ease;
 }
-.lp-workspace-shell .rounded-2xl.border:not(.rounded-full) { border-radius: var(--lp-radius-card); }
-.lp-workspace-shell .rounded-3xl.border:not(.rounded-full),
-.lp-ws-modal-card { border-radius: var(--lp-radius-panel); }
-
-.lp-workspace-shell .card-interactive:hover,
-.lp-workspace-shell .luxury-card:hover {
+#root .lp-workspace-shell :is(.lp-crm-kpi-card, .lp-inv-pillar-card, .card-interactive, .luxury-card):hover {
+  background-color: var(--lp-ws-surface-hover) !important;
   box-shadow: var(--lp-ws-card-hover-shadow) !important;
   border-color: var(--lp-ws-border-strong) !important;
 }
+#root .lp-workspace-shell .lp-crm-kpi-card-active {
+  background-color: var(--lp-ws-surface-hover) !important;
+  border-color: var(--lp-ws-border-strong) !important;
+  box-shadow: var(--lp-ws-card-hover-shadow) !important;
+}
 
-/* Preserve Measurement Studio dark optical canvas (#090D16) untouched with crisp light text */
-.lp-workspace-shell .bg-\[\#090D16\] {
+/* Preserve Measurement Studio dark optical canvas (#090D16) untouched */
+#root .lp-workspace-shell .bg-\[\#090D16\] {
   background-color: var(--lp-ws-optical-canvas) !important;
   background-image: none !important;
   color: var(--lp-ws-optical-text) !important;
@@ -86,135 +101,95 @@ html.dark .lp-workspace-shell .lp-suite-topbar {
 html:not(.dark) #root .lp-workspace-shell :is(section.bg-\[\#090D16\], .bg-\[\#0B132B\] .bg-\[\#090D16\]) :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400, td, th) {
   color: var(--lp-ws-optical-text) !important;
 }
-html:not(.dark) #root .lp-workspace-shell :is(section.bg-\[\#090D16\], .bg-\[\#0B132B\] .bg-\[\#090D16\]) .bg-slate-900 {
-  color: var(--lp-ws-text) !important;
-}
-html:not(.dark) #root .lp-workspace-shell .bg-\[\#0B132B\] .bg-\[\#090D16\] thead {
-  background-color: var(--lp-ws-optical-canvas) !important;
-}
+html:not(.dark) #root .lp-workspace-shell :is(section.bg-\[\#090D16\], .bg-\[\#0B132B\] .bg-\[\#090D16\]) .bg-slate-900 { color: var(--lp-ws-text) !important; }
+html:not(.dark) #root .lp-workspace-shell .bg-\[\#0B132B\] .bg-\[\#090D16\] thead { background-color: var(--lp-ws-optical-canvas) !important; }
 
-/* 4. Rich Plum Dark Typography Harmony */
-html.dark .lp-workspace-shell .text-slate-900,
-html.dark .lp-workspace-shell .text-\[\#0F172A\],
-html.dark .lp-workspace-shell .text-\[\#25232A\] { color: var(--lp-ws-text) !important; }
-
-html.dark .lp-workspace-shell .text-slate-400,
-html.dark .lp-workspace-shell .text-slate-500,
-html.dark .lp-workspace-shell .text-\[\#475569\],
-html.dark .lp-workspace-shell .text-\[\#6F6B75\] { color: var(--lp-ws-text-muted) !important; }
-
-/* 5. Tactile Recessed Inputs & Crystal Focus Halo */
-.lp-workspace-shell input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
-.lp-workspace-shell select,
-.lp-workspace-shell textarea {
+/* 4. Tactile Recessed Inputs & Crystal Focus Halo (14px) */
+#root .lp-workspace-shell input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
+#root .lp-workspace-shell select,
+#root .lp-workspace-shell textarea {
   background-color: var(--lp-ws-input-bg) !important;
   color: var(--lp-ws-text) !important;
   border-color: var(--lp-ws-input-border) !important;
-  box-shadow: var(--lp-ws-input-inset);
-  border-radius: var(--lp-radius-input);
+  border-radius: var(--lp-radius-input) !important;
+  box-shadow: var(--lp-ws-input-inset) !important;
 }
-.lp-workspace-shell input:focus,
-.lp-workspace-shell input:focus-visible,
-.lp-workspace-shell select:focus,
-.lp-workspace-shell select:focus-visible,
-.lp-workspace-shell textarea:focus,
-.lp-workspace-shell textarea:focus-visible {
+#root .lp-workspace-shell :is(input, select, textarea):is(:focus, :focus-visible) {
   border-color: var(--lp-wedge-start) !important;
   box-shadow: 0 0 0 3px var(--lp-ws-focus-ring) !important;
   outline: none !important;
 }
 
-/* 6. Glass Mini-Medallions & Primary Magenta CTA */
-.lp-mini-medallion,
-.lp-workspace-shell .lp-crm-kpi-icon {
+/* 5. Spherical Plum Crystal Mini-Medallions & Capsule Buttons */
+#root .lp-workspace-shell :is(.lp-mini-medallion, .lp-crm-kpi-icon) {
   background: var(--lp-ws-medallion-bg) !important;
   color: var(--lp-ws-medallion-fg) !important;
-  border: 1px solid var(--lp-ws-medallion-border);
-  box-shadow: var(--lp-ws-medallion-shadow);
-  border-radius: var(--lp-radius-pill);
+  border: 1px solid var(--lp-ws-medallion-border) !important;
+  box-shadow: var(--lp-ws-medallion-shadow) !important;
+  border-radius: var(--lp-radius-pill) !important;
 }
-
-.lp-workspace-shell main button.lp-brand-cta,
-.lp-workspace-shell main button.lp-brand-active,
-.lp-workspace-shell main button.bg-\[\#E11D48\],
-.lp-workspace-shell main button.bg-\[\#B0005A\],
-.lp-workspace-shell main button.bg-\[\#D00070\],
-.lp-workspace-shell main button.bg-pink-600 {
+#root .lp-workspace-shell main :is(
+  button.lp-brand-cta, button.lp-brand-active, button.bg-\[\#E11D48\],
+  button.bg-\[\#B0005A\], button.bg-\[\#D00070\], button.bg-pink-600,
+  .lp-crm-step-active
+) {
   background-image: var(--lp-ws-cta-grad) !important;
   background-color: transparent !important;
   border-color: transparent !important;
+  border-radius: var(--lp-radius-pill) !important;
   color: var(--lp-white) !important;
   box-shadow: var(--lp-ws-cta-shadow) !important;
 }
-.lp-workspace-shell main button.lp-brand-cta:not(:disabled):hover,
-.lp-workspace-shell main button.lp-brand-active:not(:disabled):hover,
-.lp-workspace-shell main button.bg-\[\#E11D48\]:not(:disabled):hover,
-.lp-workspace-shell main button.bg-\[\#B0005A\]:not(:disabled):hover,
-.lp-workspace-shell main button.bg-pink-600:not(:disabled):hover {
+#root .lp-workspace-shell main :is(
+  button.lp-brand-cta, button.lp-brand-active, button.bg-\[\#E11D48\],
+  button.bg-\[\#B0005A\], button.bg-\[\#D00070\], button.bg-pink-600
+):not(:disabled):hover {
   background-image: var(--lp-ws-cta-grad-hover) !important;
 }
+#root .lp-workspace-shell main button.lp-brand-active span.bg-white {
+  background-color: var(--lp-ws-surface-solid) !important;
+  color: var(--lp-plum-mid) !important;
+}
+#root .lp-workspace-shell main :is(
+  button.lp-crm-btn-secondary,
+  button[data-testid="customers-tab-portal"],
+  button[data-testid="customers-tab-registry"],
+  [data-testid^="portal-step-"],
+  .lp-crm-portal-footer button:not(.lp-brand-cta):not([class*="text-red-"])
+) { border-radius: var(--lp-radius-pill) !important; }
 
-/* 7. Stripe Accounting Table Discipline (Zero backdrop-filter on rows/cells for 60fps scroll) */
-.lp-workspace-shell table tr,
-.lp-workspace-shell table td,
-.lp-workspace-shell table th {
+#root .lp-workspace-shell main :is(
+  button.lp-crm-btn-secondary,
+  .lp-crm-portal-footer button:not(.lp-brand-cta):not([class*="text-red-"])
+) {
+  background-color: var(--lp-ws-glass-pill-bg) !important;
+  border-color: var(--lp-ws-border-strong) !important;
+  box-shadow: inset 0 1px 0 var(--lp-ws-bevel-top), 0 4px 12px -6px var(--lp-ws-elevation-shadow) !important;
+}
+
+/* 6. Stripe Accounting Table Discipline (Zero backdrop-filter on rows/cells) */
+#root .lp-workspace-shell table :is(tr, td, th) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-.lp-workspace-shell table td,
-.lp-workspace-shell table th,
-.lp-workspace-shell .kpi-number,
-.lp-workspace-shell .tabular-nums,
-.lp-workspace-shell input[type="number"] {
+#root .lp-workspace-shell :is(table td, table th, .kpi-number, .tabular-nums, input[type="number"]) {
   font-variant-numeric: tabular-nums lining-nums !important;
   font-feature-settings: "locl" 0, "lnum" 1, "tnum" 1 !important;
 }
-.lp-workspace-shell table thead {
+#root .lp-workspace-shell table thead {
   position: sticky; top: 0; z-index: 10;
   background-color: var(--lp-ws-surface-solid) !important;
 }
-html.dark .lp-workspace-shell table tbody tr { background-color: var(--lp-ws-surface-solid) !important; }
-html.dark .lp-workspace-shell table tbody tr:hover { background-color: var(--lp-ws-surface-hover) !important; }
-
-.lp-workspace-shell .lp-crm-portal-footer {
+#root .lp-workspace-shell .lp-crm-portal-footer {
   position: sticky; bottom: 0; z-index: 15;
-  background-color: var(--lp-ws-surface-solid) !important;
   border-top: 1px solid var(--lp-ws-border) !important;
 }
-
-/* 8. Inventory 4-Pillar Crystal Cards & Unified Modal Surfaces */
-.lp-inv-pillar-card {
-  background-color: var(--lp-ws-surface);
-  border: 1px solid var(--lp-ws-border);
-  border-radius: var(--lp-radius-card);
-  box-shadow: var(--lp-ws-card-shadow);
-  color: var(--lp-ws-text);
-  backdrop-filter: blur(16px) saturate(145%);
-  -webkit-backdrop-filter: blur(16px) saturate(145%);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
-}
-.lp-inv-pillar-card:hover,
-.lp-inv-pillar-card:focus-visible {
-  background-color: var(--lp-ws-surface-hover);
-  border-color: var(--lp-ws-border-strong);
-  box-shadow: var(--lp-ws-card-hover-shadow);
-  outline: none;
-}
-.lp-inv-pillar-card:hover .lp-mini-medallion,
-.lp-inv-pillar-card:focus-visible .lp-mini-medallion {
-  background: var(--lp-ws-cta-grad) !important;
-  color: var(--lp-white) !important;
-  border-color: transparent !important;
-  box-shadow: var(--lp-ws-cta-shadow);
-}
 .lp-ws-modal-backdrop { background-color: var(--lp-ws-backdrop); }
-.lp-ws-modal-card { background-color: var(--lp-ws-surface-solid); border: 1px solid var(--lp-ws-border); color: var(--lp-ws-text); }
 .lp-ws-modal-header { background: var(--lp-ws-header-grad); color: var(--lp-white); border-bottom: 1px solid var(--lp-ws-border); }
 
-/* 9. Windows 11 Edge Reduced-Motion Anti-Invisibility Guard */
 @media (prefers-reduced-motion: reduce) {
   html, body, #root, .lp-workspace-shell, .lp-suite-topbar,
-  .lp-ws-modal-backdrop, .lp-ws-modal-card, .lp-inv-pillar-card {
+  .lp-ws-modal-backdrop, .lp-ws-modal-card, .lp-inv-pillar-card, .lp-crm-kpi-card {
     opacity: 1 !important; visibility: visible !important;
     animation: none !important; transition: none !important;
   }
