@@ -19,8 +19,8 @@ export function Purchases({
   journal = [], setJournal, showToast, currency
 }) {
   const UNITS = ['متر', 'وار (ياردة)', 'سم', 'حبة (قطعة)', 'رول (طاقة)'];
-  const inputCls = "w-full h-8 px-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-xs font-medium focus:border-pink-500 outline-none transition";
-  const labelCls = "block text-[11px] font-medium text-slate-300 mb-1";
+  const inputCls = "w-full h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-medium focus:border-pink-500 outline-none transition";
+  const labelCls = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
 
   const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
   const defaultCurrency = activeCurrDef.display || activeCurrDef.code || (Array.isArray(CURRENCIES) ? (typeof CURRENCIES[0] === 'object' ? CURRENCIES[0].value : CURRENCIES[0]) : '');
@@ -86,12 +86,12 @@ export function Purchases({
   };
 
   return (
-    <div className="space-y-1 animate-fadeIn text-right text-xs" dir="rtl">
+    <div className="space-y-2 animate-fadeIn text-right text-xs" dir="rtl">
       {/* 1. ترويسة المشتريات وبطاقات المؤشرات */}
-      {HeaderComp && <HeaderComp stats={stats} onOpenAdd={handleOpenAdd} />}
+      {HeaderComp && <HeaderComp stats={stats} onOpenAdd={handleOpenAdd} payTypeFilter={payTypeFilter} setPayTypeFilter={setPayTypeFilter} />}
 
       {/* 2. سجل المشتريات والفلاتر */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-2 space-y-1.5">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden p-3 space-y-2.5 shadow-xs">
         {FilterBarComp && (
           <FilterBarComp
             search={search} setSearch={setSearch} payTypeFilter={payTypeFilter} setPayTypeFilter={setPayTypeFilter}
