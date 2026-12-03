@@ -146,7 +146,7 @@ export const auditAPI = {
 export const sequenceAPI = {
   getSequences: async () => {
     try {
-      const res = await fetch('/api/sequences').then((r) => r.json());
+      const res = await fetch('/api/number-sequences').then((r) => r.json());
       if (res && res.success && Array.isArray(res.data)) return res.data;
     } catch (e) {}
     return [];

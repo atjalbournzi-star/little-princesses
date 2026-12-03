@@ -125,7 +125,7 @@ export function useJournalActions({ journal, setJournal, accounts, vouchers, set
     setIsSubmittingEdit(true);
     try {
       const updatedJ = buildUpdatedEntry(editingEntry, editFormData, accounts);
-      const res = await fetch('/api/journal/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedJ) });
+      const res = await fetch('/api/journal/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedJ) });
       const apiData = await res.json().catch(() => ({}));
       if (!res.ok || apiData?.success === false) throw new Error(res.extractedError || apiData?.error || 'فشل تعديل القيد');
       if (setJournal) setJournal((p) => (p || []).map((j) => (j.id === editingEntry.id || j.entry_no === editingEntry.entry_no ? updatedJ : j)));

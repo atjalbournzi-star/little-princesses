@@ -93,6 +93,11 @@ export function useVoucherOperations({ setVouchers, setJournal, setAccounts, set
   const handleSaveEditVoucher = useCallback(async (updatedV, editingId) => {
     setIsSubmittingEdit(true);
     try {
+      const res = await fetch('/api/vouchers/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedV) });
+      const resJson = await res.json().catch(() => ({}));
+      if (!res.ok || resJson?.success === false) {
+        throw new Error(res.extractedError || resJson?.error || resJson?.message || `فشل تعديل السند (${res.status})`);
+      }
       if (setVouchers) {
         setVouchers(prev => (prev || []).map(v => {
           const curNo = v.v_no || v.voucher_no || v.payment_no || v.id;
@@ -104,11 +109,6 @@ export function useVoucherOperations({ setVouchers, setJournal, setAccounts, set
           const isLinked = j.ref_id === updatedV.v_no || j.entry_no === 'AUTO-VCH-' + updatedV.v_no || j.ref_id === editingId;
           return isLinked ? { ...j, debit: updatedV.debit_account || j.debit, credit: updatedV.credit_account || j.credit, amount: updatedV.amount, currency: updatedV.currency, exchange_rate: updatedV.exchange_rate, base_amount: updatedV.base_amount, date: updatedV.date, notes: `قيد آلي: ${updatedV.notes || updatedV.v_type + ' - ' + updatedV.party}` } : j;
         }));
-      }
-      const res = await fetch('/api/vouchers/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedV) });
-      const resJson = await res.json().catch(() => ({}));
-      if (!res.ok || resJson?.success === false) {
-        throw new Error(res.extractedError || resJson?.error || resJson?.message || `فشل تعديل السند (${res.status})`);
       }
       showToast?.('✅ تم تعديل السند المالي ومزامنة القيود والأستاذ العام بنجاح ✏️');
       setEditingVoucher(null);
