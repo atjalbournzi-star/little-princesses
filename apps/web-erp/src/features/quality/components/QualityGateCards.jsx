@@ -40,7 +40,7 @@ export function QualityGateCards({ activeGate, setActiveGate, queue = [] }) {
           <div
             key={gate.id}
             onClick={() => setActiveGate(isSelected ? 'all' : gate.id)}
-            className={`p-2 rounded-xl bg-white dark:bg-slate-900 border transition cursor-pointer shadow-xs ${
+            className={`p-3 rounded-2xl bg-white dark:bg-slate-900 border transition cursor-pointer shadow-xs ${
               isSelected
                 ? 'ring-1'
                 : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
@@ -86,16 +86,7 @@ export function QualityGateCards({ activeGate, setActiveGate, queue = [] }) {
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                className={`h-5 px-1.5 text-[9.5px] font-medium rounded transition flex items-center gap-0.5 cursor-pointer ${
-                  isSelected
-                    ? 'lp-brand-cta shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700'
-                }`}
-              >
-                <span>{isSelected ? '✓ محددة' : 'عرض الطابور'}</span>
-              </button>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isSelected ? 'lp-brand-active bg-rose-50 text-rose-700 dark:bg-pink-950/60 dark:text-pink-200' : 'text-slate-400 dark:text-slate-500'}`}>{isSelected ? '✓ مفلترة' : 'انقر للتصفية'}</span>
             </div>
           </div>
         );

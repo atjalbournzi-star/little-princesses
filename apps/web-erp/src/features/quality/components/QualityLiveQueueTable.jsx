@@ -14,68 +14,31 @@ export function QualityLiveQueueTable({
   const gates = QUALITY_GATES || [];
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 shadow-xs space-y-2 select-none text-right" dir="rtl">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-xs space-y-2.5 select-none text-right" dir="rtl">
       {/* 1. شريط الفلترة والبحث السريع المدمج في سطر واحد */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1 flex-wrap w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setActiveGate('all')}
-            className={`h-6 px-2.5 rounded-md text-[10.5px] font-bold transition cursor-pointer whitespace-nowrap ${
-              activeGate === 'all'
-                ? 'lp-brand-cta shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            جميع البوابات ({filteredQueue.length})
-          </button>
-          {gates.map(g => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => setActiveGate(g.id)}
-              className={`h-6 px-2.5 rounded-md text-[10.5px] font-bold transition cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-                activeGate === g.id
-                  ? 'lp-brand-cta shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <span>{g.stageLabel}</span>
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+          <span className="text-[12px] font-extrabold text-slate-800 dark:text-slate-100">طابور الفحص الحي</span>
+          <span className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border font-mono tabular-nums bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800/60">
+            {filteredQueue.length}
+          </span>
+          {activeGate !== 'all' && (
+            <button type="button" onClick={() => setActiveGate('all')} className="h-7 px-3 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer transition">
+              <span>{(gates.find(g => g.id === activeGate) || {}).stageLabel || activeGate}</span>
+              <span className="text-rose-500">✕</span>
             </button>
-          ))}
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
-          <div className="relative w-full sm:w-56">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="بحث في الطابور..."
-              className="w-full h-6 pr-6 pl-5 rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-[10.5px] outline-none transition"
-            />
-            <svg className="w-3 h-3 text-slate-400 absolute right-2 top-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute left-1.5 top-1 text-slate-400 hover:text-white text-xs"
-              >✕</button>
-            )}
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <div className="relative w-full sm:w-64">
+            <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="بحث برقم الطلب، الفستان أو الفني..." className="w-full h-8 pr-8 pl-6 rounded-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-[11px] outline-none transition" />
+            <svg className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            {searchQuery && <button type="button" onClick={() => setSearchQuery('')} className="absolute left-2.5 top-2 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs cursor-pointer">✕</button>}
           </div>
-
           {onRefreshQueue && (
-            <button
-              type="button"
-              onClick={onRefreshQueue}
-              className="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-[10.5px] border border-slate-200 dark:border-slate-700 flex items-center gap-1 cursor-pointer transition shadow-xs whitespace-nowrap shrink-0"
-              title="تحديث طابور الفحص"
-            >
-              <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
+            <button type="button" onClick={onRefreshQueue} title="تحديث طابور الفحص" className="h-8 px-3 rounded-full bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
               <span>تحديث</span>
             </button>
           )}
