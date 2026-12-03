@@ -27,26 +27,26 @@ export function MarketingPlatforms({
             });
             if (ok) { setNewPlatName(''); setNewPlatAccount(''); }
           }}
-          className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 flex flex-wrap items-center gap-2"
+          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2.5 flex flex-wrap items-center gap-2"
         >
-          <input value={newPlatName} onChange={(e) => setNewPlatName(e.target.value)} placeholder="اسم منصة جديدة (مثلاً Snapchat)" className="h-7 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[11px] flex-1 min-w-[160px]" />
-          <select value={newPlatType} onChange={(e) => setNewPlatType(e.target.value)} className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[11px]">
+          <input value={newPlatName} onChange={(e) => setNewPlatName(e.target.value)} placeholder="اسم منصة جديدة (مثلاً Snapchat)" className="h-8 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[11px] flex-1 min-w-[160px]" />
+          <select value={newPlatType} onChange={(e) => setNewPlatType(e.target.value)} className="h-8 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[11px]">
             <option value="social">social</option>
             <option value="messaging">messaging</option>
             <option value="ads">ads</option>
           </select>
-          <input value={newPlatAccount} onChange={(e) => setNewPlatAccount(e.target.value)} placeholder="اسم الحساب (@account)" className="h-7 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[11px] min-w-[150px]" />
-          <button type="submit" className="h-7 px-3 rounded-md bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-bold cursor-pointer">+ إضافة منصة</button>
+          <input value={newPlatAccount} onChange={(e) => setNewPlatAccount(e.target.value)} placeholder="اسم الحساب (@account)" className="h-8 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[11px] min-w-[150px]" />
+          <button type="submit" className="lp-brand-cta h-8 px-4 rounded-full text-[11px] font-bold cursor-pointer">+ إضافة منصة</button>
         </form>
 
         {platformsData.length === 0 ? (
-          <div className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 p-6 text-center text-[11px] text-slate-500">لا توجد منصات مسجلة بعد</div>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-center text-[11px] text-slate-500">لا توجد منصات مسجلة بعد</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
             {platformsData.map((p) => {
               const draft = accountDrafts[p.platform_id] !== undefined ? accountDrafts[p.platform_id] : (p.account_name || '');
               return (
-                <div key={p.platform_id} className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 p-3 shadow-xs space-y-2 flex flex-col justify-between">
+                <div key={p.platform_id} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-xs space-y-2 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-1.5">
@@ -74,11 +74,11 @@ export function MarketingPlatforms({
                   </div>
                   <div className="flex gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
                     <button onClick={() => handleTogglePlatform(p, p.status, draft)}
-                      className={`flex-1 h-6.5 rounded-md text-[11px] font-bold transition cursor-pointer ${p.status === 'connected' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'}`}>
+                      className={`flex-1 h-7 rounded-full text-[11px] font-bold transition cursor-pointer ${p.status === 'connected' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'}`}>
                       {p.status === 'connected' ? 'تعطيل المنصة' : 'تفعيل المنصة'}
                     </button>
                     <button onClick={() => handleOAuthConnect(p.platform_name)}
-                      className="h-6.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-md text-[11px] font-bold border border-slate-200 dark:border-slate-700/60 transition cursor-pointer">
+                      className="h-7 px-3.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-full text-[11px] font-bold border border-slate-200 dark:border-slate-700/60 transition cursor-pointer">
                       OAuth
                     </button>
                   </div>
@@ -93,7 +93,7 @@ export function MarketingPlatforms({
 
   if (activeTab === 'matrix') {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-hidden animate-fadeIn select-none">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden animate-fadeIn select-none">
         <div className="h-7.5 px-3 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h3 className="font-bold text-[11px] text-slate-800 dark:text-slate-200">مصفوفة الإمكانيات الرسمية للمنصات (Capability Matrix)</h3>
         </div>
@@ -140,7 +140,7 @@ export function MarketingPlatforms({
 
   if (activeTab === 'webhooks') {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-hidden animate-fadeIn select-none">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden animate-fadeIn select-none">
         <div className="h-7.5 px-3 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h3 className="font-bold text-[11px] text-slate-800 dark:text-slate-200">سجل طبقة الأحداث المباشرة (Webhook Events)</h3>
           <span className="text-[10px] font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 px-2 py-0.2 rounded-md border border-amber-200 dark:border-amber-800">POST /api/v1/social/webhook</span>

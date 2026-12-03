@@ -12,9 +12,13 @@ export function MarketingCampaignForm({
   const [editingId, setEditingId] = useState(null);
   const [editBudget, setEditBudget] = useState('');
   const [editSpend, setEditSpend] = useState('');
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const activeCount = filteredCampaigns.filter((c) => c.status === 'نشط').length;
+  const totalBudget = filteredCampaigns.reduce((s, c) => s + Number(c.budget || 0), 0);
+  const totalSpend = filteredCampaigns.reduce((s, c) => s + Number(c.actual_spend || 0), 0);
 
-  const inputCls = 'w-full h-6.5 px-2 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] text-[11px] font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-pink-500 transition';
-  const labelCls = 'block text-[10.5px] font-bold text-slate-800 dark:text-slate-100 mb-0.5';
+  const inputCls = 'w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-rose-400 transition';
+  const labelCls = 'block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1';
   const platOptions = (platformsData || []).length > 0
     ? platformsData.map((p) => p.platform_name)
     : ['Instagram', 'Facebook', 'WhatsApp Business', 'TikTok'];
@@ -26,9 +30,13 @@ export function MarketingCampaignForm({
   }[s] || 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700');
 
   return (
-    <div className="space-y-1.5 animate-fadeIn select-none">
-      <form onSubmit={handleSubmitCampaign} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-hidden">
-        <div className="h-7.5 px-3 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+    <div className="space-y-2.5 animate-fadeIn select-none">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        {[{ l: "إجمالي الحملات", v: fmtNum(filteredCampaigns.length), c: "text-slate-900 dark:text-white" }, { l: "حملات نشطة", v: fmtNum(activeCount), c: "text-emerald-600 dark:text-emerald-400" }, { l: "إجمالي الميزانية", v: fmtNum(totalBudget), c: "text-rose-700 dark:text-pink-300" }, { l: "الإنفاق الفعلي", v: fmtNum(totalSpend), c: "text-amber-600 dark:text-amber-400" }].map((k) => (<div key={k.l} className="py-2 px-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between whitespace-nowrap"><span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">{k.l}</span><span dir="ltr" className={`text-[12px] font-extrabold font-mono tabular-nums ${k.c}`}>{k.v}</span></div>))}
+      </div>
+      {showCreateForm && (
+      <form onSubmit={handleSubmitCampaign} className="rounded-2xl border border-rose-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+        <div className="min-h-[40px] py-2 px-4 bg-rose-50/40 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h2 className="text-slate-800 dark:text-white font-bold text-[11px]">إنشاء حملة إعلانية ربطاً بالمنتجات والحسابات المالية</h2>
         </div>
         <div className="p-2.5 space-y-2">
@@ -86,16 +94,18 @@ export function MarketingCampaignForm({
               </div>
             </div>
           </div>
-          <button type="submit" disabled={loading} className="w-full h-7.5 rounded-lg font-bold text-xs text-white transition-all shadow-xs disabled:opacity-60 bg-pink-600 hover:bg-pink-700 flex items-center justify-center gap-1.5 cursor-pointer">
+          <div className="flex items-center justify-end gap-2 pt-1"><button type="button" onClick={() => setShowCreateForm(false)} className="h-8 px-4 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">إغلاق</button><button type="submit" disabled={loading} className="lp-brand-cta h-8 px-5 rounded-full font-bold text-[11px] transition-all shadow-xs disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer">
             <span>{loading ? 'جاري الحفظ...' : 'إطلاق وحفظ الحملة الإعلانية'}</span>
-          </button>
+          </button></div>
         </div>
       </form>
+      )}
 
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-hidden">
-        <div className="h-7.5 px-3 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+        <div className="py-2.5 px-4 bg-slate-50/70 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-[11px] text-slate-800 dark:text-slate-200">سجل الحملات الإعلانية المسجلة ({filteredCampaigns.length})</h3>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} className="h-6 px-2 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] text-[11px] w-44 outline-none focus:border-pink-500" placeholder="بحث باسم الحملة أو المنصة..." />
+          <div className="flex items-center gap-2"><input value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] w-52 outline-none focus:border-rose-400" placeholder="بحث باسم الحملة أو المنصة..." />
+          <button type="button" onClick={() => setShowCreateForm((v) => !v)} className="lp-brand-cta h-8 px-3.5 rounded-full text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0">{showCreateForm ? "إخفاء النموذج" : "+ حملة جديدة"}</button></div>
         </div>
         <div className="overflow-x-auto custom-scrollbar">
           {filteredCampaigns.length === 0 ? (
