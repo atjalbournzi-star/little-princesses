@@ -56,7 +56,7 @@ export function NewExpenseModal({
   const lbCls = 'text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs select-none" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none" dir="rtl">
       <div className="lp-crm-portal-card w-full max-w-2xl bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-right animate-fadeIn">
         <div className="lp-crm-portal-header px-5 py-3.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -65,7 +65,7 @@ export function NewExpenseModal({
             </span>
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">تسجيل مصروف تشغيلي جديد</h3>
           </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 flex items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"></button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 flex items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">✕</button>
         </div>
 
         <form onSubmit={(e) => onSubmit(e, 'posted')} className="flex flex-col flex-1 min-h-0">
@@ -170,7 +170,7 @@ export function NewExpenseModal({
         </form>
 
         {showQuickAddCat && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs">
             <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[20px] max-w-sm w-full p-4 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-3 text-right">
               <h4 className="text-xs font-extrabold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-2">إضافة بند مصروف للشجرة (حساب 5)</h4>
               <div>

@@ -48,11 +48,11 @@ export function ExpensesTable({
                     {e.isVoucher && <span className="text-[9.5px] bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-bold px-2 py-0.2 rounded-full border border-amber-200 dark:border-amber-700/40">سند صرف</span>}
                   </div>
                 </td>
-                <td className="py-1.5 px-3 text-slate-700 dark:text-slate-200 max-w-xs truncate" title={e.notes || ''}>{e.notes || ''}</td>
+                <td className="py-1.5 px-3 text-slate-700 dark:text-slate-200 max-w-xs truncate" title={e.notes || ''}>{e.notes || '—'}</td>
                 <td className="py-1.5 px-3 text-left font-extrabold font-mono tabular-nums text-rose-700 dark:text-rose-400 whitespace-nowrap" dir="ltr">
                   {amtNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-[9.5px] font-sans font-semibold text-slate-400">{currText}</span>
                 </td>
-                <td className="py-1.5 px-3 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">{e.account_id || e.payment_source || ''}</td>
+                <td className="py-1.5 px-3 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">{e.account_id || e.payment_source || '—'}</td>
                 <td className="py-1.5 px-3 text-slate-700 dark:text-slate-200 whitespace-nowrap">{e.payment_method || e.pay_method || 'نقد (كاش)'}</td>
                 <td className="py-1.5 px-2 text-center whitespace-nowrap">
                   {isDraft ? (
@@ -61,7 +61,7 @@ export function ExpensesTable({
                     <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40">مرحل ومعتمد</span>
                   )}
                 </td>
-                <td className="py-1.5 px-2 text-center text-slate-500 dark:text-slate-400 font-mono text-[10.5px] whitespace-nowrap">{e.date || e.expense_date || ''}</td>
+                <td className="py-1.5 px-2 text-center text-slate-500 dark:text-slate-400 font-mono text-[10.5px] whitespace-nowrap">{e.date || e.expense_date || '—'}</td>
                 <td className="py-1.5 px-2 text-center whitespace-nowrap">
                   <div className="flex items-center justify-center gap-1">
                     {isDraft && onApproveExpense && (

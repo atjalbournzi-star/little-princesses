@@ -46,7 +46,7 @@ export function ExpenseReceiptUpload({ attachmentUrl = '', attachmentName = '', 
             <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400">PDF</span>
           )}
           <span className="text-[10.5px] text-slate-700 dark:text-slate-300 max-w-[110px] truncate font-mono" title={fileName || 'إيصال مرفق'}>{fileName || 'receipt'}</span>
-          <button type="button" onClick={handleClear} className="text-rose-500 hover:text-rose-600 text-xs font-bold cursor-pointer" title="إزالة الإيصال"></button>
+          <button type="button" onClick={handleClear} className="text-rose-500 hover:text-rose-600 text-xs font-bold cursor-pointer" title="إزالة الإيصال">✕</button>
         </div>
       )}
     </div>

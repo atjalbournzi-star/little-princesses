@@ -101,7 +101,7 @@ export function AccountsHeader({
         <div className="relative flex-1 min-w-[180px] max-w-sm">
           <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="ابحث بكود الحساب أو الاسم..." className="w-full h-8 pl-7 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-medium text-slate-900 dark:text-white outline-none transition" />
           <svg className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-          {searchTerm && <button type="button" onClick={() => setSearchTerm('')} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-[10px] cursor-pointer"></button>}
+          {searchTerm && <button type="button" onClick={() => setSearchTerm('')} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-[10px] cursor-pointer">✕</button>}
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <select value={maxDepthFilter} onChange={(e) => onMaxDepthChange(e.target.value)} className={ctlCls} title="تصفية مستوى التفرع الشجري">

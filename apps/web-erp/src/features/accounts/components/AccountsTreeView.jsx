@@ -56,7 +56,7 @@ export function AccountsTreeView({
                 <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d={isExpanded ? 'M19 9l-7 7-7-7' : 'M15 19l-7-7 7-7'} /></svg>
               </button>
             ) : (
-              <span className="w-5 h-5 inline-flex items-center justify-center text-slate-400 text-xs shrink-0"></span>
+              <span className="w-5 h-5 inline-flex items-center justify-center text-slate-400 text-xs shrink-0">•</span>
             )}
             <div onClick={() => children.length > 0 && toggleExpand(acc.id || acc.code)} className={`flex items-center gap-2 min-w-0 ${children.length > 0 ? 'cursor-pointer' : ''}`}>
               {isGroup ? (

@@ -10,7 +10,7 @@ export function AccountStatementModal({
   return (
     <>
       {selectedDetailAcc && (
-        <div className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
           <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fadeIn">
             <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -19,7 +19,7 @@ export function AccountStatementModal({
                 </span>
                 <span>تفاصيل الحساب المحاسبي</span>
               </h3>
-              <button type="button" onClick={() => setSelectedDetailAcc(null)} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer"></button>
+              <button type="button" onClick={() => setSelectedDetailAcc(null)} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer">✕</button>
             </div>
             <div className="p-5 space-y-2.5 text-slate-800 dark:text-slate-200">
               <div className={rowCls}><span className="text-slate-500 font-bold">كود الحساب</span><span className="font-mono font-extrabold" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{selectedDetailAcc.code}</span></div>
@@ -55,7 +55,7 @@ export function AccountStatementModal({
       )}
 
       {showAuditModal && (
-        <div className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
           <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] max-w-3xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85vh] animate-fadeIn">
             <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -64,7 +64,7 @@ export function AccountStatementModal({
                 </span>
                 <span>سجل التعديلات المحاسبية (Audit Log)</span>
               </h3>
-              <button type="button" onClick={() => setShowAuditModal(false)} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer"></button>
+              <button type="button" onClick={() => setShowAuditModal(false)} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer">✕</button>
             </div>
             <div className="p-5 flex-1 overflow-y-auto custom-scrollbar">
               {auditLogs.length === 0 ? (

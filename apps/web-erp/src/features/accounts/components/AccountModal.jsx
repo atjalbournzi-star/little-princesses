@@ -23,7 +23,7 @@ export function AccountModal({
   const lbl = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5';
 
   return (
-    <div className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
+    <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
       <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh] animate-fadeIn">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -32,7 +32,7 @@ export function AccountModal({
             </span>
             <span>{editingAccount ? 'تعديل بيانات الحساب المحاسبي' : 'إضافة حساب محاسبي جديد'}</span>
           </h3>
-          <button type="button" onClick={() => setShowModal(false)} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs"></button>
+          <button type="button" onClick={() => setShowModal(false)} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
         </div>
 
         <form onSubmit={onFormSubmit} className="flex flex-col flex-1 min-h-0">
@@ -43,7 +43,7 @@ export function AccountModal({
                 <option value="">-- حساب رئيسي بدون أب (Level 1) --</option>
                 {accountsWithRollupBalances.filter((a) => String(a.id) !== String(formData.id)).map((a) => (
                   <option key={a.id || a.code} value={cleanCode(a.code || a.id)}>
-                    {''.repeat(Math.max(0, (parseInt(a.level) || 1) - 1))} {a.code} - {a.name} ({a.account_type})
+                    {'— '.repeat(Math.max(0, (parseInt(a.level) || 1) - 1))} {a.code} - {a.name} ({a.account_type})
                   </option>
                 ))}
               </select>
