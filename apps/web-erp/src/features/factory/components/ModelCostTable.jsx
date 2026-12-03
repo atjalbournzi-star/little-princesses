@@ -20,10 +20,10 @@ export function ModelCostTable({ modelsCosting = [], onRefresh }) {
           <button
             type="button"
             onClick={onRefresh}
-            className="px-3.5 py-1.5 rounded-xl bg-[#FAFAFB] hover:bg-[#E8E5EA] text-[#25232A] font-bold text-xs border border-[#E8E5EA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs self-start sm:self-auto"
+            className="h-8 px-3.5 rounded-full bg-[#FAFAFB] hover:bg-[#E8E5EA] text-[#25232A] font-bold text-xs border border-[#E8E5EA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs self-start sm:self-auto"
           >
             <span>🔄</span>
-            <span>تحديث البيانات من سوبابيز</span>
+            <span>تحديث البيانات</span>
           </button>
         )}
       </div>

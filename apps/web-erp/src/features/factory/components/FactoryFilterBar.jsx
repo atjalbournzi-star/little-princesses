@@ -16,9 +16,7 @@ export function FactoryFilterBar({
       <div className="flex items-center gap-1.5 w-full sm:w-auto">
         <div className="flex items-center gap-1.5">
           <span className="relative flex h-2 w-2 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-80 duration-1000"></span>
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-300 opacity-40 duration-700"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500 animate-pulse"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
           </span>
           <h3 className="font-bold text-[11.5px] text-slate-800 dark:text-slate-100 whitespace-nowrap">
             لوحة التتبع الحية للورشة
@@ -37,7 +35,7 @@ export function FactoryFilterBar({
         <select
           value={stageFilter}
           onChange={e => setStageFilter(e.target.value)}
-          className="h-6 px-2 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-[11px] font-medium text-slate-800 dark:text-slate-200 outline-none cursor-pointer transition hover:border-slate-300 dark:hover:border-slate-700"
+          className="h-8 px-3 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-[11px] font-medium text-slate-800 dark:text-slate-200 outline-none cursor-pointer transition hover:border-slate-300 dark:hover:border-slate-700"
         >
           <option value="الكل">جميع المراحل</option>
           {(stages || []).map(s => <option key={s} value={s}>{s}</option>)}
@@ -48,9 +46,9 @@ export function FactoryFilterBar({
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="pl-5 pr-6 h-6 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-[11px] font-medium w-full text-slate-900 dark:text-white outline-none transition"
+            placeholder="بحث برقم الطلب، الموديل أو الفني..." className="pl-7 pr-8 h-8 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-[11px] font-medium w-full text-slate-900 dark:text-white outline-none transition"
           />
-          <svg className="w-3 h-3 absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           {search && (

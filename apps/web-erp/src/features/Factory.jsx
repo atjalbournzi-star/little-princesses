@@ -102,7 +102,7 @@ export function Factory(props) {
           fetchAlterations={fetchAlterations} onOpenScanModal={() => setScanProgressModalOpen(true)}
           showOrderForm={showOrderForm} setShowOrderForm={setShowOrderForm}
           onToggleOrderForm={handleToggleOrderForm}
-          onOpenNewOrder={handleOpenOrderForm}
+          onOpenNewOrder={handleOpenOrderForm} stageFilter={stageFilter} setStageFilter={setStageFilter}
         />
       )}
       {isPipeline && (
