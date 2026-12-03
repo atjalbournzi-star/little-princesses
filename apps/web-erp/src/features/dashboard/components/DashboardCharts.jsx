@@ -15,7 +15,7 @@ export function DashboardCharts({
   ];
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs flex flex-col justify-between gap-3 min-h-[340px] lg:h-[385px] select-none">
+    <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs flex flex-col justify-between gap-3 min-h-[340px] lg:h-[385px] select-none">
       <div className="flex flex-col justify-between flex-1 min-h-0">
         <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-2">

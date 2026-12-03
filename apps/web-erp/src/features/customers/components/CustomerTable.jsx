@@ -95,7 +95,7 @@ export function CustomerTable({
 
                   {/* اسم العميل */}
                   <td className="py-1.5 px-2 text-[11px] whitespace-nowrap truncate overflow-hidden" title={c.name || c.customer_name}>
-                    <button type="button" onClick={() => onEditCustomer && onEditCustomer(c)} className="text-right text-[#0F172A] dark:text-slate-100 hover:text-[#E11D48] dark:hover:text-pink-400 hover:underline transition-colors font-semibold text-[11px] cursor-pointer truncate max-w-full block">
+                    <button type="button" onClick={() => onEditCustomer && onEditCustomer(c)} className="text-right text-slate-900 dark:text-slate-100 hover:text-[#E11D48] dark:hover:text-pink-400 hover:underline transition-colors font-semibold text-[11px] cursor-pointer truncate max-w-full block">
                       {c.name || c.customer_name || 'بدون اسم'}
                     </button>
                   </td>
@@ -103,7 +103,7 @@ export function CustomerTable({
                   {/* الهاتف والمنصة */}
                   <td className="py-1.5 px-2 text-[11px] whitespace-nowrap overflow-hidden">
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="font-mono text-[11px] font-bold text-[#0F172A] dark:text-slate-100 tracking-wide" dir="ltr">{c.phone || '—'}</span>
+                      <span className="font-mono text-[11px] font-bold text-slate-900 dark:text-slate-100 tracking-wide" dir="ltr">{c.phone || '—'}</span>
                       {c.platform && (
                         <span className="text-[9.5px] px-1.5 py-0.2 rounded font-medium bg-[#F8FAFC] dark:bg-slate-800/90 text-[#475569] dark:text-slate-300 border border-[#E2E8F0] dark:border-slate-700/80 shrink-0 font-sans">
                           {c.platform}

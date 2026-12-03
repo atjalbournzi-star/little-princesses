@@ -10,7 +10,7 @@ export function StudioHeader({
   const res = diagnostics?.resolution || { mmPerPx: null, label: '--', grade: 'unknown' };
   const rmse = diagnostics?.rmse || 0;
   const pill = (on) => `h-7 px-2.5 rounded-full text-[10.5px] font-bold transition cursor-pointer whitespace-nowrap border ${on ? 'lp-brand-active bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800/70 shadow-2xs' : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/70'}`;
-  const secBtn = "h-8 px-3 rounded-full bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer shrink-0";
+  const secBtn = "lp-crm-btn-secondary no-lift h-8 px-3 rounded-full bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer shrink-0";
 
   return (
     <header className="shrink-0 select-none" dir="rtl">
@@ -42,9 +42,9 @@ export function StudioHeader({
 
         <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
           <button type="button" onClick={onAutoDetect} disabled={isDetecting} className="h-8 px-3 rounded-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-700/60 text-[11px] font-bold transition cursor-pointer disabled:opacity-50">{isDetecting ? 'كشف...' : 'كشف A4'}</button>
-          <button type="button" onClick={onSaveDraft} className={secBtn}><span className="hidden sm:inline">مسودة</span></button>
-          <button type="button" onClick={onExportImage} className={secBtn}><span className="hidden md:inline">صورة</span></button>
-          <button type="button" onClick={onCopyWhatsApp} className="h-8 px-3 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-bold transition cursor-pointer shrink-0"><span className="hidden md:inline">واتساب</span></button>
+          <button type="button" onClick={onSaveDraft} className={secBtn} title="حفظ كمسودة">مسودة</button>
+          <button type="button" onClick={onExportImage} className={secBtn} title="تصدير صورة المقاسات">صورة</button>
+          <button type="button" onClick={onCopyWhatsApp} className="h-8 px-3 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-bold transition cursor-pointer shrink-0" title="نسخ ملخص للواتساب">واتساب</button>
           <button type="button" onClick={onApprove || onOpenJsonModal} className="lp-brand-cta h-8 px-4 rounded-full text-[11px] font-bold shadow-xs transition cursor-pointer shrink-0">اعتماد للمعمل</button>
         </div>
       </div>
