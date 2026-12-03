@@ -82,10 +82,10 @@ export function StageWagesMatrix({
   };
 
   return (
-    <div className="p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/90 border border-[#CBD5E1] dark:border-slate-800/80 space-y-2 select-none text-right shadow-sm">
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#CBD5E1] dark:border-slate-800/80">
+    <div className="lp-crm-section-box p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 space-y-2 select-none text-right shadow-xs">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800/80">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">مصفوفة مواعيد وأجور مراحل الإنتاج (Stage Matrix)</span>
+          <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">مصفوفة مواعيد وأجور مراحل الإنتاج (Stage Matrix)</span>
           {Boolean(form.due_date && ((new Date(form.due_date) - new Date(form.start_date || new Date().toISOString().slice(0,10))) / 86400000 <= 2)) && (
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 animate-pulse">🔥 طلب مستعجل (ضغوط المراحل بالتناسب)</span>
           )}
@@ -100,13 +100,13 @@ export function StageWagesMatrix({
           const empVal = form[st.empKey] || (st.role === 'tailor' ? form.tailor : '') || '';
           const specialists = (st.match ? activeEmps.filter(e => st.match.some(m => (e.role || '').toLowerCase().includes(m) || (e.job_title || '').toLowerCase().includes(m))) : []).sort((a, b) => (a.active_tasks_count || 0) - (b.active_tasks_count || 0));
           return (
-            <div key={st.role} className="p-2 rounded-xl bg-white dark:bg-slate-950/80 border border-[#CBD5E1] dark:border-slate-800/80 space-y-1.5 hover:border-slate-400 dark:hover:border-slate-700/80 transition-all shadow-xs">
-              <div className="flex items-center justify-between pb-1 border-b border-[#CBD5E1] dark:border-slate-800/60 text-xs">
-                <span className="font-semibold text-[#0F172A] dark:text-slate-100 flex items-center gap-1.5 text-[11px]">
+            <div key={st.role} className="p-2 rounded-xl bg-white dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800/80 space-y-1.5 hover:border-slate-400 dark:hover:border-slate-700/80 transition-all shadow-xs">
+              <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-800/60 text-xs">
+                <span className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 text-[11px]">
                   <span>{st.icon}</span> {st.title}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9.5px] font-bold px-1.5 py-0.2 rounded-full font-mono border border-[#CBD5E1] dark:border-slate-700/60" style={{ backgroundColor: st.bg, color: st.color }}>
+                  <span className="text-[9.5px] font-bold px-1.5 py-0.2 rounded-full font-mono border border-slate-200 dark:border-slate-700/60" style={{ backgroundColor: st.bg, color: st.color }}>
                     {st.pct}
                   </span>
                   {!st.isCostItem && (
@@ -128,7 +128,7 @@ export function StageWagesMatrix({
                   <div className="w-full h-7 px-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-300 text-[10px] font-semibold flex items-center justify-center">تكلفة مباشرة للموديل 📦</div>
                 ) : (
                   <select
-                    className="w-full h-7 px-2 rounded-lg border border-[#CBD5E1] dark:border-slate-700/80 bg-white dark:bg-slate-900 text-xs font-medium text-[#0F172A] dark:text-slate-100 outline-none focus:border-rose-500/60 transition-all cursor-pointer"
+                    className="w-full h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-xs font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-rose-500/60 transition-all cursor-pointer"
                     value={empVal} onChange={e => handleStageEmpChange(st.role, e.target.value)}
                   >
                     <option value="" className="bg-white dark:bg-slate-900">-- اختر الفني --</option>
@@ -145,7 +145,7 @@ export function StageWagesMatrix({
                 <label className="block text-[9.5px] font-medium text-slate-600 dark:text-slate-400 mb-0.5">موعد إنجاز المرحلة</label>
                 <input
                   type="date" lang="en-GB" dir="ltr" style={{ direction: 'ltr', textAlign: 'left' }}
-                  className="w-full h-7 px-2 rounded-lg border border-[#CBD5E1] dark:border-slate-700/80 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-rose-600 dark:text-rose-400 text-left outline-none focus:border-rose-500/60 cursor-pointer transition-all"
+                  className="w-full h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-rose-600 dark:text-rose-400 text-left outline-none focus:border-rose-500/60 cursor-pointer transition-all"
                   value={form[st.dateKey] || ''}
                   onChange={e => {
                     const val = e.target.value;
@@ -166,7 +166,7 @@ export function StageWagesMatrix({
                 </div>
                 <input
                   type="number" step="10" min="0"
-                  className="w-full h-7 px-2 rounded-lg border border-[#CBD5E1] dark:border-slate-700/80 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 text-center outline-none focus:border-rose-500/60 transition-all"
+                  className="w-full h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 text-center outline-none focus:border-rose-500/60 transition-all"
                   value={form[st.wageKey] !== undefined && form[st.wageKey] !== null ? form[st.wageKey] : ''}
                   onChange={e => setForm({ ...form, [st.wageKey]: e.target.value })}
                 />
@@ -176,12 +176,12 @@ export function StageWagesMatrix({
         })}
       </div>
 
-      <div className="p-2 rounded-xl bg-white dark:bg-slate-950/80 border border-[#CBD5E1] dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#0F172A] dark:text-slate-100 shrink-0">
+      <div className="p-2 rounded-xl bg-white dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100 shrink-0">
         <div className="flex items-center gap-1.5 flex-wrap text-[10.5px]">
           <span className="text-rose-600 dark:text-rose-400 font-bold">💰 أجور القطعة:</span>
           {STAGES_CONFIG.map(st => (
-            <span key={st.role} className="bg-[#F8FAFC] dark:bg-slate-900 px-1.5 py-0.5 rounded-md border border-[#CBD5E1] dark:border-slate-800 text-slate-700 dark:text-slate-300">
-              {st.icon} {st.jobHint}: <strong className="text-[#0F172A] dark:text-slate-100 font-mono">{(parseFloat(form[st.wageKey] || 0) || 0).toLocaleString('en-US')}</strong>
+            <span key={st.role} className="bg-slate-50 dark:bg-slate-900 px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+              {st.icon} {st.jobHint}: <strong className="text-slate-900 dark:text-slate-100 font-mono">{(parseFloat(form[st.wageKey] || 0) || 0).toLocaleString('en-US')}</strong>
             </span>
           ))}
         </div>

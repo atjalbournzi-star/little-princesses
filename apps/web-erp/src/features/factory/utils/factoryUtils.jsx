@@ -98,9 +98,9 @@ const calculateMetersForModel = (productName, childName, customerName, products 
 const getDaysLeft = (dueDate) => {
   if (!dueDate) return '—';
   const diff = new Date(dueDate) - new Date(), days = Math.ceil(diff / (1000 * 60 * 60 * 24));
-  if (days < 0) return <span className="text-[#D64545] font-bold bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">متأخر {-days} يوم ⚠️</span>;
-  if (days === 0) return <span className="text-[#C97300] font-bold bg-[#FFF1DC] px-2 py-0.5 rounded-md border border-[#FFE4B9]">التسليم اليوم! 🔥</span>;
-  return <span className="text-[#007F8C] font-bold bg-[#E2F5F7] px-2 py-0.5 rounded-md border border-[#C5ECF0]">متبقي {days} يوم</span>;
+  if (days < 0) return <span className="text-rose-700 dark:text-rose-300 font-bold bg-rose-50 dark:bg-rose-950/50 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/60">متأخر {-days} يوم ⚠️</span>;
+  if (days === 0) return <span className="text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/50 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/60">التسليم اليوم! 🔥</span>;
+  return <span className="text-teal-700 dark:text-teal-300 font-bold bg-sky-50 dark:bg-sky-950/50 px-2.5 py-0.5 rounded-full border border-sky-200 dark:border-sky-800/60">متبقي {days} يوم</span>;
 };
 
 const sendWhatsAppToTailor = (f) => {
