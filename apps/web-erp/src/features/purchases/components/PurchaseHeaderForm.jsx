@@ -4,6 +4,7 @@ import { inventoryUtils } from '../../inventory/utils/inventoryUtils.js';
 import { PurchaseSupplierSelect } from './PurchaseSupplierSelect.jsx';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
+import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
 // src/features/purchases/components/PurchaseHeaderForm.jsx
 // نموذج بيانات رأس فاتورة المشتريات والمورد والمستودع المستلم وطريقة الدفع
@@ -22,6 +23,7 @@ export function PurchaseHeaderForm(props) {
   const payMethodsList = (typeof PAY_METHODS !== 'undefined' ? PAY_METHODS : (PAY_METHODS || ['نقدي', 'حوالة بنكية', 'آجل']));
   const SupplierSelectComp = PurchaseSupplierSelect || (typeof PurchaseSupplierSelect !== 'undefined' ? PurchaseSupplierSelect : null);
   const isForeign = headerData.currency && CurrencyService && CurrencyService.normalizeCode(headerData.currency) !== 'YER';
+  const isCreditPay = String(headerData.pay_type || '').includes('آجل');
 
   return (
     <div className="space-y-3 p-3.5 bg-slate-900/50 rounded-xl border border-slate-800">
@@ -79,9 +81,7 @@ export function PurchaseHeaderForm(props) {
               className={inputCls} value={headerData.currency}
               onChange={e => {
                 const newC = e.target.value;
-                const norm = CurrencyService ? CurrencyService.normalizeCode(newC) : 'YER';
-                let autoBox = norm === 'SAR' ? '101.2 - صندوق الريال السعودي (SAR)' : (norm === 'USD' ? '101.3 - صندوق الدولار (USD)' : '101.1 - صندوق الريال اليمني (YER)');
-                setHeaderData(p => ({ ...p, currency: newC, payment_source: autoBox, exchange_rate: CurrencyService ? CurrencyService.getRate(newC) : '' }));
+                setHeaderData(p => ({ ...p, currency: newC, payment_source: String(p.pay_type || '').includes('آجل') ? '201 - ذمم الموردين' : '', exchange_rate: CurrencyService ? CurrencyService.getRate(newC) : '' }));
               }}
             >
               {currenciesList.map(c => {
@@ -107,12 +107,7 @@ export function PurchaseHeaderForm(props) {
             className={inputCls} value={headerData.pay_type}
             onChange={e => {
               const pt = e.target.value;
-              const autoBox = String(pt || '').includes('آجل') ? '201 - ذمم الموردين ومحلات الأقمشة' : (
-                headerData.currency && String(headerData.currency).includes('SAR') ? '101.2 - صندوق الريال السعودي (SAR)' : (
-                  headerData.currency && String(headerData.currency).includes('USD') ? '101.3 - صندوق الدولار (USD)' : '101.1 - صندوق الريال اليمني (YER)'
-                )
-              );
-              setHeaderData(p => ({ ...p, pay_type: pt, payment_source: autoBox }));
+              setHeaderData(p => ({ ...p, pay_type: pt, payment_source: String(pt || '').includes('آجل') ? '201 - ذمم الموردين' : '' }));
             }}
           >
             {payMethodsList.map(pt => <option key={pt} value={pt}>{pt}</option>)}
@@ -122,13 +117,11 @@ export function PurchaseHeaderForm(props) {
         {/* 3. حساب الدفع */}
         <div>
           <label className={labelCls}>حساب الدفع</label>
-          <select className={inputCls} value={headerData.payment_source} onChange={e => setHeaderData(p => ({ ...p, payment_source: e.target.value }))}>
-            <option value="">-- اختر حساب الدفع --</option>
-            {(accounts || []).map(a => {
-              const c = a.acc_code || a.code || a.account_code || '', n = a.acc_name || a.name || a.account_name || '';
-              return <option key={c} value={n ? `${c} - ${n}` : String(c)}>{n ? `${c} - ${n}` : String(c)}</option>;
-            })}
-          </select>
+          {isCreditPay ? (
+            <input type="text" readOnly className={inputCls + " opacity-80"} value={headerData.payment_source || '201 - ذمم الموردين'} />
+          ) : (
+            <TreasuryAccountSelect value={headerData.payment_source || ''} onChange={v => setHeaderData(p => ({ ...p, payment_source: v }))} paymentMethod={headerData.pay_type || 'نقدي'} currency={headerData.currency || 'YER'} className={inputCls} />
+          )}
         </div>
 
         {/* 4. رقم الحوالة أو الإشعار */}

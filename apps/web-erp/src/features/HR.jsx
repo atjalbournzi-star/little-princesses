@@ -26,8 +26,8 @@ export function HR({
   // فلاتر ونوافذ الموظفين والسلف ومستحقات الصرف
   const [searchQuery, setSearchQuery] = useState(''), [roleFilter, setRoleFilter] = useState('all'), [statusFilter, setStatusFilter] = useState('all');
   const [employeeModalOpen, setEmployeeModalOpen] = useState(false), [editingEmployee, setEditingEmployee] = useState(null);
-  const [advanceModalOpen, setAdvanceModalOpen] = useState(false), [advanceEmp, setAdvanceEmp] = useState(''), [advanceAmount, setAdvanceAmount] = useState(''), [advanceBox, setAdvanceBox] = useState('ACC-101-1'), [advanceNotes, setAdvanceNotes] = useState(''), [submittingAdvance, setSubmittingAdvance] = useState(false);
-  const [selectedTailorForPayout, setSelectedTailorForPayout] = useState(null), [payoutCashAccount, setPayoutCashAccount] = useState('ACC-101'), [payoutMethod, setPayoutMethod] = useState('نقدي / كاش'), [payoutDeductions, setPayoutDeductions] = useState(0), [payoutNotes, setPayoutNotes] = useState(''), [submittingPayout, setSubmittingPayout] = useState(false), [activeVoucherForPrint, setActiveVoucherForPrint] = useState(null);
+  const [advanceModalOpen, setAdvanceModalOpen] = useState(false), [advanceEmp, setAdvanceEmp] = useState(''), [advanceAmount, setAdvanceAmount] = useState(''), [advanceBox, setAdvanceBox] = useState(''), [advanceNotes, setAdvanceNotes] = useState(''), [submittingAdvance, setSubmittingAdvance] = useState(false);
+  const [selectedTailorForPayout, setSelectedTailorForPayout] = useState(null), [payoutCashAccount, setPayoutCashAccount] = useState(''), [payoutMethod, setPayoutMethod] = useState('نقدي / كاش'), [payoutDeductions, setPayoutDeductions] = useState(0), [payoutNotes, setPayoutNotes] = useState(''), [submittingPayout, setSubmittingPayout] = useState(false), [activeVoucherForPrint, setActiveVoucherForPrint] = useState(null);
   const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
   const currencyDisplay = currency?.symbol || activeCurrDef.symbol || activeCurrDef.code;
   // استدعاء الخطافات والمكونات بأمان تام من window
@@ -134,7 +134,7 @@ export function HR({
           <CommissionsView
             commissions={commissions} tailorSummaries={tailorSummaries} loadCommissions={loadCommissions}
             loadTailorSummaries={loadTailorSummaries} onOpenPiecesModal={(t) => handleOpenPiecesModal(t, showToast)}
-            onOpenPayoutModal={(t) => { setSelectedTailorForPayout(t); setPayoutCashAccount('ACC-101'); setPayoutMethod('نقدي / كاش'); setPayoutDeductions(0); setPayoutNotes(''); }}
+            onOpenPayoutModal={(t) => { setSelectedTailorForPayout(t); setPayoutCashAccount(''); setPayoutMethod('نقدي / كاش'); setPayoutDeductions(0); setPayoutNotes(''); }}
             currencyDisplay={currencyDisplay}
           />
         )}
@@ -142,7 +142,7 @@ export function HR({
           <AdvancesView
             advances={advances} loadingAdvances={loadingAdvances} payrollMonth={payrollMonth}
             setPayrollMonth={setPayrollMonth} loadAdvances={loadAdvances}
-            onOpenNewAdvanceModal={() => { setAdvanceEmp(''); setAdvanceAmount(''); setAdvanceBox('ACC-101-1'); setAdvanceNotes(''); setAdvanceModalOpen(true); }}
+            onOpenNewAdvanceModal={() => { setAdvanceEmp(''); setAdvanceAmount(''); setAdvanceBox(''); setAdvanceNotes(''); setAdvanceModalOpen(true); }}
             onPrintVoucher={(adv) => setActiveVoucherForPrint({
               voucher_no: adv.payment_no || `PAY-ADV-${adv.id}`, date: adv.date ? adv.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
               employee_name: adv.employee_name, payment_method: 'نقدي (كاش)', account_id: adv.account_id || 'ACC-101-1', pieces_count: 0,
@@ -158,7 +158,7 @@ export function HR({
             bonus={bonus} setBonus={setBonus} currencyDisplay={currencyDisplay}
             handleGeneratePayroll={handleGeneratePayroll}
             handleAddAdvance={(rec) => {
-              setAdvanceEmp(rec.empId || rec.name); setAdvanceAmount(''); setAdvanceBox('ACC-101-1');
+              setAdvanceEmp(rec.empId || rec.name); setAdvanceAmount(''); setAdvanceBox('');
               setAdvanceNotes(`سلفة نقدية للموظف ${rec.name} - شهر ${payrollMonth}`); setAdvanceModalOpen(true);
             }}
             handlePaySalary={handlePaySalary}
@@ -195,7 +195,7 @@ export function HR({
         }}
         onProceedToPayout={(t) => {
           setSelectedTailorForPieces(null); setSelectedTailorForPayout(t);
-          setPayoutCashAccount('ACC-101'); setPayoutMethod('نقدي / كاش'); setPayoutDeductions(0); setPayoutNotes('');
+          setPayoutCashAccount(''); setPayoutMethod('نقدي / كاش'); setPayoutDeductions(0); setPayoutNotes('');
         }}
       />
       <PayoutModal

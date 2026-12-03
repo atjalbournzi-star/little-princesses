@@ -12,6 +12,7 @@ export function PayrollView({
   const [isSubmittingBulk, setIsSubmittingBulk] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [payingEmpId, setPayingEmpId] = useState(null);
+  const [payrollAccountId, setPayrollAccountId] = useState('');
 
   const onGenerateClick = async () => {
     if (isGenerating || !handleGeneratePayroll) return;
@@ -23,7 +24,7 @@ export function PayrollView({
     const key = r.id || r.empId;
     if (payingEmpId || !handlePaySalary) return;
     setPayingEmpId(key);
-    try { await handlePaySalary(r); } finally { setPayingEmpId(null); }
+    try { await handlePaySalary(r, payrollAccountId); } finally { setPayingEmpId(null); }
   };
 
   const FilterBarComp = PayrollFilterBar || (typeof PayrollFilterBar !== 'undefined' ? PayrollFilterBar : null);
@@ -48,7 +49,7 @@ export function PayrollView({
   const onDisburseBulk = async () => {
     if (!handleConsolidatedPayrollPay || pendingRecords.length === 0) return;
     setIsSubmittingBulk(true);
-    try { await handleConsolidatedPayrollPay(pendingRecords); } finally { setIsSubmittingBulk(false); }
+    try { await handleConsolidatedPayrollPay(pendingRecords, payrollAccountId); } finally { setIsSubmittingBulk(false); }
   };
 
   return (
@@ -78,7 +79,7 @@ export function PayrollView({
             <FilterBarComp
               filterType={filterType} setFilterType={setFilterType} filterRole={filterRole} setFilterRole={setFilterRole}
               filterStatus={filterStatus} setFilterStatus={setFilterStatus} roles={distinctRoles} pendingCount={pendingRecords.length}
-              isSubmitting={isSubmittingBulk} onDisburseBulk={onDisburseBulk}
+              isSubmitting={isSubmittingBulk} onDisburseBulk={onDisburseBulk} payrollAccountId={payrollAccountId} setPayrollAccountId={setPayrollAccountId} currencyDisplay={currencyDisplay}
             />
           )}
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
 // PayrollFilterBar.jsx - شريط الفلترة متعددة المعايير وزر الصرف المجمع لمسير الرواتب
 export function PayrollFilterBar({
@@ -12,6 +13,9 @@ export function PayrollFilterBar({
   pendingCount = 0,
   isSubmitting = false,
   onDisburseBulk,
+  payrollAccountId = '',
+  setPayrollAccountId,
+  currencyDisplay = 'YER',
 }) {
   return (
     <div className="h-9 shrink-0 mb-2 flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 px-3 rounded-xl select-none">
@@ -59,7 +63,8 @@ export function PayrollFilterBar({
       </div>
 
       {/* اليسار: زر الصرف المجمع */}
-      <div className="shrink-0 flex items-center">
+      <div className="shrink-0 flex items-center gap-1.5">
+        <TreasuryAccountSelect value={payrollAccountId} onChange={setPayrollAccountId} mode="all" currency={currencyDisplay || "YER"} className="h-7 max-w-[190px] px-2 text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700 rounded-lg outline-none focus:border-pink-500 cursor-pointer" />
         <button
           type="button"
           onClick={onDisburseBulk}

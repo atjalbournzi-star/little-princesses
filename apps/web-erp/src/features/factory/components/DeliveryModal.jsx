@@ -1,6 +1,7 @@
 import React from 'react';
 import { Header } from '../../../components/Header.jsx';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
+import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 export function DeliveryModal({
   deliveryModalData,
   setDeliveryModalData,
@@ -25,43 +26,12 @@ export function DeliveryModal({
   const pd = parseFloat(ord.paid_amount ?? ord.advance_paid ?? ord.paid ?? ord.deposit ?? ord.deposit_amount ?? ord.paid_total ?? deliveryModalData?.resolvedPaid ?? 0) || 0;
   const rem = Math.max(0, tot - pd);
 
-  const [fetchedAccounts, setFetchedAccounts] = React.useState([]);
-
-  React.useEffect(() => {
-    if (!deliveryModalData) return;
-    if ((!accounts || !accounts.length) && (!window.accounts || !window.accounts.length)) {
-      fetch('/api/accounts/list').then(r => r.json()).then(d => {
-        const list = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []);
-        if (list.length) setFetchedAccounts(list);
-      }).catch(() => {});
-    }
-  }, [deliveryModalData, accounts]);
-
-  const rawAccs = (accounts && accounts.length) ? accounts : (window.accounts || window.chartOfAccounts || fetchedAccounts);
-  const treasuryAccounts = React.useMemo(() => {
-    if (!rawAccs || !rawAccs.length) return [];
-    const filtered = rawAccs.filter(a => {
-      if (a.is_group === true || a.is_group === 'true') return false;
-      const cat = String(a.account_category || a.category || '').toLowerCase();
-      const type = String(a.account_type || a.type || '').toLowerCase();
-      const code = String(a.account_code || a.code || a.id || '');
-      const name = String(a.account_name || a.name || '');
-      return (cat.includes('خزين') || cat.includes('صندوق') || cat.includes('بنك') || cat.includes('نقدي') || cat.includes('cash') || cat.includes('bank') || type.includes('asset') || type.includes('أصول') || code.startsWith('101') || code.startsWith('102') || code.startsWith('103') || code.startsWith('1') || code.startsWith('ACC-1') || name.includes('صندوق') || name.includes('خزينة') || name.includes('بنك') || name.includes('كاش') || name.includes('الكريمي'));
-    });
-    return filtered.length ? filtered : rawAccs.filter(a => !a.is_group);
-  }, [rawAccs]);
-
   React.useEffect(() => {
     if (deliveryModalData && typeof setDeliveryForm === 'function') {
       const defaultVal = rem > 0 ? String(rem) : '0';
-      const defaultAcc = (treasuryAccounts[0] && (treasuryAccounts[0].id || treasuryAccounts[0].account_code)) || 'ACC-101-1';
-      setDeliveryForm(prev => {
-        const next = { ...(prev || {}), amount_collected: defaultVal };
-        if (!next.account_id) next.account_id = defaultAcc;
-        return (prev && prev.amount_collected === defaultVal && prev.account_id) ? prev : next;
-      });
+      setDeliveryForm(prev => (prev && prev.amount_collected === defaultVal) ? prev : { ...(prev || {}), amount_collected: defaultVal });
     }
-  }, [deliveryModalData, rem, treasuryAccounts]);
+  }, [deliveryModalData, rem]);
 
   if (!deliveryModalData) return null;
 
@@ -166,19 +136,7 @@ export function DeliveryModal({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>حساب الخزينة / الصندوق <span className="text-[#D64545] font-bold">*</span></label>
-                <select className={inputCls} value={deliveryForm.account_id || (treasuryAccounts[0] ? (treasuryAccounts[0].id || treasuryAccounts[0].account_code) : 'ACC-101-1')} onChange={e => setDeliveryForm({ ...deliveryForm, account_id: e.target.value })}>
-                  {treasuryAccounts.length > 0 ? treasuryAccounts.map(acc => {
-                    const val = acc.id || acc.account_code || acc.code;
-                    const codeStr = acc.account_code || acc.code || acc.id;
-                    const nameStr = acc.account_name || acc.name || codeStr;
-                    return <option key={val} value={val}>{codeStr} - {nameStr}{acc.currency ? ` (${acc.currency})` : ''}</option>;
-                  }) : (
-                    <>
-                      <option value="ACC-101-1">ACC-101-1 (101.1 - صندوق النقدية الرئيسي YER)</option>
-                      <option value="ACC-102-1">ACC-102-1 (102.01 - حساب بنك اليمن والكويت)</option>
-                    </>
-                  )}
-                </select>
+                <TreasuryAccountSelect value={deliveryForm.account_id || ''} onChange={v => setDeliveryForm(prev => ({ ...(prev || {}), account_id: v }))} paymentMethod={deliveryForm.payment_method || 'نقد (كاش)'} currency="YER" className={inputCls} required />
               </div>
               <div>
                 <label className={labelCls}>طريقة الدفع</label>
