@@ -48,10 +48,14 @@ export function Inventory({ inventory = [], setInventory, purchases = [], orders
         onOpenAddReadyProduct={() => setIsAddReadyModalOpen(true)}
         onOpenManageWarehouses={() => setIsManageWarehouseOpen(true)}
         onOpenOpsHub={handleOpenOpsHub}
+        activeTab={data.activeTab}
+        setActiveTab={data.setActiveTab}
+        stockAlertFilter={data.stockAlertFilter}
+        setStockAlertFilter={data.setStockAlertFilter}
       />
 
       {/* 2. حاوية الفلاتر والجدول */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-2 space-y-1.5">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden p-3 space-y-2.5 shadow-xs">
         <InventoryFilterBar
           activeTab={data.activeTab}
           setActiveTab={data.setActiveTab}
