@@ -107,17 +107,17 @@ export function PayrollView({
                   return (
                     <tr key={r.empId} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="py-2 px-3 font-bold text-slate-900 dark:text-white">{r.name}</td>
-                      <td className="py-2 px-2 text-[11px] text-slate-600 dark:text-slate-300">{r.role}  {r.type}</td>
+                      <td className="py-2 px-2 text-[11px] text-slate-600 dark:text-slate-300">{r.role} • {r.type}</td>
                       <td className="py-2 px-2">
                         {r.type === 'بالقطعة' ? (
                           <button type="button" onClick={() => onOpenPiecesModal && onOpenPiecesModal(r)} className="lp-crm-kpi-chip h-6 px-2.5 bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800/40 font-bold text-[10.5px] rounded-full border cursor-pointer font-mono">
                             {r.piecesCount} قطعة
                           </button>
-                        ) : <span className="text-slate-400"></span>}
+                        ) : <span className="text-slate-400">—</span>}
                       </td>
                       <td className="py-2 px-2">
                         <span dir="ltr" className="font-bold text-slate-900 dark:text-white font-mono tabular-nums block">{(r.type === 'بالقطعة' ? r.pieceWages : r.baseSalary).toLocaleString('en-US')} <span className="text-[9.5px] text-slate-400 font-sans">{currencyDisplay}</span></span>
-                        {r.piecesStatement && <div className="text-[9.5px] text-slate-500 dark:text-pink-300 font-mono truncate max-w-[190px]" title={r.piecesStatement}>{r.piecesStatement.split('\n').join('  ')}</div>}
+                        {r.piecesStatement && <div className="text-[9.5px] text-slate-500 dark:text-pink-300 font-mono truncate max-w-[190px]" title={r.piecesStatement}>{r.piecesStatement.split('\n').join(' • ')}</div>}
                       </td>
                       <td className="py-2 px-2">
                         <div className="flex items-center gap-1.5">

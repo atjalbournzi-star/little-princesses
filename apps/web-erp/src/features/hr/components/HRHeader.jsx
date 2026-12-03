@@ -78,7 +78,7 @@ export function HRHeader({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <button type="button" onClick={() => setActiveTab('employees')} className={`${kpiCard}${activeTab === 'employees' ? kpiActive : ''}`}>
+        <button type="button" onClick={() => setActiveTab('employees')} className={`${kpiCard} ${activeTab === 'employees' ? kpiActive : ''}`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197" /></svg></span>
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">الكادر النشط</span>
@@ -89,7 +89,7 @@ export function HRHeader({
           </div>
         </button>
 
-        <button type="button" onClick={() => setActiveTab('commissions')} className={`${kpiCard}${activeTab === 'commissions' ? kpiActive : ''}`}>
+        <button type="button" onClick={() => setActiveTab('commissions')} className={`${kpiCard} ${activeTab === 'commissions' ? kpiActive : ''}`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" /></svg></span>
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">أجور القطع</span>
@@ -100,7 +100,7 @@ export function HRHeader({
           </div>
         </button>
 
-        <button type="button" onClick={() => setActiveTab('advances')} className={`${kpiCard}${activeTab === 'advances' ? kpiActive : ''}`}>
+        <button type="button" onClick={() => setActiveTab('advances')} className={`${kpiCard} ${activeTab === 'advances' ? kpiActive : ''}`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z" /></svg></span>
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">السلف القائمة</span>
@@ -111,7 +111,7 @@ export function HRHeader({
           </div>
         </button>
 
-        <button type="button" onClick={() => setActiveTab('payroll')} className={`${kpiCard}${activeTab === 'payroll' ? kpiActive : ''}`}>
+        <button type="button" onClick={() => setActiveTab('payroll')} className={`${kpiCard} ${activeTab === 'payroll' ? kpiActive : ''}`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg></span>
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">صافي المسير</span>

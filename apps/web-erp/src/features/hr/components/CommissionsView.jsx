@@ -57,11 +57,11 @@ export function CommissionsView({
                     <span dir="ltr" className="font-extrabold font-mono tabular-nums block" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{t.unpaid_total_amount.toLocaleString('en-US')} <span className="text-[10px] text-slate-400 font-sans">{currencyDisplay}</span></span>
                     {t.unpaid_tasks_count > 0 && <span className="text-[10px] text-slate-400">({t.unpaid_tasks_count} أمر تشغيل)</span>}
                   </td>
-                  <td className="py-2 px-2 text-center font-bold">{t.avg_quality ? <span className="text-amber-600 dark:text-amber-400"> {t.avg_quality}</span> : <span className="text-slate-400"></span>}</td>
+                  <td className="py-2 px-2 text-center font-bold">{t.avg_quality ? <span className="text-amber-600 dark:text-amber-400"> {t.avg_quality}</span> : <span className="text-slate-400">—</span>}</td>
                   <td className="py-2 px-2 text-center">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${t.on_time_rate >= 80 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/40' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/40'}`}>{t.on_time_rate}%</span>
                   </td>
-                  <td className="py-2 px-2 text-center text-slate-500 dark:text-slate-400 font-mono text-[11px]">{t.paid_pieces_count > 0 ? `${t.paid_pieces_count} قطعة (${t.paid_total_amount.toLocaleString('en-US')} ${currencyDisplay})` : ''}</td>
+                  <td className="py-2 px-2 text-center text-slate-500 dark:text-slate-400 font-mono text-[11px]">{t.paid_pieces_count > 0 ? `${t.paid_pieces_count} قطعة (${t.paid_total_amount.toLocaleString('en-US')} ${currencyDisplay})` : '—'}</td>
                   <td className="py-2 px-2 text-center">
                     <div className="flex items-center justify-center gap-1.5">
                       <button type="button" onClick={() => onOpenPiecesModal(t)} className="lp-crm-btn-secondary no-lift h-7 px-2.5 text-[10.5px] font-bold rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-white border border-slate-200 dark:border-slate-700 cursor-pointer">كشف القطع</button>

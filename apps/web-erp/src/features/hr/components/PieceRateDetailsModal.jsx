@@ -40,16 +40,16 @@ export function PieceRateDetailsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs overflow-hidden animate-fadeIn" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs overflow-hidden animate-fadeIn" dir="rtl">
       <div className="lp-crm-portal-card w-full max-w-3xl max-h-[85vh] flex flex-col justify-between bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
             </span>
-            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">كشف القطع التفصيلي  {workerName}</h3>
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">كشف القطع التفصيلي — {workerName}</h3>
           </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer"></button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer">✕</button>
         </div>
 
         <div className="px-5 py-3 bg-slate-50/70 dark:bg-[#0B132B]/80 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs shrink-0">
@@ -98,10 +98,10 @@ export function PieceRateDetailsModal({
                     const isApproved = isPieceQaApproved(p), isRejected = !isApproved && isPieceQaRejected(p), isPaid = isPiecePaid(p), amt = getPieceTotalAmount(p);
                     return (
                       <tr key={p.id} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="p-2.5 font-mono font-bold" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{po.order_number || p.production_order_no || p.order_no || p.production_order_id || ''}</td>
+                        <td className="p-2.5 font-mono font-bold" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{po.order_number || p.production_order_no || p.order_no || p.production_order_id || '—'}</td>
                         <td className="p-2.5 font-bold text-slate-900 dark:text-white text-[11px]">{po.product_name || p.product_name || p.child_name || 'تفصيل مخصص'}</td>
                         <td className="p-2.5"><span className="lp-crm-kpi-chip px-2 py-0.5 rounded-full text-[10px] border border-slate-200 dark:border-slate-700">{p.stage_name || p.stage || 'خياطة'}</span></td>
-                        <td className="p-2.5 text-center font-mono text-slate-500 text-[11px]">{(p.completed_at || '').slice(0, 10) || ''}</td>
+                        <td className="p-2.5 text-center font-mono text-slate-500 text-[11px]">{(p.completed_at || '').slice(0, 10) || '—'}</td>
                         <td className="p-2.5 text-center">
                           {isApproved ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40">معتمد</span>
                             : isRejected ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40">مرفوض / تعديل</span>

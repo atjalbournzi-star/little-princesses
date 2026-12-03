@@ -73,7 +73,7 @@ export function AdvancesView({
                     const isSettled = adv.status === 'settled' || adv.status === 'تسوية' || adv.is_settled;
                     return (
                       <tr key={adv.id || idx} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-300">{adv.date ? adv.date.slice(0, 10) : ''}</td>
+                        <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-300">{adv.date ? adv.date.slice(0, 10) : '—'}</td>
                         <td className="py-2 px-3">
                           <span className="font-bold text-slate-900 dark:text-white block">{adv.employee_name}</span>
                           {adv.employee_id && <span className="text-[10px] text-slate-400 font-mono">{adv.employee_id}</span>}

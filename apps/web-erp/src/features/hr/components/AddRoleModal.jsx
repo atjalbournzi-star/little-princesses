@@ -29,7 +29,7 @@ export function AddRoleModal({ isOpen, onClose, onRoleAdded, showToast }) {
   const labelCls = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1';
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs select-none" dir="rtl">
+    <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none" dir="rtl">
       <div className="lp-crm-portal-card w-full max-w-md bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden text-right animate-fadeIn">
         <div className="lp-crm-portal-header px-5 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
@@ -38,7 +38,7 @@ export function AddRoleModal({ isOpen, onClose, onRoleAdded, showToast }) {
             </span>
             <h4 className="font-extrabold text-xs text-slate-900 dark:text-white">إضافة مسمى وظيفي أو تخصص إنتاجي</h4>
           </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-6.5 h-6.5 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs"></button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-6.5 h-6.5 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 space-y-3">

@@ -49,7 +49,7 @@ export function AdvancesModal({
   const isBusy = loading || submittingAdvance;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs select-none" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none" dir="rtl">
       <div className="lp-crm-portal-card w-full max-w-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden flex flex-col text-right animate-fadeIn">
         <div className="lp-crm-portal-header px-5 py-3.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -58,7 +58,7 @@ export function AdvancesModal({
             </span>
             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">صرف سلفة نقدية للعاملين</h3>
           </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs"></button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
         </div>
 
         <form onSubmit={handleAdvanceSubmit} className="flex flex-col">
@@ -68,7 +68,7 @@ export function AdvancesModal({
               <select value={advanceEmp} onChange={(e) => setAdvanceEmp(e.target.value)} className={inputCls} required>
                 <option value="">-- اختر الموظف --</option>
                 {employees.filter((e) => e.status === 'نشط').map((emp) => (
-                  <option key={emp.id} value={emp.id}>{emp.name} ({emp.role}  {emp.type || 'راتب شهري'})</option>
+                  <option key={emp.id} value={emp.id}>{emp.name} ({emp.role} • {emp.type || 'راتب شهري'})</option>
                 ))}
               </select>
             </div>

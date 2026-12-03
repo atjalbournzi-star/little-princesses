@@ -52,7 +52,7 @@ export function EmployeeTable({
               <div className="grid grid-cols-2 gap-1.5 my-2.5 text-[10.5px]">
                 <div className="lp-crm-section-box bg-slate-50 dark:bg-[#0B132B]/70 border border-slate-200/80 dark:border-slate-800/80 rounded-xl p-2 flex flex-col">
                   <span className="text-[9.5px] text-slate-500 dark:text-slate-400 mb-0.5">الهاتف</span>
-                  <span dir="ltr" className="text-slate-900 dark:text-white font-mono font-bold truncate text-right">{emp.phone || ''}</span>
+                  <span dir="ltr" className="text-slate-900 dark:text-white font-mono font-bold truncate text-right">{emp.phone || '—'}</span>
                 </div>
                 <div className="lp-crm-section-box bg-slate-50 dark:bg-[#0B132B]/70 border border-slate-200/80 dark:border-slate-800/80 rounded-xl p-2 flex flex-col">
                   <span className="text-[9.5px] text-slate-500 dark:text-slate-400 mb-0.5">نظام الدفع</span>
@@ -74,7 +74,7 @@ export function EmployeeTable({
                 </div>
                 <div className="lp-crm-section-box bg-slate-50 dark:bg-[#0B132B]/70 border border-slate-200/80 dark:border-slate-800/80 rounded-xl p-2 flex flex-col">
                   <span className="text-[9.5px] text-slate-500 dark:text-slate-400 mb-0.5">تاريخ التعيين</span>
-                  <span className="text-slate-900 dark:text-white font-mono font-bold text-[10px] truncate">{emp.hireDate || emp.hire_date || ''}</span>
+                  <span className="text-slate-900 dark:text-white font-mono font-bold text-[10px] truncate">{emp.hireDate || emp.hire_date || '—'}</span>
                 </div>
               </div>
             </div>
