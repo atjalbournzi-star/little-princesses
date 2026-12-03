@@ -128,27 +128,27 @@ export function StudioCanvas({
   };
 
   return (
-    <section className="flex-1 min-w-[380px] h-full min-h-0 flex flex-col relative overflow-hidden bg-[#090D16] border border-slate-700/60 rounded-xl shadow-md" ref={containerRef}>
+    <section className="flex-1 min-w-[380px] h-full min-h-0 flex flex-col relative overflow-hidden bg-slate-100/90 dark:bg-[#090D16] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs" ref={containerRef}>
       <div className="absolute top-2 left-2 right-2 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none z-10">
-        <div className="flex items-center gap-1 bg-[#111C38] px-2 py-1 rounded-lg border border-slate-700/60 shadow-lg pointer-events-auto">
-          <button type="button" onClick={() => setTool('edit')} className={`h-6 px-2 text-[10.5px] font-medium rounded transition cursor-pointer ${tool === 'edit' ? 'bg-teal-600 text-white' : 'text-slate-300 hover:text-white'}`}>تحريك النقاط</button>
-          <button type="button" onClick={() => setTool('pan')} className={`h-6 px-2 text-[10.5px] font-medium rounded transition cursor-pointer ${tool === 'pan' ? 'bg-teal-600 text-white' : 'text-slate-300 hover:text-white'}`}>سحب اللوحة</button>
-          <div className="h-4 w-[1px] bg-slate-700 mx-0.5" />
-          <button type="button" onClick={() => onToggleEdgeSnap && onToggleEdgeSnap(!edgeSnapEnabled)} className={`h-6 px-2 text-[10.5px] font-medium rounded cursor-pointer transition ${edgeSnapEnabled ? 'bg-teal-600/30 text-teal-300 border border-teal-500/50' : 'bg-slate-800 text-slate-400'}`}>
+        <div className="flex items-center gap-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700/80 shadow-md pointer-events-auto">
+          <button type="button" onClick={() => setTool('edit')} className={`h-7 px-3 text-[10.5px] font-bold rounded-full transition cursor-pointer ${tool === 'edit' ? 'lp-brand-cta shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}>تحريك النقاط</button>
+          <button type="button" onClick={() => setTool('pan')} className={`h-7 px-3 text-[10.5px] font-bold rounded-full transition cursor-pointer ${tool === 'pan' ? 'lp-brand-cta shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}>سحب اللوحة</button>
+          <div className="h-4 w-[1px] bg-slate-200 dark:bg-slate-700 mx-0.5" />
+          <button type="button" onClick={() => onToggleEdgeSnap && onToggleEdgeSnap(!edgeSnapEnabled)} className={`h-7 px-3 text-[10.5px] font-bold rounded-full cursor-pointer transition ${edgeSnapEnabled ? 'lp-brand-active bg-rose-50 text-rose-800 border border-rose-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800/70' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
             {edgeSnapEnabled ? 'مغناطيس: نشط' : 'مغناطيس: معطل'}
           </button>
-          <div className="h-4 w-[1px] bg-slate-700 mx-0.5" />
-          <button type="button" onClick={onUndo} disabled={!canUndo} className="h-6 w-6 rounded hover:bg-slate-800 text-slate-300 disabled:opacity-30 cursor-pointer flex items-center justify-center font-bold text-xs">↶</button>
-          <button type="button" onClick={onRedo} disabled={!canRedo} className="h-6 w-6 rounded hover:bg-slate-800 text-slate-300 disabled:opacity-30 cursor-pointer flex items-center justify-center font-bold text-xs">↷</button>
+          <div className="h-4 w-[1px] bg-slate-200 dark:bg-slate-700 mx-0.5" />
+          <button type="button" onClick={onUndo} disabled={!canUndo} className="h-7 w-7 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-30 cursor-pointer flex items-center justify-center font-bold text-xs">↶</button>
+          <button type="button" onClick={onRedo} disabled={!canRedo} className="h-7 w-7 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-30 cursor-pointer flex items-center justify-center font-bold text-xs">↷</button>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#111C38] px-2 py-1 rounded-lg border border-slate-700/60 shadow-lg pointer-events-auto">
-          <button type="button" onClick={() => zoomBy(1.2)} className="h-6 w-6 rounded hover:bg-slate-800 text-slate-200 cursor-pointer font-bold text-xs">+</button>
-          <span className="text-[11px] font-bold font-mono text-teal-400 px-1 min-w-[38px] text-center">{Math.round(zoom * 100)}%</span>
-          <button type="button" onClick={() => zoomBy(0.8)} className="h-6 w-6 rounded hover:bg-slate-800 text-slate-200 cursor-pointer font-bold text-xs">-</button>
-          <button type="button" onClick={fitImage} className="h-6 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[10.5px] text-slate-200 cursor-pointer">ملاءمة</button>
-          <div className="h-4 w-[1px] bg-slate-700 mx-0.5" />
-          <button type="button" onClick={() => setLoupePower(p => p === 0 ? 8 : 0)} className={`h-6 px-2 text-[10.5px] font-medium rounded cursor-pointer transition ${loupePower ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}`}>
+        <div className="flex items-center gap-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700/80 shadow-md pointer-events-auto">
+          <button type="button" onClick={() => zoomBy(1.2)} className="h-7 w-7 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer font-bold text-xs">+</button>
+          <span className="text-[11px] font-bold font-mono text-rose-700 dark:text-pink-400 px-1 min-w-[38px] text-center">{Math.round(zoom * 100)}%</span>
+          <button type="button" onClick={() => zoomBy(0.8)} className="h-7 w-7 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer font-bold text-xs">-</button>
+          <button type="button" onClick={fitImage} className="h-7 px-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[10.5px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">ملاءمة</button>
+          <div className="h-4 w-[1px] bg-slate-200 dark:bg-slate-700 mx-0.5" />
+          <button type="button" onClick={() => setLoupePower(p => p === 0 ? 8 : 0)} className={`h-7 px-3 text-[10.5px] font-bold rounded-full cursor-pointer transition ${loupePower ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}`}>
             {loupePower ? 'عدسة 8x نشطة' : 'عدسة: إيقاف'}
           </button>
         </div>
@@ -198,11 +198,11 @@ export function StudioCanvas({
         )}
       </div>
 
-      <div className="h-7 bg-[#111C38] border-t border-slate-700/60 px-3 flex items-center justify-between text-[11px] text-slate-300 shrink-0">
+      <div className="h-8 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between text-[11px] font-medium text-slate-600 dark:text-slate-300 shrink-0">
         <span className="truncate">عدسة التكبير 8x تتبع مؤشر الماوس بدقة البكسل</span>
         <div className="flex items-center gap-3 font-mono text-[10.5px] shrink-0">
           <span>PX: {cursorPos.px.x},{cursorPos.px.y}</span>
-          <span className="text-teal-400 font-bold">MM: {cursorPos.mm.x},{cursorPos.mm.y}</span>
+          <span className="text-rose-700 dark:text-pink-400 font-bold">MM: {cursorPos.mm.x},{cursorPos.mm.y}</span>
         </div>
       </div>
     </section>
