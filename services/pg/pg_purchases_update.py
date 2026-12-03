@@ -5,6 +5,7 @@ from .db_pool import get_db_cursor, clean_str, clean_num, today_str
 from .account_resolver import resolve_exchange_rate, resolve_account_id, resolve_cash_account_by_currency, resolve_payables_account
 from .pg_audit import log_audit_event, get_active_user_context
 from .pg_sequences import get_next_sequence_number
+from services.security import assert_period_open
 
 
 def sync_account_balance(cur, account_id):
@@ -58,6 +59,8 @@ def update_purchase(payload):
         cur.execute("SELECT * FROM purchases WHERE id = %s OR invoice_no = %s LIMIT 1 FOR UPDATE;", (p_id, p_inv or p_id))
         ex_pur = cur.fetchone()
         if not ex_pur: raise ValueError(f"فاتورة المشتريات {p_inv or p_id} غير موجودة في قاعدة البيانات")
+        assert_period_open(cur, inv_date)
+        assert_period_open(cur, ex_pur.get('invoice_date'))
 
         pur_id, inv_no = ex_pur['id'], (ex_pur.get('invoice_no') or ex_pur['id'])
         curr_raw = clean_str(data.get('currency') or ex_pur.get('currency') or 'YER')

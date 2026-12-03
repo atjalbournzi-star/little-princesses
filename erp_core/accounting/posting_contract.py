@@ -4,9 +4,6 @@
 # Architectural Standards: Strictly <= 220 lines per file
 
 from decimal import Decimal, ROUND_HALF_UP
-from services.pg.db_pool import get_db_cursor, generate_id, to_decimal
-from services.pg.account_resolver import resolve_account_id, resolve_exchange_rate
-from services.pg.journal_lines_helper import insert_sorted_journal_lines
 
 _QUANT = Decimal('0.0001')
 
@@ -115,3 +112,8 @@ def get_accounts_summary_pg():
             """
         )
         return [dict(r) for r in (cur.fetchall() or [])]
+
+
+from services.pg.db_pool import get_db_cursor, generate_id, to_decimal
+from services.pg.account_resolver import resolve_account_id, resolve_exchange_rate
+from services.pg.journal_lines_helper import insert_sorted_journal_lines

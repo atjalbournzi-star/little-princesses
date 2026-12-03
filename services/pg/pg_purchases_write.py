@@ -10,6 +10,7 @@ from .pg_audit import log_audit_event, get_active_user_context
 from .pg_sequences import get_next_sequence_number
 from .pg_purchases_posting import post_purchase_journal, post_purchase_payment
 from .pg_purchases_update import update_purchase
+from services.security import assert_period_open
 
 
 def add_purchase(payload):
@@ -61,6 +62,7 @@ def add_purchase(payload):
     curr = 'SAR' if 'SAR' in curr_raw.upper() else ('USD' if 'USD' in curr_raw.upper() else 'YER')
 
     with get_db_cursor(commit=True) as cur:
+        assert_period_open(cur, inv_date)
         rate = resolve_exchange_rate(cur, curr, clean_num(data.get('exchange_rate') or 1.0))
         net_paid_orig = max(0.0, (orig_amt + shipping_cost + transfer_fee) - discount)
         items_amt_yer = orig_amt * rate

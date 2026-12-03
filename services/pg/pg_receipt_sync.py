@@ -8,7 +8,6 @@ from .pg_audit import log_audit_event, get_active_user_context, resolve_active_u
 from .pg_delivery_cogs import cascade_account_balances
 from .journal_lines_helper import insert_sorted_journal_lines
 from .account_resolver import resolve_receiving_account, resolve_customer_advance_account, resolve_exchange_rate, resolve_cash_account_by_currency
-from erp_core.accounting.posting_contract import post_journal_entry, validate_balanced_journal_lines
 from services.security import assert_period_open
 
 
