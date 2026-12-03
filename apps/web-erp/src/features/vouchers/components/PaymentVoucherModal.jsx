@@ -118,7 +118,7 @@ export function PaymentVoucherModal({
   const lbl = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1';
   const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
       <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] text-slate-900 dark:text-white rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -130,7 +130,7 @@ export function PaymentVoucherModal({
               <p className="text-[11px] text-slate-500 dark:text-slate-400">صرف وسداد نقدية مع ربط الحساب المدين ومركز التكلفة آلياً</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs"></button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">

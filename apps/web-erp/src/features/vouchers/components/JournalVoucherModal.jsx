@@ -92,7 +92,7 @@ export function JournalVoucherModal({
   const inp = 'w-full h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs outline-none';
   const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
       <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] text-slate-900 dark:text-white rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -106,7 +106,7 @@ export function JournalVoucherModal({
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={handleAddLine} className="lp-crm-btn-secondary no-lift h-8 px-3.5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">+ إضافة سطر</button>
-            <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs"></button>
+            <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
           </div>
         </div>
 
@@ -133,7 +133,7 @@ export function JournalVoucherModal({
                     <td className="p-2"><select value={l.party_id} onChange={(e) => handleLineChange(idx, 'party_id', e.target.value)} className={inp}><option value="">-- اختياري --</option><optgroup label="عملاء">{(customers || []).map((c) => <option key={c.id || c.name} value={c.name}>{c.name}</option>)}</optgroup><optgroup label="موردون">{suppliers.map((s) => <option key={s} value={s}>{s}</option>)}</optgroup><optgroup label="موظفون">{(employees || []).map((emp) => <option key={emp.id || emp.name} value={emp.name}>{emp.name}</option>)}</optgroup></select></td>
                     <td className="p-2"><input type="number" step="any" placeholder="0" value={l.debit} onChange={(e) => handleLineChange(idx, 'debit', e.target.value)} dir="ltr" className={`${inp} text-sky-700 dark:text-sky-400 font-mono font-bold text-center`} /></td>
                     <td className="p-2"><input type="number" step="any" placeholder="0" value={l.credit} onChange={(e) => handleLineChange(idx, 'credit', e.target.value)} dir="ltr" className={`${inp} text-amber-700 dark:text-amber-400 font-mono font-bold text-center`} /></td>
-                    <td className="p-2 text-center"><div className="flex items-center justify-center gap-1"><button type="button" onClick={() => handleDuplicateLine(idx)} title="تكرار" className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-pointer">+</button><button type="button" onClick={() => handleDeleteLine(idx)} title="حذف" className="w-6 h-6 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold cursor-pointer"></button></div></td>
+                    <td className="p-2 text-center"><div className="flex items-center justify-center gap-1"><button type="button" onClick={() => handleDuplicateLine(idx)} title="تكرار" className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-pointer">+</button><button type="button" onClick={() => handleDeleteLine(idx)} title="حذف" className="w-6 h-6 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold cursor-pointer">✕</button></div></td>
                   </tr>
                 ))}
               </tbody>

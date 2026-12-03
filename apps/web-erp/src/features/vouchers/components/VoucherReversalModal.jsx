@@ -4,7 +4,7 @@ export function VoucherReversalModal({ voucher, reversalReason, setReversalReaso
   if (!voucher) return null;
   const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
       <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-rose-200 dark:border-rose-900/50 shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden text-right" onClick={(e) => e.stopPropagation()}>
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-rose-100 dark:border-rose-900/40 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -16,7 +16,7 @@ export function VoucherReversalModal({ voucher, reversalReason, setReversalReaso
               <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">سند رقم: {voucher.v_no} ({voucher.v_type})</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs"></button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
         </div>
 
         <div className="p-5 overflow-y-auto flex-1 custom-scrollbar space-y-3.5">
@@ -26,7 +26,7 @@ export function VoucherReversalModal({ voucher, reversalReason, setReversalReaso
           </div>
 
           <div className="lp-crm-section-box bg-slate-50 dark:bg-[#0B132B]/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">
-            <div className="flex justify-between"><span className="text-slate-500">الطرف:</span><span className="font-bold text-slate-900 dark:text-white">{voucher.party || ''}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">الطرف:</span><span className="font-bold text-slate-900 dark:text-white">{voucher.party || '—'}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">المبلغ الأصلي:</span><span className="font-bold font-mono text-slate-900 dark:text-sky-400" dir="ltr">{voucher.amount} {voucher.currency}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">تاريخ التحرير:</span><span className="font-mono text-slate-900 dark:text-white" dir="ltr">{voucher.date}</span></div>
           </div>

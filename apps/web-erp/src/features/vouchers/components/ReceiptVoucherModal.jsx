@@ -112,7 +112,7 @@ export function ReceiptVoucherModal({
   const lbl = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1';
   const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
       <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] text-slate-900 dark:text-white rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -124,7 +124,7 @@ export function ReceiptVoucherModal({
               <p className="text-[11px] text-slate-500 dark:text-slate-400">{isCapitalMode ? 'توريد حصة رأس المال إلى الخزينة وترحيل القيد تلقائياً' : 'تحصيل نقدية وتوثيق الدفعات مع الترحيل التلقائي لدفتر الأستاذ'}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs"></button>
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -178,7 +178,7 @@ export function ReceiptVoucherModal({
                     <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" placeholder="0.00" value={p.amount} onChange={(e) => handlePaymentChange(idx, 'amount', InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className="w-full h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0F172A] text-emerald-700 dark:text-emerald-400 font-mono font-bold text-xs outline-none text-left" />
                   </div>
                   <div className="col-span-1 text-center">
-                    <button type="button" onClick={() => handleRemovePayment(idx)} title="حذف السطر" className="w-6 h-6 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center text-xs cursor-pointer"></button>
+                    <button type="button" onClick={() => handleRemovePayment(idx)} title="حذف السطر" className="w-6 h-6 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center text-xs cursor-pointer">✕</button>
                   </div>
                 </div>
               ))}
