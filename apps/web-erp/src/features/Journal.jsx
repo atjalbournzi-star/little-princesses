@@ -64,7 +64,7 @@ export function Journal({
   const JournalCompoundModalComp = JournalCompoundModal || (() => null);
 
   return (
-    <div className="space-y-6 animate-fadeIn text-right" dir="rtl">
+    <div className="space-y-2.5 animate-fadeIn text-right" dir="rtl">
 
       {/* ── رأس الصفحة + KPIs + تبويبات ── */}
       <JournalHeaderComp

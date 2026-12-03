@@ -20,22 +20,22 @@ export function JournalEditModal({ editingEntry, editFormData, setEditFormData, 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
-      <div className="bg-white rounded-2xl border border-[#E8E5EA] shadow-2xl max-w-2xl w-full overflow-hidden text-right" dir="rtl">
+      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl max-w-2xl w-full overflow-hidden text-right" dir="rtl">
         {/* رأس النافذة */}
-        <div className="px-6 py-4 border-b border-[#E8E5EA] flex items-center justify-between bg-gradient-to-r from-white via-[#FAFAFB] to-white">
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between lp-crm-portal-header">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#E2F5F7] text-[#007F8C] flex items-center justify-center text-sm font-bold border border-[#C5EDF0]">✏️</div>
+            <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-400 flex items-center justify-center text-sm font-bold border border-sky-200 dark:border-sky-800/60">✏️</div>
             <div>
-              <h2 className="text-sm font-bold text-[#25232A]">تعديل القيد المحاسبي: {editFormData.entry_no}</h2>
-              <p className="text-[11px] text-[#6F6B75]">تعديل الحسابات والمبالغ وتحديث دفتر الأستاذ والسندات آلياً</p>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">تعديل القيد المحاسبي: {editFormData.entry_no}</h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">تعديل الحسابات والمبالغ وتحديث دفتر الأستاذ والسندات آلياً</p>
             </div>
           </div>
-          <button type="button" onClick={() => setEditingEntry(null)} className="w-8 h-8 rounded-lg text-[#6F6B75] hover:bg-[#F3F2F5] hover:text-[#25232A] flex items-center justify-center transition-colors cursor-pointer">✕</button>
+          <button type="button" onClick={() => setEditingEntry(null)} className="w-8 h-8 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:text-white flex items-center justify-center transition-colors cursor-pointer">✕</button>
         </div>
 
         {/* نموذج التعديل */}
-        <form onSubmit={handleSaveEdit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form onSubmit={handleSaveEdit} className="p-4 space-y-3 max-h-[80vh] overflow-y-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelCls}>رقم القيد</label>
               <input type="text" className={inputCls + " font-mono"} value={editFormData.entry_no} onChange={e => setEditFormData({...editFormData, entry_no: e.target.value})} />
@@ -75,7 +75,7 @@ export function JournalEditModal({ editingEntry, editFormData, setEditFormData, 
             {isEditForeign && (
               <div>
                 <label className={labelCls}>سعر الصرف (مقابل YER) <span className="text-[#D64545] font-bold">*</span></label>
-                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" required className={inputCls + " font-mono font-bold text-[#8F2A87]"} value={editFormData.exchange_rate} onChange={e => setEditFormData({...editFormData, exchange_rate: InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value})} />
+                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" required className={inputCls + " font-mono font-bold text-fuchsia-700 dark:text-pink-300"} value={editFormData.exchange_rate} onChange={e => setEditFormData({...editFormData, exchange_rate: InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value})} />
               </div>
             )}
             <div>
@@ -93,9 +93,9 @@ export function JournalEditModal({ editingEntry, editFormData, setEditFormData, 
               <input type="text" className={inputCls} value={editFormData.notes} onChange={e => setEditFormData({...editFormData, notes: e.target.value})} />
             </div>
           </div>
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E8E5EA]">
-            <button type="button" onClick={() => setEditingEntry(null)} className="px-5 py-2.5 rounded-xl border border-[#E8E5EA] text-[#6F6B75] hover:bg-[#FAFAFB] font-bold text-xs transition cursor-pointer">إلغاء</button>
-            <button type="submit" disabled={isSubmittingEdit} className="px-6 py-2.5 rounded-xl font-bold text-xs text-white bg-[#007F8C] hover:bg-[#006A75] transition flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onClick={() => setEditingEntry(null)} className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:bg-[#0F172A] font-bold text-xs transition cursor-pointer">إلغاء</button>
+            <button type="submit" disabled={isSubmittingEdit} className="px-6 py-2.5 rounded-xl font-bold text-xs text-white lp-brand-cta no-lift rounded-full transition flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50">
               <Icons.Check className="w-4 h-4" />
               <span>{isSubmittingEdit ? 'جاري الحفظ...' : 'حفظ التعديلات والمزامنة 💾'}</span>
             </button>

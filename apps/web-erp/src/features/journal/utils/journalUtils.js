@@ -4,8 +4,8 @@ import { CurrencyService } from '../../../services/currencyService.js';
 // src/features/journal/utils/journalUtils.js
 // Pure helpers, CSS constants, and entry builder functions for the Journal feature
 
-const inputCls = "w-full h-11 px-3.5 py-2.5 rounded-xl border border-[#E8E5EA] bg-white text-[#25232A] text-xs font-medium placeholder:text-[#6F6B75] focus:bg-white focus:border-[#8F2A87] focus:ring-2 focus:ring-[#F2E7F3] transition-all outline-none";
-const labelCls = "block text-xs font-semibold text-[#25232A] mb-1.5";
+const inputCls = "w-full h-9 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs font-medium placeholder:text-slate-400 focus:border-fuchsia-600 transition-all outline-none";
+const labelCls = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
 
 function getCleanAccName(acc) {
   if (!acc) return '';
