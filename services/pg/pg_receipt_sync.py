@@ -67,9 +67,9 @@ def sync_advance_receipt(cur, data):
 
     if amt <= 0:
         if ex_pay:
-            cur.execute("DELETE FROM journal_entry_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE ref_id = %s);", (ex_pay['id'],))
-            cur.execute("DELETE FROM journal_entries WHERE ref_id = %s;", (ex_pay['id'],))
-            cur.execute("DELETE FROM payments WHERE id = %s;", (ex_pay['id'],))
+            from .pg_ifrs_reversal import reverse_journals_by_ref
+            reverse_journals_by_ref(cur, ex_pay['id'], rev_ref_type='Receipt_Reversal', desc_prefix=f"عكس سند قبض {ex_pay.get('payment_no') or ex_pay['id']}", user_id=user_id)
+            cur.execute("UPDATE payments SET status = 'Cancelled', notes = COALESCE(notes, '') || ' | [ملغى بتصفير الدفعة]' WHERE id = %s;", (ex_pay['id'],))
         return None
 
     if ex_pay:
@@ -99,18 +99,9 @@ def sync_advance_receipt(cur, data):
         (cash_acc, f"مدين - عربون عميل {p_name} ({pay_no})", amt_dec, Decimal('0.0000'), base_dec, Decimal('0.0000')),
         (tgt_acc, f"دائن - أمانات وعرابين فساتين ({p_name})", Decimal('0.0000'), amt_dec, Decimal('0.0000'), base_dec),
     ]
-    cur.execute("SELECT id FROM journal_entries WHERE id = %s LIMIT 1;", (jv_id,))
-    if cur.fetchone():
-        validate_balanced_journal_lines(jv_lines, jv_no)
-        cur.execute("""UPDATE journal_entries SET entry_no = %s, amount = %s, total_amount = %s, base_amount = %s,
-            debit_account_id = %s, credit_account_id = %s, currency = %s, notes = %s WHERE id = %s;""",
-            (jv_no, amt_dec, amt_dec, base_dec, cash_acc, tgt_acc, curr, notes, jv_id))
-        cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (jv_id,))
-        insert_sorted_journal_lines(cur, jv_id, jv_lines)
-    else:
-        post_journal_entry(cur, entry_id=jv_id, entry_no=jv_no, entry_date=p_date, description=f"سند قبض عربون {pay_no}: {p_name}",
-            lines=jv_lines, ref_type='Receipt', ref_id=pay_id, currency=curr, exchange_rate=rate_dec,
-            notes=notes, created_by=user_id, debit_account_id=cash_acc, credit_account_id=tgt_acc, amount=amt_dec, base_amount=base_dec)
+    from .pg_ifrs_reversal import sync_or_repost_receipt_journal
+    sync_or_repost_receipt_journal(cur, jv_id, jv_no, p_date, f"سند قبض عربون {pay_no}: {p_name}",
+        jv_lines, pay_id, curr, rate_dec, notes, user_id, cash_acc, tgt_acc, amt_dec, base_dec)
 
     cur.execute("UPDATE chart_of_accounts SET current_balance = COALESCE(current_balance, 0.0) + %s WHERE id = %s OR account_code = %s;", (base_amt, cash_acc, cash_acc))
     cur.execute("UPDATE chart_of_accounts SET current_balance = COALESCE(current_balance, 0.0) + %s WHERE id = %s OR account_code = %s;", (base_amt, tgt_acc, tgt_acc))

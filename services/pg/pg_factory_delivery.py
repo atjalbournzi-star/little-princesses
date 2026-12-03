@@ -185,14 +185,14 @@ def reverse_order_delivery(payload):
         real_order_id = order['id']
         order_no = order.get('order_no') or real_order_id
 
-        cur.execute("SELECT amount, account_id FROM payments WHERE order_id = %s AND payment_type IN ('Receipt', 'Final_Receipt', 'Final_Settlement') AND notes ILIKE '%%تسليم نهائي%%' ORDER BY created_at DESC LIMIT 1;", (real_order_id,))
+        cur.execute("SELECT amount, account_id FROM payments WHERE order_id = %s AND COALESCE(status, '') != 'Cancelled' AND payment_type IN ('Receipt', 'Final_Receipt', 'Final_Settlement') AND notes ILIKE '%%تسليم نهائي%%' ORDER BY created_at DESC LIMIT 1;", (real_order_id,))
         p_row = cur.fetchone()
         if p_row:
+            from .pg_ifrs_reversal import reverse_journals_by_ref
             p_amt = clean_num(p_row['amount'])
-            cur.execute("DELETE FROM payments WHERE order_id = %s AND payment_type IN ('Receipt', 'Final_Receipt', 'Final_Settlement') AND notes ILIKE '%%تسليم نهائي%%';", (real_order_id,))
-            cur.execute("DELETE FROM journal_entries WHERE ref_type = 'SalesDelivery' AND ref_id = %s;", (real_order_id,))
-            reverse_delivery_cogs(cur, real_order_id, order_no)
-            refresh_chart_balances_atomic(cur)
+            cur.execute("UPDATE payments SET status = 'Cancelled', notes = COALESCE(notes, '') || ' | [ملغى بالتراجع عن التسليم]' WHERE order_id = %s AND COALESCE(status, '') != 'Cancelled' AND payment_type IN ('Receipt', 'Final_Receipt', 'Final_Settlement') AND notes ILIKE '%%تسليم نهائي%%';", (real_order_id,))
+            reverse_journals_by_ref(cur, real_order_id, ref_type='SalesDelivery', rev_ref_type='SalesDelivery_Reversal', desc_prefix=f"عكس قيد تسليم الطلب {order_no}")
+            reverse_delivery_cogs(cur, real_order_id, order_no); refresh_chart_balances_atomic(cur)
 
             cur.execute("""
                 UPDATE orders SET status = 'جاهز للتسليم 🛍️', production_status = 'Ready',
