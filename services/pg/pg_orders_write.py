@@ -8,7 +8,7 @@ from .pg_receipt_sync import sync_advance_receipt
 from .pg_order_stages import create_order_stages
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context
-from .account_resolver import resolve_receiving_account, resolve_account_id
+from .account_resolver import resolve_receiving_account, resolve_account_id, resolve_exchange_rate
 from .pg_pos import is_pos_payload, process_pos_sale_atomic
 from .pg_tailoring_engine import (
     resolve_tailoring_axes, build_standard_size_spec,
@@ -46,7 +46,7 @@ def add_order(payload):
                     cust_id = 'CUST-GENERAL'
 
             del_date = clean_str(data.get('delivery_date')) or None
-            curr, rate = clean_str(data.get('currency') or 'YER'), clean_num(data.get('exchange_rate') or 1.0)
+            curr = clean_str(data.get('currency') or 'YER'); rate = resolve_exchange_rate(cur, curr, clean_num(data.get('exchange_rate') or 1.0))
             tot_amt, paid_amt = clean_num(data.get('total_amount') or data.get('total') or 0.0), clean_num(data.get('paid_amount') or data.get('paid') or 0.0)
             base_amt = clean_num(data.get('base_amount') or (tot_amt * rate))
             subtotal, discount, tax = clean_num(data.get('subtotal') or tot_amt), clean_num(data.get('discount') or 0.0), clean_num(data.get('tax') or 0.0)
@@ -141,11 +141,11 @@ def add_order(payload):
             cash_acc = resolve_account_id(cur, raw_acc, currency=curr) if raw_acc else resolve_receiving_account(cur, pay_method, curr)
             receipt_res = None
             if paid_amt > 0:
-                receipt_res = sync_advance_receipt(cur, {'id': f"PAY-{order_id}", 'order_id': order_id, 'order_no': order_no, 'customer_id': cust_id, 'party_name': c_name or 'العميل', 'amount': paid_amt, 'currency': curr, 'exchange_rate': rate, 'base_amount': (paid_amt * rate), 'payment_method': pay_method, 'account_id': cash_acc, 'date': order_date, 'notes': f"دفعة عربون طلب {order_no} ({c_name or 'العميل'})", 'created_by': resolved_user})
+                receipt_res = sync_advance_receipt(cur, {'id': f"PAY-{order_id}", 'order_id': order_id, 'order_no': order_no, 'customer_id': cust_id, 'party_name': c_name or 'العميل', 'amount': paid_amt, 'currency': curr, 'exchange_rate': rate, 'base_amount': (paid_amt * rate), 'payment_method': pay_method, 'account_id': cash_acc, 'date': order_date, 'notes': f"دفعة عربون طلب {order_no} ({c_name or 'العميل'})", 'created_by': resolved_user, 'skip_sync_order': True})
 
             rem_amt = tot_amt - paid_amt
             if rem_amt != 0 and cust_id and cust_id != 'CUST-GENERAL':
-                cur.execute("UPDATE customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (rem_amt, cust_id))
+                cur.execute("UPDATE customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (round(rem_amt * rate, 4), cust_id))
 
             if prod_status not in ('Delivered', 'Cancelled', 'Ready'):
                 c_w, t_w, e_w, f_w, p_w = 0.0, 0.0, 0.0, 0.0, 0.0

@@ -83,7 +83,7 @@ def cancel_order(payload):
 
     with get_db_cursor(commit=True) as cur:
         cur.execute("""
-            SELECT id, order_no, customer_id, order_date, status, total_amount, paid_amount, remaining_amount
+            SELECT id, order_no, customer_id, order_date, status, total_amount, paid_amount, remaining_amount, exchange_rate
             FROM orders WHERE id = %s OR order_no = %s LIMIT 1 FOR UPDATE;
         """, (oid, oid))
         row = cur.fetchone()
@@ -119,10 +119,12 @@ def cancel_order(payload):
         if rem_amt <= 0 and (tot_amt - paid_amt) > 0:
             rem_amt = tot_amt - paid_amt
 
-        if rem_amt > 0 and cust_id and cust_id != 'CUST-GENERAL':
+        ord_rate = to_decimal(row.get('exchange_rate') or 1) or Decimal('1')
+        rem_base = (rem_amt * ord_rate).quantize(Q4, rounding=ROUND_HALF_UP)
+        if rem_base > 0 and cust_id and cust_id != 'CUST-GENERAL':
             cur.execute(
                 "UPDATE customers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;",
-                (rem_amt.quantize(Q4, rounding=ROUND_HALF_UP), cust_id)
+                (rem_base, cust_id)
             )
 
         cur.execute("""

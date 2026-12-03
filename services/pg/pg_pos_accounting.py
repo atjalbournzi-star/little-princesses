@@ -84,7 +84,7 @@ def post_pos_journal_entries(cur, ctx):
     if rem_amt > 0:
         lines.append((ar_acc, f"مدين - رصيد آجل على العميل {c_name} ({order_no})", rem_amt, Decimal('0.0000'), base_rem, Decimal('0.0000')))
         if cust_id != 'CUST-GENERAL':
-            cur.execute("UPDATE public.customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (rem_amt, cust_id))
+            cur.execute("UPDATE public.customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_rem, cust_id))
 
     if tot_amt > 0:
         lines.append((rev_acc, f"دائن - إيراد مبيعات فورية {order_no}", Decimal('0.0000'), tot_amt, Decimal('0.0000'), base_tot))

@@ -197,7 +197,7 @@ def add_purchase(payload):
         if not is_credit:
             post_purchase_payment(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net_paid_orig, net_paid_yer, curr, rate, pay_method, cash_acc, supp_acc, transfer_no, resolved_user)
         elif supp_id:
-            cur.execute("UPDATE suppliers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (net_paid_orig, supp_id))
+            cur.execute("UPDATE suppliers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (net_paid_yer, supp_id))
 
         log_audit_event('purchases', pur_id, 'UPDATE' if ex_pur else 'INSERT', old_values=dict(ex_pur) if ex_pur else None, new_values={'invoice_no': inv_no, 'supplier': supp_name, 'grand_total_yer': grand_total_yer}, user_id=resolved_user, document_no=inv_no, details=f"فاتورة مشتريات {inv_no} من {supp_name}", cur=cur)
 

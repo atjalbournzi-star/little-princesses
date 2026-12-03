@@ -117,13 +117,13 @@ def add_voucher(payload):
 
         existing_v = None
         if pay_id and not pay_id.startswith('RV-NEW') and not pay_id.startswith('PV-NEW'):
-            cur.execute("SELECT id, amount, payment_type, customer_id, supplier_id, payment_no FROM payments WHERE id = %s LIMIT 1 FOR UPDATE;", (pay_id,))
+            cur.execute("SELECT id, amount, base_amount, exchange_rate, payment_type, customer_id, supplier_id, payment_no FROM payments WHERE id = %s LIMIT 1 FOR UPDATE;", (pay_id,))
             existing_v = cur.fetchone()
 
         if existing_v:
             pay_id = existing_v['id']
             pay_no = existing_v.get('payment_no') or pay_no
-            old_amt = clean_num(existing_v.get('amount') or 0.0)
+            old_amt = clean_num(existing_v.get('base_amount') or (clean_num(existing_v.get('amount') or 0.0) * (clean_num(existing_v.get('exchange_rate') or 1.0) or 1.0)))
             if old_amt > 0:
                 if existing_v.get('payment_type') == 'Receipt' and existing_v.get('customer_id'):
                     cur.execute("UPDATE customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (old_amt, existing_v['customer_id']))
@@ -157,10 +157,10 @@ def add_voucher(payload):
 
         if amt > 0:
             if p_type == 'Receipt' and cust_id:
-                cur.execute("UPDATE customers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (amt, cust_id))
-                sync_customer_order_from_voucher(cur, cust_id, voucher_amount=amt, voucher_id=pay_id, voucher_no=pay_no, notes=notes, pay_method=pay_method, p_date=p_date)
+                cur.execute("UPDATE customers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_amt, cust_id))
+                sync_customer_order_from_voucher(cur, cust_id, voucher_amount=base_amt, voucher_id=pay_id, voucher_no=pay_no, notes=notes, pay_method=pay_method, p_date=p_date)
             elif p_type == 'Payment' and supp_id:
-                cur.execute("UPDATE suppliers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (amt, supp_id))
+                cur.execute("UPDATE suppliers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_amt, supp_id))
 
             auto_jv_no = f"AUTO-VCH-{pay_no}"
             deb_acc = resolved_cash_acc if p_type == 'Receipt' else resolved_target_acc

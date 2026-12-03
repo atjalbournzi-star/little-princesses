@@ -81,6 +81,7 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
 
     # تحديث الحقول المالية عند الاعتماد الفعلي للطلب أو سداد دفعة
     assert_period_open(cur, _safe_date(data.get('order_date') or first_m.get('meas_date') or first_m.get('measurement_date')))
+    ex_rate = to_dec(resolve_exchange_rate(cur, curr) or 1); ex_rate = ex_rate if ex_rate > Decimal('0.0000') else Decimal('1.0000')
     cur.execute("""
         UPDATE customers SET
             current_balance = %s, total_amount = %s, deposit_amount = %s,
@@ -90,7 +91,7 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
             model_image = COALESCE(NULLIF(%s, ''), model_image),
             updated_at = CURRENT_TIMESTAMP
         WHERE id = %s;
-    """, (remaining, total_order_amount, deposit, deposit, remaining, prod_id, m_color, m_img, cust_id))
+    """, ((remaining * ex_rate).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP), total_order_amount, deposit, deposit, remaining, prod_id, m_color, m_img, cust_id))
 
     m_ev = _safe_date(data.get('delivery_date') or data.get('event_date') or first_m.get('event_date') or first_m.get('delivery_date') or first_m.get('date'))
     if not m_ev and cust_id:
@@ -98,8 +99,6 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
         mr_d = cur.fetchone()
         if mr_d and mr_d.get('date'): m_ev = _safe_date(mr_d['date'])
     m_ms = _safe_date(data.get('order_date') or first_m.get('meas_date') or first_m.get('measurement_date'))
-    ex_rate = to_dec(resolve_exchange_rate(cur, curr) or 1)
-    if ex_rate <= Decimal('0.0000'): ex_rate = Decimal('1.0000')
     base_ord_amt = (total_order_amount * ex_rate).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
     production_order_nos = []
     actual_order_id = ex_order['id'] if ex_order else (get_next_sequence_number(cur, 'ORD', fallback_prefix='ORD-') if confirm_order else None)
@@ -204,7 +203,7 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
                 cur.execute("UPDATE orders SET subtotal = %s, total_amount = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s RETURNING remaining_amount;", (total_sales, total_order_amount, actual_order_id))
                 ord_ret = cur.fetchone()
                 if ord_ret and ord_ret.get('remaining_amount') is not None: remaining = to_dec(ord_ret['remaining_amount'])
-                cur.execute("UPDATE customers SET current_balance = %s, total_amount = %s, remaining_amount = %s WHERE id = %s;", (remaining, total_order_amount, remaining, cust_id))
+                cur.execute("UPDATE customers SET current_balance = %s, total_amount = %s, remaining_amount = %s WHERE id = %s;", ((remaining * ex_rate).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP), total_order_amount, remaining, cust_id))
     cash_acc = clean_str(data.get('account_id') or ledger_data.get('account_id')) or resolve_receiving_account(cur, pay_method, curr)
     receipt_voucher = None
     if deposit > 0 and (actual_order_id or order_no or is_existing):

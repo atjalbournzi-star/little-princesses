@@ -97,8 +97,8 @@ def deliver_and_settle_order(payload):
                 WHERE order_id = %s OR production_order_no = %s OR id = %s OR production_order_no = 'PO-' || %s;
             """, (real_order_id, f"PO-{order_no}", real_order_id, order_no))
 
-            if cust_id and collected_amt > 0:
-                cur.execute("UPDATE customers SET current_balance = GREATEST(0.0, COALESCE(current_balance, 0.0) - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (collected_amt + discount_amt, cust_id))
+            if cust_id and (collected_amt > 0 or discount_amt > 0):
+                cur.execute("UPDATE customers SET current_balance = GREATEST(0.0, COALESCE(current_balance, 0.0) - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (round((collected_amt + discount_amt) * (clean_num(order.get('exchange_rate') or 1.0) or 1.0), 4), cust_id))
 
             auto_credit_all_stages_commissions(cur, real_order_id, order_no, child_name)
 
@@ -185,7 +185,7 @@ def reverse_order_delivery(payload):
         real_order_id = order['id']
         order_no = order.get('order_no') or real_order_id
 
-        cur.execute("SELECT amount, account_id FROM payments WHERE order_id = %s AND COALESCE(status, '') != 'Cancelled' AND payment_type IN ('Receipt', 'Final_Receipt', 'Final_Settlement') AND notes ILIKE '%%تسليم نهائي%%' ORDER BY created_at DESC LIMIT 1;", (real_order_id,))
+        cur.execute("SELECT amount, COALESCE(base_amount, amount) AS base_amount, account_id FROM payments WHERE order_id = %s AND COALESCE(status, '') != 'Cancelled' AND payment_type IN ('Receipt', 'Final_Receipt', 'Final_Settlement') AND notes ILIKE '%%تسليم نهائي%%' ORDER BY created_at DESC LIMIT 1;", (real_order_id,))
         p_row = cur.fetchone()
         if p_row:
             from .pg_ifrs_reversal import reverse_journals_by_ref
@@ -208,7 +208,7 @@ def reverse_order_delivery(payload):
             """, (p_amt, p_amt, real_order_id))
 
             if order.get('customer_id'):
-                cur.execute("UPDATE customers SET current_balance = current_balance + %s WHERE id = %s;", (p_amt, order['customer_id']))
+                cur.execute("UPDATE customers SET current_balance = current_balance + %s WHERE id = %s;", (clean_num(p_row.get('base_amount') or p_amt), order['customer_id']))
         else:
             cur.execute("UPDATE orders SET status = 'جاهز للتسليم 🛍️', production_status = 'Ready', updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (real_order_id,))
 

@@ -14,12 +14,14 @@ def sync_customer_order_from_voucher(cur, cust_id, voucher_amount=0.0, voucher_i
     # 1. إجمالي المقبوض الفعلي من سندات القبض غير الملغاة
     cur.execute("""
         SELECT COALESCE(SUM(amount), 0) as total_receipts,
+               COALESCE(SUM(COALESCE(base_amount, amount * COALESCE(exchange_rate, 1))), 0) as total_receipts_base,
                MAX(currency) as last_currency
         FROM payments
         WHERE customer_id = %s AND payment_type = 'Receipt' AND status NOT IN ('Cancelled', 'reversed');
     """, (cust_id,))
     p_row = cur.fetchone()
     total_receipts = clean_num(p_row.get('total_receipts') if p_row else 0.0)
+    total_receipts_base = clean_num(p_row.get('total_receipts_base') if p_row else 0.0)
     order_currency = clean_str(p_row.get('last_currency') if p_row else None) or 'YER'
 
     # 2. فحص القياسات والموديلات لتحديد إجمالي القيمة المستحقة للطلب
@@ -86,12 +88,14 @@ def sync_customer_order_from_voucher(cur, cust_id, voucher_amount=0.0, voucher_i
     order_notes = notes or (f"طلب تفصيل - {first_model_name}" if first_model_name else "طلب تفصيل ومقاسات")
 
     # 4. تحديث رصيد العميل فقط لمنع تلويث جدول العملاء ببيانات الطلبات والفساتين
+    ord_rate = clean_num(ex_order.get('exchange_rate') if ex_order else 1.0) or 1.0
+    remaining_base = max(0.0, round(total_order_amount * ord_rate, 4) - total_receipts_base)
     cur.execute("""
         UPDATE customers SET
             current_balance = %s,
             updated_at = CURRENT_TIMESTAMP
         WHERE id = %s;
-    """, (remaining_amount, cust_id))
+    """, (remaining_base, cust_id))
 
     # 5. تحديث أو إنشاء سجل الطلب دون الكتابة فوق اللون أو الموديل المحدد بالطلب
     actual_order_id = None

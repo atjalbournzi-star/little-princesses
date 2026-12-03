@@ -54,11 +54,11 @@ def reverse_voucher(payload):
             """, (resolved_user, reason, rev_entry_no, f" | [ملغى بقيد عكسي {rev_entry_no}: {reason}]", p_row['id']))
             if amt > 0 and p_row.get('payment_type') == 'Receipt' and p_row.get('customer_id'):
                 cur.execute("UPDATE customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;",
-                            (amt, p_row['customer_id']))
+                            (base_amt, p_row['customer_id']))
                 sync_customer_order_from_voucher(cur, p_row['customer_id'])
             elif amt > 0 and p_row.get('payment_type') == 'Payment' and p_row.get('supplier_id'):
                 cur.execute("UPDATE suppliers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;",
-                            (amt, p_row['supplier_id']))
+                            (base_amt, p_row['supplier_id']))
 
         if j_row:
             cur.execute("UPDATE journal_entries SET status = 'Reversed', notes = COALESCE(notes, '') || %s WHERE id = %s;",

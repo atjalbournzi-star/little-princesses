@@ -126,9 +126,11 @@ def cancel_purchase(payload):
             Decimal('0'),
             (to_decimal(p_row.get('original_amount')) + to_decimal(p_row.get('shipping_cost')) + to_decimal(p_row.get('transfer_fee'))) - to_decimal(p_row.get('discount'))
         ).quantize(Q4, rounding=ROUND_HALF_UP)
+        ex_rate = to_decimal(p_row.get('exchange_rate') or 1) or Decimal('1')
+        net_paid_yer = to_decimal(p_row.get('grand_total_yer')) or (net_paid * ex_rate).quantize(Q4, rounding=ROUND_HALF_UP)
         is_credit = ('آجل' in str(p_row.get('payment_method') or '')) or ('credit' in str(p_row.get('payment_method') or '').lower())
         if is_credit and supp_id and supp_id != 'SUPP-GENERAL':
-            cur.execute("UPDATE suppliers SET current_balance = GREATEST(0, current_balance - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (net_paid, supp_id))
+            cur.execute("UPDATE suppliers SET current_balance = GREATEST(0, current_balance - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (net_paid_yer, supp_id))
 
         cur.execute("UPDATE purchases SET receipt_status = 'Cancelled', payment_status = 'Cancelled', notes = COALESCE(notes, '') || ' | [ملغاة وموثقة في سجل التدقيق]' WHERE id = %s;", (actual_id,))
         refresh_chart_balances_atomic(cur)

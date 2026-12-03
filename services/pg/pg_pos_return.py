@@ -161,7 +161,7 @@ def return_pos_order_atomic(order_ref, payload=None):
         paid_amt = min(tot_amt, max(Decimal('0.0000'), _d(order.get('paid_amount') or 0)))
         rem_amt = max(Decimal('0.0000'), tot_amt - paid_amt)
         curr, rate = clean_str(order.get('currency') or 'YER'), _d(order.get('exchange_rate') or 1.0)
-        base_tot = (tot_amt * rate).quantize(DEC_4, rounding=ROUND_HALF_UP)
+        base_tot, base_rem = (tot_amt * rate).quantize(DEC_4, rounding=ROUND_HALF_UP), (rem_amt * rate).quantize(DEC_4, rounding=ROUND_HALF_UP)
 
         rev_acc, ar_acc = _resolve_account_dynamic(cur, 'rev'), _resolve_account_dynamic(cur, 'ar')
         refund_splits = _resolve_refund_splits(cur, order, paid_amt, order.get('payment_method'), curr)
@@ -193,7 +193,7 @@ def return_pos_order_atomic(order_ref, payload=None):
             jv_ret_no = _insert_balanced_entry(cur, get_next_sequence_number(cur, 'JV', fallback_prefix='JV-'), return_date, f"قيد مرتجع مبيعات POS {order_no} ({reason})", rev_acc, cr_main, tot_amt, base_tot, 'POSReturn', order_id, curr, rate, reason, user_fk_id, rev_lines)
 
         if rem_amt > 0 and order.get('customer_id') and order['customer_id'] != 'CUST-GENERAL':
-            cur.execute("UPDATE public.customers SET current_balance = GREATEST(0.0, COALESCE(current_balance, 0.0) - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (rem_amt, order['customer_id']))
+            cur.execute("UPDATE public.customers SET current_balance = GREATEST(0.0, COALESCE(current_balance, 0.0) - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_rem, order['customer_id']))
 
         jv_cogs_no = None
         if total_cogs > 0:
