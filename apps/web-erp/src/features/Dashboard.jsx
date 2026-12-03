@@ -66,7 +66,7 @@ export function Dashboard({
   const DeliveriesComp = UpcomingDeliveriesCard || LivePipeline;
 
   return (
-    <div className="px-2.5 pb-2.5 pt-1.5 mt-0.5 space-y-2 animate-fadeIn text-right font-sans overflow-x-hidden select-none" dir="rtl">
+    <div className="pb-2 space-y-2.5 animate-fadeIn text-right font-sans overflow-x-hidden select-none" dir="rtl">
       {/* المستوى 1: شريط الفلترة والتنبيهات المدمج (h-9) */}
       {HeaderComp && (
         <HeaderComp
@@ -95,7 +95,7 @@ export function Dashboard({
       )}
 
       {/* المستوى 3: مساحة العمليات المقسمة (60% أوامر وتسليمات / 40% تدفق تشغيلي ومخطط) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
         {/* الجانب الأيمن (60%): مواعيد التسليم ورادار المشغل */}
         <div className="lg:col-span-7">
           {DeliveriesComp && (
