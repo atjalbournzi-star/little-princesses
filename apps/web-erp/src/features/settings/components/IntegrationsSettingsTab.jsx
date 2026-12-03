@@ -15,7 +15,7 @@ export function IntegrationsSettingsTab({
     tailoringUpdate: 'مرحباً {customer_name}، فستانكم في مرحلة {stage} الآن بأيدي أمهر خياطينا ✨'
   });
 
-  const [testPhone, setTestPhone] = useState('776773458');
+  const [testPhone, setTestPhone] = useState('');
 
   const handleSave = () => {
     setMessageTemplates(templates);
@@ -148,7 +148,7 @@ export function IntegrationsSettingsTab({
             value={testPhone}
             onChange={e => setTestPhone(InputSanitizers ? InputSanitizers.sanitizePhone(e.target.value) : e.target.value)}
             className="h-8 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[11px] outline-none text-slate-900 dark:text-white text-left"
-            placeholder="776773458"
+            placeholder=""
           />
         </div>
         <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">

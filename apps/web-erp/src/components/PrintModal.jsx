@@ -25,7 +25,7 @@ export function PrintModal({ order, customer, measurements, product, products, i
         shortName: 'ERP Master',
         tagline: 'نظام تخطيط موارد المؤسسات المتكامل',
         commercialRegister: '1010-009283',
-        phone: '776773458',
+        phone: '',
         address: 'اليمن - الإدارة العامة',
         systemIcon: '🏢'
       };

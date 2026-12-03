@@ -24,7 +24,7 @@ import { BrandService } from '../brandService.js';
     return {
       name: merged.company_name || merged.name || 'نظام الإدارة المتكامل',
       tagline: merged.tagline || merged.tradeName || 'دار أزياء وتفصيل فساتين الأميرات الراقية | عراقة التصميم وأناقة الطفولة',
-      phone: merged.phone || '776773458',
+      phone: merged.phone || '',
       address: merged.address || 'اليمن - صنعاء - شارع حدة',
       logo_url: (!rawLogo || rawLogo === 'logo.png') ? 'logo.svg' : rawLogo
     };

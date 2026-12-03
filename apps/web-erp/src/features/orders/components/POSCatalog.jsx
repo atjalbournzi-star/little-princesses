@@ -1,9 +1,7 @@
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
-
 // src/features/orders/components/POSCatalog.jsx
 // منطقة استعراض الكتالوج والبحث وقارئ الباركود لشاشة نقاط البيع
-
 export function POSCatalog({
   products = [],
   cart = [],
@@ -22,7 +20,6 @@ export function POSCatalog({
   onOpenNewOrder
 }) {
   const currCode = CurrencyService.getActiveCurrencyDef(currencyDisplay).code || '';
-
   const dynamicCategories = React.useMemo(() => {
     const srcList = (posCategories && posCategories.length > 0)
       ? posCategories
@@ -33,7 +30,6 @@ export function POSCatalog({
       .filter(Boolean);
     return ['الكل', ...Array.from(new Set(cleanCats))];
   }, [posCategories, products]);
-
   const filteredProducts = React.useMemo(() => {
     return (products || [])
       .filter(p => p && typeof p === 'object')
@@ -50,7 +46,6 @@ export function POSCatalog({
         return matchCat && (!s || (p.name || '').toLowerCase().includes(s) || (p.style_code || '').toLowerCase().includes(s) || (p.season_collection || '').toLowerCase().includes(s) || varMatch);
       });
   }, [products, posCategory, posSearch]);
-
   return (
     <div className="w-full h-full flex flex-col min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 shadow-xs transition-colors">
       {/* 1. Search & Category Row (Fixed, No Scroll) */}
@@ -73,7 +68,6 @@ export function POSCatalog({
               <span>إضافة</span>
             </button>
           </form>
-
           <div className="relative w-40 sm:w-48 shrink-0">
             <input
               type="text" value={posSearch}
@@ -94,7 +88,6 @@ export function POSCatalog({
             </button>
           )}
         </div>
-
         {/* Category tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 shrink-0">
           {dynamicCategories.map(cat => (
@@ -113,7 +106,6 @@ export function POSCatalog({
           ))}
         </div>
       </div>
-
       {/* 2. Product Cards Grid */}
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 content-start auto-rows-max pb-2">
         {filteredProducts.length === 0 ? (

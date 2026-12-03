@@ -115,7 +115,7 @@ export function PrintTemplatesTab({
             {config.showLogo && (
               <div className="text-xs font-bold text-slate-900 dark:text-white">👑 {formData?.companyName || 'نظام الإدارة المتكامل'}</div>
             )}
-            <div className="text-[10px] text-slate-500 dark:text-slate-400">{formData?.tagline || 'أزياء فاخرة'} - {formData?.phone || '776773458'}</div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400">{formData?.tagline || 'أزياء فاخرة'} - {formData?.phone || ''}</div>
             <div className="border-b border-dashed border-slate-200 dark:border-slate-700 pb-1.5 text-[10px]">فاتورة مبيعات #ORD-2026-001</div>
             <div className="text-right text-[10px] space-y-0.5">
               <div className="flex justify-between"><span>العميل:</span><span className="font-sans font-bold">سمو الأميرة</span></div>

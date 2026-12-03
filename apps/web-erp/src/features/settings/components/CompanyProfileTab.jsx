@@ -72,7 +72,7 @@ export function CompanyProfileTab({
             </div>
             <div>
               <label className={labelCls}>رقم الهاتف الرسمي *</label>
-              <input type="text" required className={inputCls + " font-mono tabular-nums"} value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} placeholder="776773458" dir="ltr" style={{textAlign:'right'}} />
+              <input type="text" required className={inputCls + " font-mono tabular-nums"} value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} placeholder="" dir="ltr" style={{textAlign:'right'}} />
             </div>
             <div>
               <label className={labelCls}>العنوان / المقر الرئيسي *</label>

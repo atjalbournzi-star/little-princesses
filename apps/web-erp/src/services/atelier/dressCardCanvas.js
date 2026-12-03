@@ -38,7 +38,7 @@ export function renderDressCardToCanvas(data) {
 
     ctx.fillStyle = '#64748b';
     ctx.font = '600 13px Cairo, Tahoma';
-    ctx.fillText(`هاتف: ${d.brand?.phone || '776773458'}  |  العنوان: ${d.brand?.address || 'صنعاء - شارع حدة'}`, 1080, 134);
+    ctx.fillText(`هاتف: ${d.brand?.phone || ''}  |  العنوان: ${d.brand?.address || 'صنعاء - شارع حدة'}`, 1080, 134);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#8F2A87';

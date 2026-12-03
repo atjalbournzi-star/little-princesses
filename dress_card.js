@@ -10,7 +10,7 @@ const Template = (typeof window !== 'undefined' && window.DressCardTemplate) || 
 function getActiveBrand(apiBrand) {
   if (typeof Parser.getActiveBrand === 'function') return Parser.getActiveBrand(apiBrand);
   if (typeof window.getActiveBrand === 'function') return window.getActiveBrand(apiBrand);
-  return { name: 'مؤسسة الأميرات الصغيرات', phone: '776773458', address: 'اليمن - صنعاء - شارع حدة', logo_url: 'logo.png' };
+  return { name: 'مؤسسة الأميرات الصغيرات', phone: '', address: 'اليمن - صنعاء - شارع حدة', logo_url: 'logo.png' };
 }
 
 async function fetchDressCardData(orderId) {
@@ -66,7 +66,7 @@ function updateDressCardDOM(d) {
   const brand = d.brand || {};
   setT('brandName', brand.name || 'دار الأميرات الصغيرات للأزياء الفاخرة');
   setT('brandTagline', 'دار أزياء وتفصيل فساتين الأميرات الراقية | عراقة التصميم وأناقة الطفولة');
-  setT('brandPhone', brand.phone || '776773458');
+  setT('brandPhone', brand.phone || '');
   setT('brandAddress', brand.address || 'اليمن - صنعاء - شارع حدة');
 
   const logoImg = document.getElementById('brandLogoImg');

@@ -16,7 +16,6 @@ export function useSettingsActions({
   const [isSaving, setIsSaving] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
   const [isWiping, setIsWiping] = useState(false);
-
   // ── تطبيق المظهر ──
   const applyTheme = useCallback((mode) => {
     setThemeMode(mode);
@@ -32,7 +31,6 @@ export function useSettingsActions({
       window.dispatchEvent(new CustomEvent('lp:themeChanged', { detail: { theme: mode } }));
     } catch(e) {}
   }, [setThemeMode]);
-
   // ── حفظ إعدادات المنشأة ──
   const handleSaveProfile = useCallback(async (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -50,12 +48,10 @@ export function useSettingsActions({
         if (v) localStorage.setItem(k, v);
       });
       localStorage.setItem('lp_theme', themeMode);
-
       if (CurrencyService) {
         if (parseFloat(sarRate) > 0) CurrencyService.setRate('SAR', parseFloat(sarRate));
         if (parseFloat(usdRate) > 0) CurrencyService.setRate('USD', parseFloat(usdRate));
       }
-
       const payload = {
         company_name: formData.companyName, phone: formData.phone, address: formData.address,
         fiscal_date: formData.fiscalDate, email: formData.email, theme_mode: themeMode,
@@ -63,7 +59,6 @@ export function useSettingsActions({
         base_currency: localCurrency ? localCurrency.code : CurrencyService.BASE_CURRENCY,
         rates: { [CurrencyService.BASE_CURRENCY]: 1.0, SAR: parseFloat(sarRate) || 142.0, USD: parseFloat(usdRate) || 535.0 }
       };
-
       if (settingsAPI && settingsAPI.saveSettings) {
         const res = await settingsAPI.saveSettings(payload);
         showToast && showToast(res?.message || '✅ تم حفظ إعدادات المنشأة والمظهر بنجاح 🏢');

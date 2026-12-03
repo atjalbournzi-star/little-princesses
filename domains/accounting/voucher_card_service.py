@@ -79,7 +79,7 @@ def format_voucher_for_card(v: dict) -> dict:
         'brand_subtitle': 'وثيقة مالية معتمدة عبر النظام المحاسبي الموحد',
         'brand_tax_id': str(company.get('commercial_register') or 'CR-1010-009283'),
         'brand_address': brand_address or 'اليمن - صنعاء',
-        'brand_phone': brand_phone or '776773458',
+        'brand_phone': brand_phone or '',
         'brand_email': brand_email,
         'brand_logo': brand_logo,
         'verify_hash': verify_hash,

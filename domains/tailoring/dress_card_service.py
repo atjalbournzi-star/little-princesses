@@ -100,7 +100,7 @@ def get_dress_card_payload(target_id: str) -> dict:
     brand_info = {
         'name': 'مؤسسة الأميرات الصغيرات',
         'tagline': 'دار أزياء وتفصيل فساتين الأميرات الراقية | عراقة التصميم وأناقة الطفولة',
-        'phone': '776773458',
+        'phone': '',
         'address': 'اليمن - صنعاء - شارع حدة',
         'logo_url': 'logo.svg'
     }

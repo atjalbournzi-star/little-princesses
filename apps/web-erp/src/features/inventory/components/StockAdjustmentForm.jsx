@@ -1,10 +1,8 @@
 import React from 'react';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 import { CurrencyService } from '../../../services/currencyService.js';
-
 // src/features/inventory/components/StockAdjustmentForm.jsx
 // نموذج تسوية فروقات الجرد وتالف الأقمشة وتوليد القيود المحاسبية التلقائية
-
 export function StockAdjustmentForm({
   adjustingItem,
   inventory = [],
@@ -26,7 +24,6 @@ export function StockAdjustmentForm({
   const u = inventoryUtils || {};
   const resolvedCurr = currencyDisplay || CurrencyService.getActiveCurrencyDef()?.display || '';
   const [warehouses, setWarehouses] = React.useState(() => (Array.isArray(u.WAREHOUSES) ? [...u.WAREHOUSES] : []));
-
   React.useEffect(() => {
     if (!adjustingItem) return;
     if (Array.isArray(u.WAREHOUSES) && u.WAREHOUSES.length > 0) {
@@ -37,7 +34,6 @@ export function StockAdjustmentForm({
       });
     }
   }, [adjustingItem]);
-
   if (!adjustingItem) {
     return (
       <div className="p-4 rounded-xl border text-center text-xs font-semibold" style={{ borderColor: 'var(--lp-ws-border)', color: 'var(--lp-ws-text-muted)' }}>

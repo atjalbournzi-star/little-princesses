@@ -3,15 +3,12 @@ import { createPortal } from 'react-dom';
 import { authAPI } from '../services/api/authApi.js';
 import { BrandService } from '../services/brandService.js';
 import { PlumOrganicBackdrop } from './launcher/PlumOrganicBackdrop.jsx';
-
 export function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
   const hasSession = typeof window !== 'undefined' && Boolean(window.localStorage && window.localStorage.getItem('erp_auth_token'));
-
   useEffect(() => {
     if (!isOpen) return;
     setPassword('');
@@ -25,17 +22,13 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, hasSession, onClose]);
-
   const [brandProfile, setBrandProfile] = useState(() => BrandService.getProfile());
-
   useEffect(() => {
     const onBrand = (e) => { if (e.detail) setBrandProfile(e.detail); };
     window.addEventListener('erp:brandProfileChanged', onBrand);
     return () => window.removeEventListener('erp:brandProfileChanged', onBrand);
   }, []);
-
   if (!isOpen) return null;
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim()) {
@@ -44,7 +37,6 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
     }
     setLoading(true);
     setError('');
-
     try {
       const res = await authAPI.login(username.trim(), password);
       if (res && res.success) {
@@ -60,11 +52,9 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
       setLoading(false);
     }
   };
-
   const brandName = brandProfile?.name || brandProfile?.company_name || '';
   const brandShort = brandProfile?.shortName || '';
   const brandSubtitle = [brandName, brandShort].filter(Boolean).join(' — ');
-
   const cardNode = (
     <div
       className="relative z-10 w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl border overflow-hidden flex flex-col backdrop-blur-xl"
