@@ -30,7 +30,7 @@ export const SUITE_DEFINITIONS = [
     title: 'المحاسبة والمالية',
     subtitle: 'الدليل المحاسبي، السندات، القيود، والتقارير المالية',
     iconKey: 'finance',
-    tabIds: ['accounts', 'vouchers', 'expenses', 'journal', 'reports'],
+    tabIds: ['accounts', 'vouchers', 'expenses', 'reports'],
   },
   {
     id: 'marketing',
@@ -60,7 +60,7 @@ const SCREEN_DESCRIPTIONS = {
   vouchers: 'سندات القبض والصرف وإقفال الصندوق',
   expenses: 'توثيق المصروفات التشغيلية والإدارية',
   journal: 'سجل القيود اليومية وميزان المراجعة',
-  reports: 'قائمة الدخل والمركز المالي والتحليلات',
+  reports: 'قائمة الدخل، المركز المالي، وسجل القيود',
   marketing: 'إدارة الحملات التسويقية وتحليل النمو',
   dashboard: 'مؤشرات الأداء اللحظية والملخص التنفيذي',
   hr: 'ملفات الكادر والحضور ومسيرات الرواتب',

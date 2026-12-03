@@ -72,12 +72,12 @@ export function AdvancesModal({
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-4">
                 <label className={labelCls}>مبلغ السلفة <span className="text-rose-500">*</span></label>
                 <input type="number" min="1" step="any" value={advanceAmount} onChange={(e) => setAdvanceAmount(e.target.value)} required placeholder="0.00" dir="ltr" className={`${inputCls} font-mono font-bold text-emerald-700 dark:text-emerald-400`} />
               </div>
-              <div>
+              <div className="sm:col-span-8">
                 <label className={labelCls}>الخزينة المنصرف منها <span className="text-rose-500">*</span></label>
                 <TreasuryAccountSelect value={advanceBox} onChange={setAdvanceBox} mode="all" currency="ALL" className={inputCls} required />
               </div>

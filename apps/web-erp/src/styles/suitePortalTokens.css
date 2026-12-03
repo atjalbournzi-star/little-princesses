@@ -189,3 +189,8 @@ html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.
 html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell.lp-workspace-shell.lp-workspace-shell header.lp-suite-topbar.lp-suite-topbar.lp-suite-topbar .lp-suite-notif-slot > div > button {
   height: 28px !important; width: 28px !important; padding: 0 !important;
 }
+
+/* Crystal Modal Header Close Button Contrast Fix */
+html:not(.dark) .lp-crm-portal-header button.lp-crm-btn-secondary,
+html:not(.dark) #root .lp-workspace-shell.lp-workspace-shell .lp-crm-portal-header button.lp-crm-btn-secondary { color: #4E083C !important; }
+html.dark .lp-crm-portal-header button.lp-crm-btn-secondary { color: #E2E8F0 !important; }

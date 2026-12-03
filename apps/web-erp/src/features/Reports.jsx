@@ -18,7 +18,7 @@ import { CurrencyService } from '../services/currencyService.js';
 export function Reports({
   orders = [], expenses = [], vouchers = [], journal = [],
   accounts = [], purchases = [], customers = [], inventory = [],
-  products = [], showToast, currency
+  products = [], setJournal, setAccounts, employees = [], initialFinancialSubTab = null, showToast, currency
 }) {
   const brandProfile = BrandService.getProfile();
   const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
@@ -40,12 +40,16 @@ export function Reports({
     isTBLoading = false, isGLLoading = false
   } = useData({ orders, expenses, vouchers, journal, accounts, purchases, customers, inventory, products, currency }) || {};
 
+  React.useEffect(() => {
+    if (initialFinancialSubTab) { setActiveTab('financial'); setFinancialSubTab(initialFinancialSubTab); }
+  }, [initialFinancialSubTab, setActiveTab, setFinancialSubTab]);
+
   const { getTabTitle, handleExportExcel, handlePrint } = useExport({
     activeTab, financialSubTab, statementType, selectedLedgerAcc,
     dateRange, reportCurrency, brandProfile, accounts,
     pnlData, balanceSheetData, trialBalanceData, generalLedgerRows,
     cashBankReconciliation, statementData, dailySalesData, modelProfitabilityData,
-    productionStats, inventoryStats, inventory, orders, showToast
+    productionStats, inventoryStats, inventory, orders, filteredJournal, showToast
   });
 
   const testedCount = activeTab === 'financial'
@@ -116,6 +120,13 @@ export function Reports({
           selectedLedgerAcc={selectedLedgerAcc}
           setSelectedLedgerAcc={setSelectedLedgerAcc}
           accounts={accounts}
+          filteredJournal={filteredJournal}
+          setJournal={setJournal}
+          setAccounts={setAccounts}
+          customers={customers}
+          purchases={purchases}
+          employees={employees}
+          showToast={showToast}
         />
       )}
 

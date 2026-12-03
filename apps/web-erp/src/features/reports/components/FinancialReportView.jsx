@@ -1,13 +1,15 @@
 import React from 'react';
 import { FinancialBalanceSheetView } from './FinancialBalanceSheetView.jsx';
 import { FinancialStatementsView } from './FinancialStatementsView.jsx';
+import { FinancialJournalRegisterView } from './FinancialJournalRegisterView.jsx';
 
 export function FinancialReportView({
   financialSubTab, setFinancialSubTab,
   pnlData, balanceSheetData, trialBalanceData,
   generalLedgerRows, cashBankReconciliation, statementData, statementType,
   reportCurrency, fmtMoney, targetCode, isTBLoading, isGLLoading,
-  selectedLedgerAcc, setSelectedLedgerAcc, accounts = []
+  selectedLedgerAcc, setSelectedLedgerAcc, accounts = [],
+  filteredJournal = [], setJournal, setAccounts, customers = [], purchases = [], employees = [], showToast
 }) {
   const subTabs = [
     { id: 'pnl', label: 'قائمة الدخل والأرباح (P&L)' },
@@ -15,6 +17,7 @@ export function FinancialReportView({
     { id: 'trial_balance', label: 'ميزان المراجعة بالمجاميع والأرصدة' },
     { id: 'general_ledger', label: 'دفتر الأستاذ العام' },
     { id: 'statements', label: 'كشوفات المطابقات والذمم' },
+    { id: 'journal_register', label: 'سجل القيود اليومية' },
   ];
 
   const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-3.5 py-2.5 min-h-[64px] transition-all flex items-center justify-between gap-2 min-w-0';
@@ -141,6 +144,9 @@ export function FinancialReportView({
 
       {(financialSubTab === 'general_ledger' || financialSubTab === 'statements') && (
         <FinancialStatementsView subTab={financialSubTab} generalLedgerRows={generalLedgerRows} cashBankReconciliation={cashBankReconciliation} statementData={statementData} statementType={statementType} targetCode={targetCode} reportCurrency={reportCurrency} fmtMoney={fmtMoney} isGLLoading={isGLLoading} selectedLedgerAcc={selectedLedgerAcc} setSelectedLedgerAcc={setSelectedLedgerAcc} accounts={accounts} />
+      )}
+      {financialSubTab === 'journal_register' && (
+        <FinancialJournalRegisterView filteredJournal={filteredJournal} accounts={accounts} setJournal={setJournal} setAccounts={setAccounts} customers={customers} purchases={purchases} employees={employees} showToast={showToast} reportCurrency={reportCurrency} fmtMoney={fmtMoney} targetCode={targetCode} />
       )}
     </div>
   );
