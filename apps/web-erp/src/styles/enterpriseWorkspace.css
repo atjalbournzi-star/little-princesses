@@ -15,11 +15,13 @@ html:not(.dark) #root,
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-/* Override index.css .fixed.inset-0[class*="z-"] (9999 + blur) strictly for .lp-ambient-backdrop */
-#root .lp-workspace-shell .lp-ambient-backdrop,
-.lp-ambient-backdrop.fixed.inset-0[class*="z-"] {
+/* Position ambient light backdrop behind content without matching .fixed.inset-0[class*="z-"] */
+html #root .lp-workspace-shell > .lp-ambient-backdrop {
   position: fixed !important;
-  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
   z-index: -10 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;

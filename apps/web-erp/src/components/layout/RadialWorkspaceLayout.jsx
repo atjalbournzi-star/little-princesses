@@ -39,7 +39,7 @@ export function RadialWorkspaceLayout({
     >
       {/* Isolated Ambient Light Backdrop Strictly Behind All Foreground Content */}
       <div
-        className="lp-ambient-backdrop fixed inset-0 -z-10 pointer-events-none select-none overflow-hidden"
+        className="lp-ambient-backdrop pointer-events-none select-none overflow-hidden"
         aria-hidden="true"
       >
         <div className="lp-ambient-orb-1 absolute -top-32 right-[6%] w-[560px] h-[560px] rounded-full" />
