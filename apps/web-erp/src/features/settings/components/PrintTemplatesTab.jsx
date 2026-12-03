@@ -35,21 +35,21 @@ export function PrintTemplatesTab({
   ];
 
   return (
-    <div className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 shadow-xs space-y-2 select-none text-right" dir="rtl">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs space-y-3 select-none text-right" dir="rtl">
       {/* رأس التبويب الموحد */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-1.5">
           <svg className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
           </svg>
-          <h3 className="font-bold text-[11.5px] text-slate-800 dark:text-slate-100">
+          <h3 className="font-extrabold text-[12.5px] text-slate-900 dark:text-slate-100">
             تخصيص قوالب الطباعة والفواتير وبطاقات التشغيل
           </h3>
         </div>
         <button
           type="button"
           onClick={handleSave}
-          className="h-6 px-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-md font-medium text-[10.5px] shadow-xs transition flex items-center gap-1 cursor-pointer shrink-0"
+          className="lp-brand-cta h-8 px-4 rounded-full font-bold text-[11px] shadow-xs transition flex items-center gap-1 cursor-pointer shrink-0"
         >
           <span>💾</span>
           <span>حفظ إعدادات القوالب</span>
@@ -59,17 +59,17 @@ export function PrintTemplatesTab({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
         {/* عمود خيارات التخصيص */}
         <div className="lg:col-span-7 space-y-2">
-          <div className="bg-slate-50 dark:bg-[#0B132B] border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 space-y-1.5">
+          <div className="bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-1.5">
             <h4 className="font-bold text-xs text-slate-900 dark:text-white">أنواع القوالب المدعومة</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {templates.map(t => (
                 <div
                   key={t.id}
                   onClick={() => setSelectedPreview(t.id)}
-                  className={`p-2 rounded-lg border cursor-pointer transition ${
+                  className={`p-3 rounded-2xl border cursor-pointer transition ${
                     selectedPreview === t.id
-                      ? 'border-pink-500 bg-white dark:bg-[#111C38] ring-1 ring-pink-500/30'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C38] hover:border-slate-400'
+                      ? 'border-rose-300 dark:border-pink-700 bg-rose-50/40 dark:bg-slate-900 ring-1 ring-rose-300/60'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-300'
                   }`}
                 >
                   <div className="font-bold text-xs text-slate-900 dark:text-white">{t.name}</div>
@@ -79,19 +79,19 @@ export function PrintTemplatesTab({
             </div>
           </div>
 
-          <div className="bg-slate-50 dark:bg-[#0B132B] border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 space-y-2 text-xs">
+          <div className="bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">
             <h4 className="font-bold text-slate-900 dark:text-white">عناصر وترويسة الفاتورة</h4>
             <div className="space-y-1.5">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={config.showLogo} onChange={e => setConfig({...config, showLogo: e.target.checked})} className="rounded text-pink-600" />
+                <input type="checkbox" checked={config.showLogo} onChange={e => setConfig({...config, showLogo: e.target.checked})} className="rounded accent-rose-600" />
                 <span className="font-medium text-slate-700 dark:text-slate-300 text-[11px]">إظهار شعار المنشأة الرسمي في الترويسة</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={config.showQr} onChange={e => setConfig({...config, showQr: e.target.checked})} className="rounded text-pink-600" />
+                <input type="checkbox" checked={config.showQr} onChange={e => setConfig({...config, showQr: e.target.checked})} className="rounded accent-rose-600" />
                 <span className="font-medium text-slate-700 dark:text-slate-300 text-[11px]">تضمين باركود التحقق الرقمي (QR Code) المتوافق</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={config.showTerms} onChange={e => setConfig({...config, showTerms: e.target.checked})} className="rounded text-pink-600" />
+                <input type="checkbox" checked={config.showTerms} onChange={e => setConfig({...config, showTerms: e.target.checked})} className="rounded accent-rose-600" />
                 <span className="font-medium text-slate-700 dark:text-slate-300 text-[11px]">إظهار شروط وسياسة الاستبدال والبروفات</span>
               </label>
             </div>
@@ -102,16 +102,16 @@ export function PrintTemplatesTab({
                 rows={2}
                 value={config.footerText}
                 onChange={e => setConfig({...config, footerText: e.target.value})}
-                className="w-full p-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C38] text-slate-900 dark:text-white outline-none text-[11px]"
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none text-[11px]"
               />
             </div>
           </div>
         </div>
 
         {/* عمود المعاينة المباشرة */}
-        <div className="lg:col-span-5 bg-slate-50 dark:bg-[#0B132B] border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 flex flex-col items-center justify-center">
+        <div className="lg:col-span-5 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col items-center justify-center">
           <span className="text-[10.5px] font-bold text-slate-600 dark:text-slate-400 mb-1.5">معاينة مباشرة للقالب ({selectedPreview.toUpperCase()})</span>
-          <div className="w-full max-w-[240px] bg-white dark:bg-[#111C38] p-3 rounded-lg border border-slate-200 dark:border-slate-700 shadow-xs text-center text-xs space-y-2 font-mono">
+          <div className="w-full max-w-[240px] bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs text-center text-xs space-y-2 font-mono">
             {config.showLogo && (
               <div className="text-xs font-bold text-slate-900 dark:text-white">👑 {formData?.companyName || 'نظام الإدارة المتكامل'}</div>
             )}

@@ -74,9 +74,9 @@ export function IntegrityRadarTab({ showToast }) {
   return (
     <div className="space-y-2 select-none text-right animate-fadeIn" dir="rtl">
       {/* ── شريط الرادار العلوي ── */}
-      <div className="p-2.5 bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-lg flex flex-wrap items-center justify-between gap-2 shadow-xs">
+      <div className="p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm">
+          <div className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">
             📡
           </div>
           <div>
@@ -98,7 +98,7 @@ export function IntegrityRadarTab({ showToast }) {
             type="button"
             onClick={() => { fetchRadar(); fetchPeriods(); }}
             disabled={loadingRadar}
-            className="h-7 px-2.5 text-[11px] font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 rounded-md transition cursor-pointer flex items-center gap-1"
+            className="h-8 px-3.5 text-[11px] font-bold bg-white hover:bg-rose-50/60 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-full transition cursor-pointer flex items-center gap-1"
           >
             <span className={loadingRadar ? 'animate-spin' : ''}>🔄</span>
             <span>{loadingRadar ? 'جارِ الفحص...' : 'إعادة الفحص'}</span>
@@ -111,10 +111,10 @@ export function IntegrityRadarTab({ showToast }) {
         {(radar?.equations || []).map((eq) => {
           const isOk = eq.status === 'HEALTHY';
           return (
-            <div key={eq.id} className="p-2 bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-lg space-y-1">
+            <div key={eq.id} className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xs space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{eq.title}</span>
-                <span className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded ${isOk ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 text-rose-600'}`}>
+                <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full ${isOk ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 text-rose-600'}`}>
                   {isOk ? 'متزن 🟢' : 'فارق 🔴'}
                 </span>
               </div>
@@ -131,7 +131,7 @@ export function IntegrityRadarTab({ showToast }) {
       </div>
 
       {/* ── لوحة إدارة قفل الفترات المحاسبية ── */}
-      <div className="bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 space-y-2">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <span className="text-sm">🔒</span>
@@ -145,7 +145,7 @@ export function IntegrityRadarTab({ showToast }) {
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-md">
+        <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
           <table className="w-full text-[11px] text-right">
             <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
               <tr>
@@ -161,11 +161,11 @@ export function IntegrityRadarTab({ showToast }) {
                 const isLocked = Boolean(p.is_locked);
                 const isProcessing = togglingKey === p.period_key;
                 return (
-                  <tr key={p.period_key} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition">
+                  <tr key={p.period_key} className="h-9 hover:bg-rose-50/35 dark:hover:bg-slate-800/30 transition">
                     <td className="p-1.5 font-bold text-slate-800 dark:text-slate-200">{p.period_key}</td>
                     <td className="p-1.5 text-slate-600 dark:text-slate-400">{p.start_date} إلى {p.end_date}</td>
                     <td className="p-1.5">
-                      <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${isLocked ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50'}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLocked ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50'}`}>
                         {isLocked ? '🔒 مقفلة' : '🔓 مفتوحة للترحيل'}
                       </span>
                     </td>
@@ -175,7 +175,7 @@ export function IntegrityRadarTab({ showToast }) {
                         type="button"
                         onClick={() => handleToggleLock(p)}
                         disabled={isProcessing}
-                        className={`px-2 py-0.5 text-[10.5px] font-sans font-medium rounded transition cursor-pointer ${isLocked ? 'bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'}`}
+                        className={`h-7 px-3 text-[10.5px] font-sans font-bold rounded-full transition cursor-pointer ${isLocked ? 'bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'}`}
                       >
                         {isProcessing ? 'جارِ...' : (isLocked ? 'فتح الفترة 🔓' : 'إقفال الفترة 🔒')}
                       </button>
