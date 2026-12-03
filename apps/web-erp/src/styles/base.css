@@ -13,20 +13,19 @@ body {
   letter-spacing: -0.01em;
   background-color: #F8FAFC;
   color: #0F172A;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
-html.dark, html.dark body { background-color: #0f172a !important; color: #f8fafc !important; }
-html.dark .bg-white, html.dark .bg-white\/90, html.dark .bg-white\/95 { background-color: #1e293b !important; color: #f8fafc !important; }
-html.dark .bg-\[\#FAFAFB\], html.dark .bg-neutral-canvas { background-color: #0f172a !important; color: #f8fafc !important; }
+html.dark, html.dark body { background-color: var(--lp-ws-canvas, #150713) !important; color: var(--lp-ws-text, #F7EEF6) !important; }
+html.dark .bg-white, html.dark .bg-white\/90, html.dark .bg-white\/95 { background-color: var(--lp-ws-surface-solid, #261024) !important; color: var(--lp-ws-text, #F7EEF6) !important; }
+html.dark .bg-\[\#FAFAFB\], html.dark .bg-neutral-canvas { background-color: var(--lp-ws-surface-muted, #1B0919) !important; color: var(--lp-ws-text, #F7EEF6) !important; }
 html.dark .text-\[\#25232A\], html.dark .text-neutral-title { color: #f8fafc !important; }
 html.dark .text-\[\#6F6B75\], html.dark .text-neutral-muted { color: #94a3b8 !important; }
-html.dark .border-\[\#E8E5EA\], html.dark .border-neutral-border { border-color: #263248 !important; }
+html.dark .border-\[\#E8E5EA\], html.dark .border-neutral-border { border-color: var(--lp-ws-border, rgba(244, 196, 232, 0.14)) !important; }
 html.dark header { background-color: #1e293b !important; border-color: #263248 !important; }
 html.dark aside { background-color: #0f172a !important; border-color: #263248 !important; }
-html.dark input, html.dark select, html.dark textarea { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+html.dark input, html.dark select, html.dark textarea { background-color: var(--lp-ws-input-bg, #120510) !important; color: var(--lp-ws-text, #F7EEF6) !important; border-color: var(--lp-ws-input-border, rgba(244, 196, 232, 0.18)) !important; }
 html.dark input::placeholder, html.dark textarea::placeholder { color: #64748b !important; }
-html.dark table tbody tr { background-color: #1e293b !important; }
-html.dark table tbody tr:hover { background-color: #334155 !important; }
+html.dark table tbody tr { background-color: var(--lp-ws-surface-solid, #261024) !important; }
+html.dark table tbody tr:hover { background-color: var(--lp-ws-surface-hover, #2E142B) !important; }
 html.dark .kpi-header, html.dark .kpi-number { color: #f8fafc !important; }
 
 html, body, #root { height: 100% !important; width: 100% !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }

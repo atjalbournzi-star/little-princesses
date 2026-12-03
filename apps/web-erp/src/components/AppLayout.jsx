@@ -1,5 +1,6 @@
 // AppLayout.jsx — Main Application Shell & Master Layout Coordinator (ES Module)
 
+import { applyThemeMode } from '../utils/themeBootstrap.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { BrandService } from '../services/brandService.js';
 import { CurrencyService } from '../services/currencyService.js';
@@ -76,12 +77,7 @@ export function AppLayout({
 
   const toggleTheme = () => {
     const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
-    try {
-      localStorage.setItem('lp_theme', next);
-      document.documentElement.classList.toggle('dark', next === 'dark');
-      if (document.body) document.body.classList.toggle('dark', next === 'dark');
-      window.dispatchEvent(new CustomEvent('lp:themeChanged', { detail: { theme: next } }));
-    } catch (e) {}
+    applyThemeMode(next);
   };
 
   const currentCurr = systemCurrency || CURRENCY_OPTS[0];

@@ -8,6 +8,7 @@ import { HeaderUtils } from '../header/headerUtils.js';
 import { useWatchdogAlerts } from '../app/useWatchdogAlerts.js';
 import { DEFINITIONS as CURRENCY_DEFS } from '../../services/currency/currencyRates.js';
 import { settingsAPI } from '../../services/api/systemApi.js';
+import { applyThemeMode } from '../../utils/themeBootstrap.js';
 
 export function SuiteTopbarControls({
   currentUser,
@@ -52,15 +53,9 @@ export function SuiteTopbarControls({
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    try {
-      localStorage.setItem('lp_theme', next);
-      document.documentElement.classList.toggle('dark', next === 'dark');
-      if (document.body) document.body.classList.toggle('dark', next === 'dark');
-      window.dispatchEvent(new CustomEvent('lp:themeChanged', { detail: { theme: next } }));
-      if (settingsAPI?.saveSettings) {
-        settingsAPI.saveSettings({ theme_mode: next }).catch(() => {});
-      }
-    } catch (e) {}
+    applyThemeMode(next, {
+      onPersist: (m) => settingsAPI?.saveSettings && settingsAPI.saveSettings({ theme_mode: m }).catch(() => {}),
+    });
   };
 
   const handleSelectCurrency = (curr) => {

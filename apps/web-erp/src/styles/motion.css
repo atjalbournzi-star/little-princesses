@@ -88,6 +88,14 @@
   animation: erp-step-fade-kf 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+html.lp-theme-switching *,
+html.lp-theme-switching *::before,
+html.lp-theme-switching *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn,
   .erp-modal-backdrop,

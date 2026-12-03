@@ -39,8 +39,8 @@ html.dark #root .lp-workspace-shell .lp-suite-topbar {
   border: 1px solid var(--lp-topbar-border) !important;
   border-radius: var(--lp-radius-pill) !important;
   box-shadow: var(--lp-topbar-shadow) !important;
-  backdrop-filter: blur(18px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
   overflow-x: visible;
   max-width: 100%;
 }
@@ -76,26 +76,22 @@ html:not(.dark) #root .lp-workspace-shell :is(
   background-color: var(--lp-ws-glass-surface) !important;
   border-radius: var(--lp-radius-panel) !important;
   box-shadow: var(--lp-ws-card-shadow) !important;
-  backdrop-filter: blur(18px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 #root .lp-workspace-shell .lp-crm-portal-footer { border-bottom-left-radius: var(--lp-radius-panel); border-bottom-right-radius: var(--lp-radius-panel); }
 
-/* KPI & Command Cards: 20px Squircle + Frosted Blur + Elevation */
-#root .lp-workspace-shell :is(
-  .lp-crm-kpi-card, .lp-inv-pillar-card, .lp-crystal-kpi-card,
-  .rounded-xl.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-crm-section-box):not(.lp-ambient-backdrop),
-  div.rounded-lg.border:not(.rounded-full):not(.bg-\[\#090D16\]):not(.lp-ambient-backdrop)
-):not(.lp-ambient-backdrop) {
+/* KPI & Command Cards: 20px Squircle + Clean Crisp Elevation (Zero nested GPU blur) */
+#root .lp-workspace-shell :is(.lp-crm-kpi-card, .lp-inv-pillar-card, .lp-crystal-kpi-card) {
   background-color: var(--lp-ws-glass-surface) !important;
   border-color: var(--lp-ws-border) !important;
   border-radius: var(--lp-radius-card) !important;
   box-shadow: var(--lp-ws-card-shadow) !important;
-  backdrop-filter: blur(18px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 #root .lp-workspace-shell :is(.lp-crm-kpi-card, .lp-inv-pillar-card, .card-interactive, .luxury-card) {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease, background-color 220ms ease;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
 }
 #root .lp-workspace-shell :is(.lp-crm-kpi-card, .lp-inv-pillar-card, .card-interactive, .luxury-card):hover {
   background-color: var(--lp-ws-surface-hover) !important;

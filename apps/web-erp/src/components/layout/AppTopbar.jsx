@@ -1,3 +1,4 @@
+import { applyThemeMode } from '../../utils/themeBootstrap.js';
 import React from 'react';
 import { UiIcons } from '../icons/UiIcons.jsx';
 
@@ -40,12 +41,7 @@ export function AppTopbar({
 
   const toggleTheme = () => {
     const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
-    try {
-      localStorage.setItem('lp_theme', next);
-      document.documentElement.classList.toggle('dark', next === 'dark');
-      if (document.body) document.body.classList.toggle('dark', next === 'dark');
-      window.dispatchEvent(new CustomEvent('lp:themeChanged', { detail: { theme: next } }));
-    } catch(e) {}
+    applyThemeMode(next);
   };
 
   const currencyOpts = [{ code: 'YER', symbol: '﷼', label: 'ريال يمني', display: 'YER ﷼' }, { code: 'SAR', symbol: '﷼', label: 'ريال سعودي', display: 'SAR ﷼' }, { code: 'USD', symbol: '$', label: 'دولار أمريكي', display: 'USD $' }];

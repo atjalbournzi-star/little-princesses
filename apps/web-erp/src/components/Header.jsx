@@ -1,3 +1,4 @@
+import { applyThemeMode } from '../utils/themeBootstrap.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from './Icons.jsx';
 import { BrandHeader } from './header/BrandHeader.jsx';
@@ -77,20 +78,9 @@ export function Header({
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    try {
-      localStorage.setItem('lp_theme', next);
-      if (next === 'dark') {
-        document.documentElement.classList.add('dark');
-        document.body && document.body.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-        document.body && document.body.classList.remove('dark');
-      }
-      window.dispatchEvent(new CustomEvent('lp:themeChanged', { detail: { theme: next } }));
-      if (settingsAPI && settingsAPI.saveSettings) {
-        settingsAPI.saveSettings({ theme_mode: next }).catch(() => {});
-      }
-    } catch(e) {}
+    applyThemeMode(next, {
+      onPersist: (m) => settingsAPI?.saveSettings && settingsAPI.saveSettings({ theme_mode: m }).catch(() => {}),
+    });
   };
 
   const user = currentUser || { id: 1, username: 'admin', full_name: 'المدير العام', role: 'admin', role_label: 'المدير العام' };
