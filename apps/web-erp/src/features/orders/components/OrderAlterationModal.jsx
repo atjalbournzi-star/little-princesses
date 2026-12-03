@@ -38,34 +38,34 @@ export function OrderAlterationModal({
     });
   };
 
-  const inputCls = "w-full h-11 px-3.5 py-2.5 rounded-xl border border-[#E8E5EA] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#25232A] dark:text-slate-100 text-xs font-medium outline-none focus:border-purple-600";
-  const labelCls = "block text-xs font-semibold text-[#25232A] dark:text-slate-200 mb-1.5";
+  const inputCls = "w-full h-9 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-slate-100 text-xs font-medium outline-none focus:border-fuchsia-600";
+  const labelCls = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn" dir="rtl">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E8E5EA] dark:border-slate-800 space-y-4 text-right">
+      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 text-right">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#E8E5EA] dark:border-slate-800">
+        <div className="lp-crm-portal-header flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-[#B0005A] text-white flex items-center justify-center text-xl shadow-xs">
+            <div className="lp-mini-medallion w-9 h-9 rounded-full flex items-center justify-center text-base shadow-xs">
               ✂️
             </div>
             <div>
-              <h3 className="text-sm font-black text-[#25232A] dark:text-slate-100">تذكرة تعديل بروفة ومقاس (Fitting Alteration Ticket)</h3>
-              <p className="text-[11px] text-[#6F6B75] dark:text-slate-400">
+              <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">تذكرة تعديل بروفة ومقاس (Fitting Alteration Ticket)</h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 طلب: {order.order_no || order.id} • {order.customer_name}
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 text-gray-600 dark:text-slate-300 flex items-center justify-center font-bold text-sm cursor-pointer">✕</button>
+          <button onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold text-xs cursor-pointer">✕</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="p-5 space-y-3">
           {/* Dress preview */}
-          <div className="p-3 bg-purple-50/70 dark:bg-purple-950/30 rounded-xl border border-purple-200 dark:border-purple-800/50 flex items-center justify-between text-xs">
+          <div className="lp-crm-section-box p-3 bg-rose-50/60 dark:bg-pink-950/30 rounded-2xl border border-rose-200 dark:border-pink-800/50 flex items-center justify-between text-xs">
             <div className="space-y-0.5">
-              <span className="font-bold text-[#25232A] dark:text-slate-100">{order.product_name || 'فستان'}</span>
-              <span className="text-[10.5px] text-[#6F6B75] dark:text-slate-400 block">للأميرة: {order.child_name || 'الأميرة'}</span>
+              <span className="font-bold text-slate-900 dark:text-slate-100">{order.product_name || 'فستان'}</span>
+              <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block">للأميرة: {order.child_name || 'الأميرة'}</span>
             </div>
             <span className="font-mono text-purple-700 dark:text-purple-300 font-bold bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
               {order.order_no || order.id}
@@ -74,7 +74,7 @@ export function OrderAlterationModal({
 
           {/* Reason */}
           <div>
-            <label className={labelCls}>سبب ووجه التعديل المطلوب <span className="text-[#D64545] font-bold">*</span></label>
+            <label className={labelCls}>سبب ووجه التعديل المطلوب <span className="text-rose-600 font-bold">*</span></label>
             <select value={alterationForm.reason} onChange={e => setAlterationForm({ ...alterationForm, reason: e.target.value })} className={inputCls}>
               <option value="مقاس غير مضبوط (ضيق/واسع)">مقاس غير مضبوط (ضيق / واسع)</option>
               <option value="طول الفستان (طويل/قصير)">طول الفستان (طويل / قصير)</option>
@@ -87,13 +87,13 @@ export function OrderAlterationModal({
 
           {/* Notes */}
           <div>
-            <label className={labelCls}>ملاحظات التعديل الدقيقة للورشة والخياط <span className="text-[#D64545] font-bold">*</span></label>
+            <label className={labelCls}>ملاحظات التعديل الدقيقة للورشة والخياط <span className="text-rose-600 font-bold">*</span></label>
             <textarea
               required
               rows="3"
               value={alterationForm.notes}
               onChange={e => setAlterationForm({ ...alterationForm, notes: e.target.value })}
-              className="w-full p-3 rounded-xl border border-[#E8E5EA] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-[#25232A] dark:text-slate-100 outline-none focus:border-purple-600 resize-none"
+              className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-purple-600 resize-none"
             ></textarea>
           </div>
 
@@ -120,10 +120,10 @@ export function OrderAlterationModal({
 
           {/* Submit */}
           <div className="pt-2 flex items-center gap-2">
-            <button type="submit" disabled={submittingAlteration} className="flex-1 py-3 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+            <button type="submit" disabled={submittingAlteration} className="lp-brand-cta no-lift flex-1 h-9 px-4 rounded-full font-bold text-xs shadow-xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
               <span>{submittingAlteration ? 'جاري الحفظ...' : '✂️ قيد التذكرة وإرسالها للمشغل'}</span>
             </button>
-            <button type="button" onClick={onClose} className="py-3 px-4 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 text-gray-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer">
+            <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift h-9 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer">
               إلغاء
             </button>
           </div>

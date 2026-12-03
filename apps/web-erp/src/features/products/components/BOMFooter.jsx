@@ -17,20 +17,20 @@ export function BOMFooter({
   const profitSign = profitNum > 0 ? "+" : "";
 
   return (
-    <div className="h-10 min-h-[40px] px-4 border-t border-[#CBD5E1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0F172A] flex items-center justify-between shrink-0 select-none">
+    <div className="lp-crm-portal-footer h-11 min-h-[44px] px-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 select-none">
       {/* 1. يمين: زر الإلغاء */}
       <button
         type="button"
         onClick={onClose}
-        className="h-7 px-3 text-xs text-[#334155] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white rounded-lg border border-[#CBD5E1] dark:border-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-800/80 transition cursor-pointer"
+        className="lp-crm-btn-secondary no-lift h-8 px-4 text-xs font-bold text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-700 transition cursor-pointer"
       >
         إلغاء
       </button>
 
       {/* 2. المنتصف: ملخص التكلفة والربح الحي */}
-      <div className="text-[11px] font-semibold text-[#334155] dark:text-slate-300 flex items-center gap-2">
+      <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
         <span>التكلفة:</span>
-        <span className="text-[#0F172A] dark:text-white font-mono font-bold">{formattedCost} {currencyLabel}</span>
+        <span className="text-slate-900 dark:text-white font-mono font-bold">{formattedCost} {currencyLabel}</span>
         <span className="text-slate-400 dark:text-slate-600 px-0.5">|</span>
         <span>الربح المتوقع:</span>
         <span className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">
@@ -42,7 +42,7 @@ export function BOMFooter({
       <button
         type="submit"
         disabled={isSaving}
-        className="h-8 px-4 text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white rounded-lg shadow-md flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+        className="lp-brand-cta no-lift h-8 px-4 text-xs font-bold rounded-full shadow-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
       >
         <span>{isSaving ? "⏳" : "💾"}</span>
         <span>{isSaving ? "جارٍ الحفظ..." : (editId ? "حفظ التعديلات" : "اعتماد وحفظ الموديل")}</span>

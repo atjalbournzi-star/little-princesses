@@ -88,8 +88,8 @@ export function ProductBasicInfoForm({
     return Boolean(aliases[sz] && selectedSizes.includes(aliases[sz]));
   };
 
-  const inputCls = "w-full h-7 px-2.5 rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-[#0F172A] dark:text-white placeholder-[#64748B] outline-none focus:border-pink-500 transition font-medium";
-  const labelCls = "block text-[11px] font-semibold text-[#334155] dark:text-slate-300 mb-0.5";
+  const inputCls = "w-full h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-pink-500 transition font-medium";
+  const labelCls = "block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5";
 
   return (
     <div className="flex-1 overflow-hidden p-2.5 space-y-1.5 min-h-0 select-none flex flex-col justify-between" dir="rtl">
@@ -110,7 +110,7 @@ export function ProductBasicInfoForm({
         </div>
         <div>
           <div className="flex items-center justify-between mb-0.5">
-            <label className="text-[11px] font-semibold text-[#334155] dark:text-slate-300">كود SKU الذكي</label>
+            <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">كود SKU الذكي</label>
             <button type="button" onClick={generateNewSmartCode} title="توليد كود تلقائي جديد" className="text-[10px] text-pink-600 dark:text-pink-400 hover:text-pink-700 dark:hover:text-pink-300 flex items-center gap-0.5 cursor-pointer font-bold">
               <span>🔄 تلقائي</span>
             </button>
@@ -131,7 +131,7 @@ export function ProductBasicInfoForm({
         </div>
         <div>
           <div className="flex items-center justify-between mb-0.5">
-            <label className="text-[11px] font-semibold text-[#334155] dark:text-slate-300">التصنيف الفني</label>
+            <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">التصنيف الفني</label>
             <button type="button" onClick={() => setShowAddCat(p => !p)} className="text-[10px] text-pink-600 dark:text-pink-400 hover:text-pink-700 dark:hover:text-pink-300 font-bold flex items-center gap-0.5 cursor-pointer" title="إضافة تصنيف فني جديد">
               <span>{showAddCat ? '✕ إلغاء' : '+ إضافة تصنيف'}</span>
             </button>
@@ -150,7 +150,7 @@ export function ProductBasicInfoForm({
                 {availableCategories.map(c => <option key={c} value={c}>{c}</option>)}
                 {category && !availableCategories.includes(category) && <option value={category}>{category}</option>}
               </select>
-              <button type="button" onClick={() => setShowAddCat(true)} className="h-7 w-7 bg-[#F1F5F9] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-pink-600 dark:text-pink-400 border border-[#CBD5E1] dark:border-slate-700 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer" title="إضافة تصنيف فني جديد">+</button>
+              <button type="button" onClick={() => setShowAddCat(true)} className="h-7 w-7 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-pink-600 dark:text-pink-400 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer" title="إضافة تصنيف فني جديد">+</button>
             </div>
           )}
         </div>
@@ -164,28 +164,28 @@ export function ProductBasicInfoForm({
       {/* 3. Row 3: Media & Available Sizes (2-Column Grid) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-        <div onClick={() => fileInputRef.current?.click()} className="p-2 bg-[#F8FAFC] dark:bg-slate-900/70 border border-[#CBD5E1] dark:border-slate-800 hover:border-pink-500/70 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition select-none group" title="انقر هنا لرفع أو استبدال صورة الموديل">
+        <div onClick={() => fileInputRef.current?.click()} className="p-2 lp-crm-section-box bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-pink-500/70 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition select-none group" title="انقر هنا لرفع أو استبدال صورة الموديل">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#CBD5E1] dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0 group-hover:border-pink-500/80 transition">
+            <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0 group-hover:border-pink-500/80 transition">
               {imageUrl ? <img src={imageUrl} alt="" className="w-full h-full object-contain" /> : <svg className="w-5 h-5 text-slate-400 group-hover:text-pink-500 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>}
             </div>
             <div className="min-w-0 text-right">
-              <span className="text-[11px] font-bold text-[#0F172A] dark:text-slate-200 block truncate group-hover:text-pink-600 dark:group-hover:text-pink-300">{imageUrl ? "تغيير صورة الموديل" : "رفع صورة الموديل 📷"}</span>
-              <span className="text-[9.5px] text-[#64748B] dark:text-slate-400 block truncate">{imageUrl ? "انقر للاستبدال" : "انقر لاختيار الصورة"}</span>
+              <span className="text-[11px] font-bold text-slate-900 dark:text-slate-200 block truncate group-hover:text-pink-600 dark:group-hover:text-pink-300">{imageUrl ? "تغيير صورة الموديل" : "رفع صورة الموديل 📷"}</span>
+              <span className="text-[9.5px] text-slate-500 dark:text-slate-400 block truncate">{imageUrl ? "انقر للاستبدال" : "انقر لاختيار الصورة"}</span>
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
-            <button type="button" onClick={() => fileInputRef.current?.click()} className="h-6 px-2.5 text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[#0F172A] dark:text-white rounded-md cursor-pointer border border-[#CBD5E1] dark:border-slate-700">{imageUrl ? "تغيير" : "رفع"}</button>
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="h-6 px-2.5 text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-900 dark:text-white rounded-md cursor-pointer border border-slate-200 dark:border-slate-700">{imageUrl ? "تغيير" : "رفع"}</button>
             {imageUrl && <button type="button" onClick={removeImage} className="h-6 px-2 text-[10px] font-bold bg-red-50 dark:bg-red-600/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-600/50 rounded-md transition cursor-pointer border border-red-200 dark:border-red-500/30">حذف</button>}
           </div>
         </div>
 
         {/* Left Card: Available Sizes */}
-        <div className="p-2 bg-[#F8FAFC] dark:bg-slate-900/70 border border-[#CBD5E1] dark:border-slate-800 rounded-xl flex flex-col justify-center gap-1">
-          <span className="text-[11px] text-[#334155] dark:text-slate-300 font-semibold">المقاسات المتاحة:</span>
+        <div className="p-2 lp-crm-section-box bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col justify-center gap-1">
+          <span className="text-[11px] text-slate-700 dark:text-slate-300 font-semibold">المقاسات المتاحة:</span>
           <div className="flex items-center gap-1 flex-wrap">
             {currentSizes.map(size => (
-              <button key={size} type="button" onClick={() => toggleSize && toggleSize(size)} className={`h-6 px-2 rounded-md text-[10px] font-mono font-bold transition-all cursor-pointer ${isSizeActive(size) ? 'bg-pink-600 text-white shadow-md ring-1 ring-pink-400 font-extrabold' : 'bg-white dark:bg-slate-800 text-[#334155] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white border border-[#CBD5E1] dark:border-slate-700'}`}>
+              <button key={size} type="button" onClick={() => toggleSize && toggleSize(size)} className={`h-6 px-2 rounded-md text-[10px] font-mono font-bold transition-all cursor-pointer ${isSizeActive(size) ? 'bg-pink-600 text-white shadow-md ring-1 ring-pink-400 font-extrabold' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700'}`}>
                 {size}
               </button>
             ))}
@@ -194,11 +194,11 @@ export function ProductBasicInfoForm({
       </div>
 
       {/* 4. Row 4: Dedicated Custom Colors Container */}
-      <div className="p-2 bg-[#F8FAFC] dark:bg-slate-900/70 border border-[#CBD5E1] dark:border-slate-800 rounded-xl space-y-1">
-        <span className="text-[11px] text-[#334155] dark:text-slate-300 font-semibold block">الألوان المعتمدة للموديل:</span>
+      <div className="p-2 lp-crm-section-box bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl space-y-1">
+        <span className="text-[11px] text-slate-700 dark:text-slate-300 font-semibold block">الألوان المعتمدة للموديل:</span>
         <div className="flex items-center gap-2">
-          <input type="text" value={customColorInput} onChange={e => setCustomColorInput(e.target.value)} onKeyDown={handleKeyDown} className="h-7 flex-1 text-xs px-2.5 bg-white dark:bg-slate-800 border border-[#CBD5E1] dark:border-slate-700 rounded-lg text-[#0F172A] dark:text-white placeholder-[#64748B] outline-none focus:border-pink-500 font-medium" />
-          <button type="button" onClick={handleAddCustomColor} className="h-7 px-3 bg-pink-600 hover:bg-pink-500 text-white rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 shrink-0">+ إضافة لون</button>
+          <input type="text" value={customColorInput} onChange={e => setCustomColorInput(e.target.value)} onKeyDown={handleKeyDown} className="h-7 flex-1 text-xs px-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-pink-500 font-medium" />
+          <button type="button" onClick={handleAddCustomColor} className="lp-brand-cta no-lift h-7 px-3 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1 shrink-0">+ إضافة لون</button>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap min-h-[22px]">
           {(selectedColors || []).length > 0 ? (selectedColors || []).map((color, idx) => (
@@ -206,7 +206,7 @@ export function ProductBasicInfoForm({
               <span>{typeof color === 'object' && color !== null ? (color.name || color.color || color.label || JSON.stringify(color)) : String(color)}</span>
               <button type="button" onClick={() => removeColor(color)} className="text-pink-600 dark:text-pink-400 hover:text-pink-900 dark:hover:text-white font-bold cursor-pointer text-sm leading-none">&times;</button>
             </span>
-          )) : <span className="text-[10px] text-[#64748B] dark:text-slate-500 italic">لم يتم إضافة ألوان بعد (أضف ألوان الموديل بالأعلى)</span>}
+          )) : <span className="text-[10px] text-slate-500 dark:text-slate-500 italic">لم يتم إضافة ألوان بعد (أضف ألوان الموديل بالأعلى)</span>}
         </div>
       </div>
     </div>

@@ -28,7 +28,7 @@ export function ProductBomMatrix({
   };
   const sizes = seg.sizes || ['1-2Y', '3-5Y', '6-9Y', '10-13Y'];
   const sizeLabels = seg.sizeLabels || {};
-  const inputCls = "h-9 px-2 rounded-xl border border-[#E8E5EA] dark:border-slate-700 bg-[#FAFAFB] dark:bg-slate-900 text-xs text-[#25232A] dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 outline-none transition";
+  const inputCls = "h-9 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 outline-none transition";
 
   const [localInv, setLocalInv] = React.useState(() => (Array.isArray(inventory) && inventory.length ? inventory : (getActiveInventory() || [])));
 
@@ -179,7 +179,7 @@ export function ProductBomMatrix({
       </div>
 
       {/* ملخص تكلفة الخامات التقديرية بحسب المقاسات */}
-      <div className="p-3 bg-white dark:bg-slate-950/80 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2 shrink-0 shadow-xs">
+      <div className="lp-crm-section-box p-3 bg-white dark:bg-slate-950/80 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2 shrink-0 shadow-xs">
         <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">
           📊 ملخص تكلفة الخامات المحتسبة لكل مقاس:
         </span>
