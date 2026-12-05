@@ -49,13 +49,13 @@ export function FinancialReportView({
 
   return (
     <div className="space-y-2.5 animate-fadeIn">
-      <div className="print-hidden lp-crm-portal-card flex items-center gap-1 overflow-x-auto no-scrollbar bg-white dark:bg-[#111C38] p-1.5 rounded-[20px] border border-slate-200 dark:border-slate-800 select-none shrink-0">
+      <div className="print-hidden lp-crm-portal-card flex flex-wrap items-center gap-1 bg-white dark:bg-[#111C38] p-1.5 rounded-[20px] border border-slate-200 dark:border-slate-800 select-none shrink-0">
         {subTabs.map((tab) => {
           const isActive = financialSubTab === tab.id;
           return (
             <button
               key={tab.id} type="button" onClick={() => setFinancialSubTab(tab.id)}
-              className={`h-7 px-3.5 rounded-full text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 border ${
+              className={`h-7 px-2.5 rounded-full text-[10.5px] xl:text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 border ${
                 isActive
                   ? 'lp-brand-active bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-600 dark:text-white dark:border-pink-500 shadow-2xs'
                   : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
