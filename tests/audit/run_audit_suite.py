@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (26/26: T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2 + E1..E2 + I1..I3 + C1..C3 + FA1..FA2 + R1..R2)
+# Permanent Zero-Pollution DBA, CPA & AppSec Audit Suite Runner (32/32: T1..R2 + MT1..MT2 + SEC1..SEC4)
 
 import sys
 from pathlib import Path
@@ -65,6 +65,12 @@ from tests.audit.test_multitenancy_adversarial import (
     run_mt1_erp_core_idor_spoofing_sqli_and_rls,
     run_mt2_satellites_storage_backup_and_concurrency,
 )
+from tests.audit.test_appsec_pentest import (
+    run_sec1_media_idor_auth_and_traversal,
+    run_sec2_auth_bruteforce_jwt_and_mass_assignment,
+    run_sec3_sqli_uploads_and_error_masking,
+    run_sec4_xss_sinks_and_formula_injection,
+)
 
 
 def run_reconciliation_10(cur):
@@ -111,6 +117,10 @@ def main():
         ("R2_FINANCIAL_STATEMENTS_CF_AND_CLOSING", run_r2_financial_statements_cashflow_and_year_end_closing),
         ("MT1_MULTITENANCY_IDOR_SPOOF_SQLI_RLS", run_mt1_erp_core_idor_spoofing_sqli_and_rls),
         ("MT2_SATELLITES_STORAGE_BACKUP_CONCURRENCY", run_mt2_satellites_storage_backup_and_concurrency),
+        ("SEC1_MEDIA_IDOR_AUTH_AND_TRAVERSAL", run_sec1_media_idor_auth_and_traversal),
+        ("SEC2_AUTH_BRUTEFORCE_JWT_AND_MASS_ASSIGN", run_sec2_auth_bruteforce_jwt_and_mass_assignment),
+        ("SEC3_SQLI_UPLOADS_AND_ERROR_MASKING", run_sec3_sqli_uploads_and_error_masking),
+        ("SEC4_XSS_SINKS_AND_FORMULA_INJECTION", run_sec4_xss_sinks_and_formula_injection),
     ]
     lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {len(tests)}/{len(tests)}) ==="]
     passed = 0

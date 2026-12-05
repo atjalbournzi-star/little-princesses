@@ -17,6 +17,9 @@ _GENERIC_500 = 'حدث خطأ داخلي في خدمة استوديو المقا
 
 
 def studio_error_response(exc: Exception, *, status_code: int = 500, extra: dict = None, allow_client_msg: bool = False):
+    if exc.__class__.__name__ == "RequestEntityTooLarge" or getattr(exc, "code", None) == 413:
+        msg_413 = "\u062d\u062c\u0645 \u0627\u0644\u0645\u0644\u0641 \u064a\u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u062d\u062f \u0627\u0644\u0645\u0633\u0645\u0648\u062d (10MB)"
+        return jsonify({"success": False, "error": msg_413, "message": msg_413}), 413
     raw = str(exc or '').strip()
     _LOGGER.warning('Studio route error [%s]: %s', type(exc).__name__, raw[:300])
     is_client = allow_client_msg or isinstance(exc, (ValueError, KeyError, LookupError))

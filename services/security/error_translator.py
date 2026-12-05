@@ -42,6 +42,10 @@ def translate_shield_error(exc):
     """
     msg = str(exc or "")
 
+    # 0a. Payload Too Large (HTTP 413 from Flask/Werkzeug MAX_CONTENT_LENGTH)
+    if exc.__class__.__name__ == "RequestEntityTooLarge" or getattr(exc, "code", None) == 413:
+        return 413, "\u062d\u062c\u0645 \u0627\u0644\u0645\u0644\u0641 \u0623\u0648 \u0627\u0644\u0637\u0644\u0628 \u064a\u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u062d\u062f \u0627\u0644\u0623\u0642\u0635\u0649 \u0627\u0644\u0645\u0633\u0645\u0648\u062d \u0628\u0647"
+
     # 0. Unauthorized (Missing / Invalid Token)
     if isinstance(exc, UnauthorizedError):
         return 401, msg or "يرجى تسجيل الدخول للوصول إلى هذا المورد"

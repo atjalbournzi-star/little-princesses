@@ -19,6 +19,9 @@ _MSG_INTERNAL = 'حدث خطأ داخلي في خدمة التسويق والن�
 
 def safe_error_response(exc: Exception, *, default_code: int = 500, extra: dict = None):
     """Logs internal details server-side and returns a sanitized Arabic error JSON to clients."""
+    if exc.__class__.__name__ == "RequestEntityTooLarge" or getattr(exc, "code", None) == 413:
+        msg_413 = "\u062d\u062c\u0645 \u0627\u0644\u0637\u0644\u0628 \u064a\u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u062d\u062f \u0627\u0644\u0645\u0633\u0645\u0648\u062d (5MB)"
+        return jsonify({"success": False, "error": msg_413, "message": msg_413}), 413
     detail = str(exc or '').strip()
     _MKT_LOG.warning('Marketing route error [%s]: %s', type(exc).__name__, detail[:300])
     low = detail.lower()
