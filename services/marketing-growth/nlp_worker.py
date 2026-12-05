@@ -149,7 +149,7 @@ def process_webhook_event(event_id: str, platform: str, payload: dict):
                         comment_id, sentiment, sentiment_cause, intent_category,
                         extracted_product, extracted_color, dialect
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (comment_id) DO NOTHING;
+                    ON CONFLICT (tenant_id, comment_id) DO NOTHING;
                 """, (
                     comment_id, nlp['sentiment'], nlp['sentiment_cause'],
                     nlp['intent_category'], nlp['extracted_product'], nlp['extracted_color'], nlp['dialect'],

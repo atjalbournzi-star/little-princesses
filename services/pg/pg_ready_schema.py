@@ -80,7 +80,7 @@ VALUES
     ('SEQ-VAR', 'product_variants', 'VAR', 'VAR-', 0, 6, 'تسلسل متغيرات المقاسات والألوان'),
     ('SEQ-BARCODE', 'product_variants', 'BARCODE', 'LP80', 1000, 6, 'تسلسل باركود الليبل التلقائي'),
     ('SEQ-POS', 'orders', 'POS', 'POS-', 0, 6, 'تسلسل فواتير نقاط البيع المباشر')
-ON CONFLICT (sequence_key) DO NOTHING;
+ON CONFLICT (tenant_id, sequence_key) DO NOTHING;
 """
 
 _SCHEMA_LOCK = threading.Lock()

@@ -148,7 +148,7 @@ def return_bto_leftover(po_id, payload):
         cur.execute("""
             INSERT INTO public.warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
             VALUES (%s, %s, %s, %s, 0.0, CURRENT_TIMESTAMP)
-            ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
+            ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
         """, (f"WS-{inv['id']}-{wh_id}", wh_id, inv['id'], float(stock_qty)))
         cur.execute("UPDATE public.inventory SET quantity = quantity + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (float(stock_qty), inv['id']))
 

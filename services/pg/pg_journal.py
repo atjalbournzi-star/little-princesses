@@ -155,7 +155,7 @@ def add_journal_entry(payload):
                 id, entry_no, entry_date, description, debit_account_id, credit_account_id,
                 amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by
             ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Posted', %s, %s)
-            ON CONFLICT (entry_no) DO UPDATE SET
+            ON CONFLICT (tenant_id, entry_no) DO UPDATE SET
                 description = EXCLUDED.description, amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount,
                 base_amount = EXCLUDED.base_amount, debit_account_id = EXCLUDED.debit_account_id, credit_account_id = EXCLUDED.credit_account_id,
                 currency = EXCLUDED.currency, exchange_rate = EXCLUDED.exchange_rate, notes = EXCLUDED.notes,

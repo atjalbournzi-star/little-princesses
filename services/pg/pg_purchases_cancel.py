@@ -25,7 +25,7 @@ def _reverse_journal_entry(cur, orig_jv, auto_rev_no, actual_id, desc_prefix):
         cur.execute("""
             INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes)
             VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'Purchase_Reversal', %s, %s, %s, 'Posted', %s)
-            ON CONFLICT (entry_no) DO NOTHING;
+            ON CONFLICT (tenant_id, entry_no) DO NOTHING;
         """, (
             generate_id("JV"), auto_rev_no, desc_prefix,
             orig_jv.get('credit_account_id'), orig_jv.get('debit_account_id'),

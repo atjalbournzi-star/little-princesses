@@ -48,7 +48,7 @@ class Phase3POSAndClosureTestCase(unittest.TestCase):
             cur.execute("""
                 INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, currency, exchange_rate, status)
                 VALUES ('JV-INIT-POS', 'JV-INIT-POS', CURRENT_DATE, 'رصيد افتتاحي مخزون المعرض', 'ACC-105-03', 'ACC-301', 50000.0, 50000.0, 50000.0, 'YER', 1.0, 'Posted')
-                ON CONFLICT (entry_no) DO NOTHING;
+                ON CONFLICT (tenant_id, entry_no) DO NOTHING;
             """)
             cur.execute("DELETE FROM journal_entry_lines WHERE entry_id IN ('JV-INIT-POS', (SELECT id FROM journal_entries WHERE entry_no = 'JV-INIT-POS'));")
             cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, debit, credit, debit_base, credit_base) VALUES ('JVL-INIT-1', 'JV-INIT-POS', 'ACC-105-03', 50000.0, 0.0, 50000.0, 0.0);")
@@ -144,7 +144,7 @@ class Phase3POSAndClosureTestCase(unittest.TestCase):
             cur.execute("""
                 INSERT INTO fiscal_periods (period_key, start_date, end_date, is_locked)
                 VALUES ('2026-01', '2026-01-01', '2026-01-31', TRUE)
-                ON CONFLICT (period_key) DO UPDATE SET is_locked = TRUE;
+                ON CONFLICT (tenant_id, period_key) DO UPDATE SET is_locked = TRUE;
             """)
             pos_payload = {
                 'order_no': 'POS-TEST-LOCKED',

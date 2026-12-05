@@ -64,7 +64,7 @@ def update_weights(payload: dict) -> dict:
             cur.execute("""
                 INSERT INTO marketing.ai_scoring_weights (weight_name, value, category, updated_at)
                 VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
-                ON CONFLICT (weight_name) DO UPDATE SET
+                ON CONFLICT (tenant_id, weight_name) DO UPDATE SET
                     value = EXCLUDED.value,
                     updated_at = CURRENT_TIMESTAMP
                 RETURNING weight_name, value, category;

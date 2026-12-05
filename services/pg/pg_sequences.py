@@ -41,7 +41,7 @@ def get_next_sequence_number(cur, sequence_key: str, fallback_prefix: str = None
         ins_sql = """
             INSERT INTO number_sequences (id, entity, sequence_key, prefix, current_number, padding, description)
             VALUES (%s, %s, %s, %s, 1, %s, %s)
-            ON CONFLICT (sequence_key) DO UPDATE
+            ON CONFLICT (tenant_id, sequence_key) DO UPDATE
             SET current_number = number_sequences.current_number + 1,
                 updated_at = CURRENT_TIMESTAMP
             RETURNING prefix, current_number, padding;

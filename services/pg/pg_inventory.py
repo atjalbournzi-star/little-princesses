@@ -153,7 +153,7 @@ def add_or_update_inventory(payload):
             cur.execute("""
                 INSERT INTO warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
                 VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
-                ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET
+                ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET
                     quantity = EXCLUDED.quantity, reserved_qty = EXCLUDED.reserved_qty, updated_at = CURRENT_TIMESTAMP;
             """, (f"WS-{inv_id}-{target_wh}", target_wh, inv_id, qty_dec, res_dec))
 
@@ -203,7 +203,7 @@ def update_inventory_qty(payload):
             cur.execute("""
                 INSERT INTO warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
                 VALUES (%s, %s, %s, %s, 0.0000, CURRENT_TIMESTAMP)
-                ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + %s, updated_at = CURRENT_TIMESTAMP;
+                ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + %s, updated_at = CURRENT_TIMESTAMP;
             """, (f"WS-{row['id']}-{target_wh}", target_wh, row['id'], max(DEC_0, change), change))
 
         cur.execute("""

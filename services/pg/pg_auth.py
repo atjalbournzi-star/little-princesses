@@ -33,7 +33,7 @@ def sync_user_to_pg(payload):
         cur.execute("""
             INSERT INTO users (id, username, password_hash, full_name, role, email, phone, is_active)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (username) DO UPDATE SET
+            ON CONFLICT (tenant_id, username) DO UPDATE SET
                 password_hash = CASE WHEN EXCLUDED.password_hash != '' THEN EXCLUDED.password_hash ELSE users.password_hash END,
                 full_name = EXCLUDED.full_name,
                 role = EXCLUDED.role,

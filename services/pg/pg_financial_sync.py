@@ -183,7 +183,7 @@ def sync_customer_order_from_voucher(cur, cust_id, voucher_amount=0.0, voucher_i
             cur.execute("""
                 INSERT INTO production_orders (id, production_order_no, order_id, customer_id, customer_name, product_id, model_id, product_name, child_name, selected_color, color, model_image, product_image, stage, progress, status, total_amount, deposit_amount, remaining_amount, fabrics_data, notes)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'القص والتحضير ✂️', 20, 'In Progress', %s, %s, %s, %s::jsonb, %s)
-                ON CONFLICT (production_order_no) DO NOTHING;
+                ON CONFLICT (tenant_id, production_order_no) DO NOTHING;
             """, (generate_id("PRD"), po_no, actual_order_id, cust_id, f_meas.get('child_name') or '', first_model_id, first_model_id, first_model_name or 'فستان أميرات', f_meas.get('child_name') or '', first_color, first_color, item_img, item_img, total_order_amount, paid_amount, remaining_amount, m_fb_json, order_notes))
 
     # 6. ربط سند القبض بالطلب المنشأ أو المحدث

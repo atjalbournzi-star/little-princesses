@@ -124,7 +124,7 @@ def adjust_inventory(payload):
         cur.execute("""
             INSERT INTO warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
             VALUES (%s, %s, %s, %s, 0.0000, CURRENT_TIMESTAMP)
-            ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET quantity = %s, updated_at = CURRENT_TIMESTAMP;
+            ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET quantity = %s, updated_at = CURRENT_TIMESTAMP;
         """, (f"WS-{inv_id}-{warehouse_id}", warehouse_id, inv_id, new_ws_dec, new_ws_dec))
 
         tx_id = get_next_sequence_number(cur, "INV-TXN", fallback_prefix="INV-TXN-")

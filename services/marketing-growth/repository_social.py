@@ -53,7 +53,7 @@ def record_webhook_event(platform: str, event_type: str, payload: dict, idempote
             INSERT INTO marketing.raw_platform_events (
                 event_id, platform, event_type, payload, status, idempotency_key
             ) VALUES (%s, %s, %s, %s::jsonb, 'queued', %s)
-            ON CONFLICT (idempotency_key) DO NOTHING
+            ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
             RETURNING event_id, platform, event_type, status, idempotency_key;
         """, (event_id, platform, event_type, json.dumps(payload, ensure_ascii=False), idempotency_key))
         inserted = cur.fetchone()

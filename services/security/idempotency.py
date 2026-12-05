@@ -141,7 +141,7 @@ def idempotent_op(endpoint_name=None):
                     cur.execute("""
                         INSERT INTO public.idempotency_keys (idempotency_key, endpoint, request_hash, state)
                         VALUES (%s, %s, %s, 'processing')
-                        ON CONFLICT (idempotency_key) DO NOTHING
+                        ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
                         RETURNING idempotency_key;
                     """, (idem_key, ep, req_hash))
                     claimed = bool(cur.fetchone())

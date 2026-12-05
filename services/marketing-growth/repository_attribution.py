@@ -64,7 +64,7 @@ def sync_attribution_event(payload: dict, idempotency_key: str) -> dict:
         cur.execute("""
             INSERT INTO marketing.attribution_records (campaign_id, model_type, attributed_revenue, attributed_orders, data_source, calculated_at)
             VALUES (%s, 'Last-Touch', %s, %s, 'Actual', CURRENT_TIMESTAMP)
-            ON CONFLICT (campaign_id, model_type) DO UPDATE SET
+            ON CONFLICT (tenant_id, campaign_id, model_type) DO UPDATE SET
                 attributed_revenue = EXCLUDED.attributed_revenue, attributed_orders = EXCLUDED.attributed_orders,
                 data_source = 'Actual', calculated_at = CURRENT_TIMESTAMP;
         """, (real_cid, rev, cnt))

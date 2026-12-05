@@ -80,7 +80,7 @@ def save_system_settings(payload):
         cur.execute("""
             INSERT INTO company_profile (id, company_name, phone, address, email, fiscal_date, theme_mode, base_currency, logo_url)
             VALUES (1, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (id) DO UPDATE SET
+            ON CONFLICT (tenant_id, id) DO UPDATE SET
                 company_name = COALESCE(EXCLUDED.company_name, company_profile.company_name),
                 phone = COALESCE(EXCLUDED.phone, company_profile.phone),
                 address = COALESCE(EXCLUDED.address, company_profile.address),

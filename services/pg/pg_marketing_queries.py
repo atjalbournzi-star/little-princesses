@@ -112,7 +112,7 @@ def record_social_webhook_pg(payload: dict, idem_key: str = '', cur=None) -> dic
     with ctx as c:
         c.execute(
             "INSERT INTO marketing.raw_platform_events (event_id, platform, event_type, payload, status, idempotency_key) "
-            "VALUES (%s, %s, %s, %s::jsonb, 'queued', %s) ON CONFLICT (idempotency_key) DO NOTHING RETURNING *;",
+            "VALUES (%s, %s, %s, %s::jsonb, 'queued', %s) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING *;",
             (ev_id, platform, ev_type, raw_json, clean_idem),
         )
         row = c.fetchone()

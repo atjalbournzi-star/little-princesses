@@ -94,7 +94,7 @@ def process_stock_inflow(payload):
             inv_id = generate_id("INV")
             cur.execute("INSERT INTO inventory (id, item_code, name, type, category, unit, quantity, unit_cost, currency, location, status) VALUES (%s, %s, %s, 'Finished', 'فساتين جاهزة', 'قطعة', %s, %s, %s, %s, 'Available');", (inv_id, prod_id or target_po_no, prod_name, pieces_dec, unit_cost, base_curr, wh_id))
 
-        cur.execute("INSERT INTO warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at) VALUES (%s, %s, %s, %s, 0.0000, CURRENT_TIMESTAMP) ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;", (f"WS-{inv_id}-{wh_id}", wh_id, inv_id, pieces_dec))
+        cur.execute("INSERT INTO warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at) VALUES (%s, %s, %s, %s, 0.0000, CURRENT_TIMESTAMP) ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;", (f"WS-{inv_id}-{wh_id}", wh_id, inv_id, pieces_dec))
 
         tx_id = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='ITXN-')
         tx_notes = f"توريد مخزني جاهز لأمر الإنتاج {target_po_no} ({prod_name}) | الكمية: {pieces_count} قطعة | التكلفة: {unit_cost}"

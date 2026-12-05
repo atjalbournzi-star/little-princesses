@@ -98,7 +98,7 @@ def add_account(payload):
                 account_category, parent_account_id, parent_account_code, level, is_group, is_postable,
                 normal_balance, currency, notes
             ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (account_code) DO UPDATE SET
+            ON CONFLICT (tenant_id, account_code) DO UPDATE SET
                 account_name = EXCLUDED.account_name,
                 account_name_en = COALESCE(NULLIF(EXCLUDED.account_name_en, ''), chart_of_accounts.account_name_en),
                 account_type = EXCLUDED.account_type, account_category = EXCLUDED.account_category,

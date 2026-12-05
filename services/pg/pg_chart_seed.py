@@ -63,7 +63,7 @@ def ensure_chart_of_accounts_seed(cur):
                 account_category, parent_account_id, parent_account_code, level,
                 is_group, is_postable, normal_balance, currency
             ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (account_code) DO NOTHING;
+            ON CONFLICT (tenant_id, account_code) DO NOTHING;
         """
         for item in DEFAULT_CHART_OF_ACCOUNTS:
             cur.execute(insert_query, item)
