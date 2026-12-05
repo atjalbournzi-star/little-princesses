@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 export function StudioModals({
   customModalOpen, onCloseCustomModal, onConfirmAddCustom,
@@ -17,15 +18,12 @@ export function StudioModals({
     onCloseCustomModal();
   };
 
-  const backdrop = "fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs flex items-center justify-center z-50 p-4 select-none";
   const closeBtn = "w-7 h-7 rounded-full bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-rose-700 dark:text-slate-300 dark:hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer transition";
   const radioCls = (on) => `flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition font-semibold ${on ? 'border-rose-300 bg-rose-50/70 text-rose-800 dark:border-pink-700 dark:bg-pink-950/40 dark:text-pink-200' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300'}`;
 
   return (
     <>
-      {customModalOpen && (
-        <div className={backdrop} dir="rtl">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[20px] max-w-md w-full p-5 shadow-2xl text-right space-y-4">
+      <AppModal isOpen={customModalOpen} onClose={onCloseCustomModal} variant="card" size="md" hideHeader backdropClassName="bg-slate-900/50 dark:bg-slate-950/80 p-4" panelClassName="p-5 shadow-2xl text-right space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold">+</span>
@@ -58,13 +56,9 @@ export function StudioModals({
                 <button type="submit" className="lp-brand-cta h-8 px-5 rounded-full text-[11px] font-bold cursor-pointer shadow-xs transition">إضافة للوحة</button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </AppModal>
 
-      {jsonModalOpen && (
-        <div className={backdrop} dir="rtl">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[20px] max-w-2xl w-full p-5 shadow-2xl flex flex-col max-h-[85vh] text-right">
+      <AppModal isOpen={jsonModalOpen} onClose={onCloseJsonModal} variant="card" size="2xl" hideHeader backdropClassName="bg-slate-900/50 dark:bg-slate-950/80 p-4" panelClassName="p-5 shadow-2xl flex flex-col max-h-[85vh] text-right">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center text-xs">⚡</span>
@@ -98,9 +92,7 @@ export function StudioModals({
                 </button>
               )}
             </div>
-          </div>
-        </div>
-      )}
+      </AppModal>
     </>
   );
 }

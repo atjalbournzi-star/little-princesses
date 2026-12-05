@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { JobRolesService, jobRolesAPI } from '../../../services/api/jobRolesApi.js';
 
 export function AddRoleModal({ isOpen, onClose, onRoleAdded, showToast }) {
@@ -29,8 +30,7 @@ export function AddRoleModal({ isOpen, onClose, onRoleAdded, showToast }) {
   const labelCls = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1';
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none" dir="rtl">
-      <div className="lp-crm-portal-card w-full max-w-md bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden text-right animate-fadeIn">
+    <AppModal isOpen={isOpen} onClose={onClose} variant="portal" size="md" zIndexClass="z-60" hideHeader backdropClassName="select-none" panelClassName="dark:border-slate-700">
         <div className="lp-crm-portal-header px-5 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <span className="lp-mini-medallion w-6 h-6 rounded-full flex items-center justify-center shrink-0">
@@ -69,8 +69,7 @@ export function AddRoleModal({ isOpen, onClose, onRoleAdded, showToast }) {
             <button type="submit" disabled={isSaving || !roleName.trim()} className="lp-brand-cta no-lift h-8 px-5 rounded-full font-bold text-xs cursor-pointer disabled:opacity-50">{isSaving ? 'جارٍ الحفظ...' : 'إضافة وتفعيل'}</button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 export default AddRoleModal;

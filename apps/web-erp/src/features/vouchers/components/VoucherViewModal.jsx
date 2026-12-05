@@ -1,12 +1,11 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 export function VoucherViewModal({ voucher, onClose, onPrint }) {
   if (!voucher) return null;
-  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const rowCls = 'flex justify-between items-center border-b border-slate-200/70 dark:border-slate-800 pb-2';
-  const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 text-right" onClick={(e) => e.stopPropagation()}>
+  return (
+    <AppModal isOpen={Boolean(voucher)} onClose={onClose} variant="portal" size="2xl" zIndexClass="z-[9999]" portal hideHeader backdropClassName="animate-fadeIn" panelClassName="dark:border-slate-700 max-h-[90vh] flex flex-col">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0">
@@ -39,9 +38,7 @@ export function VoucherViewModal({ voucher, onClose, onPrint }) {
           <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift h-9 px-5 rounded-full border border-slate-200 dark:border-slate-700 font-bold text-xs cursor-pointer">إغلاق</button>
           <button type="button" onClick={() => { onPrint?.(voucher); onClose(); }} className="lp-brand-cta no-lift h-9 px-6 rounded-full font-bold text-xs shadow-xs cursor-pointer">طباعة السند الرسمي</button>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
-  return (typeof document !== 'undefined' && createPortal) ? createPortal(content, document.body) : content;
 }
 export default VoucherViewModal;

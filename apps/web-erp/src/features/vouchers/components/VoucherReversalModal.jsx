@@ -1,11 +1,10 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 export function VoucherReversalModal({ voucher, reversalReason, setReversalReason, isReversing, onConfirm, onClose }) {
   if (!voucher) return null;
-  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
-  const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-rose-200 dark:border-rose-900/50 shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden text-right" onClick={(e) => e.stopPropagation()}>
+  return (
+    <AppModal isOpen={Boolean(voucher)} onClose={onClose} variant="portal" size="xl" zIndexClass="z-[9999]" portal hideHeader backdropClassName="animate-fadeIn" panelClassName="border-rose-200 dark:border-rose-900/50 max-h-[90vh] flex flex-col">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-rose-100 dark:border-rose-900/40 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0">
@@ -43,9 +42,7 @@ export function VoucherReversalModal({ voucher, reversalReason, setReversalReaso
             {isReversing ? 'جاري القيد العكسي...' : 'تأكيد الإلغاء بالقيد العكسي'}
           </button>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
-  return (typeof document !== 'undefined' && createPortal) ? createPortal(content, document.body) : content;
 }
 export default VoucherReversalModal;

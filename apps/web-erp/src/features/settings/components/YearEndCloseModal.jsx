@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { closeFiscalYearAPI } from '../../../services/api/fixedAssetsApi.js';
 
 export function YearEndCloseModal({ isOpen, onClose, onClosed, showToast }) {
@@ -38,8 +39,7 @@ export function YearEndCloseModal({ isOpen, onClose, onClosed, showToast }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3" dir="rtl">
-      <div className="w-full max-w-md rounded-[24px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] shadow-xl overflow-hidden animate-fadeIn">
+    <AppModal isOpen={isOpen} onClose={onClose} variant="card" size="md" hideHeader backdropClassName="bg-slate-950/60 p-3" panelClassName="rounded-[24px] dark:bg-[#111C38] overflow-hidden animate-fadeIn">
         <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">إقفال السنة المالية (IFRS Year-End Closing)</h3>
           <button type="button" onClick={onClose} className="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 font-bold cursor-pointer"></button>
@@ -71,8 +71,7 @@ export function YearEndCloseModal({ isOpen, onClose, onClosed, showToast }) {
             <button type="submit" disabled={busy} className="h-9 px-5 rounded-full text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer disabled:opacity-50">{busy ? 'جاري الإقفال...' : 'تنفيذ الإقفال السنوي'}</button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 export default YearEndCloseModal;

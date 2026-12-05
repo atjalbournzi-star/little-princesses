@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 // src/features/orders/components/OrderQuoteModal.jsx
 
@@ -11,8 +12,7 @@ export function OrderQuoteModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn" onClick={onClose} dir="rtl">
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] w-full max-w-md shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700 flex flex-col" onClick={e => e.stopPropagation()}>
+    <AppModal isOpen={isOpen} onClose={onClose} variant="portal" size="md" hideHeader backdropClassName="bg-slate-900/60 animate-fadeIn" panelClassName="dark:border-slate-700 flex flex-col">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
           <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2">
             📋 عرض السعر الجاهز للمراسلة
@@ -36,8 +36,7 @@ export function OrderQuoteModal({
             نسخ الرد لواتساب / إنستقرام 📲
           </button>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { Icons } from '../../../components/Icons.jsx';
 import { JournalUtils } from '../utils/journalUtils.js';
 import { CurrencyService } from '../../../services/currencyService.js';
@@ -19,8 +20,7 @@ export function JournalEditModal({ editingEntry, editFormData, setEditFormData, 
     : false;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl max-w-2xl w-full overflow-hidden text-right" dir="rtl">
+    <AppModal isOpen={Boolean(editingEntry)} onClose={() => setEditingEntry(null)} variant="portal" size="2xl" hideHeader backdropClassName="bg-black/40 animate-fadeIn" panelClassName="dark:border-slate-700">
         {/* رأس النافذة */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between lp-crm-portal-header">
           <div className="flex items-center gap-3">
@@ -101,8 +101,7 @@ export function JournalEditModal({ editingEntry, editFormData, setEditFormData, 
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

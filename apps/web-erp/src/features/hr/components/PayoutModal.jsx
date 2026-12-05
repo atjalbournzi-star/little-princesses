@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
 export function PayoutModal({
@@ -9,13 +10,6 @@ export function PayoutModal({
   payoutNotes, setPayoutNotes,
   submittingPayout, currencyDisplay = 'YER',
 }) {
-  React.useEffect(() => {
-    if (!selectedTailorForPayout) return;
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedTailorForPayout, onClose]);
-
   if (!selectedTailorForPayout) return null;
 
   const inputCls = 'w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs font-medium outline-none transition';
@@ -24,8 +18,7 @@ export function PayoutModal({
   const netAmount = Math.max(0, totalAmount - (parseFloat(payoutDeductions) || 0));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none" dir="rtl" onClick={onClose}>
-      <div className="lp-crm-portal-card w-full max-w-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden flex flex-col text-right animate-fadeIn" onClick={(e) => e.stopPropagation()}>
+    <AppModal isOpen={Boolean(selectedTailorForPayout)} onClose={onClose} variant="portal" size="lg" hideHeader backdropClassName="select-none" panelClassName="dark:border-slate-700 flex flex-col">
         <div className="lp-crm-portal-header px-5 py-3.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0">
@@ -94,8 +87,7 @@ export function PayoutModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 export const DisburseCommissionModal = PayoutModal;
