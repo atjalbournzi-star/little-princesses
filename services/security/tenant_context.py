@@ -53,13 +53,15 @@ def tenant_scope(tenant_id: str):
 
 def apply_tenant_rls(cur, tenant_id=None, system_bypass: bool = False) -> str:
     """
-    Enforces PostgreSQL Row-Level Security inside the current transaction using
+    Enforces PostgreSQL Row-Level Security inside the current transaction in ONE round trip:
     SET LOCAL ROLE lp_app_tenant + set_config('app.current_tenant_id', ..., true).
     Transaction-local settings reset automatically on COMMIT/ROLLBACK for pool safety.
     """
     if system_bypass:
         return ''
     tid = get_current_tenant_id(explicit=tenant_id)
-    cur.execute("SET LOCAL ROLE lp_app_tenant;")
-    cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tid,))
+    cur.execute(
+        "SET LOCAL ROLE lp_app_tenant; SELECT set_config('app.current_tenant_id', %s, true);",
+        (tid,),
+    )
     return tid

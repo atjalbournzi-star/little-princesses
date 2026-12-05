@@ -20,38 +20,38 @@ def get_income_statement_pg(params=None):
     date_filter = ""
     sql_params = []
     if start:
-        date_filter += " AND j.entry_date::date >= %s::date"
+        date_filter += " AND j.entry_date >= %s::date"
         sql_params.append(start)
     if end:
-        date_filter += " AND j.entry_date::date <= %s::date"
+        date_filter += " AND j.entry_date <= %s::date"
         sql_params.append(end)
     if not inc_closing:
         date_filter += " AND COALESCE(j.ref_type, '') <> 'YearEndClosing'"
 
     query = f"""
-        WITH account_movements AS (
+        WITH line_totals AS (
             SELECT
-                a.id, a.account_code as code, a.account_name as name,
+                l.account_id,
+                COALESCE(SUM(l.debit_base), 0.0000) AS total_debit,
+                COALESCE(SUM(l.credit_base), 0.0000) AS total_credit
+            FROM journal_entry_lines l
+            JOIN journal_entries j ON l.entry_id = j.id
+            WHERE j.status IN ('Posted', 'Reversed') {date_filter}
+            GROUP BY l.account_id
+        ),
+        account_movements AS (
+            SELECT
+                a.id, a.account_code AS code, a.account_name AS name,
                 a.account_type, a.account_category, a.normal_balance,
-                COALESCE(SUM(l.debit_base), 0.0000) as total_debit,
-                COALESCE(SUM(l.credit_base), 0.0000) as total_credit
+                COALESCE(m.total_debit, 0.0000) AS total_debit,
+                COALESCE(m.total_credit, 0.0000) AS total_credit
             FROM chart_of_accounts a
-            LEFT JOIN (
-                journal_entry_lines l
-                JOIN journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no)
-                 AND j.status IN ('Posted', 'Reversed') {date_filter}
-            ) ON (
-                a.id = l.account_id
-                OR a.account_code = l.account_id
-                OR REPLACE(REPLACE(a.id, 'ACC-', ''), 'ACC_', '') = REPLACE(REPLACE(l.account_id, 'ACC-', ''), 'ACC_', '')
-                OR a.account_code = REPLACE(REPLACE(l.account_id, 'ACC-', ''), 'ACC_', '')
-            )
+            LEFT JOIN line_totals m ON m.account_id = a.id
             WHERE (a.is_group = FALSE OR a.is_group IS NULL)
               AND (
                 a.account_code LIKE '4%%' OR a.account_code LIKE '5%%'
                 OR a.account_type IN ('إيرادات', 'Revenue', 'مصروفات', 'Expenses', 'تكلفة المبيعات', 'COGS')
               )
-            GROUP BY a.id, a.account_code, a.account_name, a.account_type, a.account_category, a.normal_balance
         )
         SELECT * FROM account_movements ORDER BY code ASC;
     """

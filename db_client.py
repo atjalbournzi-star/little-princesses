@@ -63,7 +63,8 @@ def init_pool(minconn=None, maxconn=None, mode=None):
         logger.info(f"🔄 Initializing PostgreSQL connection pool ({active_mode}) [min={min_c}, max={max_c}]...")
         for attempt in range(4):
             try:
-                _db_pool = pool.ThreadedConnectionPool(
+                from services.pg.pool_resilience import NonBlockingPgPool
+                _db_pool = NonBlockingPgPool(
                     minconn=min_c, maxconn=max_c, dsn=db_url,
                     connect_timeout=min(DB_TIMEOUT, 15),
                     keepalives=1, keepalives_idle=15, keepalives_interval=10, keepalives_count=5

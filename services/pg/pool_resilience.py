@@ -1,15 +1,107 @@
 # services/pg/pool_resilience.py
-# Idle-aware connection health probing and transparent pool recovery for cloud networks
+# Non-blocking cloud PostgreSQL pool, idle-aware health probing & transparent recovery
+# Architectural Standards: Strictly <= 220 lines per file
 
-import time
+from collections import deque
 import logging
+import threading
+import time
 import psycopg2
 import psycopg2.pool
 
 logger = logging.getLogger("LittlePrincesses_DB_Resilience")
 TRANSIENT_DB_ERRORS = (psycopg2.OperationalError, psycopg2.InterfaceError)
-_IDLE_PROBE_SECS = 8.0
+_IDLE_PROBE_SECS = 30.0
 _LAST_OK_TS = {}
+
+
+class NonBlockingPgPool:
+    """Thread-safe pool that never holds its lock during cloud TCP/TLS connect or close."""
+
+    def __init__(self, minconn, maxconn, dsn, **connect_kwargs):
+        self.minconn = max(1, int(minconn))
+        self.maxconn = max(self.minconn, int(maxconn))
+        self._dsn = dsn
+        self._connect_kwargs = connect_kwargs
+        self._lock = threading.Lock()
+        self._idle = deque()
+        self._in_use = set()
+        self.closed = False
+        for _ in range(self.minconn):
+            self._idle.append(self._open_conn())
+
+    def _open_conn(self):
+        conn = psycopg2.connect(self._dsn, **self._connect_kwargs)
+        _LAST_OK_TS[id(conn)] = time.monotonic()
+        return conn
+
+    def getconn(self):
+        slot_token = None
+        with self._lock:
+            if self.closed:
+                raise psycopg2.pool.PoolError("connection pool is closed")
+            if self._idle:
+                conn = self._idle.pop()
+                self._in_use.add(id(conn))
+                return conn
+            if len(self._in_use) >= self.maxconn:
+                raise psycopg2.pool.PoolError("connection pool exhausted")
+            slot_token = object()
+            self._in_use.add(slot_token)
+
+        try:
+            conn = self._open_conn()
+        except Exception:
+            with self._lock:
+                self._in_use.discard(slot_token)
+            raise
+
+        with self._lock:
+            self._in_use.discard(slot_token)
+            if self.closed:
+                should_close = True
+            else:
+                self._in_use.add(id(conn))
+                should_close = False
+        if should_close:
+            _LAST_OK_TS.pop(id(conn), None)
+            try:
+                conn.close()
+            except Exception:
+                pass
+            raise psycopg2.pool.PoolError("connection pool is closed")
+        return conn
+
+    def putconn(self, conn, close=False):
+        if conn is None:
+            return
+        cid = id(conn)
+        should_close = close or getattr(conn, 'closed', 1) != 0
+        with self._lock:
+            self._in_use.discard(cid)
+            if self.closed or should_close or len(self._idle) >= self.maxconn:
+                should_close = True
+            else:
+                self._idle.append(conn)
+        if should_close:
+            _LAST_OK_TS.pop(cid, None)
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    def closeall(self):
+        with self._lock:
+            self.closed = True
+            to_close = list(self._idle)
+            self._idle.clear()
+            self._in_use.clear()
+        for conn in to_close:
+            _LAST_OK_TS.pop(id(conn), None)
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def is_connection_healthy(conn, force_probe=False):
@@ -66,7 +158,7 @@ def acquire_healthy_connection(get_pool_fn, reset_pool_fn, mode=None, max_attemp
                     conn.close()
                 except Exception:
                     pass
-        logger.warning(" Discarded stale DB connection (attempt %d/%d)", attempt + 1, max_attempts)
+        logger.warning("Discarded stale DB connection (attempt %d/%d)", attempt + 1, max_attempts)
         if attempt >= 1:
             reset_pool_fn()
         if attempt < max_attempts - 1:
