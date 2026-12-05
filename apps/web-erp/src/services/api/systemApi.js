@@ -1,4 +1,3 @@
-import { API } from '../api.js';
 import { BrandService } from '../brandService.js';
 
 /**

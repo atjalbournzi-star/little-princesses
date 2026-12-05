@@ -95,7 +95,8 @@ def ensure_base_system_seed():
             # 3. Default Admin User (only if users table has no admin; never store plaintext password)
             cur.execute("SELECT 1 FROM users WHERE username = 'admin' LIMIT 1;")
             if not cur.fetchone():
-                from domains.auth.db_init import hash_password
+                from werkzeug.security import generate_password_hash
+                hash_password = lambda p: generate_password_hash(str(p), method='pbkdf2:sha256', salt_length=16)
                 init_pwd = os.environ.get('INITIAL_ADMIN_PASSWORD') or ''
                 if init_pwd:
                     cur.execute(

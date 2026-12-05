@@ -1,5 +1,5 @@
 import { CameraCalibrationEngine } from './cameraCalibrationEngine.js';
-import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
+import { pixelToCalibratedMm } from './measurementPrimitives.js';
 
 // src/features/measurement/utils/geometryMeasurementEngine.js
 // GeometryMeasurementEngine v4.0 - Adaptive Numerical Integration & Metric Curves
@@ -30,14 +30,12 @@ import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
 
   function bezierArcLengthAdaptiveMm(p1, cp, p2, H_i2w, cameraEngine, depthContext) {
     if (!p1 || !p2 || !H_i2w) return 0;
-    var RealEngine = RealWorldMeasurementEngine;
-    if (!RealEngine || !RealEngine.pixelToCalibratedMm) return 0;
 
     // If control point is almost collinear, use direct Euclidean
     var midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
     if (!cp || Math.hypot(cp.x - midX, cp.y - midY) < 2.5) {
-      var w1 = RealEngine.pixelToCalibratedMm(p1, H_i2w, cameraEngine);
-      var w2 = RealEngine.pixelToCalibratedMm(p2, H_i2w, cameraEngine);
+      var w1 = pixelToCalibratedMm(p1, H_i2w, cameraEngine);
+      var w2 = pixelToCalibratedMm(p2, H_i2w, cameraEngine);
       return euclideanDistanceMm(w1, w2);
     }
 
@@ -66,8 +64,8 @@ import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
         // Small delta dt = 1e-4 to transform tangent vector into metric space
         var dt = 1e-4;
         var pt_t2 = { x: pt_t.x + dX_dt * dt, y: pt_t.y + dY_dt * dt };
-        var w_t = RealEngine.pixelToCalibratedMm(pt_t, H_i2w, cameraEngine);
-        var w_t2 = RealEngine.pixelToCalibratedMm(pt_t2, H_i2w, cameraEngine);
+        var w_t = pixelToCalibratedMm(pt_t, H_i2w, cameraEngine);
+        var w_t2 = pixelToCalibratedMm(pt_t2, H_i2w, cameraEngine);
 
         var speedMetric = (w_t && w_t2) ? (Math.hypot(w_t2.x - w_t.x, w_t2.y - w_t.y) / dt) : Math.hypot(dX_dt, dY_dt);
         subSum += gp.w * speedMetric;
@@ -86,17 +84,15 @@ import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
     if (hasCurve) {
       return bezierArcLengthAdaptiveMm(p1, cp, p2, H_i2w, cameraEngine, context);
     }
-    var RealEngine = RealWorldMeasurementEngine;
-    var w1 = RealEngine?.pixelToCalibratedMm(p1, H_i2w, cameraEngine);
-    var w2 = RealEngine?.pixelToCalibratedMm(p2, H_i2w, cameraEngine);
+    var w1 = pixelToCalibratedMm(p1, H_i2w, cameraEngine);
+    var w2 = pixelToCalibratedMm(p2, H_i2w, cameraEngine);
     return euclideanDistanceMm(w1, w2);
   }
 
   function pointToLineDistanceMm(pt, lineP1, lineP2, H_i2w) {
-    var RealEngine = RealWorldMeasurementEngine;
-    var wPt = RealEngine?.pixelToCalibratedMm(pt, H_i2w);
-    var w1 = RealEngine?.pixelToCalibratedMm(lineP1, H_i2w);
-    var w2 = RealEngine?.pixelToCalibratedMm(lineP2, H_i2w);
+    var wPt = pixelToCalibratedMm(pt, H_i2w);
+    var w1 = pixelToCalibratedMm(lineP1, H_i2w);
+    var w2 = pixelToCalibratedMm(lineP2, H_i2w);
     if (!wPt || !w1 || !w2) return 0;
     var lineLen = Math.hypot(w2.x - w1.x, w2.y - w1.y);
     if (lineLen < 1e-5) return Math.hypot(wPt.x - w1.x, wPt.y - w1.y);

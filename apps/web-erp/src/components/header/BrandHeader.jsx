@@ -1,5 +1,4 @@
 import React from 'react';
-import { Header } from '../Header.jsx';
 import { Icons } from '../Icons.jsx';
 import { Sidebar } from '../Sidebar.jsx';
 import { tenantAPI } from '../../services/api/authApi.js';

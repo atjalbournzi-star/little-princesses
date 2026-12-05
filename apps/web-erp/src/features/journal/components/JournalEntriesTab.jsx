@@ -1,7 +1,6 @@
 import React from 'react';
 import DataTable from '../../../components/ui/DataTable.jsx';
 import { Icons } from '../../../components/Icons.jsx';
-import { Journal } from '../../Journal.jsx';
 import { JournalUtils } from '../utils/journalUtils.js';
 
 // src/features/journal/components/JournalEntriesTab.jsx

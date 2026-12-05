@@ -1,6 +1,5 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
-import { QualityAssurance } from '../../QualityAssurance.jsx';
 import { FactoryService } from '../services/factoryService.js';
 import { formatApiError } from '../../../services/api/apiCore.js';
 import AppModal from '../../../components/ui/AppModal';

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Journal } from '../../Journal.jsx';
 
 // src/features/journal/components/JournalHeader.jsx
 // Page header, KPI stats bar, and sub-tab navigation for the Journal feature

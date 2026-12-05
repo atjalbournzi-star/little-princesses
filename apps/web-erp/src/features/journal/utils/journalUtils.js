@@ -1,4 +1,3 @@
-import { Journal } from '../../Journal.jsx';
 import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/journal/utils/journalUtils.js

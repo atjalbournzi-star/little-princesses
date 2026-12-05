@@ -44,8 +44,7 @@ export const authAPI = {
     return null;
   },
   logout: () => {
-    localStorage.removeItem('erp_active_user');
-    localStorage.removeItem('erp_auth_token');
+    ['erp_active_user', 'erp_auth_token', 'lp_erp_token', 'erp_token'].forEach((k) => localStorage.removeItem(k));
   },
 };
 

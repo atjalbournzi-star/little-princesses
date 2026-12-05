@@ -1,6 +1,7 @@
 import { CameraCalibrationEngine } from './cameraCalibrationEngine.js';
 import { DepthCompensationModule } from './depthCompensationModule.js';
 import { MeasurementGeometryEngine } from './geometryMeasurementEngine.js';
+import { applyHomographyPoint } from './measurementPrimitives.js';
 import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
 
 // src/features/measurement/utils/homographyMath.js
@@ -82,14 +83,6 @@ function computeHomographyMatrix(srcPts, dstPts) {
   return H_raw.map(function(row) { return row.map(function(v) { return v / sc; }); });
 }
 
-function applyHomographyPoint(H, pt) {
-  if (!H || !pt) return null;
-  var denom = H[2][0] * pt.x + H[2][1] * pt.y + H[2][2];
-  if (Math.abs(denom) < 1e-9) return null;
-  var X = (H[0][0] * pt.x + H[0][1] * pt.y + H[0][2]) / denom;
-  var Y = (H[1][0] * pt.x + H[1][1] * pt.y + H[1][2]) / denom;
-  return Number.isFinite(X) && Number.isFinite(Y) ? { x: X, y: Y } : null;
-}
 
 function computeReprojectionErrorRmse(H_i2w, H_w2i, a4Corners, a4Orientation) {
   if (!H_i2w || !H_w2i || !a4Corners || a4Corners.length !== 4) return 0;

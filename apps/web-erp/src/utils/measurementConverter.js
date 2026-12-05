@@ -1,5 +1,4 @@
 import { SmartSizingMatcher } from '../features/factory/utils/smartSizingMatcher.js';
-import { OrderPricing } from '../features/orders/hooks/useOrderPricing.js';
 import { UnitConversionService } from '../services/unitConversionService.js';
 
 /**
@@ -55,13 +54,13 @@ const resolveSizeCode = (input, targetSegmentOrProduct = 'kids') => {
 };
 
 const resolveUnitPrice = (product = {}, sizeCode = '6-9Y') => {
-  if (OrderPricing?.resolveProductTierPrice) {
-    return OrderPricing.resolveProductTierPrice(product, sizeCode);
-  }
+  const tier = (typeof sizeCode === 'string' && sizeCode.includes('Y'))
+    ? sizeCode
+    : resolveSizeCode(sizeCode, product || 'kids');
   const matrix = product?.price_matrix || product?.tier_pricing || {};
-  const direct = matrix[sizeCode] ??
-    matrix[String(sizeCode).replace(/\s+/g, '')] ??
-    matrix[String(sizeCode).replace(/-/g, '')];
+  const direct = matrix[tier] ??
+    matrix[String(tier).replace(/\s+/g, '')] ??
+    matrix[String(tier).replace(/-/g, '')];
   if (direct !== undefined && direct !== null && direct !== '') return Number(direct) || 0;
 
   const tierMap = {
@@ -70,14 +69,14 @@ const resolveUnitPrice = (product = {}, sizeCode = '6-9Y') => {
     '3-5Y': ['3-5Y', '3-5', '3-5 سنوات', '4-5 سنوات', 'toddler_plus'],
     '1-2Y': ['1-2Y', '1-2', '1-2 سنة', '1-2 سنوات', 'toddler']
   };
-  const aliases = tierMap[sizeCode] || [sizeCode];
+  const aliases = tierMap[tier] || [tier];
   for (const alias of aliases) {
     if (matrix[alias] !== undefined && matrix[alias] !== null && matrix[alias] !== '') {
       return Number(matrix[alias]) || 0;
     }
   }
 
-  const target = String(sizeCode).trim().toLowerCase();
+  const target = String(tier).trim().toLowerCase();
   for (const [key, value] of Object.entries(matrix)) {
     const normalized = String(key).trim().toLowerCase().replace(/\s+/g, '');
     if (normalized === target || normalized.includes(target) || target.includes(normalized)) {

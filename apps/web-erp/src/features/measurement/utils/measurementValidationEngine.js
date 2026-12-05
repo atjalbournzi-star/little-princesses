@@ -1,4 +1,4 @@
-import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
+import { QUALITY_GRADES, pixelToCalibratedMm } from './measurementPrimitives.js';
 
 // src/features/measurement/utils/measurementValidationEngine.js
 // MeasurementValidationEngine v4.0 - Uncertainty Estimation & Independent Metrology Verification
@@ -8,10 +8,6 @@ import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
     if (!a4Corners || a4Corners.length !== 4 || !H_imgToWorld) {
       return { isValid: false, maxErrorMm: null, avgErrorMm: null, percentError: null };
     }
-    var RealEngine = RealWorldMeasurementEngine;
-    if (!RealEngine || !RealEngine.pixelToCalibratedMm) {
-      return { isValid: false, maxErrorMm: null, avgErrorMm: null, percentError: null };
-    }
 
     var isLandscape = a4Orientation === 'landscape';
     var trueW = isLandscape ? 297.0 : 210.0;
@@ -19,7 +15,7 @@ import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
     var trueDiag = Math.hypot(trueW, trueH);
 
     var wPts = a4Corners.map(function(c) {
-      return RealEngine.pixelToCalibratedMm(c, H_imgToWorld);
+      return pixelToCalibratedMm(c, H_imgToWorld);
     });
     if (wPts.some(function(p) { return !p; })) {
       return { isValid: false, maxErrorMm: null, avgErrorMm: null, percentError: null };
@@ -53,7 +49,7 @@ import { RealWorldMeasurementEngine } from './realWorldMeasurementEngine.js';
   }
 
   function evaluateMeasurementStatus(spec, rawMm, context) {
-    var Grades = RealWorldMeasurementEngine?.QUALITY_GRADES || {};
+    var Grades = QUALITY_GRADES || {};
     if (!context.H_imgToWorld || rawMm <= 0) {
       return { uncertaintyMm: 0, qualityGrade: Grades.UNAVAILABLE || 'unavailable', statusReason: 'بانتظار المعايرة والصورة' };
     }
