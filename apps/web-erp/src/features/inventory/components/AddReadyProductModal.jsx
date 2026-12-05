@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ReadyProductMatrixTable } from './ReadyProductMatrixTable.jsx';
 import { READY_PRODUCT_AGE_PRESETS, compressAndUploadProductImage, submitReadyProduct } from '../utils/imageCompressUtils.js';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
+import AppModal from '../../../components/ui/AppModal';
 // src/features/inventory/components/AddReadyProductModal.jsx
 // نافذة مستقلة لإضافة فستان / منتج جاهز مع رفع صورة مضغوطة ومصفوفة الأعمار والألوان
 export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCreated, currency }) {
@@ -108,8 +109,7 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
   const lbl = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/75 backdrop-blur-sm animate-fadeIn" dir="rtl" onPaste={handlePaste}>
-      <div className="w-full max-w-4xl max-h-[92vh] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+    <AppModal onClose={onClose} variant="card" size="4xl" hideHeader backdropClassName="bg-slate-950/75 backdrop-blur-sm p-3" panelClassName="max-h-[92vh] dark:bg-[#111C38] border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden" backdropProps={{ onPaste: handlePaste }}>
         <div className="px-5 py-3.5 bg-gradient-to-l from-pink-700 via-fuchsia-700 to-purple-800 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg">👗</span>
@@ -212,8 +212,7 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
             </div>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

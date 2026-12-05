@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ExpenseReceiptUpload } from './ExpenseReceiptUpload.jsx';
 import { derivePaymentMethod } from '../hooks/useExpenseActions.js';
 import { CurrencyService } from '../../../services/currencyService.js';
+import AppModal from '../../../components/ui/AppModal';
 
 export function NewExpenseModal({
   isOpen = false, onClose, formData = {}, setFormData, accounts = [], onSubmit,
@@ -57,17 +58,7 @@ export function NewExpenseModal({
   const lbCls = 'text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none" dir="rtl">
-      <div className="lp-crm-portal-card w-full max-w-2xl bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-right animate-fadeIn">
-        <div className="lp-crm-portal-header px-5 py-3.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0">
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" /></svg>
-            </span>
-            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">تسجيل مصروف تشغيلي جديد</h3>
-          </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 flex items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">✕</button>
-        </div>
+    <AppModal onClose={onClose} closeOnEscape={!showQuickAddCat} variant="portal" size="2xl" backdropClassName="select-none" panelClassName="border-slate-200 dark:border-slate-700 flex flex-col max-h-[90vh]" title="تسجيل مصروف تشغيلي جديد" icon={<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" /></svg>}>
 
         <form onSubmit={(e) => onSubmit(e, 'posted')} className="flex flex-col flex-1 min-h-0">
           <div className="p-5 space-y-3.5 overflow-y-auto custom-scrollbar flex-1">
@@ -171,8 +162,7 @@ export function NewExpenseModal({
         </form>
 
         {showQuickAddCat && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs">
-            <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[20px] max-w-sm w-full p-4 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-3 text-right">
+          <AppModal onClose={() => setShowQuickAddCat(false)} variant="portal" size="sm" zIndexClass="z-60" hideHeader panelClassName="rounded-[20px] p-4 border-slate-200 dark:border-slate-700 space-y-3">
               <h4 className="text-xs font-extrabold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-2">إضافة بند مصروف للشجرة (حساب 5)</h4>
               <div>
                 <label className={lbCls}>اسم البند <span className="text-rose-500">*</span></label>
@@ -186,11 +176,9 @@ export function NewExpenseModal({
                 <button type="button" onClick={() => setShowQuickAddCat(false)} className="lp-crm-btn-secondary no-lift h-8 px-4 text-xs font-bold rounded-full border border-slate-200 dark:border-slate-700 cursor-pointer">إلغاء</button>
                 <button type="button" onClick={onQuickAddCategory} className="lp-brand-cta no-lift h-8 px-4 text-xs font-bold rounded-full cursor-pointer">حفظ البند</button>
               </div>
-            </div>
-          </div>
+          </AppModal>
         )}
-      </div>
-    </div>
+    </AppModal>
   );
 }
 export const ExpenseModal = NewExpenseModal;

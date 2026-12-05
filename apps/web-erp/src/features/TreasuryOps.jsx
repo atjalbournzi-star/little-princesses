@@ -4,6 +4,7 @@ import { API } from '../services/api.js';
 import { ChequesPanel } from './treasury/components/ChequesPanel.jsx';
 import { BankReconPanel } from './treasury/components/BankReconPanel.jsx';
 import { CHEQUE_STATUS, BANK_RECON_STATUS } from '../utils/chequeHelper.js';
+import KpiCard from '../components/ui/KpiCard';
 
 export function TreasuryOps({ accounts = [], setAccounts, setJournal, customers = [], showToast }) {
   const [subTab, setSubTab] = useState('cheques');
@@ -48,7 +49,6 @@ export function TreasuryOps({ accounts = [], setAccounts, setJournal, customers 
     return { onHand, underColl, clearedCnt, bouncedCnt, reconCnt };
   }, [cheques, recons]);
 
-  const cardCls = 'lp-crm-kpi-card rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-4 py-3 flex items-center justify-between gap-2';
 
   return (
     <div className="space-y-3 animate-fadeIn text-right select-none" dir="rtl">
@@ -65,10 +65,10 @@ export function TreasuryOps({ accounts = [], setAccounts, setJournal, customers 
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <div className={cardCls}><span className="text-xs font-bold text-slate-600 dark:text-slate-300">شيكات بالخزينة (103.01)</span><span dir="ltr" className="font-mono font-extrabold text-sky-600 dark:text-sky-400">{stats.onHand.toLocaleString('en-US')}</span></div>
-        <div className={cardCls}><span className="text-xs font-bold text-slate-600 dark:text-slate-300">برسم التحصيل (103.02)</span><span dir="ltr" className="font-mono font-extrabold text-amber-600 dark:text-amber-400">{stats.underColl.toLocaleString('en-US')}</span></div>
-        <div className={cardCls}><span className="text-xs font-bold text-slate-600 dark:text-slate-300">الشيكات المحصّلة</span><span dir="ltr" className="font-mono font-extrabold text-emerald-600 dark:text-emerald-400">{stats.clearedCnt}</span></div>
-        <div className={cardCls}><span className="text-xs font-bold text-slate-600 dark:text-slate-300">تسويات بنكية معتمدة</span><span dir="ltr" className="font-mono font-extrabold text-pink-600 dark:text-pink-400">{stats.reconCnt}</span></div>
+        <KpiCard className="px-4 py-3 min-h-0" label="شيكات بالخزينة (103.01)" labelClassName="text-slate-600 dark:text-slate-300" ltr tone="skySoft" value={stats.onHand.toLocaleString('en-US')} />
+        <KpiCard className="px-4 py-3 min-h-0" label="برسم التحصيل (103.02)" labelClassName="text-slate-600 dark:text-slate-300" ltr tone="amberSoft" value={stats.underColl.toLocaleString('en-US')} />
+        <KpiCard className="px-4 py-3 min-h-0" label="الشيكات المحصّلة" labelClassName="text-slate-600 dark:text-slate-300" ltr tone="emeraldSoft" value={stats.clearedCnt} />
+        <KpiCard className="px-4 py-3 min-h-0" label="تسويات بنكية معتمدة" labelClassName="text-slate-600 dark:text-slate-300" ltr tone="pink" value={stats.reconCnt} />
       </div>
 
       {loading ? (

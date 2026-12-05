@@ -4,6 +4,7 @@ import { FinancialStatementsView } from './FinancialStatementsView.jsx';
 import { FinancialJournalRegisterView } from './FinancialJournalRegisterView.jsx';
 import { FinancialCashFlowView } from './FinancialCashFlowView.jsx';
 import { FinancialVatReturnView } from './FinancialVatReturnView.jsx';
+import KpiCard from '../../../components/ui/KpiCard';
 
 export function FinancialReportView({
   financialSubTab, setFinancialSubTab,
@@ -24,8 +25,6 @@ export function FinancialReportView({
     { id: 'journal_register', label: 'سجل القيود اليومية' },
   ];
 
-  const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-3.5 py-2.5 min-h-[64px] transition-all flex items-center justify-between gap-2 min-w-0';
-  const kpiIcon = 'lp-crm-kpi-icon w-8 h-8 rounded-full flex items-center justify-center shrink-0';
 
   const renderSectionTable = (title, totalTxt, rows, isNeg = false) => (
     <div className="border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden">
@@ -70,39 +69,26 @@ export function FinancialReportView({
       {financialSubTab === 'pnl' && (
         <div className="space-y-2.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0 select-none">
-            <div className={kpiCard}>
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg></span>
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">إجمالي الإيرادات</span>
-              </div>
-              <span dir="ltr" className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums">{fmtMoney(pnlData.totalRevenue)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></span>
-            </div>
-
-            <div className={kpiCard}>
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></span>
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">تكلفة المبيعات (COGS)</span>
-              </div>
-              <span dir="ltr" className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums">{fmtMoney(pnlData.totalCOGS)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></span>
-            </div>
-
-            <div className={kpiCard}>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg></span>
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">مجمل الربح</span>
-                <span dir="ltr" className="lp-crm-kpi-chip text-[10px] bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800 px-2 py-0.2 rounded-full border font-mono font-bold">{Number(pnlData.grossMarginPct || 0).toFixed(1)}%</span>
-              </div>
-              <span dir="ltr" className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums">{fmtMoney(pnlData.grossProfit)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></span>
-            </div>
-
-            <div className={kpiCard}>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></span>
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">صافي الربح</span>
-                <span dir="ltr" className="lp-crm-kpi-chip text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 px-2 py-0.2 rounded-full border font-mono font-bold">{Number(pnlData.netMarginPct || 0).toFixed(1)}%</span>
-              </div>
-              <span dir="ltr" className={`text-sm font-extrabold font-mono tabular-nums ${pnlData.netProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{fmtMoney(pnlData.netProfit)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></span>
-            </div>
+            <KpiCard label="إجمالي الإيرادات" ltr tone="slate" value={fmtMoney(pnlData.totalRevenue)} unit={reportCurrency} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>} />
+            <KpiCard label="تكلفة المبيعات (COGS)" ltr tone="slate" value={fmtMoney(pnlData.totalCOGS)} unit={reportCurrency} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>} />
+            <KpiCard
+              label="مجمل الربح"
+              ltr
+              tone="slate"
+              value={fmtMoney(pnlData.grossProfit)}
+              unit={reportCurrency}
+              badge={<span dir="ltr" className="lp-crm-kpi-chip text-[10px] bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800 px-2 py-0.2 rounded-full border font-mono font-bold shrink-0">{Number(pnlData.grossMarginPct || 0).toFixed(1)}%</span>}
+              icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>}
+            />
+            <KpiCard
+              label="صافي الربح"
+              ltr
+              tone={pnlData.netProfit >= 0 ? 'emerald' : 'rose'}
+              value={fmtMoney(pnlData.netProfit)}
+              unit={reportCurrency}
+              badge={<span dir="ltr" className="lp-crm-kpi-chip text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 px-2 py-0.2 rounded-full border font-mono font-bold shrink-0">{Number(pnlData.netMarginPct || 0).toFixed(1)}%</span>}
+              icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}
+            />
           </div>
 
           <div className="lp-crm-portal-card rounded-[24px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-hidden">

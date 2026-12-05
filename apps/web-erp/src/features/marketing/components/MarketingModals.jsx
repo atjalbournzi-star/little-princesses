@@ -1,5 +1,6 @@
 import React from 'react';
 import { marketingAPI } from '../../../services/api/marketingApi.js';
+import AppModal from '../../../components/ui/AppModal';
 
 // src/features/marketing/components/MarketingModals.jsx
 // ====================================================================
@@ -16,12 +17,7 @@ export function MarketingModals({
     <>
       {/* ── مودال تصدير التقارير ── */}
       {showExportModal && (
-        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
-          <div className="bg-white dark:bg-slate-900 rounded-[20px] p-5 max-w-md w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-              <h3 className="font-bold text-slate-900 dark:text-white text-xs">تصدير التقارير التسويقية</h3>
-              <button onClick={() => setShowExportModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold text-sm cursor-pointer">✕</button>
-            </div>
+        <AppModal onClose={() => setShowExportModal(false)} variant="card" size="md" title="تصدير التقارير التسويقية" panelClassName="p-5 space-y-3">
             <p className="text-[11px] text-slate-600 dark:text-slate-300">اختر صيغة التصدير المطلوبة مع الحفاظ على دقة الأرقام المحاسبية:</p>
             <div className="grid grid-cols-3 gap-2">
               {[
@@ -42,21 +38,12 @@ export function MarketingModals({
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+        </AppModal>
       )}
 
       {/* ── مودال تحليل المحادثة (Customer Intelligence) ── */}
       {selectedCustomerDetail && (
-        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
-          <div className="bg-white dark:bg-slate-900 rounded-[20px] p-5 max-w-lg w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-xs">تحليل محادثة - {selectedCustomerDetail.name}</h3>
-                <p className="text-[10px] text-slate-400 font-mono">هاتف: {selectedCustomerDetail.phone}</p>
-              </div>
-              <button onClick={() => setSelectedCustomerDetail(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold text-sm cursor-pointer">✕</button>
-            </div>
+        <AppModal onClose={() => setSelectedCustomerDetail(null)} variant="card" size="lg" title={`تحليل محادثة - ${selectedCustomerDetail.name}`} subtitle={`هاتف: ${selectedCustomerDetail.phone}`} panelClassName="p-5 space-y-3 max-h-[85vh] overflow-y-auto">
             <div className="space-y-2 text-xs">
               <div className="bg-indigo-500/10 p-2.5 rounded-lg border border-indigo-200 dark:border-indigo-800 space-y-1">
                 <p className="font-bold text-indigo-700 dark:text-indigo-300 text-[11px]">درجة النية الحالية: {selectedCustomerDetail.intent_score}/100</p>
@@ -73,21 +60,12 @@ export function MarketingModals({
               onClick={() => setSelectedCustomerDetail(null)}
               className="lp-brand-cta w-full h-8 rounded-full font-bold text-[11px] transition cursor-pointer"
             >إغلاق</button>
-          </div>
-        </div>
+        </AppModal>
       )}
 
       {/* ── مودال تفاصيل المنتج ── */}
       {selectedProductDetail && (
-        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 z-50 animate-fadeIn select-none">
-          <div className="bg-white dark:bg-slate-900 rounded-[20px] p-5 max-w-xl w-full space-y-3 shadow-xl border border-slate-200 dark:border-slate-800 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-xs">تفاصيل المنتج - {selectedProductDetail.model_name}</h3>
-                <p className="text-[10px] text-slate-400 font-mono">ROAS: {selectedProductDetail.roas}x • الربح: {selectedProductDetail.profit} {currLabel}</p>
-              </div>
-              <button onClick={() => setSelectedProductDetail(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold text-sm cursor-pointer">✕</button>
-            </div>
+        <AppModal onClose={() => setSelectedProductDetail(null)} variant="card" size="xl" title={`تفاصيل المنتج - ${selectedProductDetail.model_name}`} subtitle={`ROAS: ${selectedProductDetail.roas}x • الربح: ${selectedProductDetail.profit} ${currLabel}`} panelClassName="p-5 space-y-3 max-h-[85vh] overflow-y-auto">
             <div className="space-y-2 text-xs">
               <div className="bg-slate-50 dark:bg-[#0F172A] p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1.5">
                 <h4 className="font-bold text-slate-900 dark:text-white text-[11px]">تشخيص الذكاء الاصطناعي:</h4>
@@ -100,8 +78,7 @@ export function MarketingModals({
               onClick={() => setSelectedProductDetail(null)}
               className="lp-brand-cta w-full h-8 rounded-full font-bold text-[11px] transition cursor-pointer"
             >إغلاق</button>
-          </div>
-        </div>
+        </AppModal>
       )}
     </>
   );

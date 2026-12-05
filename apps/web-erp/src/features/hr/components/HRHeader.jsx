@@ -1,4 +1,5 @@
 import React from 'react';
+import KpiCard from '../../../components/ui/KpiCard';
 
 export function HRHeader({
   activeTab, setActiveTab,
@@ -31,10 +32,6 @@ export function HRHeader({
     { key: 'payroll', label: 'مسير الرواتب المدمج', count: pendingPayrollRecords.length },
   ];
 
-  const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-3.5 py-2.5 min-h-[64px] transition-all cursor-pointer flex items-center justify-between gap-2 min-w-0';
-  const kpiActive = 'lp-crm-kpi-card-active ring-1 ring-fuchsia-500/40 dark:border-pink-500 dark:bg-pink-950/30';
-  const kpiIcon = 'lp-crm-kpi-icon w-8 h-8 rounded-full flex items-center justify-center shrink-0';
-  const chipCls = 'lp-crm-kpi-chip px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 font-mono shrink-0';
 
   return (
     <div className="shrink-0 space-y-2.5 select-none" dir="rtl">
@@ -78,49 +75,51 @@ export function HRHeader({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <button type="button" onClick={() => setActiveTab('employees')} className={`${kpiCard} ${activeTab === 'employees' ? kpiActive : ''}`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">الكادر النشط</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">{activeStaffCount}</span>
-            <span className={chipCls}>{employees.length} مسجل</span>
-          </div>
-        </button>
-
-        <button type="button" onClick={() => setActiveTab('commissions')} className={`${kpiCard} ${activeTab === 'commissions' ? kpiActive : ''}`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">أجور القطع</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span dir="ltr" className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-pink-400 font-mono tabular-nums">{unliquidatedPiecesSum.toLocaleString('en-US')}</span>
-            <span className={chipCls}>{unliquidatedPiecesCount} قطعة</span>
-          </div>
-        </button>
-
-        <button type="button" onClick={() => setActiveTab('advances')} className={`${kpiCard} ${activeTab === 'advances' ? kpiActive : ''}`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">السلف القائمة</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span dir="ltr" className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-amber-400 font-mono tabular-nums">{openAdvancesSum.toLocaleString('en-US')}</span>
-            <span className={chipCls}>{openAdvances.length} سلفة</span>
-          </div>
-        </button>
-
-        <button type="button" onClick={() => setActiveTab('payroll')} className={`${kpiCard} ${activeTab === 'payroll' ? kpiActive : ''}`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">صافي المسير</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span dir="ltr" className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-emerald-400 font-mono tabular-nums">{netPayablePayrollSum.toLocaleString('en-US')}</span>
-            <span className={chipCls}>{currencyDisplay}</span>
-          </div>
-        </button>
+        <KpiCard
+          onClick={() => setActiveTab('employees')}
+          active={activeTab === 'employees'}
+          label="الكادر النشط"
+          value={activeStaffCount}
+          chip={`${employees.length} مسجل`}
+          chipClassName="font-mono"
+          icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197" /></svg>}
+        />
+        <KpiCard
+          onClick={() => setActiveTab('commissions')}
+          active={activeTab === 'commissions'}
+          label="أجور القطع"
+          ltr
+          tone="custom"
+          valueClassName="lp-crm-kpi-value text-slate-900 dark:text-pink-400"
+          value={unliquidatedPiecesSum.toLocaleString('en-US')}
+          chip={`${unliquidatedPiecesCount} قطعة`}
+          chipClassName="font-mono"
+          icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" /></svg>}
+        />
+        <KpiCard
+          onClick={() => setActiveTab('advances')}
+          active={activeTab === 'advances'}
+          label="السلف القائمة"
+          ltr
+          tone="custom"
+          valueClassName="lp-crm-kpi-value text-slate-900 dark:text-amber-400"
+          value={openAdvancesSum.toLocaleString('en-US')}
+          chip={`${openAdvances.length} سلفة`}
+          chipClassName="font-mono"
+          icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z" /></svg>}
+        />
+        <KpiCard
+          onClick={() => setActiveTab('payroll')}
+          active={activeTab === 'payroll'}
+          label="صافي المسير"
+          ltr
+          tone="custom"
+          valueClassName="lp-crm-kpi-value text-slate-900 dark:text-emerald-400"
+          value={netPayablePayrollSum.toLocaleString('en-US')}
+          chip={currencyDisplay}
+          chipClassName="font-mono"
+          icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>}
+        />
       </div>
     </div>
   );

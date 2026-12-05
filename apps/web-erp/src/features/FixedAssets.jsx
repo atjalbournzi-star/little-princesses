@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { fixedAssetsAPI } from '../services/api/fixedAssetsApi.js';
 import { FixedAssetModals } from './fixedAssets/components/FixedAssetModals.jsx';
 import { CurrencyService } from '../services/currencyService.js';
+import KpiCard from '../components/ui/KpiCard';
 
 const STATUS_META = {
   Active: { label: 'نشط (قيد الإهلاك)', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800' },
@@ -56,7 +57,6 @@ export function FixedAssets({ accounts = [], setAccounts, setJournal, showToast,
     return { count: activeOnes.length, cost, accum, nbv };
   }, [assets]);
 
-  const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-3.5 py-2.5 min-h-[64px] flex items-center justify-between gap-2';
 
   return (
     <div className="space-y-3 animate-fadeIn text-right select-none pb-8" dir="rtl">
@@ -76,10 +76,10 @@ export function FixedAssets({ accounts = [], setAccounts, setJournal, showToast,
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <div className={kpiCard}><span className="text-xs font-bold text-slate-600 dark:text-slate-300">الأصول القائمة</span><span className="font-mono font-extrabold text-sm text-slate-900 dark:text-white">{kpis.count} أصل</span></div>
-        <div className={kpiCard}><span className="text-xs font-bold text-slate-600 dark:text-slate-300">التكلفة التاريخية (106)</span><span dir="ltr" className="font-mono font-extrabold text-sm text-sky-700 dark:text-sky-400">{fmt(kpis.cost)} {currCode}</span></div>
-        <div className={kpiCard}><span className="text-xs font-bold text-slate-600 dark:text-slate-300">مجمع الإهلاك (108)</span><span dir="ltr" className="font-mono font-extrabold text-sm text-amber-700 dark:text-amber-400">{fmt(kpis.accum)} {currCode}</span></div>
-        <div className={kpiCard}><span className="text-xs font-bold text-slate-600 dark:text-slate-300">صافي القيمة الدفترية</span><span dir="ltr" className="font-mono font-extrabold text-sm text-emerald-700 dark:text-emerald-400">{fmt(kpis.nbv)} {currCode}</span></div>
+        <KpiCard label="الأصول القائمة" labelClassName="text-slate-600 dark:text-slate-300" value={`${kpis.count} أصل`} />
+        <KpiCard label="التكلفة التاريخية (106)" labelClassName="text-slate-600 dark:text-slate-300" ltr tone="sky" value={`${fmt(kpis.cost)} ${currCode}`} />
+        <KpiCard label="مجمع الإهلاك (108)" labelClassName="text-slate-600 dark:text-slate-300" ltr tone="amber" value={`${fmt(kpis.accum)} ${currCode}`} />
+        <KpiCard label="صافي القيمة الدفترية" labelClassName="text-slate-600 dark:text-slate-300" ltr tone="emerald" value={`${fmt(kpis.nbv)} ${currCode}`} />
       </div>
 
       <div className="lp-crm-portal-card rounded-[24px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-hidden">

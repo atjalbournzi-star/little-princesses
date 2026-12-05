@@ -1,4 +1,6 @@
 import React from 'react';
+import KpiCard from '../../../components/ui/KpiCard';
+import DataTable from '../../../components/ui/DataTable';
 
 // src/features/reports/components/OrdersReportView.jsx
 
@@ -7,43 +9,30 @@ export function OrdersReportView({ dailySalesData, modelProfitabilityData, repor
     <div className="space-y-2.5 animate-fadeIn select-none">
       {/* بطاقات المؤشرات المالية لحركة المبيعات والتحصيل */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">إجمالي المبيعات</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {fmtMoney(dailySalesData.totalSales)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">التحصيل النقدي</span>
+        <KpiCard variant="compact" label="إجمالي المبيعات" value={fmtMoney(dailySalesData.totalSales)} unit={reportCurrency} />
+        <KpiCard
+          variant="compact"
+          label="التحصيل النقدي"
+          badge={
             <span className="text-[9.5px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono">
               {dailySalesData.overallCollectionRate.toFixed(1)}%
             </span>
-          </div>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {fmtMoney(dailySalesData.totalCash)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">الذمم والآجل</span>
+          }
+          value={fmtMoney(dailySalesData.totalCash)}
+          unit={reportCurrency}
+        />
+        <KpiCard
+          variant="compact"
+          label="الذمم والآجل"
+          badge={
             <span className="text-[9.5px] font-bold px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-mono">
               {dailySalesData.creditRate.toFixed(1)}%
             </span>
-          </div>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {fmtMoney(dailySalesData.totalCredit)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">متوسط التحصيل اليومي</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {fmtMoney(dailySalesData.days.length > 0 ? (dailySalesData.totalSales / dailySalesData.days.length) : 0)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span>
-          </span>
-        </div>
+          }
+          value={fmtMoney(dailySalesData.totalCredit)}
+          unit={reportCurrency}
+        />
+        <KpiCard variant="compact" label="متوسط التحصيل اليومي" value={fmtMoney(dailySalesData.days.length > 0 ? (dailySalesData.totalSales / dailySalesData.days.length) : 0)} unit={reportCurrency} />
       </div>
 
       {/* جدول حركة المبيعات والتحصيل اليومي */}
@@ -59,51 +48,22 @@ export function OrdersReportView({ dailySalesData, modelProfitabilityData, repor
         </div>
 
         <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-right text-[11px]">
-            <thead>
-              <tr className="h-9 bg-slate-50/90 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold">
-                <th className="px-2.5 py-1">التاريخ</th>
-                <th className="px-2.5 py-1 text-center">الطلبات</th>
-                <th className="px-2.5 py-1 text-left font-mono">إجمالي المبيعات</th>
-                <th className="px-2.5 py-1 text-left font-mono">المحصل نقداً</th>
-                <th className="px-2.5 py-1 text-left font-mono">الآجل المتبقي</th>
-                <th className="px-2.5 py-1 text-center">نسبة التحصيل</th>
-                <th className="px-2.5 py-1 text-center">حالة السيولة</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {dailySalesData.days.length === 0 ? (
-                <tr><td colSpan="7" className="p-5 text-center text-slate-500 dark:text-slate-400 font-medium">لا توجد حركة مبيعات مسجلة في هذه الفترة🌸</td></tr>
-              ) : (
-                dailySalesData.days.map((day, idx) => (
-                  <tr key={idx} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                    <td className="px-2.5 py-1 font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{day.date}</td>
-                    <td className="px-2.5 py-1 text-center font-mono text-[11px] text-slate-800 dark:text-white tabular-nums">{day.orderCount}</td>
-                    <td className="px-2.5 py-1 text-left font-mono text-[11px] font-bold text-slate-900 dark:text-white tabular-nums">{fmtMoney(day.totalSales)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></td>
-                    <td className="px-2.5 py-1 text-left font-mono text-[11px] font-bold text-sky-600 dark:text-sky-400 tabular-nums">{fmtMoney(day.cashCollected)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></td>
-                    <td className="px-2.5 py-1 text-left font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">{fmtMoney(day.creditRemaining)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></td>
-                    <td className="px-2.5 py-1 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-                          <div className={`h-full transition-all duration-500 ease-out ${day.collectionRate >= 80 ? 'bg-emerald-500' : (day.collectionRate >= 50 ? 'bg-amber-500' : 'bg-rose-500')}`} style={{ width: `${Math.min(100, day.collectionRate)}%` }}></div>
-                        </div>
-                        <span className="font-mono font-bold text-[10px] text-slate-600 dark:text-slate-300 tabular-nums">{day.collectionRate.toFixed(0)}%</span>
-                      </div>
-                    </td>
-                    <td className="px-2.5 py-1 text-center">
-                      {day.collectionRate >= 100 ? (
-                        <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">تحصيل تام</span>
-                      ) : day.collectionRate >= 50 ? (
-                        <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-200 dark:border-amber-800">تحصيل جزئي</span>
-                      ) : (
-                        <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800">آجل مرتفع</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <DataTable
+            variant="compact"
+            rows={dailySalesData.days}
+            rowKey={(_, idx) => idx}
+            emptyMessage="لا توجد حركة مبيعات مسجلة في هذه الفترة🌸"
+            emptyClassName="p-5 text-center text-slate-500 dark:text-slate-400 font-medium"
+            columns={[
+              { key: 'date', header: 'التاريخ', mono: true, tabular: true, cellClassName: 'text-[11px] text-slate-500 dark:text-slate-400' },
+              { key: 'orderCount', header: 'الطلبات', align: 'center', mono: true, tabular: true, cellClassName: 'text-[11px] text-slate-800 dark:text-white' },
+              { key: 'totalSales', header: 'إجمالي المبيعات', align: 'left', mono: true, tabular: true, cellClassName: 'text-[11px] font-bold text-slate-900 dark:text-white', render: (d) => <>{fmtMoney(d.totalSales)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></> },
+              { key: 'cashCollected', header: 'المحصل نقداً', align: 'left', mono: true, tabular: true, cellClassName: 'text-[11px] font-bold text-sky-600 dark:text-sky-400', render: (d) => <>{fmtMoney(d.cashCollected)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></> },
+              { key: 'creditRemaining', header: 'الآجل المتبقي', align: 'left', mono: true, tabular: true, cellClassName: 'text-[11px] font-bold text-amber-600 dark:text-amber-400', render: (d) => <>{fmtMoney(d.creditRemaining)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></> },
+              { key: 'collectionRate', header: 'نسبة التحصيل', align: 'center', render: (d) => (<div className="flex items-center justify-center gap-1.5"><div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div className={`h-full transition-all duration-500 ease-out ${d.collectionRate >= 80 ? 'bg-emerald-500' : (d.collectionRate >= 50 ? 'bg-amber-500' : 'bg-rose-500')}`} style={{ width: `${Math.min(100, d.collectionRate)}%` }} /></div><span className="font-mono font-bold text-[10px] text-slate-600 dark:text-slate-300 tabular-nums">{d.collectionRate.toFixed(0)}%</span></div>) },
+              { key: 'liquidity', header: 'حالة السيولة', align: 'center', render: (d) => (d.collectionRate >= 100 ? <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">تحصيل تام</span> : d.collectionRate >= 50 ? <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-200 dark:border-amber-800">تحصيل جزئي</span> : <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800">آجل مرتفع</span>) },
+            ]}
+          />
         </div>
       </div>
 
@@ -120,38 +80,22 @@ export function OrdersReportView({ dailySalesData, modelProfitabilityData, repor
         </div>
 
         <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-right text-[11px]">
-            <thead>
-              <tr className="h-9 bg-slate-50/90 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold">
-                <th className="px-2.5 py-1">الموديل / الفستان</th>
-                <th className="px-2.5 py-1">التصنيف</th>
-                <th className="px-2.5 py-1 text-left font-mono">سعر البيع</th>
-                <th className="px-2.5 py-1 text-left font-mono">تكلفة الأقمشة</th>
-                <th className="px-2.5 py-1 text-left font-mono">أجور المصنعية</th>
-                <th className="px-2.5 py-1 text-left font-mono">إجمالي التكلفة</th>
-                <th className="px-2.5 py-1 text-left font-mono">مجمل الربح</th>
-                <th className="px-2.5 py-1 text-center font-mono">الهامش %</th>
-                <th className="px-2.5 py-1 text-center">التقييم</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {modelProfitabilityData.map((m, idx) => (
-                <tr key={idx} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                  <td className="px-2.5 py-1 font-medium text-slate-800 dark:text-white">{m.name}</td>
-                  <td className="px-2.5 py-1 text-slate-600 dark:text-slate-300">{m.category}</td>
-                  <td className="px-2.5 py-1 text-left font-mono font-bold text-slate-900 dark:text-white tabular-nums">{fmtMoney(m.sellingPrice)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></td>
-                  <td className="px-2.5 py-1 text-left font-mono text-slate-600 dark:text-slate-300 tabular-nums">{fmtMoney(m.fabricCost)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></td>
-                  <td className="px-2.5 py-1 text-left font-mono text-slate-600 dark:text-slate-300 tabular-nums">{fmtMoney(m.laborCost)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></td>
-                  <td className="px-2.5 py-1 text-left font-mono font-bold text-slate-900 dark:text-white tabular-nums">{fmtMoney(m.totalCost)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></td>
-                  <td className="px-2.5 py-1 text-left font-mono font-bold text-slate-900 dark:text-white tabular-nums bg-slate-50 dark:bg-slate-800/40">{fmtMoney(m.profit)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></td>
-                  <td className="px-2.5 py-1 text-center"><span className="font-mono font-bold text-[10px] text-pink-600 dark:text-pink-300 bg-pink-500/10 border border-pink-200 dark:border-pink-700/60 px-1.5 py-0.2 rounded">{m.marginPct.toFixed(1)}%</span></td>
-                  <td className="px-2.5 py-1 text-center">
-                    {m.marginPct >= 40 ? <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">فائق الربحية</span> : (m.marginPct >= 25 ? <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800">ربحية جيدة</span> : <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-200 dark:border-amber-800">هامش قياسي</span>)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            variant="compact"
+            rows={modelProfitabilityData}
+            rowKey={(_, idx) => idx}
+            columns={[
+              { key: 'name', header: 'الموديل / الفستان', cellClassName: 'font-medium text-slate-800 dark:text-white' },
+              { key: 'category', header: 'التصنيف', cellClassName: 'text-slate-600 dark:text-slate-300' },
+              { key: 'sellingPrice', header: 'سعر البيع', align: 'left', mono: true, tabular: true, cellClassName: 'font-bold text-slate-900 dark:text-white', render: (m) => <>{fmtMoney(m.sellingPrice)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></> },
+              { key: 'fabricCost', header: 'تكلفة الأقمشة', align: 'left', mono: true, tabular: true, cellClassName: 'text-slate-600 dark:text-slate-300', render: (m) => <>{fmtMoney(m.fabricCost)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></> },
+              { key: 'laborCost', header: 'أجور المصنعية', align: 'left', mono: true, tabular: true, cellClassName: 'text-slate-600 dark:text-slate-300', render: (m) => <>{fmtMoney(m.laborCost)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></> },
+              { key: 'totalCost', header: 'إجمالي التكلفة', align: 'left', mono: true, tabular: true, cellClassName: 'font-bold text-slate-900 dark:text-white', render: (m) => <>{fmtMoney(m.totalCost)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></> },
+              { key: 'profit', header: 'مجمل الربح', align: 'left', mono: true, tabular: true, cellClassName: 'font-bold text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-800/40', render: (m) => <>{fmtMoney(m.profit)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></> },
+              { key: 'marginPct', header: 'الهامش %', align: 'center', mono: true, render: (m) => <span className="font-mono font-bold text-[10px] text-pink-600 dark:text-pink-300 bg-pink-500/10 border border-pink-200 dark:border-pink-700/60 px-1.5 py-0.2 rounded">{m.marginPct.toFixed(1)}%</span> },
+              { key: 'rating', header: 'التقييم', align: 'center', render: (m) => (m.marginPct >= 40 ? <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">فائق الربحية</span> : (m.marginPct >= 25 ? <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800">ربحية جيدة</span> : <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-200 dark:border-amber-800">هامش قياسي</span>)) },
+            ]}
+          />
         </div>
       </div>
     </div>

@@ -1,0 +1,165 @@
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+
+const SIZE_MAP = {
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+  '3xl': 'max-w-3xl',
+  '4xl': 'max-w-4xl',
+  full: 'max-w-full',
+};
+
+const BACKDROP_DEFAULT = {
+  workspace: 'lp-ws-modal-backdrop backdrop-blur-xs p-4',
+  portal: 'bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs p-4',
+  card: 'bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-3 animate-fadeIn select-none',
+  bare: '',
+};
+
+const PANEL_DEFAULT = {
+  workspace: 'lp-ws-modal-card rounded-2xl',
+  portal: 'lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fadeIn text-right',
+  card: 'bg-white dark:bg-slate-900 rounded-[20px] shadow-xl border border-slate-200 dark:border-slate-800',
+  bare: '',
+};
+
+export default function AppModal({
+  isOpen = true,
+  onClose,
+  variant = 'workspace',
+  size = 'lg',
+  title,
+  subtitle,
+  icon,
+  iconWrapClassName,
+  header,
+  headerActions,
+  hideHeader = false,
+  zIndexClass = 'z-50',
+  dir = 'rtl',
+  portal = false,
+  closeOnBackdrop = true,
+  closeOnEscape = true,
+  backdropClassName = '',
+  panelClassName = '',
+  headerClassName = '',
+  headerStyle,
+  titleClassName = '',
+  closeBtnClassName = '',
+  backdropProps = {},
+  children,
+}) {
+  useEffect(() => {
+    if (!isOpen || !closeOnEscape || typeof onClose !== 'function') return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, closeOnEscape, onClose]);
+
+  if (!isOpen) return null;
+
+  const sizeCls = SIZE_MAP[size] || size;
+  const hasCustomBg = /(?:^|\s)(?:bg-|lp-ws-modal-backdrop)/.test(backdropClassName);
+  const baseBackdrop = BACKDROP_DEFAULT[variant] ?? BACKDROP_DEFAULT.workspace;
+  const filteredBackdrop = hasCustomBg
+    ? baseBackdrop.replace(/\b(?:lp-ws-modal-backdrop|bg-\S+|dark:bg-\S+)\b/g, '').trim()
+    : baseBackdrop;
+  const backdropCls = `fixed inset-0 ${zIndexClass} flex items-center justify-center ${filteredBackdrop} ${backdropClassName}`.trim();
+
+  const handleBackdropClick = (e) => {
+    if (backdropProps.onClick) backdropProps.onClick(e);
+    if (closeOnBackdrop && typeof onClose === 'function' && e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
+  const renderHeader = () => {
+    if (hideHeader) return null;
+    if (header) return header;
+    if (!title && !headerActions) return null;
+
+    if (variant === 'portal') {
+      return (
+        <div className={`lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 ${headerClassName}`.trim()} style={headerStyle}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            {icon && (
+              <span className={iconWrapClassName || 'lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0'}>
+                {icon}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h3 className={`text-sm font-extrabold text-slate-900 dark:text-slate-100 ${titleClassName}`.trim()}>{title}</h3>
+              {subtitle && <p className="text-[11px] text-slate-500 dark:text-slate-400">{subtitle}</p>}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {headerActions}
+            {onClose && (
+              <button type="button" onClick={onClose} aria-label="إغلاق" className={closeBtnClassName || 'lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold cursor-pointer'}>
+                
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const isCard = variant === 'card';
+    const defaultHdr = isCard
+      ? 'flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2'
+      : 'flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5';
+    const defaultTitle = isCard
+      ? 'font-bold text-slate-900 dark:text-white text-xs'
+      : 'font-bold text-slate-900 dark:text-white text-sm';
+    const defaultClose = isCard
+      ? 'text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold text-sm cursor-pointer'
+      : 'text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer';
+
+    return (
+      <div className={`${defaultHdr} ${headerClassName}`.trim()} style={headerStyle}>
+        <div className="min-w-0">
+          <h3 className={`${defaultTitle} ${titleClassName}`.trim()}>{title}</h3>
+          {subtitle && <p className="text-[10px] text-slate-400 font-mono">{subtitle}</p>}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {headerActions}
+          {onClose && (
+            <button type="button" onClick={onClose} aria-label="إغلاق" className={closeBtnClassName || defaultClose}>
+              
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  let panelBase = PANEL_DEFAULT[variant] ?? PANEL_DEFAULT.workspace;
+  if (/\brounded-/.test(panelClassName)) panelBase = panelBase.replace(/\brounded-\S+/g, '').trim();
+  if (/\bdark:bg-/.test(panelClassName)) panelBase = panelBase.replace(/\bdark:bg-\S+/g, '').trim();
+  if (/(?:^|\s)bg-/.test(panelClassName)) panelBase = panelBase.replace(/(?:^|\s)bg-\S+/g, '').trim();
+  const panelCls = `${panelBase} w-full ${sizeCls} ${panelClassName}`.trim();
+
+  const modalNode = (
+    <div {...backdropProps} dir={dir} className={backdropCls} onClick={handleBackdropClick}>
+      {variant === 'bare' ? children : (
+        <div className={panelCls}>
+          {renderHeader()}
+          {children}
+        </div>
+      )}
+    </div>
+  );
+
+  if (portal && typeof document !== 'undefined') {
+    return createPortal(modalNode, document.body);
+  }
+  return modalNode;
+}

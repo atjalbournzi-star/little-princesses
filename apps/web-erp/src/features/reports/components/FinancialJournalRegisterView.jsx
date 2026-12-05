@@ -2,6 +2,7 @@ import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useMemo } from 'react';
 import { JournalVoucherModal } from '../../vouchers/components/JournalVoucherModal.jsx';
 import { JournalReverseModal } from './JournalReverseModal.jsx';
+import KpiCard from '../../../components/ui/KpiCard';
 
 export function FinancialJournalRegisterView({
   filteredJournal = [], accounts = [], setJournal, setAccounts,
@@ -57,40 +58,16 @@ export function FinancialJournalRegisterView({
     return { count: rows.length, totalBase };
   }, [rows]);
 
-  const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-3.5 py-2.5 min-h-[64px] flex items-center justify-between gap-2 min-w-0';
-  const kpiIcon = 'lp-crm-kpi-icon w-8 h-8 rounded-full flex items-center justify-center shrink-0';
 
   return (
     <div className="space-y-2.5 animate-fadeIn select-none" dir="rtl">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">القيود المرحلة</span>
-          </div>
-          <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">{totals.count.toLocaleString('en-US')} قيد</span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">إجمالي المدين</span>
-          </div>
-          <span dir="ltr" className="text-sm font-extrabold text-sky-700 dark:text-sky-400 font-mono tabular-nums">{fmtMoney(totals.totalBase)} <span className="text-[10px] text-slate-400 font-sans">{targetCode}</span></span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 12H4" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">إجمالي الدائن</span>
-          </div>
-          <span dir="ltr" className="text-sm font-extrabold text-rose-700 dark:text-rose-400 font-mono tabular-nums">{fmtMoney(totals.totalBase)} <span className="text-[10px] text-slate-400 font-sans">{targetCode}</span></span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">حالة التوازن</span>
-          </div>
+        <KpiCard label="القيود المرحلة" value={`${totals.count.toLocaleString('en-US')} قيد`} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>} />
+        <KpiCard label="إجمالي المدين" ltr tone="sky" value={fmtMoney(totals.totalBase)} unit={targetCode} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>} />
+        <KpiCard label="إجمالي الدائن" ltr tone="roseDeep" value={fmtMoney(totals.totalBase)} unit={targetCode} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 12H4" /></svg>} />
+        <KpiCard label="حالة التوازن" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}>
           <span className="lp-crm-kpi-chip text-[10px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-800 px-2.5 py-0.5 rounded-full border shrink-0">متوازن 100%</span>
-        </div>
+        </KpiCard>
       </div>
 
       <div className="lp-crm-portal-card rounded-[24px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-hidden">

@@ -1,5 +1,6 @@
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
+import KpiCard from '../../../components/ui/KpiCard';
 
 export function VouchersHeader({
   totals, stats, vouchersCount = 0,
@@ -49,9 +50,6 @@ export function VouchersHeader({
     }
   ];
 
-  const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-3.5 py-2.5 min-h-[64px] transition-all flex items-center justify-between gap-2 min-w-0';
-  const kpiIcon = 'lp-crm-kpi-icon w-8 h-8 rounded-full flex items-center justify-center shrink-0';
-  const chipCls = 'lp-crm-kpi-chip px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 font-mono shrink-0';
 
   return (
     <div className="shrink-0 space-y-2.5 select-none" dir="rtl">
@@ -93,37 +91,10 @@ export function VouchersHeader({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">إجمالي السندات</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">{count.toLocaleString('en-US')}</span>
-            <span className={chipCls}>سند</span>
-          </div>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v12m0 0l-4-4m4 4l4-4" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">إجمالي المقبوضات</span>
-          </div>
-          <span dir="ltr" className="text-sm font-extrabold text-emerald-700 dark:text-teal-400 font-mono tabular-nums shrink-0">{fmt(receipts)} <span className="text-[10px] text-slate-400 font-sans">{targetCurr}</span></span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 20V8m0 0l-4 4m4-4l4 4" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">إجمالي المدفوعات</span>
-          </div>
-          <span dir="ltr" className="text-sm font-extrabold text-rose-600 dark:text-rose-400 font-mono tabular-nums shrink-0">{fmt(payments)} <span className="text-[10px] text-slate-400 font-sans">{targetCurr}</span></span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">صافي النقدية</span>
-          </div>
-          <span dir="ltr" className={`text-sm font-extrabold font-mono tabular-nums shrink-0 ${net >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{net >= 0 ? '+' : ''}{fmt(net)} <span className="text-[10px] text-slate-400 font-sans">{targetCurr}</span></span>
-        </div>
+        <KpiCard label="إجمالي السندات" value={count.toLocaleString('en-US')} chip="سند" chipClassName="font-mono" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>} />
+        <KpiCard label="إجمالي المقبوضات" ltr tone="emeraldTeal" value={fmt(receipts)} unit={targetCurr} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v12m0 0l-4-4m4 4l4-4" /></svg>} />
+        <KpiCard label="إجمالي المدفوعات" ltr tone="rose" value={fmt(payments)} unit={targetCurr} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 20V8m0 0l-4 4m4-4l4 4" /></svg>} />
+        <KpiCard label="صافي النقدية" ltr tone={net >= 0 ? 'emerald' : 'rose'} value={`${net >= 0 ? '+' : ''}${fmt(net)}`} unit={targetCurr} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1" /></svg>} />
       </div>
     </div>
   );

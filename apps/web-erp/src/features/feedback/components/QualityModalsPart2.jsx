@@ -1,5 +1,6 @@
 import React from 'react';
 import { QaDefectForm } from './QaDefectForm.jsx';
+import AppModal from '../../../components/ui/AppModal';
 
 // src/features/feedback/components/QualityModalsPart2.jsx
 // نوافذ تسجيل عيوب الجودة وإجراءات التصحيح والوقاية (CAPA)
@@ -22,12 +23,7 @@ export function QualityModalsPart2({
   return (
     <>
       {activeModalType === 'defect' && (
-        <div className="fixed inset-0 lp-ws-modal-backdrop backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
-          <div className="lp-ws-modal-card rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--lp-ws-border)' }}>
-              <h3 className="font-bold text-sm" style={{ color: 'var(--lp-ws-text)' }}>تسجيل عيب جودة وتكلفة الإصلاح (Quality Defect)</h3>
-              <button type="button" onClick={onClose} className="font-bold cursor-pointer" style={{ color: 'var(--lp-ws-text-muted)' }}>✕</button>
-            </div>
+        <AppModal onClose={onClose} variant="workspace" size="xl" panelClassName="p-6 space-y-4 max-h-[90vh] overflow-y-auto" headerClassName="pb-3" headerStyle={{ borderColor: 'var(--lp-ws-border)' }} title="تسجيل عيب جودة وتكلفة الإصلاح (Quality Defect)">
             <QaDefectForm
               products={products}
               defectForm={defectForm}
@@ -37,17 +33,11 @@ export function QualityModalsPart2({
               currencyDisplay={currencyDisplay}
               isSubmitting={isSubmitting}
             />
-          </div>
-        </div>
+        </AppModal>
       )}
 
       {activeModalType === 'capa' && (
-        <div className="fixed inset-0 lp-ws-modal-backdrop backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
-          <div className="lp-ws-modal-card rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--lp-ws-border)' }}>
-              <h3 className="font-bold text-sm" style={{ color: 'var(--lp-ws-text)' }}>تسجيل إجراء تصحيحي ووقائي (CAPA)</h3>
-              <button type="button" onClick={onClose} className="font-bold cursor-pointer" style={{ color: 'var(--lp-ws-text-muted)' }}>✕</button>
-            </div>
+        <AppModal onClose={onClose} variant="workspace" size="xl" panelClassName="p-6 space-y-4 max-h-[90vh] overflow-y-auto" headerClassName="pb-3" headerStyle={{ borderColor: 'var(--lp-ws-border)' }} title="تسجيل إجراء تصحيحي ووقائي (CAPA)">
             <form onSubmit={onSubmitCAPA} className="space-y-4 text-xs">
               <div>
                 <label className="block font-semibold mb-1.5" style={{ color: 'var(--lp-ws-text)' }}>المشكلة المرصودة</label>
@@ -68,8 +58,7 @@ export function QualityModalsPart2({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </AppModal>
       )}
     </>
   );

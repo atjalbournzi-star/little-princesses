@@ -1,4 +1,5 @@
 import React from 'react';
+import KpiCard from '../../../components/ui/KpiCard';
 
 // src/features/reports/components/ProductionReportView.jsx
 // عرض تقارير إنتاجية ومراحل المعمل وأجور الفنيين (Production Views)
@@ -16,38 +17,20 @@ export function ProductionReportView({ productionStats = {}, orders = [], report
     <div className="space-y-2.5 animate-fadeIn select-none">
       {/* بطاقات المؤشرات المالية والتشغيلية لمعمل الخياطة */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">أوامر التشغيل</span>
+        <KpiCard
+          variant="compact"
+          label="أوامر التشغيل"
+          badge={
             <span className="text-[9.5px] font-bold px-1 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono">
               {productionStats?.completedCount ?? 0} مكتمل
             </span>
-          </div>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {productionStats?.totalOrders ?? 0} <span className="text-[10px] text-slate-400 font-sans">أمر</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">الفساتين المكتملة</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {productionStats?.completedCount ?? 0} <span className="text-[10px] text-slate-400 font-sans">فستان</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">استهلاك الأقمشة</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {(productionStats?.totalFabricUsed || 0).toFixed(1)} <span className="text-[10px] text-slate-400 font-sans">متر</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">أجور الخياطين</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {fmtMoney(productionStats?.totalWages || 0)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span>
-          </span>
-        </div>
+          }
+          value={productionStats?.totalOrders ?? 0}
+          unit="أمر"
+        />
+        <KpiCard variant="compact" label="الفساتين المكتملة" value={productionStats?.completedCount ?? 0} unit="فستان" />
+        <KpiCard variant="compact" label="استهلاك الأقمشة" value={(productionStats?.totalFabricUsed || 0).toFixed(1)} unit="متر" />
+        <KpiCard variant="compact" label="أجور الخياطين" value={fmtMoney(productionStats?.totalWages || 0)} unit={reportCurrency} />
       </div>
 
       {/* توزيع أوامر العمل على مراحل الإنتاج - شريط أفقي مدمج */}

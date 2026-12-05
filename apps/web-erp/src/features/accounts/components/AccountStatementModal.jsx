@@ -1,5 +1,6 @@
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
+import AppModal from '../../../components/ui/AppModal';
 
 export function AccountStatementModal({
   selectedDetailAcc, setSelectedDetailAcc,
@@ -10,17 +11,7 @@ export function AccountStatementModal({
   return (
     <>
       {selectedDetailAcc && (
-        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
-          <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fadeIn">
-            <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <span className="lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0">
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                </span>
-                <span>تفاصيل الحساب المحاسبي</span>
-              </h3>
-              <button type="button" onClick={() => setSelectedDetailAcc(null)} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer">✕</button>
-            </div>
+        <AppModal onClose={() => setSelectedDetailAcc(null)} variant="portal" size="lg" panelClassName="dark:bg-slate-900" title="تفاصيل الحساب المحاسبي" icon={<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>}>
             <div className="p-5 space-y-2.5 text-slate-800 dark:text-slate-200">
               <div className={rowCls}><span className="text-slate-500 font-bold">كود الحساب</span><span className="font-mono font-extrabold" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{selectedDetailAcc.code}</span></div>
               <div className={rowCls}><span className="text-slate-500 font-bold">اسم الحساب</span><span className="font-bold">{selectedDetailAcc.name}</span></div>
@@ -50,22 +41,11 @@ export function AccountStatementModal({
             <div className="lp-crm-portal-footer px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
               <button type="button" onClick={() => setSelectedDetailAcc(null)} className="lp-brand-cta no-lift h-8 px-5 rounded-full font-bold text-xs cursor-pointer">إغلاق</button>
             </div>
-          </div>
-        </div>
+        </AppModal>
       )}
 
       {showAuditModal && (
-        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
-          <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] max-w-3xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85vh] animate-fadeIn">
-            <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <span className="lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0">
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                </span>
-                <span>سجل التعديلات المحاسبية (Audit Log)</span>
-              </h3>
-              <button type="button" onClick={() => setShowAuditModal(false)} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs cursor-pointer">✕</button>
-            </div>
+        <AppModal onClose={() => setShowAuditModal(false)} variant="portal" size="3xl" panelClassName="dark:bg-slate-900 flex flex-col max-h-[85vh]" title="سجل التعديلات المحاسبية (Audit Log)" icon={<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}>
             <div className="p-5 flex-1 overflow-y-auto custom-scrollbar">
               {auditLogs.length === 0 ? (
                 <p className="text-center text-slate-500 py-8 text-xs font-bold">لا توجد سجلات تعديلات سابقة.</p>
@@ -91,8 +71,7 @@ export function AccountStatementModal({
             <div className="lp-crm-portal-footer px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end shrink-0">
               <button type="button" onClick={() => setShowAuditModal(false)} className="lp-brand-cta no-lift h-8 px-5 rounded-full font-bold text-xs cursor-pointer">إغلاق</button>
             </div>
-          </div>
-        </div>
+        </AppModal>
       )}
     </>
   );

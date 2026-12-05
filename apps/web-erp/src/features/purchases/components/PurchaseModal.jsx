@@ -2,6 +2,7 @@ import React from 'react';
 import { inventoryUtils } from '../../inventory/utils/inventoryUtils.js';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
 import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
+import AppModal from '../../../components/ui/AppModal';
 
 export function PurchaseModal({
   editRecord,
@@ -54,25 +55,14 @@ export function PurchaseModal({
     <>
       {/* نافذة معاينة الصورة */}
       {previewImage && (
-        <div className="fixed inset-0 w-screen h-screen bg-black/90 backdrop-blur-sm z-[10001] flex items-center justify-center p-4 select-none" dir="rtl" onClick={() => setPreviewImage(null)}>
-          <div className="relative max-w-2xl w-full lp-ws-modal-card p-4 rounded-2xl" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2.5 mb-3">
-              <span className="font-bold text-white text-xs">{previewTitle || '🖼️ صورة المرفق'}</span>
-              <button type="button" onClick={() => setPreviewImage(null)} className="text-slate-400 hover:text-white font-bold px-2 cursor-pointer">✕</button>
-            </div>
+        <AppModal onClose={() => setPreviewImage(null)} variant="workspace" size="2xl" zIndexClass="z-[10001]" backdropClassName="w-screen h-screen bg-black/90 backdrop-blur-sm select-none" panelClassName="relative p-4" headerClassName="mb-3" title={previewTitle || '🖼️ صورة المرفق'} titleClassName="text-white text-xs" closeBtnClassName="text-slate-400 hover:text-white font-bold px-2 cursor-pointer">
             <img src={previewImage} alt="المرفق" className="w-full max-h-[75vh] object-contain rounded-xl border border-slate-800" />
-          </div>
-        </div>
+        </AppModal>
       )}
 
       {/* نافذة تعديل سجل موجود */}
       {editRecord && (
-        <div className="fixed inset-0 w-screen h-screen lp-ws-modal-backdrop backdrop-blur-sm z-[9999] flex items-center justify-center p-4 select-none" dir="rtl" onClick={() => setEditRecord(null)}>
-          <div className="lp-ws-modal-card rounded-2xl p-5 w-full max-w-xl max-h-[90vh] overflow-y-auto space-y-3.5" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2.5">
-              <h3 className="font-bold text-slate-900 dark:text-white text-sm">تعديل سجل مشتريات — {editRecord.bill_no || editRecord.id}</h3>
-              <button type="button" onClick={() => setEditRecord(null)} className="text-slate-400 hover:text-white font-bold cursor-pointer">✕</button>
-            </div>
+        <AppModal onClose={() => setEditRecord(null)} variant="workspace" size="xl" zIndexClass="z-[9999]" backdropClassName="w-screen h-screen lp-ws-modal-backdrop backdrop-blur-sm select-none" panelClassName="p-5 max-h-[90vh] overflow-y-auto space-y-3.5" title={`تعديل سجل مشتريات — ${editRecord.bill_no || editRecord.id}`}>
             <div className="grid grid-cols-2 gap-2.5">
               <div className="col-span-2">
                 <label className={mLbl}>اسم الصنف / القماش *</label>
@@ -173,8 +163,7 @@ export function PurchaseModal({
                 إلغاء
               </button>
             </div>
-          </div>
-        </div>
+        </AppModal>
       )}
     </>
   );

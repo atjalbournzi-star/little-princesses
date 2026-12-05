@@ -1,5 +1,6 @@
 import React from 'react';
 import { Inventory } from '../../Inventory.jsx';
+import KpiCard from '../../../components/ui/KpiCard';
 
 // src/features/reports/components/InventoryReportView.jsx
 // عرض تقارير حركة وتقييم المخزون وتنبيهات النواقص (Inventory Views)
@@ -17,40 +18,21 @@ export function InventoryReportView({ inventoryStats = {}, inventory = [], repor
     <div className="space-y-2.5 animate-fadeIn select-none">
       {/* بطاقات المؤشرات المالية والكمية للمخزون */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">تقييم المخزون</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {fmtMoney(totalValuation)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">الأصناف والبنود</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {inventoryStats?.totalItems ?? 0} <span className="text-[10px] text-slate-400 font-sans">صنف</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">مخزون الأقمشة</span>
-          <span className="text-[11px] font-bold text-slate-900 dark:text-white font-mono tracking-tight tabular-nums">
-            {(inventoryStats?.totalFabrics || 0).toFixed(1)} <span className="text-[10px] text-slate-400 font-sans">متر</span>
-          </span>
-        </div>
-
-        <div className="lp-crm-kpi-card py-2 px-3.5 min-h-[54px] rounded-[20px] bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 whitespace-nowrap">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">تنبيهات النواقص</span>
-            {(inventoryStats?.lowStockCount || 0) > 0 && (
-              <span className="text-[9.5px] font-bold px-1 py-0.2 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-mono">
-                تنبيه
-              </span>
-            )}
-          </div>
-          <span className={`text-[11px] font-bold font-mono tracking-tight tabular-nums ${(inventoryStats?.lowStockCount || 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
-            {inventoryStats?.lowStockCount ?? 0} <span className="text-[10px] text-slate-400 font-sans">صنف</span>
-          </span>
-        </div>
+        <KpiCard variant="compact" label="تقييم المخزون" value={fmtMoney(totalValuation)} unit={reportCurrency} />
+        <KpiCard variant="compact" label="الأصناف والبنود" value={inventoryStats?.totalItems ?? 0} unit="صنف" />
+        <KpiCard variant="compact" label="مخزون الأقمشة" value={(inventoryStats?.totalFabrics || 0).toFixed(1)} unit="متر" />
+        <KpiCard
+          variant="compact"
+          label="تنبيهات النواقص"
+          badge={(inventoryStats?.lowStockCount || 0) > 0 && (
+            <span className="text-[9.5px] font-bold px-1 py-0.2 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-mono">
+              تنبيه
+            </span>
+          )}
+          tone={(inventoryStats?.lowStockCount || 0) > 0 ? 'rose' : 'default'}
+          value={inventoryStats?.lowStockCount ?? 0}
+          unit="صنف"
+        />
       </div>
 
       {/* جدول حركة وتقييم المخزون وتنبيهات النواقص */}

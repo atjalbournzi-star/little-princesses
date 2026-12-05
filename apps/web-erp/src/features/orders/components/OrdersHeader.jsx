@@ -1,6 +1,7 @@
 import React from 'react';
 import { POSHeader } from './POSHeader.jsx';
 import { CurrencyService } from '../../../services/currencyService.js';
+import KpiCard from '../../../components/ui/KpiCard';
 
 // src/features/orders/components/OrdersHeader.jsx
 // هيدر موحّد ثابت لسجل الطلبات مطابق تماماً لشريط نقطة البيع + شريط مؤشرات مدمج
@@ -45,12 +46,17 @@ export function OrdersHeader({
       {activeMode !== 'pos' && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           {kpis.map((k) => (
-            <div key={k.id} className="lp-crm-kpi-card px-4 py-2.5 rounded-[20px] border flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold" style={{ color: 'var(--lp-ws-text-muted)' }}>{k.label}</span>
-              <span dir={k.ltr ? 'ltr' : undefined} className="text-sm font-extrabold font-mono tabular-nums" style={{ color: k.tone }}>
-                {k.val}
-              </span>
-            </div>
+            <KpiCard
+              key={k.id}
+              className="px-4 min-h-0"
+              label={k.label}
+              labelClassName="text-[11px] font-bold"
+              labelStyle={{ color: 'var(--lp-ws-text-muted)' }}
+              value={k.val}
+              ltr={Boolean(k.ltr)}
+              tone="custom"
+              valueStyle={{ color: k.tone }}
+            />
           ))}
         </div>
       )}

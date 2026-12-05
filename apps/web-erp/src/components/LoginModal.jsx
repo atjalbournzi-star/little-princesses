@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { authAPI } from '../services/api/authApi.js';
 import { BrandService } from '../services/brandService.js';
 import { PlumOrganicBackdrop } from './launcher/PlumOrganicBackdrop.jsx';
+import AppModal from './ui/AppModal';
 export function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -187,15 +188,10 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
     </div>
   );
 
-  const content = hasSession ? (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-[4px] animate-fadeIn"
-      dir="rtl"
-      onClick={onClose}
-    >
-      {cardNode}
-    </div>
-  ) : (
+  if (hasSession) {
+    return <AppModal isOpen onClose={onClose} closeOnEscape={false} variant="bare" portal zIndexClass="z-[9999]" backdropClassName="p-3 sm:p-4 bg-black/60 backdrop-blur-[4px] animate-fadeIn">{cardNode}</AppModal>;
+  }
+  const content = (
     <div
       className="lp-radial-hub fixed inset-0 z-[9999] flex items-center justify-center p-4 animate-fadeIn"
       dir="rtl"

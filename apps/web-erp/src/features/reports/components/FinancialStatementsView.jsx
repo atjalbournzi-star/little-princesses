@@ -1,4 +1,6 @@
 import React from 'react';
+import KpiCard from '../../../components/ui/KpiCard';
+import DataTable from '../../../components/ui/DataTable';
 
 export function FinancialStatementsView({
   subTab, generalLedgerRows, cashBankReconciliation, statementData,
@@ -28,144 +30,92 @@ export function FinancialStatementsView({
           </div>
         )}
         <div className="overflow-x-auto custom-scrollbar">
-          {!isGLLoading && generalLedgerRows.length === 0 ? (
-            <div className="text-center py-10 text-slate-500 dark:text-slate-400 text-xs font-bold">لا توجد حركات مسجلة لهذا الحساب خلال الفترة المحددة</div>
-          ) : (
-            <table className="w-full text-[11.5px] text-right border-collapse">
-              <thead>
-                <tr className="h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                  <th className="px-3 py-2 text-center">التاريخ</th>
-                  <th className="px-3 py-2 text-right">رقم القيد / المرجع</th>
-                  <th className="px-3 py-2 text-right">البيان والتفاصيل</th>
-                  <th className="px-3 py-2 text-left font-mono">مدين ({targetCode})</th>
-                  <th className="px-3 py-2 text-left font-mono">دائن ({targetCode})</th>
-                  <th className="px-3 py-2 text-left font-mono">الرصيد التراكمي</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-                {generalLedgerRows.map((row) => (
-                  <tr key={row.id} className="h-8 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                    <td className="px-3 py-1.5 text-center font-mono text-slate-500 dark:text-slate-400 tabular-nums">{row.date}</td>
-                    <td className="px-3 py-1.5 font-mono font-bold" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{row.entry_no}</td>
-                    <td className="px-3 py-1.5 text-slate-800 dark:text-slate-200 font-medium">{row.notes}</td>
-                    <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-sky-700 dark:text-sky-400 tabular-nums">{row.debit_target > 0 ? `${fmtMoney(row.debit_target)} ${targetCode}` : `0 ${targetCode}`}</td>
-                    <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-rose-700 dark:text-rose-400 tabular-nums">{row.credit_target > 0 ? `${fmtMoney(row.credit_target)} ${targetCode}` : `0 ${targetCode}`}</td>
-                    <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-extrabold text-slate-900 dark:text-white tabular-nums">{fmtMoney(row.running_target)} {reportCurrency}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <DataTable
+            rows={generalLedgerRows}
+            rowKey="id"
+            isLoading={isGLLoading}
+            emptyMode="block"
+            emptyMessage="لا توجد حركات مسجلة لهذا الحساب خلال الفترة المحددة"
+            columns={[
+              { key: 'date', header: 'التاريخ', align: 'center', mono: true, tabular: true, cellClassName: 'text-slate-500 dark:text-slate-400' },
+              { key: 'entry_no', header: 'رقم القيد / المرجع', align: 'right', mono: true, cellClassName: 'font-bold', cellStyle: { color: 'var(--lp-ws-medallion-fg)' } },
+              { key: 'notes', header: 'البيان والتفاصيل', align: 'right', cellClassName: 'text-slate-800 dark:text-slate-200 font-medium' },
+              { key: 'debit', header: `مدين (${targetCode})`, numeric: true, cellClassName: 'font-bold text-sky-700 dark:text-sky-400', render: (row) => (row.debit_target > 0 ? `${fmtMoney(row.debit_target)} ${targetCode}` : `0 ${targetCode}`) },
+              { key: 'credit', header: `دائن (${targetCode})`, numeric: true, cellClassName: 'font-bold text-rose-700 dark:text-rose-400', render: (row) => (row.credit_target > 0 ? `${fmtMoney(row.credit_target)} ${targetCode}` : `0 ${targetCode}`) },
+              { key: 'running', header: 'الرصيد التراكمي', numeric: true, cellClassName: 'font-extrabold text-slate-900 dark:text-white', render: (row) => `${fmtMoney(row.running_target)} ${reportCurrency}` },
+            ]}
+          />
         </div>
       </div>
     );
   }
 
-  const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-3.5 py-2.5 min-h-[64px] transition-all flex items-center justify-between gap-2 min-w-0';
-  const kpiIcon = 'lp-crm-kpi-icon w-8 h-8 rounded-full flex items-center justify-center shrink-0';
 
   return (
     <div className="space-y-2.5 animate-fadeIn select-none">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2 min-w-0"><span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg></span><span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">سيولة الخزائن والبنوك</span></div>
-          <span dir="ltr" className="font-mono font-extrabold text-xs text-sky-700 dark:text-sky-400 tabular-nums shrink-0">{fmtMoney(cashBankReconciliation.reduce((s, c) => s + (c.closingLedgerTarget || 0), 0))} {reportCurrency}</span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2 min-w-0"><span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg></span><span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">مستحقات الموردين</span></div>
-          <span dir="ltr" className="font-mono font-extrabold text-xs tabular-nums shrink-0" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{fmtMoney(statementData.reduce((s, i) => s + (statementType === 'supplier' ? (i.balanceDue || 0) : 0), 0))} {reportCurrency}</span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2 min-w-0"><span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857" /></svg></span><span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">مستحقات العملاء</span></div>
-          <span dir="ltr" className="font-mono font-extrabold text-xs tabular-nums shrink-0" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{fmtMoney(statementData.reduce((s, i) => s + (statementType === 'customer' ? (i.balanceDue || 0) : 0), 0))} {reportCurrency}</span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2 min-w-0"><span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></span><span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">حالة التسوية</span></div>
+        <KpiCard label="سيولة الخزائن والبنوك" ltr tone="sky" valueClassName="text-xs" value={`${fmtMoney(cashBankReconciliation.reduce((s, c) => s + (c.closingLedgerTarget || 0), 0))} ${reportCurrency}`} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>} />
+        <KpiCard label="مستحقات الموردين" ltr tone="medallion" valueClassName="text-xs" value={`${fmtMoney(statementData.reduce((s, i) => s + (statementType === 'supplier' ? (i.balanceDue || 0) : 0), 0))} ${reportCurrency}`} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>} />
+        <KpiCard label="مستحقات العملاء" ltr tone="medallion" valueClassName="text-xs" value={`${fmtMoney(statementData.reduce((s, i) => s + (statementType === 'customer' ? (i.balanceDue || 0) : 0), 0))} ${reportCurrency}`} icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857" /></svg>} />
+        <KpiCard label="حالة التسوية" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}>
           <span className="lp-crm-kpi-chip text-[10px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-teal-500/10 dark:text-teal-400 px-2.5 py-0.5 rounded-full border dark:border-teal-800 shrink-0">{Object.keys(actualBalances).length > 0 ? `${Object.keys(actualBalances).length} خزائن مسواة` : 'جاهز للمطابقة'}</span>
-        </div>
+        </KpiCard>
       </div>
 
       <div className="lp-crm-portal-card rounded-[24px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-x-auto custom-scrollbar">
         {statementType === 'treasury' && (
-          <table className="w-full text-[11.5px] text-right border-collapse">
-            <thead>
-              <tr className="h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                <th className="px-3 py-2 text-center">الكود</th><th className="px-3 py-2 text-right">الخزينة / البنك</th><th className="px-3 py-2 text-center">العملة</th>
-                <th className="px-3 py-2 text-left font-mono">السابق</th><th className="px-3 py-2 text-left font-mono">مقبوضات</th><th className="px-3 py-2 text-left font-mono">مدفوعات</th>
-                <th className="px-3 py-2 text-left font-mono">الرصيد الدفتري</th><th className="px-3 py-2 text-center font-mono">الرصيد الفعلي</th><th className="px-3 py-2 text-center">المطابقة</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {cashBankReconciliation.map((acc) => {
-                const act = actualBalances[acc.id], hasAct = act !== undefined && act !== '';
-                const diff = hasAct ? ((parseFloat(act) || 0) - (parseFloat(acc.closingLedgerTarget) || 0)) : 0;
-                return (
-                  <tr key={acc.id} className="h-8 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                    <td className="px-3 py-1.5 text-center font-mono font-bold" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{acc.code}</td>
-                    <td className="px-3 py-1.5 font-bold text-slate-900 dark:text-white">{acc.name}</td>
-                    <td className="px-3 py-1.5 text-center font-mono text-[11px]">{acc.nativeCurr} {acc.nativeCurr !== 'YER' && `(×${acc.rate})`}</td>
-                    <td dir="ltr" className="px-3 py-1.5 text-left font-mono text-slate-500 whitespace-nowrap tabular-nums">{fmtMoney(acc.openingTarget)} {targetCode}</td>
-                    <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap tabular-nums">{fmtMoney(acc.debitTarget)} {targetCode}</td>
-                    <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-rose-700 dark:text-rose-400 whitespace-nowrap tabular-nums">{fmtMoney(acc.creditTarget)} {targetCode}</td>
-                    <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-extrabold text-slate-900 dark:text-white whitespace-nowrap tabular-nums">{fmtMoney(acc.closingLedgerTarget)} {targetCode}</td>
-                    <td className="px-2 py-1.5 text-center"><input type="number" dir="ltr" value={actualBalances[acc.id] ?? ''} onChange={(e) => setActualBalances({ ...actualBalances, [acc.id]: e.target.value })} className="w-24 h-7 px-2 text-center font-mono font-bold text-[11px] bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl outline-none" /></td>
-                    <td className="px-2.5 py-1.5 text-center whitespace-nowrap">
-                      {!hasAct ? <span className="text-slate-400 text-[10.5px]">قيد المطابقة</span> : Math.abs(diff) < 0.01 ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800">مطابق</span> : diff < 0 ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-800">عجز: {fmtMoney(Math.abs(diff))}</span> : <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-800">زيادة: {fmtMoney(diff)}</span>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <DataTable
+            rows={cashBankReconciliation}
+            rowKey="id"
+            columns={[
+              { key: 'code', header: 'الكود', align: 'center', mono: true, cellClassName: 'font-bold', cellStyle: { color: 'var(--lp-ws-medallion-fg)' } },
+              { key: 'name', header: 'الخزينة / البنك', align: 'right', cellClassName: 'font-bold text-slate-900 dark:text-white' },
+              { key: 'nativeCurr', header: 'العملة', align: 'center', mono: true, cellClassName: 'text-[11px]', render: (acc) => `${acc.nativeCurr}${acc.nativeCurr !== 'YER' ? ` (×${acc.rate})` : ''}` },
+              { key: 'opening', header: 'السابق', numeric: true, nowrap: true, cellClassName: 'text-slate-500', render: (acc) => `${fmtMoney(acc.openingTarget)} ${targetCode}` },
+              { key: 'debit', header: 'مقبوضات', numeric: true, nowrap: true, cellClassName: 'font-bold text-sky-700 dark:text-sky-400', render: (acc) => `${fmtMoney(acc.debitTarget)} ${targetCode}` },
+              { key: 'credit', header: 'مدفوعات', numeric: true, nowrap: true, cellClassName: 'font-bold text-rose-700 dark:text-rose-400', render: (acc) => `${fmtMoney(acc.creditTarget)} ${targetCode}` },
+              { key: 'closing', header: 'الرصيد الدفتري', numeric: true, nowrap: true, cellClassName: 'font-extrabold text-slate-900 dark:text-white', render: (acc) => `${fmtMoney(acc.closingLedgerTarget)} ${targetCode}` },
+              { key: 'actual', header: 'الرصيد الفعلي', align: 'center', mono: true, cellClassName: 'px-2', render: (acc) => <input type="number" dir="ltr" value={actualBalances[acc.id] ?? ''} onChange={(e) => setActualBalances({ ...actualBalances, [acc.id]: e.target.value })} className="w-24 h-7 px-2 text-center font-mono font-bold text-[11px] bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl outline-none" /> },
+              { key: 'match', header: 'المطابقة', align: 'center', nowrap: true, cellClassName: 'px-2.5', render: (acc) => { const act = actualBalances[acc.id], hasAct = act !== undefined && act !== '', diff = hasAct ? ((parseFloat(act) || 0) - (parseFloat(acc.closingLedgerTarget) || 0)) : 0; return !hasAct ? <span className="text-slate-400 text-[10.5px]">قيد المطابقة</span> : Math.abs(diff) < 0.01 ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800">مطابق</span> : diff < 0 ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-800">عجز: {fmtMoney(Math.abs(diff))}</span> : <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-800">زيادة: {fmtMoney(diff)}</span>; } },
+            ]}
+          />
         )}
 
         {statementType === 'supplier' && (
-          <table className="w-full text-[11.5px] text-right border-collapse">
-            <thead>
-              <tr className="h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                {['المورد', 'الهاتف', 'الفواتير', 'إجمالي المشتريات', 'مسدد نقداً', 'آجل', 'سندات صرف', 'إجمالي المسدد', 'المستحق', 'الحالة'].map((h, i) => <th key={h} className={`px-3 py-2 ${i === 0 ? 'text-right' : [1, 2, 9].includes(i) ? 'text-center' : 'text-left font-mono'}`}>{h}</th>)}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {statementData.length === 0 ? <tr><td colSpan="10" className="text-center py-8 text-slate-500">لا توجد حركات مسجلة للموردين</td></tr> : statementData.map((item) => (
-                <tr key={item.id} className="h-8 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                  <td className="px-3 py-1.5 font-bold text-slate-900 dark:text-white">{item.name}</td>
-                  <td className="px-3 py-1.5 text-center font-mono text-slate-500 tabular-nums">{item.phone || ''}</td>
-                  <td className="px-3 py-1.5 text-center font-mono">{item.purchasesCount}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold whitespace-nowrap">{fmtMoney(item.totalPurchases)} {reportCurrency}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono text-sky-700 dark:text-sky-400 whitespace-nowrap">{fmtMoney(item.cashPurchases)} {reportCurrency}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono text-amber-700 dark:text-amber-400 whitespace-nowrap">{fmtMoney(item.creditPurchases)} {reportCurrency}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono whitespace-nowrap" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{fmtMoney(item.vouchersPaid)} {reportCurrency}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">{fmtMoney(item.totalPaid)} {reportCurrency}</td>
-                  <td dir="ltr" className={`px-3 py-1.5 text-left font-mono font-bold whitespace-nowrap ${item.balanceDue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>{fmtMoney(item.balanceDue)} {reportCurrency}</td>
-                  <td className="px-3 py-1.5 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${item.balanceDue <= 0.01 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-800'}`}>{item.balanceDue <= 0.01 ? 'خالص' : 'مستحق'}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            rows={statementData}
+            rowKey="id"
+            emptyMessage="لا توجد حركات مسجلة للموردين"
+            columns={[
+              { key: 'name', header: 'المورد', align: 'right', cellClassName: 'font-bold text-slate-900 dark:text-white' },
+              { key: 'phone', header: 'الهاتف', align: 'center', mono: true, tabular: true, cellClassName: 'text-slate-500', render: (i) => i.phone || '' },
+              { key: 'purchasesCount', header: 'الفواتير', align: 'center', mono: true },
+              { key: 'totalPurchases', header: 'إجمالي المشتريات', numeric: true, nowrap: true, cellClassName: 'font-bold', render: (i) => `${fmtMoney(i.totalPurchases)} ${reportCurrency}` },
+              { key: 'cashPurchases', header: 'مسدد نقداً', numeric: true, nowrap: true, cellClassName: 'text-sky-700 dark:text-sky-400', render: (i) => `${fmtMoney(i.cashPurchases)} ${reportCurrency}` },
+              { key: 'creditPurchases', header: 'آجل', numeric: true, nowrap: true, cellClassName: 'text-amber-700 dark:text-amber-400', render: (i) => `${fmtMoney(i.creditPurchases)} ${reportCurrency}` },
+              { key: 'vouchersPaid', header: 'سندات صرف', numeric: true, nowrap: true, cellStyle: { color: 'var(--lp-ws-medallion-fg)' }, render: (i) => `${fmtMoney(i.vouchersPaid)} ${reportCurrency}` },
+              { key: 'totalPaid', header: 'إجمالي المسدد', numeric: true, nowrap: true, cellClassName: 'font-bold text-emerald-700 dark:text-emerald-400', render: (i) => `${fmtMoney(i.totalPaid)} ${reportCurrency}` },
+              { key: 'balanceDue', header: 'المستحق', numeric: true, nowrap: true, cellClassName: (i) => `font-bold ${i.balanceDue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`, render: (i) => `${fmtMoney(i.balanceDue)} ${reportCurrency}` },
+              { key: 'status', header: 'الحالة', align: 'center', render: (i) => <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${i.balanceDue <= 0.01 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-800'}`}>{i.balanceDue <= 0.01 ? 'خالص' : 'مستحق'}</span> },
+            ]}
+          />
         )}
 
         {statementType === 'customer' && (
-          <table className="w-full text-[11.5px] text-right border-collapse">
-            <thead>
-              <tr className="h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                {['العميل', 'الهاتف', 'الطلبات', 'إجمالي المبيعات', 'إجمالي المسدد', 'المستحق', 'الحالة'].map((h, i) => <th key={h} className={`px-3 py-2 ${i === 0 ? 'text-right' : [1, 2, 6].includes(i) ? 'text-center' : 'text-left font-mono'}`}>{h}</th>)}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {statementData.length === 0 ? <tr><td colSpan="7" className="text-center py-8 text-slate-500">لا توجد طلبات مسجلة للعملاء</td></tr> : statementData.map((item) => (
-                <tr key={item.id} className="h-8 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                  <td className="px-3 py-1.5 font-bold text-slate-900 dark:text-white">{item.name}</td>
-                  <td className="px-3 py-1.5 text-center font-mono text-slate-500">{item.phone || ''}</td>
-                  <td className="px-3 py-1.5 text-center font-mono">{item.ordersCount}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold whitespace-nowrap">{fmtMoney(item.totalSales)} {reportCurrency}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">{fmtMoney(item.totalPaid)} {reportCurrency}</td>
-                  <td dir="ltr" className={`px-3 py-1.5 text-left font-mono font-bold whitespace-nowrap ${item.balanceDue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>{fmtMoney(item.balanceDue)} {reportCurrency}</td>
-                  <td className="px-3 py-1.5 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${item.balanceDue <= 0.01 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-800'}`}>{item.balanceDue <= 0.01 ? 'خالصة' : 'مستحق'}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            rows={statementData}
+            rowKey="id"
+            emptyMessage="لا توجد طلبات مسجلة للعملاء"
+            columns={[
+              { key: 'name', header: 'العميل', align: 'right', cellClassName: 'font-bold text-slate-900 dark:text-white' },
+              { key: 'phone', header: 'الهاتف', align: 'center', mono: true, cellClassName: 'text-slate-500', render: (i) => i.phone || '' },
+              { key: 'ordersCount', header: 'الطلبات', align: 'center', mono: true },
+              { key: 'totalSales', header: 'إجمالي المبيعات', numeric: true, nowrap: true, cellClassName: 'font-bold', render: (i) => `${fmtMoney(i.totalSales)} ${reportCurrency}` },
+              { key: 'totalPaid', header: 'إجمالي المسدد', numeric: true, nowrap: true, cellClassName: 'font-bold text-emerald-700 dark:text-emerald-400', render: (i) => `${fmtMoney(i.totalPaid)} ${reportCurrency}` },
+              { key: 'balanceDue', header: 'المستحق', numeric: true, nowrap: true, cellClassName: (i) => `font-bold ${i.balanceDue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`, render: (i) => `${fmtMoney(i.balanceDue)} ${reportCurrency}` },
+              { key: 'status', header: 'الحالة', align: 'center', render: (i) => <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${i.balanceDue <= 0.01 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-800'}`}>{i.balanceDue <= 0.01 ? 'خالصة' : 'مستحق'}</span> },
+            ]}
+          />
         )}
       </div>
     </div>

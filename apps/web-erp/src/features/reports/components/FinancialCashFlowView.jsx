@@ -1,8 +1,9 @@
 import React from 'react';
+import KpiCard from '../../../components/ui/KpiCard';
+import DataTable from '../../../components/ui/DataTable';
 
 export function FinancialCashFlowView({ cashFlowData = {}, reportCurrency = 'YER', fmtMoney = (n) => String(n), isCFLoading = false }) {
   const cf = cashFlowData || {};
-  const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-3.5 py-2.5 min-h-[64px] flex items-center justify-between gap-2 min-w-0';
 
   const renderSection = (title, totalVal, rows = []) => (
     <div className="border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden">
@@ -12,51 +13,40 @@ export function FinancialCashFlowView({ cashFlowData = {}, reportCurrency = 'YER
           {fmtMoney(totalVal)} {reportCurrency}
         </span>
       </div>
-      {rows.length === 0 ? (
-        <div className="px-4 py-4 text-center text-[11px] text-slate-400 bg-white dark:bg-[#111C38]/90">لا توجد حركات نقدية ضمن هذا التصنيف خلال الفترة المحددة</div>
-      ) : (
-        <table className="w-full text-[11.5px]">
-          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/60 bg-white dark:bg-[#111C38]/90">
-            {rows.map((r, i) => (
-              <tr key={`${r.entry_no}-${i}`} className="h-8 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                <td className="px-3 py-1.5 font-mono text-[11px] text-slate-500 w-24">{r.date}</td>
-                <td className="px-3 py-1.5 font-mono font-bold text-[11px] w-28" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{r.entry_no}</td>
-                <td className="px-3 py-1.5 font-medium text-slate-800 dark:text-slate-200">{r.description}</td>
-                <td dir="ltr" className={`px-3 py-1.5 text-left font-mono font-bold tabular-nums w-36 ${Number(r.amount) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                  {Number(r.amount) >= 0 ? '+' : ''}{fmtMoney(r.amount)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <DataTable
+        hideHeader
+        rows={rows}
+        rowKey={(r, i) => `${r.entry_no}-${i}`}
+        emptyMode="block"
+        emptyMessage="لا توجد حركات نقدية ضمن هذا التصنيف خلال الفترة المحددة"
+        emptyClassName="px-4 py-4 text-center text-[11px] text-slate-400 bg-white dark:bg-[#111C38]/90"
+        tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800/60 bg-white dark:bg-[#111C38]/90"
+        columns={[
+          { key: 'date', mono: true, cellClassName: 'text-[11px] text-slate-500 w-24' },
+          { key: 'entry_no', mono: true, cellClassName: 'font-bold text-[11px] w-28', cellStyle: { color: 'var(--lp-ws-medallion-fg)' } },
+          { key: 'description', cellClassName: 'font-medium text-slate-800 dark:text-slate-200' },
+          { key: 'amount', numeric: true, cellClassName: (r) => `font-bold w-36 ${Number(r.amount) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`, render: (r) => `${Number(r.amount) >= 0 ? '+' : ''}${fmtMoney(r.amount)}` },
+        ]}
+      />
     </div>
   );
 
   return (
     <div className="space-y-2.5 animate-fadeIn select-none" dir="rtl">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <div className={kpiCard}>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200">نقدية أول المدة</span>
-          <span dir="ltr" className="font-mono font-extrabold text-sm text-slate-900 dark:text-white">{fmtMoney(cf.openingCash || 0)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></span>
-        </div>
-        <div className={kpiCard}>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200">التدفقات التشغيلية</span>
-          <span dir="ltr" className={`font-mono font-extrabold text-sm ${(cf.netOperatingCash || 0) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600'}`}>{fmtMoney(cf.netOperatingCash || 0)}</span>
-        </div>
-        <div className={kpiCard}>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200">الاستثمارية والتمويلية</span>
-          <span dir="ltr" className="font-mono font-extrabold text-sm text-sky-700 dark:text-sky-400">{fmtMoney((cf.netInvestingCash || 0) + (cf.netFinancingCash || 0))}</span>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">نقدية آخر المدة</span>
-            <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border ${cf.isReconciled !== false ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+        <KpiCard label="نقدية أول المدة" ltr value={fmtMoney(cf.openingCash || 0)} unit={reportCurrency} />
+        <KpiCard label="التدفقات التشغيلية" ltr tone={(cf.netOperatingCash || 0) >= 0 ? 'emerald' : 'rose'} value={fmtMoney(cf.netOperatingCash || 0)} />
+        <KpiCard label="الاستثمارية والتمويلية" ltr tone="sky" value={fmtMoney((cf.netInvestingCash || 0) + (cf.netFinancingCash || 0))} />
+        <KpiCard
+          label="نقدية آخر المدة"
+          ltr
+          value={fmtMoney(cf.closingCash || 0)}
+          badge={
+            <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border shrink-0 ${cf.isReconciled !== false ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
               {cf.isReconciled !== false ? 'مطابق للميزانية' : `فارق ${fmtMoney(cf.diff || 0)}`}
             </span>
-          </div>
-          <span dir="ltr" className="font-mono font-extrabold text-sm text-slate-900 dark:text-white">{fmtMoney(cf.closingCash || 0)}</span>
-        </div>
+          }
+        />
       </div>
 
       <div className="lp-crm-portal-card rounded-[24px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 shadow-xs overflow-hidden">

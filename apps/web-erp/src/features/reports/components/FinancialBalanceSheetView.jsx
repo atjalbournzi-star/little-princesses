@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable';
 
 export function FinancialBalanceSheetView({ subTab, balanceSheetData, trialBalanceData, reportCurrency, fmtMoney, targetCode, isTBLoading }) {
   if (subTab === 'trial_balance') {
@@ -22,36 +23,22 @@ export function FinancialBalanceSheetView({ subTab, balanceSheetData, trialBalan
           </div>
         )}
         <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-[11px] text-right border-collapse min-w-[920px]">
-            <thead>
-              <tr className="h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                <th className="px-3 py-2 text-right whitespace-nowrap">كود الحساب</th>
-                <th className="px-3 py-2 text-right whitespace-nowrap">اسم الحساب</th>
-                <th className="px-2 py-2 text-center whitespace-nowrap">النوع</th>
-                <th className="px-2 py-2 text-center whitespace-nowrap">الطبيعة</th>
-                <th className="px-3 py-2 text-left font-mono whitespace-nowrap">رصيد سابق</th>
-                <th className="px-3 py-2 text-left font-mono whitespace-nowrap">مجموع المدين ({targetCode})</th>
-                <th className="px-3 py-2 text-left font-mono whitespace-nowrap">مجموع الدائن ({targetCode})</th>
-                <th className="px-3 py-2 text-left font-mono whitespace-nowrap">رصيد ختامي مدين</th>
-                <th className="px-3 py-2 text-left font-mono whitespace-nowrap">رصيد ختامي دائن</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {trialBalanceData.rows.map((r) => (
-                <tr key={r.code} className="h-8 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                  <td className="px-3 py-1.5 font-bold font-mono whitespace-nowrap" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{r.code}</td>
-                  <td className="px-3 py-1.5 font-semibold text-slate-900 dark:text-white whitespace-nowrap">{r.name}</td>
-                  <td className="px-2 py-1.5 text-center whitespace-nowrap"><span className="lp-crm-kpi-chip px-2 py-0.2 rounded-full border border-slate-200 dark:border-slate-700 text-[10px]">{r.type}</span></td>
-                  <td className="px-2 py-1.5 text-center whitespace-nowrap"><span className={`px-2 py-0.2 rounded-full text-[10px] font-bold border ${String(r.nature || '').toLowerCase() === 'debit' ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-800'}`}>{String(r.nature || '').toLowerCase() === 'debit' ? 'مدين' : 'دائن'}</span></td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">{r.opening_target !== 0 ? `${fmtMoney(r.opening_target)} ${targetCode}` : `0 ${targetCode}`}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap tabular-nums">{fmtMoney(r.total_debit_target)} {targetCode}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-rose-700 dark:text-rose-400 whitespace-nowrap tabular-nums">{fmtMoney(r.total_credit_target)} {targetCode}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap tabular-nums">{fmtMoney(r.debit_balance_target)} {targetCode}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap tabular-nums">{fmtMoney(r.credit_balance_target)} {targetCode}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
+          <DataTable
+            tableClassName="text-[11px] min-w-[920px]"
+            rows={trialBalanceData.rows}
+            rowKey="code"
+            columns={[
+              { key: 'code', header: 'كود الحساب', align: 'right', mono: true, nowrap: true, cellClassName: 'font-bold', cellStyle: { color: 'var(--lp-ws-medallion-fg)' } },
+              { key: 'name', header: 'اسم الحساب', align: 'right', nowrap: true, cellClassName: 'font-semibold text-slate-900 dark:text-white' },
+              { key: 'type', header: 'النوع', align: 'center', nowrap: true, headerClassName: 'px-2', cellClassName: 'px-2', render: (r) => <span className="lp-crm-kpi-chip px-2 py-0.2 rounded-full border border-slate-200 dark:border-slate-700 text-[10px]">{r.type}</span> },
+              { key: 'nature', header: 'الطبيعة', align: 'center', nowrap: true, headerClassName: 'px-2', cellClassName: 'px-2', render: (r) => <span className={`px-2 py-0.2 rounded-full text-[10px] font-bold border ${String(r.nature || '').toLowerCase() === 'debit' ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-800'}`}>{String(r.nature || '').toLowerCase() === 'debit' ? 'مدين' : 'دائن'}</span> },
+              { key: 'opening', header: 'رصيد سابق', numeric: true, nowrap: true, cellClassName: 'text-slate-500 dark:text-slate-400', render: (r) => (r.opening_target !== 0 ? `${fmtMoney(r.opening_target)} ${targetCode}` : `0 ${targetCode}`) },
+              { key: 'debit', header: `مجموع المدين (${targetCode})`, numeric: true, nowrap: true, cellClassName: 'font-bold text-sky-700 dark:text-sky-400', render: (r) => `${fmtMoney(r.total_debit_target)} ${targetCode}` },
+              { key: 'credit', header: `مجموع الدائن (${targetCode})`, numeric: true, nowrap: true, cellClassName: 'font-bold text-rose-700 dark:text-rose-400', render: (r) => `${fmtMoney(r.total_credit_target)} ${targetCode}` },
+              { key: 'debitBal', header: 'رصيد ختامي مدين', numeric: true, nowrap: true, cellClassName: 'font-bold text-slate-900 dark:text-white', render: (r) => `${fmtMoney(r.debit_balance_target)} ${targetCode}` },
+              { key: 'creditBal', header: 'رصيد ختامي دائن', numeric: true, nowrap: true, cellClassName: 'font-bold text-slate-900 dark:text-white', render: (r) => `${fmtMoney(r.credit_balance_target)} ${targetCode}` },
+            ]}
+            footer={
               <tr className="h-9 bg-slate-50 dark:bg-[#0F172A] font-extrabold border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white">
                 <td colSpan="4" className="px-3 py-1.5 text-right whitespace-nowrap">المجاميع الإجمالية وتأكيد التوازن:</td>
                 <td dir="ltr" className="px-3 py-1.5 text-left font-mono text-slate-500 whitespace-nowrap tabular-nums">{fmtMoney(trialBalanceData.grandOpening)} {targetCode}</td>
@@ -60,8 +47,8 @@ export function FinancialBalanceSheetView({ subTab, balanceSheetData, trialBalan
                 <td dir="ltr" className="px-3 py-1.5 text-left font-mono whitespace-nowrap tabular-nums">{fmtMoney(trialBalanceData.grandDebitBal)} {targetCode}</td>
                 <td dir="ltr" className="px-3 py-1.5 text-left font-mono whitespace-nowrap tabular-nums">{fmtMoney(trialBalanceData.grandCreditBal)} {targetCode}</td>
               </tr>
-            </tfoot>
-          </table>
+            }
+          />
         </div>
       </div>
     );
@@ -73,17 +60,19 @@ export function FinancialBalanceSheetView({ subTab, balanceSheetData, trialBalan
         <span>{title}</span>
         <span dir="ltr" className={`font-mono tabular-nums ${accentCls}`}>{fmtMoney(totalVal)}</span>
       </div>
-      <table className="w-full text-[11px]">
-        <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
-          {(rows || []).map((item) => (
-            <tr key={item.code} className="h-7.5 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-              <td className="px-3 py-1 font-mono font-bold w-20" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{item.code}</td>
-              <td className="px-3 py-1 text-slate-800 dark:text-slate-200 font-medium">{item.name}</td>
-              <td dir="ltr" className="px-3 py-1 text-left font-mono font-bold text-slate-900 dark:text-white tabular-nums">{fmtMoney(item.amount)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable
+        hideHeader
+        tableClassName="text-[11px]"
+        tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800/80"
+        rowClassName="h-7.5 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors"
+        rows={rows || []}
+        rowKey="code"
+        columns={[
+          { key: 'code', mono: true, cellClassName: 'py-1 font-bold w-20', cellStyle: { color: 'var(--lp-ws-medallion-fg)' } },
+          { key: 'name', cellClassName: 'py-1 text-slate-800 dark:text-slate-200 font-medium' },
+          { key: 'amount', numeric: true, cellClassName: 'py-1 font-bold text-slate-900 dark:text-white', render: (item) => fmtMoney(item.amount) },
+        ]}
+      />
     </div>
   );
 

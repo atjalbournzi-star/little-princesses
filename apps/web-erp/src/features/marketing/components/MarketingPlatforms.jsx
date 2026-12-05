@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MarketingContentPanel } from './MarketingContentPanel.jsx';
+import DataTable from '../../../components/ui/DataTable';
 
 export function MarketingPlatforms({
   activeTab, platformsData = [], matrixData = [], contentData = [], webhookLogs = [],
@@ -98,32 +99,29 @@ export function MarketingPlatforms({
           <h3 className="font-bold text-[11px] text-slate-800 dark:text-slate-200">مصفوفة الإمكانيات الرسمية للمنصات (Capability Matrix)</h3>
         </div>
         <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-[11px] text-center border-collapse">
-            <thead>
-              <tr className="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                <th className="px-2.5 py-1 text-right">المنصة</th>
-                {['منشورات', 'ريلز', 'ستوري', 'تعليقات', 'رسائل', 'تحليلات', 'إعلانات', 'Webhooks'].map((h) => <th key={h} className="px-2 py-1">{h}</th>)}
-                <th className="px-2.5 py-1 text-right">ملاحظات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {matrixData.length === 0 ? (
-                <tr><td colSpan="10" className="px-3 py-6 text-center text-slate-500">لا توجد بيانات في مصفوفة القدرات</td></tr>
-              ) : matrixData.map((row, idx) => (
-                <tr key={idx} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="px-2.5 py-1 text-right font-bold text-slate-800 dark:text-white">{row.platform}</td>
-                  {['posts', 'reels', 'stories', 'comments', 'messages', 'insights', 'ads', 'webhooks'].map((cap) => (
-                    <td key={cap} className="px-2 py-1">
-                      {Number(row[cap]) === 1
-                        ? <span className="inline-block bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 px-1.5 py-0.2 rounded text-[10px] font-bold">مدعوم</span>
-                        : <span className="inline-block text-slate-400 text-[10px]">—</span>}
-                    </td>
-                  ))}
-                  <td className="px-2.5 py-1 text-right text-[10px] text-slate-500 dark:text-slate-400">{row.notes || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            variant="compact"
+            tableClassName="text-center border-collapse"
+            theadRowClassName="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+            rowClassName="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+            rows={matrixData}
+            rowKey={(_, idx) => idx}
+            emptyMessage="لا توجد بيانات في مصفوفة القدرات"
+            emptyClassName="px-3 py-6 text-center text-slate-500"
+            columns={[
+              { key: 'platform', header: 'المنصة', align: 'right', cellClassName: 'font-bold text-slate-800 dark:text-white' },
+              ...[['posts', 'منشورات'], ['reels', 'ريلز'], ['stories', 'ستوري'], ['comments', 'تعليقات'], ['messages', 'رسائل'], ['insights', 'تحليلات'], ['ads', 'إعلانات'], ['webhooks', 'Webhooks']].map(([cap, lbl]) => ({
+                key: cap,
+                header: lbl,
+                headerClassName: 'px-2',
+                cellClassName: 'px-2',
+                render: (row) => (Number(row[cap]) === 1
+                  ? <span className="inline-block bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 px-1.5 py-0.2 rounded text-[10px] font-bold">مدعوم</span>
+                  : <span className="inline-block text-slate-400 text-[10px]">—</span>),
+              })),
+              { key: 'notes', header: 'ملاحظات', align: 'right', cellClassName: 'text-[10px] text-slate-500 dark:text-slate-400', render: (row) => row.notes || '—' },
+            ]}
+          />
         </div>
       </div>
     );
@@ -146,27 +144,24 @@ export function MarketingPlatforms({
           <span className="text-[10px] font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 px-2 py-0.2 rounded-md border border-amber-200 dark:border-amber-800">POST /api/v1/social/webhook</span>
         </div>
         <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-[11px] text-right font-mono">
-            <thead>
-              <tr className="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                {['Event ID', 'المنصة', 'نوع الحدث', 'Idempotency', 'تاريخ الاستلام', 'الحالة'].map((h) => <th key={h} className="px-2.5 py-1">{h}</th>)}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {webhookLogs.length === 0 ? (
-                <tr><td colSpan="6" className="px-3 py-6 text-center text-slate-500 dark:text-slate-400 font-sans font-medium">لا توجد أحداث webhook مسجلة بعد</td></tr>
-              ) : webhookLogs.map((log, idx) => (
-                <tr key={log.event_id || idx} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="px-2.5 py-1 text-slate-800 dark:text-white font-bold">{log.event_id}</td>
-                  <td className="px-2.5 py-1 text-indigo-600 dark:text-indigo-400 font-bold">{log.platform}</td>
-                  <td className="px-2.5 py-1 text-slate-700 dark:text-slate-300">{log.event_type}</td>
-                  <td className="px-2.5 py-1 text-slate-400 text-[10px]">{log.idempotency_key}</td>
-                  <td className="px-2.5 py-1 text-slate-500 dark:text-slate-400 tabular-nums">{log.received_at}</td>
-                  <td className="px-2.5 py-1"><span className="text-[10px] font-bold px-1.5 py-0.2 rounded border bg-emerald-500/10 text-emerald-600 border-emerald-200">{log.status}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            variant="compact"
+            tableClassName="font-mono"
+            theadRowClassName="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+            rowClassName="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+            rows={webhookLogs}
+            rowKey={(log, idx) => log.event_id || idx}
+            emptyMessage="لا توجد أحداث webhook مسجلة بعد"
+            emptyClassName="px-3 py-6 text-center text-slate-500 dark:text-slate-400 font-sans font-medium"
+            columns={[
+              { key: 'event_id', header: 'Event ID', cellClassName: 'text-slate-800 dark:text-white font-bold' },
+              { key: 'platform', header: 'المنصة', cellClassName: 'text-indigo-600 dark:text-indigo-400 font-bold' },
+              { key: 'event_type', header: 'نوع الحدث', cellClassName: 'text-slate-700 dark:text-slate-300' },
+              { key: 'idempotency_key', header: 'Idempotency', cellClassName: 'text-slate-400 text-[10px]' },
+              { key: 'received_at', header: 'تاريخ الاستلام', tabular: true, cellClassName: 'text-slate-500 dark:text-slate-400' },
+              { key: 'status', header: 'الحالة', render: (log) => <span className="text-[10px] font-bold px-1.5 py-0.2 rounded border bg-emerald-500/10 text-emerald-600 border-emerald-200">{log.status}</span> },
+            ]}
+          />
         </div>
       </div>
     );

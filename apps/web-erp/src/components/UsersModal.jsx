@@ -3,6 +3,7 @@ import { Header } from './Header.jsx';
 import { UserFormModal } from './users/UserFormModal.jsx';
 import { UserPermissionsTable } from './users/UserPermissionsTable.jsx';
 import { usersAPI } from '../services/api/authApi.js';
+import AppModal from './ui/AppModal';
 
 /**
  * ============================================================================
@@ -125,8 +126,7 @@ export function UsersModal({ isOpen, onClose, showToast, currentRole }) {
 
   const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-[4px] animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+    <AppModal onClose={onClose} variant="card" size="4xl" zIndexClass="z-[9999]" hideHeader backdropClassName="p-3 sm:p-4 bg-black/65 backdrop-blur-[4px] animate-fadeIn" panelClassName="relative bg-white dark:bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="bg-[#0F172A] border-b-2 border-[#D81B60] px-6 py-3.5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -209,8 +209,7 @@ export function UsersModal({ isOpen, onClose, showToast, currentRole }) {
             handleDelete={handleDelete}
           />
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
   if (typeof document !== 'undefined' && createPortal) return createPortal(content, document.body);
   return content;

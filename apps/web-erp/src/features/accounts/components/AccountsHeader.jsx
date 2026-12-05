@@ -1,4 +1,5 @@
 import React from 'react';
+import KpiCard from '../../../components/ui/KpiCard';
 
 export function AccountsHeader({
   searchTerm, setSearchTerm,
@@ -10,9 +11,6 @@ export function AccountsHeader({
   accountsCount = 0, groupCount = 0, postingCount = 0
 }) {
   const handleAdd = onAddAccount || onAddMain;
-  const kpiCard = 'lp-crm-kpi-card w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 min-h-[66px] transition-all flex items-center justify-between gap-2.5 min-w-0';
-  const kpiIcon = 'lp-crm-kpi-icon w-8 h-8 rounded-full flex items-center justify-center shrink-0';
-  const chipCls = 'lp-crm-kpi-chip px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 shrink-0';
   const ctlCls = 'h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer transition';
 
   return (
@@ -55,46 +53,10 @@ export function AccountsHeader({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">إجمالي الحسابات</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">{accountsCount.toLocaleString('en-US')}</span>
-            <span className={chipCls}>حساب</span>
-          </div>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">حسابات تجميعية</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">{groupCount.toLocaleString('en-US')}</span>
-            <span className={chipCls}>رئيسي</span>
-          </div>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">حسابات حركة</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">{postingCount.toLocaleString('en-US')}</span>
-            <span className={chipCls}>فرعي</span>
-          </div>
-        </div>
-        <div className={kpiCard}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className={kpiIcon}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h10M4 18h6" /></svg></span>
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">هيكل الدليل</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">5</span>
-            <span className={chipCls}>مستويات</span>
-          </div>
-        </div>
+        <KpiCard className="min-h-[66px] dark:bg-slate-900 gap-2.5" label="إجمالي الحسابات" value={accountsCount.toLocaleString('en-US')} chip="حساب" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>} />
+        <KpiCard className="min-h-[66px] dark:bg-slate-900 gap-2.5" label="حسابات تجميعية" value={groupCount.toLocaleString('en-US')} chip="رئيسي" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>} />
+        <KpiCard className="min-h-[66px] dark:bg-slate-900 gap-2.5" label="حسابات حركة" value={postingCount.toLocaleString('en-US')} chip="فرعي" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>} />
+        <KpiCard className="min-h-[66px] dark:bg-slate-900 gap-2.5" label="هيكل الدليل" value="5" chip="مستويات" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h10M4 18h6" /></svg>} />
       </div>
 
       <div className="lp-crm-portal-card py-2 px-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[20px] flex flex-wrap items-center justify-between gap-2">

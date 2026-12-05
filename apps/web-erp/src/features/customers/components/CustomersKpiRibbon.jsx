@@ -3,6 +3,7 @@
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { EnterpriseIcons } from '../../../components/icons/EnterpriseDuotoneIcons.jsx';
+import KpiCard from '../../../components/ui/KpiCard';
 
 export function CustomersKpiRibbon({
   kpiStats = {},
@@ -27,11 +28,6 @@ export function CustomersKpiRibbon({
     }
   };
 
-  const cardBase =
-    'lp-crm-kpi-card group w-full text-right rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 min-h-[66px] transition-all cursor-pointer flex items-center justify-between gap-2.5 min-w-0';
-  const activeCls =
-    'lp-crm-kpi-card-active ring-1 ring-fuchsia-500/40 dark:border-pink-500 dark:bg-pink-950/30';
-  const iconBase = 'lp-crm-kpi-icon w-8 h-8 rounded-full flex items-center justify-center shrink-0';
 
   return (
     <div
@@ -40,35 +36,27 @@ export function CustomersKpiRibbon({
       dir="rtl"
     >
       {/* 1. إجمالي العملاء */}
-      <button
-        type="button"
+      <KpiCard
         data-testid="kpi-card-total"
         onClick={() => triggerFilter('all')}
-        className={`${cardBase} ${activeFilter === 'all' ? activeCls : ''}`}
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className={iconBase}><EnterpriseIcons.TotalCustomers className="w-[18px] h-[18px]" /></span>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">إجمالي العملاء</span>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">
-            {totalCustomers.toLocaleString('en-US')}
-          </span>
-          <span className="lp-crm-kpi-chip px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-pink-300 border-slate-200 dark:border-slate-700">
-            100%
-          </span>
-        </div>
-      </button>
+        active={activeFilter === 'all'}
+        className="group min-h-[66px] dark:bg-slate-900 gap-2.5"
+        icon={<EnterpriseIcons.TotalCustomers className="w-[18px] h-[18px]" />}
+        label="إجمالي العملاء"
+        value={totalCustomers.toLocaleString('en-US')}
+        chip="100%"
+        chipClassName="font-mono dark:text-pink-300"
+      />
 
       {/* 2. تصنيفات العملاء الديناميكية من النظام */}
-      <div
+      <KpiCard
         data-testid="kpi-card-categories"
-        className={`${cardBase} cursor-default min-w-0 ${String(activeFilter).startsWith('category:') ? activeCls : ''}`}
+        active={String(activeFilter).startsWith('category:')}
+        className="group min-h-[66px] dark:bg-slate-900 gap-2.5 cursor-default"
+        icon={<EnterpriseIcons.Categories className="w-[18px] h-[18px]" />}
+        label="التصنيفات"
+        labelClassName="whitespace-nowrap"
       >
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span className={iconBase}><EnterpriseIcons.Categories className="w-[18px] h-[18px]" /></span>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">التصنيفات</span>
-        </div>
         <div className="flex items-center flex-wrap gap-1.5 min-w-0 justify-end">
           {categories.length > 0 ? categories.map((item) => {
             const fKey = `category:${item.category}`;
@@ -93,17 +81,17 @@ export function CustomersKpiRibbon({
             <span className="text-[10px] text-slate-400">—</span>
           )}
         </div>
-      </div>
+      </KpiCard>
 
       {/* 3. حالات الطلبات (جارية ومنجزة) */}
-      <div
+      <KpiCard
         data-testid="kpi-card-orders"
-        className={`${cardBase} cursor-default ${(activeFilter === 'orders:active' || activeFilter === 'orders:completed') ? activeCls : ''}`}
+        active={activeFilter === 'orders:active' || activeFilter === 'orders:completed'}
+        className="group min-h-[66px] dark:bg-slate-900 gap-2.5 cursor-default"
+        icon={<EnterpriseIcons.Orders className="w-[18px] h-[18px]" />}
+        label="الطلبات"
+        labelClassName="whitespace-nowrap"
       >
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span className={iconBase}><EnterpriseIcons.Orders className="w-[18px] h-[18px]" /></span>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">الطلبات</span>
-        </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
@@ -132,28 +120,23 @@ export function CustomersKpiRibbon({
             <span className="font-mono tabular-nums" dir="ltr">{ordersCompleted.toLocaleString('en-US')}</span>
           </button>
         </div>
-      </div>
+      </KpiCard>
 
       {/* 4. إجمالي الأرصدة المتبقية بالعملة النشطة */}
-      <button
-        type="button"
+      <KpiCard
         data-testid="kpi-card-remaining"
         onClick={() => triggerFilter(activeFilter === 'balance:due' ? 'all' : 'balance:due')}
-        className={`${cardBase} ${activeFilter === 'balance:due' ? activeCls : ''}`}
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className={iconBase}><EnterpriseIcons.Balances className="w-[18px] h-[18px]" /></span>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">الأرصدة المتبقية</span>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="lp-crm-kpi-value text-sm font-extrabold text-slate-900 dark:text-emerald-400 font-mono tabular-nums whitespace-nowrap" dir="ltr">
-            {formattedRemaining}
-          </span>
-          <span className="lp-crm-kpi-chip px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border bg-slate-50 dark:bg-emerald-950/40 text-slate-700 dark:text-emerald-300 border-slate-200 dark:border-emerald-800/60 tabular-nums">
-            {dueCount.toLocaleString('en-US')} ذمم
-          </span>
-        </div>
-      </button>
+        active={activeFilter === 'balance:due'}
+        className="group min-h-[66px] dark:bg-slate-900 gap-2.5"
+        icon={<EnterpriseIcons.Balances className="w-[18px] h-[18px]" />}
+        label="الأرصدة المتبقية"
+        ltr
+        tone="custom"
+        valueClassName="lp-crm-kpi-value text-slate-900 dark:text-emerald-400 whitespace-nowrap"
+        value={formattedRemaining}
+        chip={`${dueCount.toLocaleString('en-US')} ذمم`}
+        chipClassName="font-mono dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums"
+      />
     </div>
   );
 }
