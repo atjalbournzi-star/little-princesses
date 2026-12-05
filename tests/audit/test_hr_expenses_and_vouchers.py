@@ -17,20 +17,7 @@ from services.pg.pg_payroll_runs import disburse_payroll_run_atomic
 from services.pg.pg_payroll_post import post_payroll
 from services.pg.account_resolver import resolve_labor_expense_account, resolve_account_id
 from services.pg.pg_integrity_radar import check_accounting_integrity
-from tests.audit.audit_helpers import get_live_fixtures, existing_operational_tables
-
-
-def _clean_ops():
-    with get_db_cursor(commit=True) as cur:
-        tbls = existing_operational_tables(cur)
-        if tbls:
-            cur.execute("TRUNCATE TABLE " + ", ".join(f"public.{t}" for t in tbls) + " RESTART IDENTITY CASCADE;")
-        cur.execute("UPDATE public.chart_of_accounts SET opening_balance = 0.0000, current_balance = 0.0000;")
-
-
-def _bal(cur, acc_id):
-    cur.execute("SELECT current_balance FROM public.chart_of_accounts WHERE id = %s;", (acc_id,))
-    return Decimal(str(cur.fetchone()["current_balance"]))
+from tests.audit.audit_helpers import get_live_fixtures, existing_operational_tables, clean_operational_tables as _clean_ops, get_account_balance as _bal
 
 
 def _seed_treasury(fx, dt, ref_id, amt=50000):

@@ -23,6 +23,7 @@ from services.pg.pg_purchases_write import add_purchase
 from services.pg.pg_ready_products import create_ready_product_with_variants
 from services.pg.pg_orders_write import add_order
 from services.pg.pg_pos_return import return_pos_order_atomic
+from services.contracts_loader import VAT_STANDARD, VAT_EXEMPT, VAT_ZERO_RATED
 from services.pg.pg_vat import get_vat_return_report_pg
 from services.pg.pg_financial_reports import get_trial_balance_pg, get_balance_sheet_pg
 from services.pg.pg_cash_flow import get_cash_flow_statement_pg
@@ -71,9 +72,9 @@ def main():
             "supplier_name": "مورد أقمشة ضريبي شامل", "invoice_date": "2026-06-05",
             "currency": "YER", "payment_method": "آجل", "warehouse_id": wh["id"], "user_id": fx["user_id"],
             "items": [
-                {"item_name": "قماش تفته خاضع 15%", "unit": "متر", "qty": 10, "cost": 200, "tax_category": "STANDARD"},
-                {"item_name": "بطانة قطن معفى", "unit": "متر", "qty": 10, "cost": 100, "tax_category": "EXEMPT"},
-                {"item_name": "خيوط تصدير صفري", "unit": "متر", "qty": 10, "cost": 100, "tax_category": "ZERO_RATED"},
+                {"item_name": "قماش تفته خاضع 15%", "unit": "متر", "qty": 10, "cost": 200, "tax_category": VAT_STANDARD},
+                {"item_name": "بطانة قطن معفى", "unit": "متر", "qty": 10, "cost": 100, "tax_category": VAT_EXEMPT},
+                {"item_name": "خيوط تصدير صفري", "unit": "متر", "qty": 10, "cost": 100, "tax_category": VAT_ZERO_RATED},
             ],
         })
         in_vat_bal, ap_bal, inv_bal = _acc_bal("ACC-109"), _acc_bal("ACC-201"), _acc_bal(wh["account_id"])
@@ -102,9 +103,9 @@ def main():
         sale1 = add_order({
             "is_pos": True, "order_date": "2026-06-10", "payment_method": "نقد (كاش)", "user_id": fx["user_id"],
             "items": [
-                {"variant_id": v_std["id"], "quantity": 1, "unit_price": 8000, "tax_category": "STANDARD"},
-                {"variant_id": v_exm["id"], "quantity": 1, "unit_price": 5000, "tax_category": "EXEMPT"},
-                {"variant_id": v_zro["id"], "quantity": 1, "unit_price": 3000, "tax_category": "ZERO_RATED"},
+                {"variant_id": v_std["id"], "quantity": 1, "unit_price": 8000, "tax_category": VAT_STANDARD},
+                {"variant_id": v_exm["id"], "quantity": 1, "unit_price": 5000, "tax_category": VAT_EXEMPT},
+                {"variant_id": v_zro["id"], "quantity": 1, "unit_price": 3000, "tax_category": VAT_ZERO_RATED},
             ],
         })
         out_vat1, rev1 = _acc_bal("ACC-204"), _acc_bal("ACC-401")
@@ -119,7 +120,7 @@ def main():
         # T3: Mixed-Rate POS Sale #2 (VAT 1,200) followed by Full POS Return -> Output VAT must return to 1,200
         sale2 = add_order({
             "is_pos": True, "order_date": "2026-06-12", "payment_method": "نقد (كاش)", "user_id": fx["user_id"],
-            "items": [{"variant_id": v_std["id"], "quantity": 1, "unit_price": 8000, "tax_category": "STANDARD"}],
+            "items": [{"variant_id": v_std["id"], "quantity": 1, "unit_price": 8000, "tax_category": VAT_STANDARD}],
         })
         return_pos_order_atomic(sale2["id"], {"reason": "مرتجع فاتورة ضريبية", "return_date": "2026-06-14", "user_id": fx["user_id"]})
         out_vat2, rev2 = _acc_bal("ACC-204"), _acc_bal("ACC-401")
@@ -130,12 +131,12 @@ def main():
         ok4 = (
             vr["is_reconciled"] and vr["reconciliation_diff"] == 0.0
             and vr["output_vat"] == 1200.0 and vr["input_vat"] == 300.0 and vr["net_vat_payable"] == 900.0
-            and vr["sales"]["STANDARD"]["taxable_base"] == 8000.0
-            and vr["sales"]["EXEMPT"]["taxable_base"] == 5000.0
-            and vr["sales"]["ZERO_RATED"]["taxable_base"] == 3000.0
-            and vr["purchases"]["STANDARD"]["taxable_base"] == 2000.0
-            and vr["purchases"]["EXEMPT"]["taxable_base"] == 1000.0
-            and vr["purchases"]["ZERO_RATED"]["taxable_base"] == 1000.0
+            and vr["sales"][VAT_STANDARD]["taxable_base"] == 8000.0
+            and vr["sales"][VAT_EXEMPT]["taxable_base"] == 5000.0
+            and vr["sales"][VAT_ZERO_RATED]["taxable_base"] == 3000.0
+            and vr["purchases"][VAT_STANDARD]["taxable_base"] == 2000.0
+            and vr["purchases"][VAT_EXEMPT]["taxable_base"] == 1000.0
+            and vr["purchases"][VAT_ZERO_RATED]["taxable_base"] == 1000.0
         )
         checks.append(("T4_VAT_REPORT_VS_TB", ok4, f"out={vr['output_vat']}, in={vr['input_vat']}, net={vr['net_vat_payable']}, TB_net={vr['trial_balance_net_vat']}, diff={vr['reconciliation_diff']}"))
 

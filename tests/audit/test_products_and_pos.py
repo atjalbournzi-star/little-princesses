@@ -13,15 +13,7 @@ from services.pg.pg_pos_return import return_pos_order_atomic
 from services.pg.pg_products import add_product
 from services.pg.pg_products_delete import delete_product
 from services.pg.pg_integrity_radar import check_accounting_integrity
-from tests.audit.audit_helpers import get_live_fixtures, existing_operational_tables
-
-
-def _clean_ops():
-    with get_db_cursor(commit=True) as cur:
-        tbls = existing_operational_tables(cur)
-        if tbls:
-            cur.execute("TRUNCATE TABLE " + ", ".join(f"public.{t}" for t in tbls) + " RESTART IDENTITY CASCADE;")
-        cur.execute("UPDATE public.chart_of_accounts SET opening_balance = 0.0000, current_balance = 0.0000;")
+from tests.audit.audit_helpers import get_live_fixtures, existing_operational_tables, clean_operational_tables as _clean_ops
 
 
 def run_s1_ready_products_pos_and_exchange():

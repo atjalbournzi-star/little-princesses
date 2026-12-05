@@ -26,7 +26,7 @@ from services.pg.pg_financial_reports import get_trial_balance_pg, get_balance_s
 from services.pg.pg_cash_flow import get_cash_flow_statement_pg
 from services.pg.pg_integrity_radar import check_accounting_integrity
 from services.security.period_lock import toggle_fiscal_period
-from tests.audit.audit_helpers import snapshot_clean_state, restore_clean_state, assert_zero_pollution, get_live_fixtures
+from tests.audit.audit_helpers import snapshot_clean_state, restore_clean_state, assert_zero_pollution, get_live_fixtures, expect_guard_error as _expect_err
 from tests.audit.sim.sim_verifier import _run_sql_reconciliations
 
 
@@ -40,14 +40,6 @@ def _cust_bal(cid):
     with get_db_cursor(commit=False) as cur:
         cur.execute("SELECT COALESCE(current_balance, 0) AS b FROM public.customers WHERE id = %s;", (cid,))
         return to_dec((cur.fetchone() or {}).get("b"))
-
-
-def _expect_err(fn, label):
-    try:
-        fn()
-    except Exception as exc:
-        return True, f"blocked: {str(exc)[:75]}"
-    return False, f"GUARD FAILURE: {label} was NOT blocked!"
 
 
 def main():

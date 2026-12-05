@@ -13,12 +13,7 @@ from services.pg.pg_income_statement import get_income_statement_pg
 from services.pg.pg_cash_flow import get_cash_flow_statement_pg
 from services.pg.pg_integrity_radar import check_accounting_integrity
 from services.security.token_auth import generate_auth_token
-from tests.audit.audit_helpers import get_live_fixtures
-
-
-def _bal(cur, acc_id):
-    cur.execute("SELECT current_balance FROM public.chart_of_accounts WHERE id = %s;", (acc_id,))
-    return to_dec(cur.fetchone()["current_balance"])
+from tests.audit.audit_helpers import get_live_fixtures, get_account_balance as _bal
 
 
 def run_fa1_acquisition_straight_line_depreciation_and_cap():

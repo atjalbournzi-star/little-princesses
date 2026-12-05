@@ -3,7 +3,7 @@
 
 from decimal import Decimal
 from services.pg.db_pool import get_db_cursor
-from services.pg.decimal_math import resolve_base_currency
+from services.pg.decimal_math import resolve_base_currency, to_dec
 from services.pg.account_resolver import (
     resolve_cash_account_by_currency,
     resolve_bank_account_by_currency,
@@ -179,3 +179,23 @@ def get_live_fixtures(cur):
         "equity_parent_id": eq_parent["id"],
         "equity_parent_code": eq_parent["account_code"],
     }
+
+def clean_operational_tables():
+    with get_db_cursor(commit=True) as cur:
+        tbls = existing_operational_tables(cur)
+        if tbls:
+            cur.execute("TRUNCATE TABLE " + ", ".join(f"public.{t}" for t in tbls) + " RESTART IDENTITY CASCADE;")
+        cur.execute("UPDATE public.chart_of_accounts SET opening_balance = 0.0000, current_balance = 0.0000;")
+
+
+def get_account_balance(cur, acc_id):
+    cur.execute("SELECT current_balance FROM public.chart_of_accounts WHERE id = %s;", (acc_id,))
+    return to_dec(cur.fetchone()["current_balance"])
+
+
+def expect_guard_error(fn, label, exc_type=Exception, prefix="GUARD FAILURE"):
+    try:
+        fn()
+    except exc_type as exc:
+        return True, f"blocked: {str(exc)[:75]}"
+    return False, f"{prefix}: {label} was NOT blocked!"

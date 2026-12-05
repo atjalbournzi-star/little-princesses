@@ -22,6 +22,7 @@ from services.pg.pg_journal import add_journal_entry
 from services.pg.pg_purchases_write import add_purchase
 from services.pg.pg_ready_products import create_ready_product_with_variants
 from services.pg.pg_orders_write import add_order
+from services.contracts_loader import ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_TAILOR, VAT_STANDARD
 from services.security.period_lock import toggle_fiscal_period
 from services.security.token_auth import generate_auth_token
 from tests.audit.audit_helpers import snapshot_clean_state, restore_clean_state, assert_zero_pollution, get_live_fixtures
@@ -65,16 +66,16 @@ def main():
         admin_tok = generate_auth_token({"id": fx["user"]["id"], "username": fx["user"]["username"], "role": fx["user"]["role"]})
         created_tailor_id = None
         with get_db_cursor(commit=True) as cur:
-            cur.execute("SELECT id, username, role FROM public.users WHERE is_active = TRUE AND LOWER(role) NOT IN ('admin', 'accountant') LIMIT 1;")
+            cur.execute("SELECT id, username, role FROM public.users WHERE is_active = TRUE AND LOWER(role) NOT IN (%s, %s) LIMIT 1;", (ROLE_ADMIN, ROLE_ACCOUNTANT))
             t_user = cur.fetchone()
             if not t_user:
                 created_tailor_id = "USR-AUDIT-TAILOR-E2E"
                 cur.execute(
                     "INSERT INTO public.users (id, username, password_hash, full_name, role, is_active) "
-                    "VALUES (%s, 'audit_tailor_e2e', 'x', 'خياط اختبار RBAC', 'tailor', TRUE) ON CONFLICT (id) DO NOTHING;",
-                    (created_tailor_id,),
+                    "VALUES (%s, 'audit_tailor_e2e', 'x', 'خياط اختبار RBAC', %s, TRUE) ON CONFLICT (id) DO NOTHING;",
+                    (created_tailor_id, ROLE_TAILOR),
                 )
-                t_user = {"id": created_tailor_id, "username": "audit_tailor_e2e", "role": "tailor"}
+                t_user = {"id": created_tailor_id, "username": "audit_tailor_e2e", "role": ROLE_TAILOR}
             else:
                 t_user = dict(t_user)
         tailor_tok = generate_auth_token(t_user)
@@ -116,7 +117,7 @@ def main():
         add_purchase({
             "supplier_name": "مورد ضريبة API", "invoice_date": "2026-06-10", "currency": "YER",
             "payment_method": "آجل", "warehouse_id": wh_id, "user_id": fx["user_id"],
-            "items": [{"item_name": "قماش API خاضع", "unit": "متر", "qty": 10, "cost": 100, "tax_category": "STANDARD"}],
+            "items": [{"item_name": "قماش API خاضع", "unit": "متر", "qty": 10, "cost": 100, "tax_category": VAT_STANDARD}],
         })
         rp = create_ready_product_with_variants({
             "name": "فستان API ضريبي", "warehouse_id": wh_id, "entry_date": "2026-06-11", "user_id": fx["user_id"],
@@ -124,7 +125,7 @@ def main():
         })
         add_order({
             "is_pos": True, "order_date": "2026-06-12", "payment_method": "نقد (كاش)", "user_id": fx["user_id"],
-            "items": [{"variant_id": rp["variants"][0]["id"], "quantity": 1, "unit_price": 4000, "tax_category": "STANDARD"}],
+            "items": [{"variant_id": rp["variants"][0]["id"], "quantity": 1, "unit_price": 4000, "tax_category": VAT_STANDARD}],
         })
         r_vat = client.get("/api/reports/vat-return?start_date=2026-06-01&end_date=2026-06-30", headers={"Authorization": f"Bearer {admin_tok}"})
         vdata = (r_vat.get_json() or {}).get("data") or {}

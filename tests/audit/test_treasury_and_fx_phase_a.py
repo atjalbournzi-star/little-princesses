@@ -29,7 +29,7 @@ from services.pg.pg_financial_reports import get_trial_balance_pg, get_balance_s
 from services.pg.pg_cash_flow import get_cash_flow_statement_pg
 from services.pg.pg_integrity_radar import check_accounting_integrity
 from services.security.period_lock import toggle_fiscal_period
-from tests.audit.audit_helpers import snapshot_clean_state, restore_clean_state, assert_zero_pollution, get_live_fixtures
+from tests.audit.audit_helpers import snapshot_clean_state, restore_clean_state, assert_zero_pollution, get_live_fixtures, expect_guard_error
 from tests.audit.sim.sim_verifier import _run_sql_reconciliations
 
 
@@ -44,12 +44,7 @@ def _set_rate(code, rate):
         cur.execute("UPDATE public.currencies SET exchange_rate = %s WHERE code = %s;", (Decimal(str(rate)), code))
 
 
-def _expect_blocked(fn, label):
-    try:
-        fn()
-    except ValueError as exc:
-        return True, f"blocked: {str(exc)[:75]}"
-    return False, f"SECURITY FAILURE: {label} was NOT blocked!"
+def _expect_blocked(fn, label): return expect_guard_error(fn, label, ValueError, "SECURITY FAILURE")
 
 
 def main():
