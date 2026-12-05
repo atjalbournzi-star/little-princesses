@@ -9,7 +9,7 @@ from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, flush_audit_events, get_active_user_context
 from .pg_customer_financials import save_customer_financials as _save_customer_financials
 from .pg_customer_measurements import save_meas_and_children as _save_meas_and_children
-from services.security.input_validator import validate_phone
+from services.security.input_validator import validate_phone, canonical_phone_key
 
 
 from .pg_user_lookup import lookup_user_id
@@ -44,14 +44,24 @@ def add_customer(payload, cur=None):
         valid_user_id = _resolve_user_id(c, resolved_user)
         existing_c = None
         if cust_id and not cust_id.startswith('CUST-NEW'):
-            c.execute("SELECT id FROM customers WHERE id = %s LIMIT 1 FOR UPDATE;", (cust_id,))
+            c.execute("SELECT id, name, phone FROM customers WHERE id = %s LIMIT 1 FOR UPDATE;", (cust_id,))
             existing_c = c.fetchone()
-        if not existing_c and phone:
-            c.execute("SELECT id FROM customers WHERE phone = %s LIMIT 1 FOR UPDATE;", (phone,))
-            existing_c = c.fetchone()
-        if not existing_c and name:
-            c.execute("SELECT id FROM customers WHERE name = %s LIMIT 1 FOR UPDATE;", (name,))
-            existing_c = c.fetchone()
+        phone_key = canonical_phone_key(phone)
+        phone_hit = None
+        if phone_key:
+            c.execute("SELECT id, name, phone FROM customers WHERE phone = %s LIMIT 1 FOR UPDATE;", (phone,))
+            phone_hit = c.fetchone()
+            if not phone_hit:
+                c.execute("SELECT id, name, phone FROM customers WHERE phone IS NOT NULL AND phone != '';")
+                phone_hit = next((r for r in (c.fetchall() or []) if canonical_phone_key(r.get('phone')) == phone_key), None)
+        if existing_c:
+            if phone_hit and phone_hit['id'] != existing_c['id']:
+                raise ValueError(f"تعارض بيانات: رقم الهاتف ({phone}) مسجل مسبقاً للعميل ({phone_hit['name']})")
+        elif phone_hit:
+            is_explicit_new = bool(data.get('isNew') or data.get('is_new') or data.get('reject_duplicate_phone') or (cust_id and cust_id.startswith('CUST-NEW')))
+            if is_explicit_new or clean_str(phone_hit.get('name')).lower() != name.lower():
+                raise ValueError(f"تعارض بيانات: رقم الهاتف ({phone}) مسجل مسبقاً للعميل ({phone_hit['name']})")
+            existing_c = phone_hit
 
         final_cid = existing_c['id'] if existing_c else get_next_sequence_number(c, 'CUST', fallback_prefix='CUST-')
 
@@ -109,8 +119,10 @@ def add_customer(payload, cur=None):
         v_id = receipt_voucher.get('id') if isinstance(receipt_voucher, dict) else None
         v_no = (receipt_voucher.get('payment_no') or v_id) if isinstance(receipt_voucher, dict) else None
         first_po = production_order_nos[0] if production_order_nos else None
+        c.execute("SELECT COALESCE(current_balance, 0) AS bal FROM customers WHERE id = %s;", (final_cid,))
+        db_bal = float((c.fetchone() or {}).get('bal') or 0.0)
         res.update({
-            'id': final_cid, 'customer_id': final_cid, 'current_balance': float(remaining), 'total_sales': float(total_sales),
+            'id': final_cid, 'customer_id': final_cid, 'current_balance': db_bal, 'total_sales': float(total_sales),
             'subtotal': float(total_sales), 'total_order_amount': float(total_ord_amt), 'total_paid': float(deposit),
             'deposit': float(deposit), 'delivery_fee': float(del_fee), 'delivery_payment_mode': del_mode, 'remaining': float(remaining),
             'order_id': order_no, 'order_no': order_no, 'latest_order_no': order_no,

@@ -88,6 +88,9 @@ def translate_shield_error(exc):
     if "uq_suppliers_phone" in msg or "suppliers_phone_key" in msg:
         return 409, "تعارض بيانات: رقم هاتف المورد مسجل مسبقاً في النظام."
 
+    if "تعارض بيانات" in msg or "customers_phone_key" in msg:
+        return 409, msg.split('\nCONTEXT:')[0].split('CONTEXT:')[0].strip()
+
     # 7. Shield 4: Zero-Negative Stock & Referential Integrity Protection
     if "chk_warehouse_stock_quantity_non_negative" in msg or "chk_inventory_quantity_non_negative" in msg or "المخزون السالب" in msg or "نفد الرصيد" in msg or "غير كافٍ" in msg or "لا يتوفر رصيد" in msg:
         base_clean = msg.split('\nCONTEXT:')[0].split('CONTEXT:')[0].strip()

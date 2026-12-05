@@ -118,6 +118,8 @@ def delete_customer(customer_id=None):
 def customer_tracking(customer_id):
     try:
         data = pg_service.get_customer_order_tracking(customer_id)
+        if isinstance(data, dict) and 'error' in data:
+            return jsonify({'success': False, 'error': data['error'], 'message': data['error'], 'data': None}), 404
         return jsonify({'success': True, 'data': data}), 200
     except Exception as e:
         code, msg = translate_shield_error(e)

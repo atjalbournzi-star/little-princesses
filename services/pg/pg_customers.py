@@ -6,6 +6,9 @@ from .db_pool import get_db_cursor, clean_str, clean_num, logger
 from .pg_customer_save import add_customer
 from .pg_audit import log_audit_event, get_active_user_context
 from .pg_customer_tracking import get_customer_order_tracking, confirm_customer_fitting
+from .pg_ifrs_reversal import assert_customer_deletable
+
+_AGE_BRACKETS = ((45, '1-2 سنوات'), (55, '2-3 سنوات'), (60, '4 سنوات'), (65, '5 سنوات'), (70, '6 سنوات'), (75, '7 سنوات'), (80, '8 سنوات'), (85, '9 سنوات'), (90, '10 سنوات'), (95, '11 سنة'), (100, '12 سنة'))
 
 
 def get_customers(params=None):
@@ -70,21 +73,7 @@ def get_customers(params=None):
                 m['extra_measurements_json'] = {}
 
             dress_l = clean_num(m.get('dress_len'))
-            if dress_l > 0:
-                if dress_l <= 45: m['estimated_age'] = '1-2 سنوات'
-                elif dress_l <= 55: m['estimated_age'] = '2-3 سنوات'
-                elif dress_l <= 60: m['estimated_age'] = '4 سنوات'
-                elif dress_l <= 65: m['estimated_age'] = '5 سنوات'
-                elif dress_l <= 70: m['estimated_age'] = '6 سنوات'
-                elif dress_l <= 75: m['estimated_age'] = '7 سنوات'
-                elif dress_l <= 80: m['estimated_age'] = '8 سنوات'
-                elif dress_l <= 85: m['estimated_age'] = '9 سنوات'
-                elif dress_l <= 90: m['estimated_age'] = '10 سنوات'
-                elif dress_l <= 95: m['estimated_age'] = '11 سنة'
-                elif dress_l <= 100: m['estimated_age'] = '12 سنة'
-                else: m['estimated_age'] = 'أكثر من 12 سنة'
-            else:
-                m['estimated_age'] = ''
+            m['estimated_age'] = next((lbl for lim, lbl in _AGE_BRACKETS if dress_l <= lim), 'أكثر من 12 سنة') if dress_l > 0 else ''
             meas_map[cid].append(m)
 
         cur.execute("SELECT id, customer_id, child_name, notes FROM children;")
@@ -97,28 +86,35 @@ def get_customers(params=None):
             ch_map[cid].append(ch)
 
         cur.execute("""
-            SELECT customer_id, 
+            SELECT customer_id, COUNT(*) AS orders_count,
                    COALESCE(SUM(
-                       CASE 
+                       (CASE
                            WHEN delivery_payment_mode = 'DIRECT_TO_COURIER' AND delivery_fee > 0 AND total_amount > subtotal AND subtotal > 0 THEN subtotal
-                           ELSE total_amount 
-                       END
+                           ELSE total_amount
+                       END) * COALESCE(NULLIF(exchange_rate, 0), 1.0)
                    ), 0) as total_sales,
-                   COALESCE(SUM(paid_amount), 0) as total_paid,
-                   COALESCE(SUM(remaining_amount), 0) as total_remaining,
+                   COALESCE(SUM(COALESCE(paid_amount, 0) * COALESCE(NULLIF(exchange_rate, 0), 1.0)), 0) as total_paid,
+                   COALESCE(SUM(GREATEST(0, (
+                       CASE
+                           WHEN delivery_payment_mode = 'DIRECT_TO_COURIER' AND delivery_fee > 0 AND total_amount > subtotal AND subtotal > 0 THEN subtotal
+                           ELSE total_amount
+                       END - COALESCE(paid_amount, 0)
+                   )) * COALESCE(NULLIF(exchange_rate, 0), 1.0)), 0) as total_remaining,
                    MAX(order_no) as latest_order_no,
                    MAX(payment_method) as latest_pay_method,
                    MAX(delivery_payment_mode) as latest_delivery_mode,
                    COALESCE(MAX(delivery_fee), 0) as latest_delivery_fee
             FROM orders
+            WHERE LOWER(COALESCE(status, 'active')) NOT IN ('cancelled', 'canceled', 'ملغي', 'returned', 'مرتجع')
+              AND LOWER(COALESCE(production_status, '')) NOT IN ('cancelled', 'canceled', 'ملغي')
             GROUP BY customer_id;
         """)
         orders_agg = {r['customer_id']: r for r in cur.fetchall()}
 
         cur.execute("""
-            SELECT customer_id, COALESCE(SUM(amount), 0) as total_vouchers_paid
+            SELECT customer_id, COALESCE(SUM(COALESCE(base_amount, amount * COALESCE(NULLIF(exchange_rate, 0), 1.0))), 0) as total_vouchers_paid
             FROM payments
-            WHERE payment_type = 'Receipt' AND status != 'Cancelled'
+            WHERE payment_type = 'Receipt' AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'reversed')
             GROUP BY customer_id;
         """)
         payments_agg = {r['customer_id']: float(r['total_vouchers_paid']) for r in cur.fetchall()}
@@ -159,8 +155,9 @@ def get_customers(params=None):
             c_paid_field = float(c.get('paid_amount') or c.get('deposit_amount') or 0.0)
             c_paid = max(c_paid_orders, c_paid_vouchers, c_paid_field)
             c_dep = float(c.get('deposit_amount') or c_paid)
-            c_cur_bal = float(c.get('current_balance') or c.get('remaining_amount') or 0.0)
-            c_remaining = max(0.0, c_sales - c_paid) if c_sales > 0 else c_cur_bal
+            db_cur_bal = float(c.get('current_balance') or 0.0)
+            ord_rem = float(ord_info.get('total_remaining') or 0.0)
+            c_remaining = db_cur_bal if db_cur_bal > 0 else (ord_rem if ord_info else max(0.0, c_sales - c_paid))
             c_pay_method = ord_info.get('latest_pay_method') or 'نقد (كاش)'
             c_order_no = ord_info.get('latest_order_no') or f"INV-{cid}"
             del_mode = ord_info.get('latest_delivery_mode') or 'DIRECT_TO_COURIER'
@@ -192,13 +189,13 @@ def get_customers(params=None):
 
 
 def delete_customer(payload):
-    """حذف العميل وسجلاته المرتبطة بأمان"""
+    """حذف العميل وسجلاته المرتبطة بأمان مع حظر الحذف الصلب عند وجود قيود أو طلبات"""
     data = payload.get('data') or payload
     cid = clean_str(data.get('id') or data.get('customer_id'))
-    if cid and cid != 'CUST-GENERAL':
-        with get_db_cursor(commit=True) as cur:
-            cur.execute("DELETE FROM measurements WHERE customer_id = %s;", (cid,))
-            cur.execute("DELETE FROM children WHERE customer_id = %s;", (cid,))
-            cur.execute("DELETE FROM customers WHERE id = %s;", (cid,))
-            log_audit_event('customers', cid, 'DELETE', user_id=get_active_user_context('admin'), document_no=cid, details=f"حذف العميل {cid}", cur=cur)
+    with get_db_cursor(commit=True) as cur:
+        assert_customer_deletable(cur, cid)
+        cur.execute("DELETE FROM measurements WHERE customer_id = %s;", (cid,))
+        cur.execute("DELETE FROM children WHERE customer_id = %s;", (cid,))
+        cur.execute("DELETE FROM customers WHERE id = %s;", (cid,))
+        log_audit_event('customers', cid, 'DELETE', user_id=get_active_user_context('admin'), document_no=cid, details=f"حذف العميل {cid}", cur=cur)
     return {"deleted": True, "id": cid}

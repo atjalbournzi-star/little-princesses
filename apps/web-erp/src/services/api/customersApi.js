@@ -39,7 +39,10 @@ export const customerAPI = {
       return await customerAPI.createCustomer({ customer_id: id, ...data });
     },
     deleteCustomer: async (id) => {
-      return await Promise.resolve({ success: false });
+      const resp = await fetch(`/api/crm/customers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.ok && res && res.success) return res;
+      throw new Error(res?.error || res?.message || 'تعذر حذف العميل من الخادم');
     },
     getCustomerStats: async (currencyCode = '') => {
       try {

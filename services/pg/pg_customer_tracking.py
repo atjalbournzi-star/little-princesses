@@ -3,6 +3,8 @@
 
 from .db_pool import get_db_cursor, clean_str, clean_num
 
+_AGE_BRACKETS = ((45, '1-2 سنوات'), (55, '2-3 سنوات'), (60, '4 سنوات'), (65, '5 سنوات'), (70, '6 سنوات'), (75, '7 سنوات'), (80, '8 سنوات'), (85, '9 سنوات'), (90, '10 سنوات'), (95, '11 سنة'), (100, '12 سنة'))
+
 
 def get_customer_order_tracking(order_target):
     """جلب بيانات تتبع فستان الأميرة ومراحل الإنتاج والبروفة لبوابة العميل track.html"""
@@ -27,7 +29,7 @@ def get_customer_order_tracking(order_target):
             LEFT JOIN customers c ON o.customer_id = c.id
             LEFT JOIN products p ON o.product_id = p.id
             LEFT JOIN children ch ON o.child_id = ch.id
-            LEFT JOIN production_orders po ON po.order_id = o.id OR po.production_order_no = 'PO-' || o.order_no
+            LEFT JOIN production_orders po ON po.order_id = o.id OR po.production_order_no = 'PO-' || o.order_no OR po.production_order_no = 'PROD-ORD-' || o.order_no OR po.production_order_no = o.order_no
             WHERE o.id = %s OR o.order_no = %s OR o.order_no = 'ORD-' || %s OR o.id = 'ORD-' || %s
             ORDER BY o.created_at DESC
             LIMIT 1;
@@ -82,21 +84,7 @@ def get_customer_order_tracking(order_target):
         if meas:
             m = dict(meas)
             dress_l = clean_num(m.get('dress_len'))
-            est_age = ''
-            if dress_l > 0:
-                if dress_l <= 45: est_age = '1-2 سنوات'
-                elif dress_l <= 55: est_age = '2-3 سنوات'
-                elif dress_l <= 60: est_age = '4 سنوات'
-                elif dress_l <= 65: est_age = '5 سنوات'
-                elif dress_l <= 70: est_age = '6 سنوات'
-                elif dress_l <= 75: est_age = '7 سنوات'
-                elif dress_l <= 80: est_age = '8 سنوات'
-                elif dress_l <= 85: est_age = '9 سنوات'
-                elif dress_l <= 90: est_age = '10 سنوات'
-                elif dress_l <= 95: est_age = '11 سنة'
-                elif dress_l <= 100: est_age = '12 سنة'
-                else: est_age = 'أكثر من 12 سنة'
-
+            est_age = next((lbl for lim, lbl in _AGE_BRACKETS if dress_l <= lim), 'أكثر من 12 سنة') if dress_l > 0 else ''
             ev_date = str(m.get('date') or '') if m.get('date') else ''
             ms_date = str(m.get('measurement_date') or '') if m.get('measurement_date') else ''
 
@@ -137,12 +125,16 @@ def get_customer_order_tracking(order_target):
 
         tot = clean_num(d.get('total') or d.get('total_amount') or 0.0)
         pd = clean_num(d.get('paid') or d.get('paid_amount') or 0.0)
-        cur.execute("""
-            SELECT COALESCE(SUM(amount), 0) as paid_vouchers FROM payments
-            WHERE (order_id = %s OR order_id = %s OR customer_id = %s)
-              AND payment_type = 'Receipt' AND status != 'Cancelled';
-        """, (str(d.get('id') or ''), str(d.get('order_no') or ''), str(cust_id or '')))
-        pay_row = cur.fetchone()
+        ord_refs = [x for x in (clean_str(d.get('order_id')), clean_str(d.get('id')), clean_str(d.get('order_no'))) if x]
+        pay_row = None
+        if ord_refs:
+            cur.execute("""
+                SELECT COALESCE(SUM(amount), 0) as paid_vouchers FROM payments
+                WHERE order_id = ANY(%s)
+                  AND payment_type = 'Receipt'
+                  AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'reversed');
+            """, (ord_refs,))
+            pay_row = cur.fetchone()
         pd = max(pd, clean_num(pay_row.get('paid_vouchers') if pay_row else 0.0))
         d['total'] = tot
         d['paid'] = pd
@@ -155,11 +147,13 @@ def get_customer_order_tracking(order_target):
 
         raw_stage = d.get('factory_stage') or d.get('stage') or d.get('production_status') or 'القص والتحضير'
         stage_map = {
-            'Preparation': 'القص والتحضير ✂️', 'Cutting': 'القص والتحضير ✂️',
-            'Sewing': 'الخياطة والتركيب 🪡', 'Embroidery': 'التطريز والشك الملكي ✨',
-            'Fitting': 'جاهز للبروفة 👑', 'Quality': 'مراقبة الجودة الملكية 🔍',
-            'Finished': 'مكتمل وجاهز للتسليم 🎀', 'Delivered': 'تم التسليم بنجاح 💖',
-            'Pending': 'قيد التجهيز ✂️',
+            'Preparation': 'القص والتحضير ', 'Cutting': 'القص والتحضير ',
+            'Sewing': 'الخياطة والتركيب ', 'Embroidery': 'التطريز والشك الملكي ',
+            'Fitting': 'جاهز للبروفة ', 'Quality': 'مراقبة الجودة الملكية ',
+            'Inspection': 'الفحص والتشطيب النهائي ', 'Ready': 'جاهز للتسليم ',
+            'Finished': 'مكتمل وجاهز للتسليم ', 'Completed': 'مكتمل وجاهز للتسليم ',
+            'Delivered': 'تم التسليم بنجاح ', 'Pending': 'قيد التجهيز ',
+            'AWAITING_MEASUREMENTS': 'بانتظار تأكيد المقاسات ',
         }
         cur_stage = stage_map.get(raw_stage, raw_stage)
         d['current_stage'] = cur_stage
@@ -185,24 +179,39 @@ def get_customer_order_tracking(order_target):
 
 
 def confirm_customer_fitting(order_target, notes=""):
-    """تأكيد حضور الأم والطفلة لموعد البروفة من خلال بوابة التتبع"""
-    target = clean_str(order_target)
+    """تأكيد حضور الأم والطفلة لموعد البروفة وتحديث كلٍ من الطلب وأمر التشغيل"""
+    if isinstance(order_target, dict):
+        data = order_target.get('data') if isinstance(order_target.get('data'), dict) else order_target
+        target = clean_str(data.get('order_id') or data.get('order_no') or data.get('order') or data.get('id') or data.get('production_order_id') or data.get('production_order_no'))
+        notes = clean_str(data.get('notes') or notes)
+    else:
+        target = clean_str(order_target)
+        notes = clean_str(notes)
+    if not target:
+        raise ValueError("رقم الطلب مطلوب لتأكيد موعد البروفة")
+    stamp = ' |  تم تأكيد موعد البروفة من العميل عبر البوابة الإلكترونية' + (f' ({notes})' if notes else '')
+    fit_pat = '%تم تأكيد موعد البروفة%'
     with get_db_cursor(commit=True) as cur:
-        cur.execute("""
-            UPDATE orders
-            SET notes = COALESCE(notes, '') || ' | ✅ تم تأكيد موعد البروفة من العميل عبر البوابة الإلكترونية',
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = %s OR order_no = %s OR order_no = 'ORD-' || %s OR id = 'ORD-' || %s
-            RETURNING *;
-        """, (target, target, target, target))
-        row = cur.fetchone()
-        if not row:
-            cur.execute("""
-                UPDATE production_orders
-                SET notes = COALESCE(notes, '') || ' | ✅ تم تأكيد موعد البروفة من العميل عبر البوابة الإلكترونية',
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE id = %s OR production_order_no = %s OR order_id = %s
-                RETURNING *;
-            """, (target, target, target))
-            row = cur.fetchone()
-        return {"success": True, "message": "تم تأكيد موعد البروفة بنجاح! يسعدنا تشريفكم في الموعد المحدد 👑🌸"}
+        cur.execute(
+            "UPDATE orders SET notes = CASE WHEN COALESCE(notes, '') LIKE %s THEN notes ELSE COALESCE(notes, '') || %s END, "
+            "updated_at = CURRENT_TIMESTAMP WHERE id = %s OR order_no = %s OR order_no = 'ORD-' || %s OR id = 'ORD-' || %s RETURNING id, order_no;",
+            (fit_pat, stamp, target, target, target, target),
+        )
+        ord_row = cur.fetchone()
+        po_target_id = ord_row['id'] if ord_row else target
+        po_target_no = ord_row['order_no'] if ord_row else target
+        cur.execute(
+            "UPDATE production_orders SET notes = CASE WHEN COALESCE(notes, '') LIKE %s THEN notes ELSE COALESCE(notes, '') || %s END, "
+            "updated_at = CURRENT_TIMESTAMP WHERE id = %s OR production_order_no = %s OR order_id = %s OR production_order_no = 'PO-' || %s OR production_order_no = 'PROD-ORD-' || %s RETURNING id, production_order_no, order_id;",
+            (fit_pat, stamp, target, target, po_target_id, po_target_no, po_target_no),
+        )
+        po_row = cur.fetchone()
+        if not ord_row and not po_row:
+            raise ValueError(f"لم يتم العثور على الطلب: {target}")
+        return {
+            "success": True, "fitting_confirmed": True,
+            "order_id": (ord_row["id"] if ord_row else (po_row.get("order_id") if po_row else None)),
+            "order_no": (ord_row["order_no"] if ord_row else None),
+            "production_order_id": (po_row["id"] if po_row else None),
+            "message": "تم تأكيد موعد البروفة بنجاح! يسعدنا تشريفكم في الموعد المحدد ",
+        }

@@ -10,7 +10,7 @@ _CLOSED_STATUSES = (
     'تم التسليم', 'مكتمل', 'ملغي',
 )
 _COMPLETED_STATUSES = ('delivered', 'completed', 'تم التسليم', 'مكتمل')
-_CANCELLED_STATUSES = ('cancelled', 'canceled', 'ملغي')
+_CANCELLED_STATUSES = ('cancelled', 'canceled', 'ملغي', 'returned', 'مرتجع')
 
 
 def _to_dec(val):
@@ -66,6 +66,8 @@ def get_customer_kpi_stats(currency_code=None):
             FROM orders;
         """)
         orders = [dict(r) for r in cur.fetchall()]
+        cur.execute("SELECT COALESCE(current_balance, 0) AS bal FROM chart_of_accounts WHERE id = 'ACC-104' OR account_code = '104' LIMIT 1;")
+        ar_gl_base = _to_dec((cur.fetchone() or {}).get('bal'))
 
     total_customers = len(customers)
     cat_counts = {cat: 0 for cat in defined_categories}
@@ -113,7 +115,10 @@ def get_customer_kpi_stats(currency_code=None):
         cid = clean_str(c.get('id'))
         c_ords = orders_by_cust.get(cid, [])
         cust_rem_base = Decimal('0.0000')
-        if c_ords:
+        db_bal = max(Decimal('0.0000'), _to_dec(c.get('current_balance')))
+        if db_bal > Decimal('0.0000'):
+            cust_rem_base += db_bal
+        elif c_ords:
             for o in c_ords:
                 o_curr = clean_str(o.get('currency')).upper()
                 o_rate = _to_dec(o.get('exchange_rate'))
@@ -148,6 +153,8 @@ def get_customer_kpi_stats(currency_code=None):
         'orders_completed': orders_completed,
         'total_remaining': float(total_remaining),
         'total_remaining_base': float(total_remaining_base.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),
+        'ar_gl_balance': float(ar_gl_base.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),
+        'ar_variance': float((total_remaining_base - ar_gl_base).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),
         'currency_code': active_code,
         'currency_symbol': active_symbol,
         'customers_with_balance': len(due_balance_cids),

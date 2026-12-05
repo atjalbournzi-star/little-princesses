@@ -65,7 +65,7 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
     req_ord_no = clean_str(data.get('order_no') or ledger_data.get('order_no'))
     ex_order = None
     if req_ord_id or req_ord_no:
-        cur.execute("SELECT id, order_no, paid_amount, total_amount FROM orders WHERE id = %s OR order_no = %s LIMIT 1;", (req_ord_id or req_ord_no, req_ord_no or req_ord_id))
+        cur.execute("SELECT id, order_no, paid_amount, total_amount, remaining_amount, exchange_rate FROM orders WHERE id = %s OR order_no = %s LIMIT 1 FOR UPDATE;", (req_ord_id or req_ord_no, req_ord_no or req_ord_id))
         ex_order = cur.fetchone()
     confirm_order = bool(data.get('confirm_order') or data.get('action') == 'confirm_order')
     if not confirm_order and not (ex_order and deposit > Decimal('0.0000')):
@@ -79,19 +79,12 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
         """, (prod_id, m_color, m_img, cust_id))
         return float(total_sales), float(deposit), float(remaining), pay_method, None, float(delivery_fee), float(total_order_amount), del_mode, None, []
 
-    # تحديث الحقول المالية عند الاعتماد الفعلي للطلب أو سداد دفعة
+    # تحديث الحقول المالية عند الاعتماد الفعلي للطلب أو سداد دفعة (تراكمي دون مسح الطلبات السابقة)
     assert_period_open(cur, _safe_date(data.get('order_date') or first_m.get('meas_date') or first_m.get('measurement_date')))
     ex_rate = to_dec(resolve_exchange_rate(cur, curr) or 1); ex_rate = ex_rate if ex_rate > Decimal('0.0000') else Decimal('1.0000')
-    cur.execute("""
-        UPDATE customers SET
-            current_balance = %s, total_amount = %s, deposit_amount = %s,
-            paid_amount = %s, remaining_amount = %s,
-            model_id = COALESCE(NULLIF(%s, ''), model_id),
-            selected_color = COALESCE(NULLIF(%s, ''), selected_color),
-            model_image = COALESCE(NULLIF(%s, ''), model_image),
-            updated_at = CURRENT_TIMESTAMP
-        WHERE id = %s;
-    """, ((remaining * ex_rate).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP), total_order_amount, deposit, deposit, remaining, prod_id, m_color, m_img, cust_id))
+    old_rem = to_dec(ex_order.get('remaining_amount') if (ex_order and ex_order.get('remaining_amount') is not None) else (max(Decimal('0.0000'), to_dec(ex_order.get('total_amount')) - to_dec(ex_order.get('paid_amount'))) if ex_order else Decimal('0.0000')))
+    old_rate = to_dec(ex_order.get('exchange_rate') or 1) if ex_order else ex_rate
+    old_ord_rem_base = (old_rem * (old_rate if old_rate > Decimal('0.0000') else Decimal('1.0000'))).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
 
     m_ev = _safe_date(data.get('delivery_date') or data.get('event_date') or first_m.get('event_date') or first_m.get('delivery_date') or first_m.get('date'))
     if not m_ev and cust_id:
@@ -203,7 +196,14 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
                 cur.execute("UPDATE orders SET subtotal = %s, total_amount = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s RETURNING remaining_amount;", (total_sales, total_order_amount, actual_order_id))
                 ord_ret = cur.fetchone()
                 if ord_ret and ord_ret.get('remaining_amount') is not None: remaining = to_dec(ord_ret['remaining_amount'])
-                cur.execute("UPDATE customers SET current_balance = %s, total_amount = %s, remaining_amount = %s WHERE id = %s;", ((remaining * ex_rate).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP), total_order_amount, remaining, cust_id))
+    new_ord_rem_base = (remaining * ex_rate).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
+    delta_bal_base = (new_ord_rem_base - old_ord_rem_base).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
+    cur.execute("""
+        UPDATE customers SET current_balance = GREATEST(0, COALESCE(current_balance, 0) + %s),
+            total_amount = %s, deposit_amount = %s, paid_amount = %s, remaining_amount = %s,
+            model_id = COALESCE(NULLIF(%s, ''), model_id), selected_color = COALESCE(NULLIF(%s, ''), selected_color),
+            model_image = COALESCE(NULLIF(%s, ''), model_image), updated_at = CURRENT_TIMESTAMP WHERE id = %s;
+    """, (delta_bal_base, total_order_amount, deposit, deposit, remaining, prod_id, m_color, m_img, cust_id))
     cash_acc = clean_str(data.get('account_id') or ledger_data.get('account_id')) or resolve_receiving_account(cur, pay_method, curr)
     receipt_voucher = None
     if deposit > 0 and (actual_order_id or order_no or is_existing):

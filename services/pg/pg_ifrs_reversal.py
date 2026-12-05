@@ -177,3 +177,26 @@ def assert_employee_deletable(cur, emp_id):
     comm_cnt = (cur.fetchone() or {}).get('c', 0)
     if paid_pr > 0 or adv_cnt > 0 or prl_cnt > 0 or comm_cnt > 0:
         raise ValueError("حظر حوكمة (IFRS): لا يمكن حذف موظف مرتبط برواتب مصروفة أو سلف أو سجلات أجور قطع؛ يرجى إيقاف الموظف مؤقتاً بدلاً من حذفه.")
+
+
+def assert_customer_deletable(cur, cust_id):
+    """حظر الحذف المادي للعميل المرتبط بطلبات أو سندات أو أرصدة أو أوامر تشغيل أو شكاوى (IFRS)"""
+    if not cust_id or cust_id == 'CUST-GENERAL':
+        raise ValueError("لا يمكن حذف العميل الافتراضي للنظام")
+    cur.execute("SELECT id, name, COALESCE(current_balance, 0) AS bal FROM customers WHERE id = %s FOR UPDATE;", (cust_id,))
+    row = cur.fetchone()
+    if not row:
+        raise ValueError(f"العميل غير موجود: {cust_id}")
+    if to_dec(row.get('bal')) != Decimal('0.0000'):
+        raise ValueError("لا يمكن حذف العميل لوجود رصيد مالي قائم عليه؛ يرجى تسوية الرصيد أو أرشفة العميل.")
+    for sql in (
+        "SELECT COUNT(*) AS c FROM orders WHERE customer_id = %s;",
+        "SELECT COUNT(*) AS c FROM payments WHERE customer_id = %s;",
+        "SELECT COUNT(*) AS c FROM production_orders WHERE customer_id = %s;",
+        "SELECT COUNT(*) AS c FROM quality_complaints WHERE customer_id = %s;",
+        "SELECT COUNT(*) AS c FROM quality_returns WHERE customer_id = %s;",
+        "SELECT COUNT(*) AS c FROM quality_feedback WHERE customer_id = %s;",
+    ):
+        cur.execute(sql, (cust_id,))
+        if int((cur.fetchone() or {}).get('c') or 0) > 0:
+            raise ValueError("لا يمكن حذف العميل لوجود طلبات تجارية أو سندات مالية أو سجلات مرتبطة به؛ يرجى أرشفة العميل بدلاً من حذفه.")
