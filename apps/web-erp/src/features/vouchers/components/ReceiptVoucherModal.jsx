@@ -3,6 +3,7 @@ import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
+import AppModal from '../../../components/ui/AppModal';
 
 export function ReceiptVoucherModal({
   isOpen, onClose, isEdit = false, editData = null, isCapitalMode = false,
@@ -110,22 +111,8 @@ export function ReceiptVoucherModal({
 
   const inp = 'w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs font-medium outline-none transition';
   const lbl = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1';
-  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
   const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] text-slate-900 dark:text-white rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16" /></svg>
-            </span>
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{isEdit ? 'تعديل سند قبض' : (isCapitalMode ? 'تسجيل إيداع رأس مال شريك' : 'إصدار سند قبض تحصيل')}</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{isCapitalMode ? 'توريد حصة رأس المال إلى الخزينة وترحيل القيد تلقائياً' : 'تحصيل نقدية وتوثيق الدفعات مع الترحيل التلقائي لدفتر الأستاذ'}</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
-        </div>
+    <AppModal onClose={onClose} variant="portal" size="2xl" portal zIndexClass="z-[9999]" backdropClassName="animate-fadeIn" panelClassName="text-slate-900 dark:text-white border-slate-200 dark:border-slate-700 max-h-[90vh] flex flex-col" iconWrapClassName="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16" /></svg>} title={isEdit ? 'تعديل سند قبض' : (isCapitalMode ? 'تسجيل إيداع رأس مال شريك' : 'إصدار سند قبض تحصيل')} subtitle={isCapitalMode ? 'توريد حصة رأس المال إلى الخزينة وترحيل القيد تلقائياً' : 'تحصيل نقدية وتوثيق الدفعات مع الترحيل التلقائي لدفتر الأستاذ'}>
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
           <div className="p-5 overflow-y-auto flex-1 custom-scrollbar space-y-3.5">
@@ -201,9 +188,8 @@ export function ReceiptVoucherModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
-  return (typeof document !== 'undefined' && createPortal) ? createPortal(content, document.body) : content;
+  return content;
 }
 export default ReceiptVoucherModal;

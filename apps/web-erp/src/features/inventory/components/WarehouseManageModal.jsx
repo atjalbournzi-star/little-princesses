@@ -1,6 +1,7 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect } from 'react';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
+import AppModal from '../../../components/ui/AppModal';
 
 // src/features/inventory/components/WarehouseManageModal.jsx
 // نافذة إدارة المستودعات (تعديل، تعطيل/تفعيل، حذف مشروط للمستودعات الخالية)
@@ -79,34 +80,7 @@ export function WarehouseManageModal({ isOpen, onClose, showToast, onWarehouseCh
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 lp-ws-modal-backdrop backdrop-blur-sm" dir="rtl">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative lp-ws-modal-card rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
-        <div className="lp-ws-modal-header flex items-center justify-between gap-3 p-5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full lp-mini-medallion flex items-center justify-center shrink-0">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.9" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-              </svg>
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-bold text-sm md:text-base">إدارة المستودعات والفروع</h2>
-              <p className="text-[11px] opacity-85 mt-0.5 truncate">تعديل المسميات، التحكم بالحالة، وإدارة الفروع المتوافقة مع الحوكمة المالية</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {onOpenAddWarehouse && (
-              <button
-                type="button"
-                onClick={onOpenAddWarehouse}
-                className="lp-brand-cta h-8 px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <span>+ مستودع جديد</span>
-              </button>
-            )}
-            <button onClick={onClose} className="no-lift w-8 h-8 rounded-full lp-radial-pill-btn flex items-center justify-center text-sm cursor-pointer leading-none">✕</button>
-          </div>
-        </div>
+    <AppModal onClose={onClose} variant="ws" size="2xl" panelClassName="max-h-[85vh]" headerClassName="p-5" title="إدارة المستودعات والفروع" titleClassName="md:text-base" subtitle="تعديل المسميات، التحكم بالحالة، وإدارة الفروع المتوافقة مع الحوكمة المالية" subtitleClassName="mt-0.5 truncate" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.9" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>} headerActions={onOpenAddWarehouse && <button type="button" onClick={onOpenAddWarehouse} className="lp-brand-cta h-8 px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"><span>+ مستودع جديد</span></button>}>
 
         <div className="p-5 overflow-y-auto space-y-3 flex-1">
           {loading ? (
@@ -204,8 +178,7 @@ export function WarehouseManageModal({ isOpen, onClose, showToast, onWarehouseCh
             إغلاق
           </button>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

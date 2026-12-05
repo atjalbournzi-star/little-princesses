@@ -16,6 +16,7 @@ import { usePosReturnAction } from './orders/hooks/usePosReturnAction.js';
 import { getCustomerName, orderUtils } from './orders/utils/orderUtils.js';
 import { salesAPI } from '../services/api/ordersApi.js';
 import { CurrencyService } from '../services/currencyService.js';
+import AppModal from '../components/ui/AppModal';
 
 // src/features/Orders.jsx
 export function Orders({ orders = [], setOrders, customers = [], products = [], campaigns = [], showToast, currency }) {
@@ -197,11 +198,11 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
       )}
       {/* Modals */}
       {(showFormModal || isEditing) && FormModalComp && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center pt-16 pb-4 px-4 overflow-hidden erp-modal-backdrop" onClick={handleCancelEdit}>
-          <div className="w-full max-w-4xl mx-auto erp-modal-enter" onClick={e => e.stopPropagation()}>
+        <AppModal onClose={handleCancelEdit} variant="bare" backdropClassName="bg-black/60 backdrop-blur-xs items-start pt-16 pb-4 px-4 overflow-hidden erp-modal-backdrop">
+          <div className="w-full max-w-4xl mx-auto erp-modal-enter">
             <FormModalComp isOpen={showFormModal || isEditing} onClose={handleCancelEdit} isEditing={isEditing} editingOrderId={editingOrderId} editingOrder={editingOrder} customers={customers} products={products} campaigns={campaigns} currencyDisplay={currencyDisplay} onSaveInvoice={handleSaveInvoice} onOpenQuote={handleOpenQuote} />
           </div>
-        </div>
+        </AppModal>
       )}
       {DetailModalComp && selectedOrderDetail && <DetailModalComp order={selectedOrderDetail} onClose={() => setSelectedOrderDetail(null)} customers={customers} currencyDisplay={currencyDisplay} onOpenDelivery={setDeliveryModalOrder} onOpenCustomerMessage={openCustomerMessageModal} onOpenPrint={openPrintModal} onOpenAlteration={setAlterationModalOrder} onReturnPosOrder={handleReturnPosOrder} />}
       {DeliveryModalComp && deliveryModalOrder && <DeliveryModalComp order={deliveryModalOrder} onClose={() => setDeliveryModalOrder(null)} customers={customers} currencyDisplay={currencyDisplay} onConfirmDelivery={handleConfirmDelivery} submittingDelivery={submittingDelivery} />}

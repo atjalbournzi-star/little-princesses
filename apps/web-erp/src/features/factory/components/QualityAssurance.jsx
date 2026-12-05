@@ -3,6 +3,7 @@ import React from 'react';
 import { QualityAssurance } from '../../QualityAssurance.jsx';
 import { FactoryService } from '../services/factoryService.js';
 import { formatApiError } from '../../../services/api/apiCore.js';
+import AppModal from '../../../components/ui/AppModal';
 
 // src/features/factory/components/QualityAssurance.jsx
 // محطة الفحص الفني لفساتين الأزياء الراقية (Garment Quality Inspection Station)
@@ -52,17 +53,14 @@ const [selectedOrderCode, setSelectedOrderCode] = React.useState('');
   };
 
   React.useEffect(() => {
-    const handleKeyDown = (e) => { if (e.key === 'Escape') closeHandler(); };
     const handleStatusChanged = (e) => {
       const detail = e?.detail || {};
       const targetClean = String(detail.orderId || detail.order_no || '').replace(/^#/, '').trim().toLowerCase();
       const currentClean = String(selectedOrderCode || '').replace(/^#/, '').trim().toLowerCase();
       if (targetClean && currentClean && targetClean === currentClean && (detail.status === 'delivered' || detail.stage === 'تم التسليم')) closeHandler();
     };
-    window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('order_status_changed', handleStatusChanged);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('order_status_changed', handleStatusChanged);
     };
   }, [selectedOrderCode]);
@@ -136,8 +134,7 @@ const [selectedOrderCode, setSelectedOrderCode] = React.useState('');
   const setItem = (key, val) => { setChecklist(p => ({ ...p, [key]: val })); if (val === 'fail') setReworkActive(true); };
 
   return (
-    <div onClick={closeHandler} className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/60 backdrop-blur-xs animate-fadeIn cursor-pointer" dir="rtl">
-      <div onClick={e => e.stopPropagation()} className="lp-crm-portal-card bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700/90 rounded-[24px] max-w-xl w-full p-5 shadow-2xl text-right max-h-[92vh] overflow-y-auto space-y-3.5 cursor-default">
+    <AppModal onClose={closeHandler} variant="portal" size="xl" hideHeader backdropClassName="p-3 bg-slate-900/60 animate-fadeIn cursor-pointer" panelClassName="border-slate-200 dark:border-slate-700/90 p-5 max-h-[92vh] overflow-y-auto space-y-3.5 cursor-default">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700/60">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
@@ -204,8 +201,7 @@ const [selectedOrderCode, setSelectedOrderCode] = React.useState('');
             <span>⚠</span><span>{reworkActive ? 'تأكيد تذكرة التعديل وإرجاع للخياط' : 'رفض / تذكرة تعديل للخياط'}</span>
           </button>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

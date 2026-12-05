@@ -3,6 +3,7 @@ import { Header } from '../Header.jsx';
 import { Icons } from '../Icons.jsx';
 import { Sidebar } from '../Sidebar.jsx';
 import { tenantAPI } from '../../services/api/authApi.js';
+import AppModal from '../ui/AppModal';
 
 /**
  * ============================================================================
@@ -116,21 +117,7 @@ export function BrandHeader({
 
       {/* New Tenant Modal */}
       {showAddTenantModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn" dir="rtl">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-[#E8E5EA]">
-            <div className="flex items-center justify-between border-b border-[#E8E5EA] pb-3">
-              <h3 className="text-base font-bold text-[#25232A] flex items-center gap-2">
-                <span>🏢</span>
-                <span>تسجيل مشغل أو عميل جديد (New Tenant)</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddTenantModal(false)}
-                className="text-[#6F6B75] hover:text-[#25232A] p-1 rounded-lg hover:bg-[#FAFAFB]"
-              >
-                <Icons.X className="w-5 h-5" />
-              </button>
-            </div>
+        <AppModal onClose={() => setShowAddTenantModal(false)} variant="card" size="md" backdropClassName="bg-black/40 p-4" panelClassName="bg-white dark:bg-white rounded-2xl p-6 shadow-2xl space-y-4 border-[#E8E5EA] dark:border-[#E8E5EA]" headerClassName="border-[#E8E5EA] dark:border-[#E8E5EA] pb-3" titleClassName="text-base text-[#25232A] dark:text-[#25232A] flex items-center gap-2" title={<><span>🏢</span><span>تسجيل مشغل أو عميل جديد (New Tenant)</span></>} closeBtnClassName="text-[#6F6B75] hover:text-[#25232A] p-1 rounded-lg hover:bg-[#FAFAFB] cursor-pointer" closeIcon={<Icons.X className="w-5 h-5" />}>
 
             <div className="space-y-3 text-xs">
               <div>
@@ -198,8 +185,7 @@ export function BrandHeader({
                 تأكيد وإنشاء المشغل 🏢
               </button>
             </div>
-          </div>
-        </div>
+        </AppModal>
       )}
     </div>
   );

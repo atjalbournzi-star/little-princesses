@@ -14,6 +14,7 @@ const SIZE_MAP = {
 
 const BACKDROP_DEFAULT = {
   workspace: 'lp-ws-modal-backdrop backdrop-blur-xs p-4',
+  ws: 'lp-ws-modal-backdrop backdrop-blur-sm p-4',
   portal: 'bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs p-4',
   card: 'bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-3 animate-fadeIn select-none',
   bare: '',
@@ -21,6 +22,7 @@ const BACKDROP_DEFAULT = {
 
 const PANEL_DEFAULT = {
   workspace: 'lp-ws-modal-card rounded-2xl',
+  ws: 'relative lp-ws-modal-card rounded-2xl overflow-hidden flex flex-col',
   portal: 'lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fadeIn text-right',
   card: 'bg-white dark:bg-slate-900 rounded-[20px] shadow-xl border border-slate-200 dark:border-slate-800',
   bare: '',
@@ -33,6 +35,7 @@ export default function AppModal({
   size = 'lg',
   title,
   subtitle,
+  subtitleClassName = '',
   icon,
   iconWrapClassName,
   header,
@@ -43,6 +46,7 @@ export default function AppModal({
   portal = false,
   closeOnBackdrop = true,
   closeOnEscape = true,
+  closeIcon = '',
   backdropClassName = '',
   panelClassName = '',
   headerClassName = '',
@@ -67,12 +71,18 @@ export default function AppModal({
   if (!isOpen) return null;
 
   const sizeCls = SIZE_MAP[size] || size;
-  const hasCustomBg = /(?:^|\s)(?:bg-|lp-ws-modal-backdrop)/.test(backdropClassName);
-  const baseBackdrop = BACKDROP_DEFAULT[variant] ?? BACKDROP_DEFAULT.workspace;
-  const filteredBackdrop = hasCustomBg
-    ? baseBackdrop.replace(/\b(?:lp-ws-modal-backdrop|bg-\S+|dark:bg-\S+)\b/g, '').trim()
-    : baseBackdrop;
-  const backdropCls = `fixed inset-0 ${zIndexClass} flex items-center justify-center ${filteredBackdrop} ${backdropClassName}`.trim();
+  let filteredBackdrop = BACKDROP_DEFAULT[variant] ?? BACKDROP_DEFAULT.workspace;
+  if (/(?:^|\s)(?:bg-|lp-ws-modal-backdrop)/.test(backdropClassName)) {
+    filteredBackdrop = filteredBackdrop.replace(/\b(?:lp-ws-modal-backdrop|bg-\S+|dark:bg-\S+)\b/g, '');
+  }
+  if (/\bbackdrop-blur-/.test(backdropClassName)) {
+    filteredBackdrop = filteredBackdrop.replace(/\bbackdrop-blur-\S+/g, '');
+  }
+  if (/\bp[xytrbl]?-\S+/.test(backdropClassName)) {
+    filteredBackdrop = filteredBackdrop.replace(/\bp-\S+/g, '');
+  }
+  const alignCls = /\bitems-(?:start|end|center|stretch|baseline)\b/.test(backdropClassName) ? '' : 'items-center';
+  const backdropCls = `fixed inset-0 ${zIndexClass} flex ${alignCls} justify-center ${filteredBackdrop} ${backdropClassName}`.replace(/\s+/g, ' ').trim();
 
   const handleBackdropClick = (e) => {
     if (backdropProps.onClick) backdropProps.onClick(e);
@@ -86,6 +96,33 @@ export default function AppModal({
     if (header) return header;
     if (!title && !headerActions) return null;
 
+    if (variant === 'ws') {
+      const wsPad = /\bp[xy]?-\S+/.test(headerClassName) ? '' : 'px-5 py-4';
+      return (
+        <div className={`lp-ws-modal-header ${wsPad} flex items-center justify-between gap-3 shrink-0 ${headerClassName}`.replace(/\s+/g, ' ').trim()} style={headerStyle}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            {icon && (
+              <span className={iconWrapClassName || 'w-9 h-9 rounded-full lp-mini-medallion flex items-center justify-center shrink-0'}>
+                {icon}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h3 className={`font-bold text-sm ${titleClassName}`.trim()}>{title}</h3>
+              {subtitle && <p className={`text-[11px] opacity-85 ${subtitleClassName}`.trim()}>{subtitle}</p>}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {headerActions}
+            {onClose && (
+              <button type="button" onClick={onClose} aria-label="إغلاق" className={closeBtnClassName || 'no-lift w-8 h-8 rounded-full lp-radial-pill-btn flex items-center justify-center text-sm cursor-pointer leading-none'}>
+                {closeIcon}
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     if (variant === 'portal') {
       return (
         <div className={`lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 ${headerClassName}`.trim()} style={headerStyle}>
@@ -97,14 +134,14 @@ export default function AppModal({
             )}
             <div className="min-w-0">
               <h3 className={`text-sm font-extrabold text-slate-900 dark:text-slate-100 ${titleClassName}`.trim()}>{title}</h3>
-              {subtitle && <p className="text-[11px] text-slate-500 dark:text-slate-400">{subtitle}</p>}
+              {subtitle && <p className={`text-[11px] text-slate-500 dark:text-slate-400 ${subtitleClassName}`.trim()}>{subtitle}</p>}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {headerActions}
             {onClose && (
               <button type="button" onClick={onClose} aria-label="إغلاق" className={closeBtnClassName || 'lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold cursor-pointer'}>
-                
+                {closeIcon}
               </button>
             )}
           </div>
@@ -116,24 +153,26 @@ export default function AppModal({
     const defaultHdr = isCard
       ? 'flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2'
       : 'flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5';
+    const hasTitleSize = /\btext-(?:xs|sm|base|lg|xl|\[)/.test(titleClassName);
     const defaultTitle = isCard
-      ? 'font-bold text-slate-900 dark:text-white text-xs'
-      : 'font-bold text-slate-900 dark:text-white text-sm';
+      ? `font-bold text-slate-900 dark:text-white ${hasTitleSize ? '' : 'text-xs'}`
+      : `font-bold text-slate-900 dark:text-white ${hasTitleSize ? '' : 'text-sm'}`;
     const defaultClose = isCard
       ? 'text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold text-sm cursor-pointer'
       : 'text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer';
+    const subCls = subtitleClassName ? `font-mono ${subtitleClassName}` : 'text-[10px] text-slate-400 font-mono';
 
     return (
       <div className={`${defaultHdr} ${headerClassName}`.trim()} style={headerStyle}>
         <div className="min-w-0">
-          <h3 className={`${defaultTitle} ${titleClassName}`.trim()}>{title}</h3>
-          {subtitle && <p className="text-[10px] text-slate-400 font-mono">{subtitle}</p>}
+          <h3 className={`${defaultTitle} ${titleClassName}`.replace(/\s+/g, ' ').trim()}>{title}</h3>
+          {subtitle && <p className={subCls}>{subtitle}</p>}
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {headerActions}
           {onClose && (
             <button type="button" onClick={onClose} aria-label="إغلاق" className={closeBtnClassName || defaultClose}>
-              
+              {closeIcon}
             </button>
           )}
         </div>
@@ -142,10 +181,11 @@ export default function AppModal({
   };
 
   let panelBase = PANEL_DEFAULT[variant] ?? PANEL_DEFAULT.workspace;
-  if (/\brounded-/.test(panelClassName)) panelBase = panelBase.replace(/\brounded-\S+/g, '').trim();
-  if (/\bdark:bg-/.test(panelClassName)) panelBase = panelBase.replace(/\bdark:bg-\S+/g, '').trim();
-  if (/(?:^|\s)bg-/.test(panelClassName)) panelBase = panelBase.replace(/(?:^|\s)bg-\S+/g, '').trim();
-  const panelCls = `${panelBase} w-full ${sizeCls} ${panelClassName}`.trim();
+  if (/\brounded-/.test(panelClassName)) panelBase = panelBase.replace(/\brounded-\S+/g, '');
+  if (/\bdark:bg-/.test(panelClassName)) panelBase = panelBase.replace(/\bdark:bg-\S+/g, '');
+  if (/(?:^|\s)bg-/.test(panelClassName)) panelBase = panelBase.replace(/(?:^|\s)bg-\S+/g, '');
+  if (/\boverflow-/.test(panelClassName)) panelBase = panelBase.replace(/\boverflow-\S+/g, '');
+  const panelCls = `${panelBase} w-full ${sizeCls} ${panelClassName}`.replace(/\s+/g, ' ').trim();
 
   const modalNode = (
     <div {...backdropProps} dir={dir} className={backdropCls} onClick={handleBackdropClick}>
