@@ -71,7 +71,7 @@ def record_material_wip_issue(cur, order_label, fabric_id, fabric_name, warehous
         WHERE id = %s OR production_order_no = %s OR order_id = %s OR production_order_no = 'PO-' || %s;
     """, (tot_cost, order_label, order_label, order_label, order_label))
     if not skip_cascade:
-        from .pg_delivery_cogs import cascade_account_balances
+        from .chart_balance_cascade import cascade_account_balances
         cascade_account_balances(cur)
     return {"entry_no": jv_no, "amount": tot_cost, "wip_account": wip_acc}
 

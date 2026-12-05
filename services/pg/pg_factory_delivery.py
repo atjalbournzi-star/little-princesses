@@ -4,6 +4,7 @@
 from decimal import Decimal
 import logging
 from .db_pool import get_db_cursor, clean_str, generate_id
+from .domain_predicates import has_registered_customer
 from .account_resolver import (
     resolve_account_id, resolve_receiving_account, resolve_customer_advance_account,
     resolve_receivables_account, resolve_sales_revenue_account, resolve_leaf_account,
@@ -189,7 +190,7 @@ def reverse_order_delivery(payload):
 
         if p_row:
             cur.execute("UPDATE payments SET status = 'Cancelled', notes = COALESCE(notes, '') || ' | [ملغى بالتراجع عن التسليم]' WHERE order_id = %s AND COALESCE(status, '') != 'Cancelled' AND payment_type IN ('Receipt', 'Final_Receipt', 'Final_Settlement') AND notes ILIKE '%%تسليم نهائي%%';", (real_order_id,))
-            if order.get('customer_id') and order['customer_id'] != 'CUST-GENERAL' and p_base > DEC_0:
+            if has_registered_customer(order) and p_base > DEC_0:
                 cur.execute("UPDATE customers SET current_balance = COALESCE(current_balance, 0.0) + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (p_base, order['customer_id']))
 
         rev_sales = reverse_journals_by_ref(cur, real_order_id, ref_type='SalesDelivery', rev_ref_type='SalesDelivery_Reversal', desc_prefix=f"عكس قيد تسليم الطلب {order_no}")

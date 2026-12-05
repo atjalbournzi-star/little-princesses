@@ -3,6 +3,7 @@
 
 from .db_pool import get_db_cursor
 from .pg_audit import log_audit_event
+from .domain_predicates import is_primary_admin_user
 
 
 def authenticate_user_tx(username, password, ip_addr, *, verify_fn, is_legacy_fn, hash_fn, enrich_fn):
@@ -50,7 +51,7 @@ def deactivate_user_tx(user_id, actor_id=None):
         row = cur.fetchone()
         if not row:
             return 404, {'success': False, 'message': 'المستخدم غير موجود'}, None
-        if str(row['username']).lower() == 'admin':
+        if is_primary_admin_user(row):
             return 400, {'success': False, 'message': 'لا يمكن تعطيل حساب المدير العام الرئيسي (admin)'}, None
         cur.execute("UPDATE public.users SET is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (row['id'],))
         log_audit_event('USERS', row['id'], 'DEACTIVATE', user_id=actor_id, details=f"تعطيل حساب المستخدم {row['username']}", cur=cur)

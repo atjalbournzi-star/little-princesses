@@ -9,6 +9,7 @@ from .journal_lines_helper import insert_sorted_journal_lines
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
+from .domain_predicates import is_posted_status, is_reversed_status
 from services.security import assert_period_open
 
 
@@ -100,9 +101,9 @@ def reverse_journal_entry(payload):
         orig = cur.fetchone()
         if not orig:
             raise ValueError(f"القيد المحاسبي غير موجود: {target}")
-        if str(orig.get('status') or '').strip() == 'Reversed':
+        if is_reversed_status(orig):
             raise ValueError(f"القيد المحاسبي ({orig.get('entry_no')}) معكوس مسبقاً ولا يمكن تكرار العكس")
-        if str(orig.get('status') or '').strip() != 'Posted':
+        if not is_posted_status(orig):
             raise ValueError(f"لا يمكن عكس قيد غير مرحّل ({orig.get('entry_no')})")
 
         rev_no = reverse_journal_row(

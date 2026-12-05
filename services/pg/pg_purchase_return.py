@@ -3,6 +3,7 @@
 
 from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
+from .domain_predicates import is_cancelled_receipt
 from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, DEC_6, to_dec, resolve_base_currency
 from .account_resolver import resolve_payables_account, resolve_inventory_account, resolve_leaf_account
@@ -69,7 +70,7 @@ def return_purchase_items(payload):
         pur = cur.fetchone()
         if not pur:
             raise ValueError(f"فاتورة المشتريات ({p_ref}) غير موجودة")
-        if pur.get("receipt_status") == "Cancelled":
+        if is_cancelled_receipt(pur):
             raise ValueError(f"لا يمكن عمل مرتجع لفاتورة ملغاة ({pur['invoice_no']})")
 
         pur_id, inv_no = pur["id"], pur["invoice_no"]

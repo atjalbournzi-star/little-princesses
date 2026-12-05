@@ -1,14 +1,14 @@
 {
   "max_top_level_cycles": 0,
-  "max_all_cycles": 1,
+  "max_all_cycles": 0,
   "max_security_top_pg_imports": 0,
   "max_security_lazy_pg_imports": 1,
   "max_route_sql_hits": 0,
   "max_ui_direct_fetch_calls": 0,
   "max_ui_fixed_inset_files": 12,
   "max_ssot_leaks": 0,
-  "max_ast_clones": 11,
-  "max_if_chains": 15,
+  "max_ast_clones": 7,
+  "max_if_chains": 6,
   "max_js_helpers": 5,
   "max_duplicate_helpers": {
     "_d": 0,

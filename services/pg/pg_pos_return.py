@@ -5,6 +5,7 @@ import json
 import logging
 from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
+from .domain_predicates import has_registered_customer
 from .pg_sequences import get_next_sequence_number
 from .account_resolver import resolve_receiving_account, resolve_cash_account_by_currency, resolve_bank_account_by_currency, resolve_leaf_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -197,7 +198,7 @@ def return_pos_order_atomic(order_ref, payload=None):
             cr_main = refund_splits[0][0] if refund_splits else ar_acc
             jv_ret_no = _insert_balanced_entry(cur, get_next_sequence_number(cur, 'JV', fallback_prefix='JV-'), return_date, f"قيد مرتجع مبيعات POS {order_no} ({reason})", rev_acc, cr_main, tot_amt, base_tot, 'POSReturn', order_id, curr, rate, reason, user_fk_id, rev_lines)
 
-        if rem_amt > 0 and order.get('customer_id') and order['customer_id'] != 'CUST-GENERAL':
+        if rem_amt > 0 and has_registered_customer(order):
             cur.execute("UPDATE public.customers SET current_balance = COALESCE(current_balance, 0.0) - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_rem, order['customer_id']))
 
         jv_cogs_no = None

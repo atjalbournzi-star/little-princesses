@@ -5,6 +5,7 @@
 import json
 from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, to_decimal
+from .domain_predicates import is_custom_bespoke_mode
 from .pg_sequences import get_next_sequence_number, ensure_number_sequences_schema
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_products import PRODUCT_SEGMENT_PREFIXES, normalize_product_segment
@@ -150,7 +151,7 @@ def promote_bespoke_to_catalog(po_id, payload=None):
         po = cur.fetchone()
         if not po:
             raise ValueError(f"أمر التشغيل [{po_id}] غير موجود")
-        if clean_str(po.get('item_mode')).upper() != 'CUSTOM_BESPOKE':
+        if not is_custom_bespoke_mode(po):
             raise ValueError("يمكن ترقية طلبات التصميم الخاص (CUSTOM_BESPOKE) فقط إلى الكتالوج")
 
         prod_id = get_next_sequence_number(cur, 'PROD', fallback_prefix='PROD-', fallback_padding=6)

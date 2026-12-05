@@ -4,6 +4,7 @@
 
 import json
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, today_str
+from .domain_predicates import is_custom_bespoke_mode
 from .pg_receipt_sync import sync_advance_receipt
 from .pg_order_stages import create_order_stages
 from .pg_sequences import get_next_sequence_number
@@ -127,7 +128,7 @@ def add_order(payload):
                 p_id = itm.get('product_id') or prod_id
                 i_ax = resolve_tailoring_axes(cur, data, itm=itm, prod_id=p_id)
                 i_name = clean_str(itm.get('product_name') or p_name or i_ax['custom_design_title'])
-                if p_id or i_ax['item_mode'] == 'CUSTOM_BESPOKE' or i_name:
+                if p_id or is_custom_bespoke_mode(i_ax) or i_name:
                     qty, u_price = clean_num(itm.get('quantity') or 1.0), clean_num(itm.get('unit_price') or itm.get('price') or (tot_amt / max(1.0, clean_num(itm.get('quantity') or 1.0))))
                     t_price = clean_num(itm.get('total_price') or (qty * u_price))
                     cur.execute("""

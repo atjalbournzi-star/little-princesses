@@ -3,6 +3,7 @@
 
 import json
 import pg_service
+from domains.tailoring.route_aliases import ALTERATIONS_API_PATHS
 
 
 def handle_post(handler, path, parsed_url) -> bool:
@@ -113,7 +114,7 @@ def handle_post(handler, path, parsed_url) -> bool:
             handler.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
         return True
 
-    if path in ('/api/alterations', '/api/factory/alterations'):
+    if path in ALTERATIONS_API_PATHS:
         content_length = int(handler.headers.get('Content-Length', 0))
         post_data = handler.rfile.read(content_length) if content_length > 0 else b'{}'
         try:

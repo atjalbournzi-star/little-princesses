@@ -4,6 +4,7 @@
 import json
 import urllib.parse
 import pg_service
+from domains.tailoring.route_aliases import COMMISSIONS_API_PATHS
 
 
 def _send_json(handler, data, code=200):
@@ -43,7 +44,7 @@ def handle_get(handler, path, parsed_url) -> bool:
         if path == '/api/hr/tailors-summary':
             return _send_json(handler, {'success': True, 'data': pg_service.get_tailor_payout_summary(params)})
 
-        if path in ('/api/hr/commissions', '/api/commissions'):
+        if path in COMMISSIONS_API_PATHS:
             return _send_json(handler, {'success': True, 'data': pg_service.get_tailor_commissions(params)})
 
         if path == '/api/hr/tailor-pieces':

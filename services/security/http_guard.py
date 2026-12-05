@@ -34,6 +34,7 @@ PUBLIC_API_PATHS = {
     '/api/v1/openapi.json',
 }
 PUBLIC_API_PREFIXES = ('/api/v1/media/',)
+LEGACY_DECOMMISSIONED_PATHS = ('/api/gas', '/save')
 
 _ALL_STAFF = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY)
 _FINANCE = (ROLE_ADMIN, ROLE_ACCOUNTANT)
@@ -121,7 +122,7 @@ def enforce_api_authentication():
         return None
     if path in PUBLIC_API_PATHS or any(path.startswith(p) for p in PUBLIC_API_PREFIXES):
         return None
-    if path in ('/api/gas', '/save'):
+    if path in LEGACY_DECOMMISSIONED_PATHS:
         return jsonify({
             'success': False,
             'status': 'gone',

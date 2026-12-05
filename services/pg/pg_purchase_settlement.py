@@ -3,6 +3,7 @@
 
 from decimal import Decimal
 from .db_pool import clean_str
+from .domain_predicates import is_cancelled_receipt
 from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, DEC_4, DEC_6, to_dec, resolve_base_currency
 from .account_resolver import resolve_leaf_account
@@ -26,7 +27,7 @@ def resolve_purchase_for_voucher(cur, data):
     row = cur.fetchone()
     if not row:
         raise ValueError(f"فاتورة المشتريات المحددة للسداد ({ref}) غير موجودة")
-    if row.get("receipt_status") == "Cancelled":
+    if is_cancelled_receipt(row):
         raise ValueError(f"لا يمكن ربط سداد بفاتورة مشتريات ملغاة ({row['invoice_no']})")
     return dict(row)
 
@@ -164,7 +165,7 @@ def sync_purchase_payment_status(cur, purchase_id):
     if not purchase_id:
         return None
     summary = get_purchase_settlement_summary(cur, purchase_id)
-    if summary.get("receipt_status") == "Cancelled":
+    if is_cancelled_receipt(summary):
         return "Cancelled"
     rem_chk = summary["remaining_orig"] if summary["is_fx"] else summary["remaining_yer"]
     net_chk = summary["net_payable_orig"] if summary["is_fx"] else summary["net_payable_yer"]

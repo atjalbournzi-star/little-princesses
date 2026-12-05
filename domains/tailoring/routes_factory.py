@@ -4,6 +4,7 @@
 import json
 import urllib.parse
 import pg_service
+from domains.tailoring.route_aliases import COMMISSIONS_API_PATHS, ALTERATIONS_API_PATHS
 
 
 def handle_get(handler, path, parsed_url) -> bool:
@@ -50,7 +51,7 @@ def handle_get(handler, path, parsed_url) -> bool:
         handler.wfile.write(json.dumps({'success': 'error' not in data, 'data': data}, ensure_ascii=False, default=str).encode('utf-8'))
         return True
 
-    if path in ('/api/hr/commissions', '/api/commissions'):
+    if path in COMMISSIONS_API_PATHS:
         query_params = urllib.parse.parse_qs(parsed_url.query)
         params = {k: v[0] for k, v in query_params.items()}
         data = pg_service.get_tailor_commissions(params)
@@ -94,7 +95,7 @@ def handle_get(handler, path, parsed_url) -> bool:
         handler.wfile.write(json.dumps({'success': True, 'data': data}, ensure_ascii=False, default=str).encode('utf-8'))
         return True
 
-    if path in ('/api/alterations', '/api/factory/alterations'):
+    if path in ALTERATIONS_API_PATHS:
         query_params = urllib.parse.parse_qs(parsed_url.query)
         params = {k: v[0] for k, v in query_params.items()}
         data = pg_service.get_fitting_alterations(params)

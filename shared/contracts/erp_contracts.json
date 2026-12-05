@@ -8,6 +8,21 @@
     "SALES_REP": "sales_rep",
     "TAILOR": "tailor"
   },
+  "role_aliases": {
+    "admin": "admin",
+    "المدير العام": "admin",
+    "accountant": "accountant",
+    "محاسب": "accountant",
+    "workshop_manager": "workshop_manager",
+    "مدير ورشة": "workshop_manager",
+    "مديرة الورشة": "workshop_manager",
+    "data_entry": "data_entry",
+    "مدخل بيانات": "data_entry",
+    "sales_rep": "sales_rep",
+    "مندوب مبيعات": "sales_rep",
+    "tailor": "tailor",
+    "خياط": "tailor"
+  },
   "vat": {
     "standard_rate": "0.1500",
     "standard_rate_num": 0.15,

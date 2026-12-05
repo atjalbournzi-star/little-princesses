@@ -3,6 +3,7 @@
 
 from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, today_str
+from .domain_predicates import has_registered_customer
 from .decimal_math import DEC_0, to_dec, allocate_exact, resolve_base_currency
 from .account_resolver import resolve_inventory_account, resolve_leaf_account, resolve_receiving_account
 from .pg_sequences import get_next_sequence_number
@@ -163,7 +164,7 @@ def return_pos_items_partial(order_ref, payload=None):
                 """, (pv_no, pv_no, order_id, order.get("customer_id"), cash_ref, curr, rate, cash_ref_base, order.get("payment_method") or "نقد (كاش)", ret_doc_no, refund_acc, return_date, f"صرف مرتجع جزئي {order_no}: {reason}", rev_acc, user_fk_id))
             if ar_ref > DEC_0:
                 rev_lines.append((ar_acc, f"دائن - عكس ذمة مرتجع جزئي {order_no}", DEC_0, ar_ref, DEC_0, ar_ref_base))
-                if order.get("customer_id") and order["customer_id"] != "CUST-GENERAL":
+                if has_registered_customer(order):
                     cur.execute("UPDATE public.customers SET current_balance = COALESCE(current_balance, 0.0000) - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (ar_ref_base, order["customer_id"]))
             cr_main = refund_acc if cash_ref > DEC_0 else ar_acc
             jv_ret_no = _insert_balanced_entry(

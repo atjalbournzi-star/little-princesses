@@ -3,6 +3,7 @@
 
 from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, to_decimal, generate_id, logger
+from .domain_predicates import is_cancelled_receipt, is_reversed_status
 from .pg_inventory_tx_helper import record_inventory_tx
 from .pg_audit import log_audit_event
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -15,7 +16,7 @@ Q4 = Decimal("0.0001")
 
 def _reverse_journal_entry(cur, orig_jv, auto_rev_no, actual_id, desc_prefix):
     """ترحيل قيد عكسي متوازن لقيد فاتورة أو سداد ملغى وتحديث حالته إلى Reversed"""
-    if not orig_jv or orig_jv.get('status') == 'Reversed':
+    if not orig_jv or is_reversed_status(orig_jv):
         return
     orig_jv_id = orig_jv['id']
     cur.execute("SELECT * FROM journal_entry_lines WHERE entry_id = %s;", (orig_jv_id,))
@@ -93,7 +94,7 @@ def cancel_purchase(payload):
 
         actual_id = p_row['id']
         actual_inv = p_row['invoice_no']
-        if p_row.get('receipt_status') == 'Cancelled':
+        if is_cancelled_receipt(p_row):
             return {"success": True, "message": f"الفاتورة {actual_inv} ملغاة مسبقاً", "id": actual_id}
 
         assert_period_open(cur, p_row.get('invoice_date') or p_row.get('purchase_date') or p_row.get('date'))
