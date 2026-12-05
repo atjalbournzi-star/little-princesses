@@ -35,12 +35,16 @@ def get_action_permissions():
 
 
 def get_role_permissions_map():
-    perms = {role: [] for role in get_role_values()}
+    roles = get_contract_roles()
+    super_role = roles.get("PLATFORM_SUPER_ADMIN")
+    perms = {role: [] for role in roles.values()}
     for source in (get_module_permissions(), get_action_permissions()):
         for perm_key, allowed_roles in source.items():
             for role in allowed_roles:
                 if role in perms and perm_key not in perms[role]:
                     perms[role].append(perm_key)
+            if super_role and super_role in perms and perm_key not in perms[super_role]:
+                perms[super_role].append(perm_key)
     return perms
 
 
