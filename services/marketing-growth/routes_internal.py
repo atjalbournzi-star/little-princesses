@@ -2,6 +2,7 @@
 # Internal Service-to-Service Blueprint for Attribution Sync (Service JWT + Idempotency-Key)
 # Architectural Standards: Strictly <= 220 lines per file
 
+from route_helpers import safe_error_response
 from flask import Blueprint, request, jsonify
 from security import require_service_token
 from repository_attribution import sync_attribution_event
@@ -32,4 +33,4 @@ def attribution_sync():
     except ValueError as ve:
         return jsonify({'success': False, 'error': str(ve)}), 400
     except Exception as exc:
-        return jsonify({'success': False, 'error': str(exc)}), 500
+        return safe_error_response(exc)

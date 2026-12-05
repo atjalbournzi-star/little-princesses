@@ -5,6 +5,7 @@
 import hashlib
 import json
 import os
+from route_helpers import safe_error_response
 from flask import Blueprint, request, jsonify, g
 from config import get_webhook_verify_token, get_webhook_hmac_secret
 from db import resolve_webhook_tenant_config
@@ -149,7 +150,7 @@ def ingest_social_webhook(tenant_ref=None):
             'idempotency_key': idem_key,
         }), 202
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return safe_error_response(e)
 
 
 @social_bp.route('/api/v1/social/dashboard', methods=['GET'])

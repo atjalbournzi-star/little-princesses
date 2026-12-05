@@ -12,7 +12,7 @@ from repository_social import list_comments, list_conversations, list_webhooks
 from repository_analytics import get_dashboard_stats
 from repository_ai import trigger_manual_sync
 from nlp_worker import get_worker_status
-from route_helpers import json_list_call, json_write_call, json_data_call, json_update_call
+from route_helpers import safe_error_response, json_list_call, json_write_call, json_data_call, json_update_call
 
 marketing_bp = Blueprint('marketing_growth_bp', __name__)
 
@@ -128,7 +128,7 @@ def post_sync():
     try:
         return jsonify(trigger_manual_sync()), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+        return safe_error_response(e)
 
 
 @marketing_bp.route('/api/v1/marketing/oauth/<platform>/authorize', methods=['GET'])

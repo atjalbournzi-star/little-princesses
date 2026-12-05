@@ -19,6 +19,9 @@ from services.security import (
     require_roles,
     ROLE_ADMIN, ROLE_PLATFORM_SUPER_ADMIN,
     translate_shield_error,
+    check_login_rate_limit,
+    record_login_failure,
+    reset_login_rate_limit,
 )
 from services.security.rbac import get_role_permissions, invalidate_user_auth_cache
 from services.pg.pg_audit import log_audit_event
@@ -46,6 +49,13 @@ def login():
     if not username or not password:
         return jsonify({'success': False, 'message': 'يرجى إدخال اسم المستخدم وكلمة المرور'}), 400
 
+    allowed, retry_after = check_login_rate_limit(ip_addr, username)
+    if not allowed:
+        msg = 'تم تجاوز الحد الأقصى لمحاولات تسجيل الدخول، يرجى المحاولة لاحقاً'
+        resp = jsonify({'success': False, 'error': msg, 'message': msg, 'retry_after': retry_after})
+        resp.headers['Retry-After'] = str(retry_after)
+        return resp, 429
+
     def _enrich_user(u):
         u['role'] = normalize_role(u.get('role'))
         u['role_label'] = ROLE_MAP.get(u['role'], u['role'])
@@ -58,6 +68,15 @@ def login():
             verify_fn=verify_password, is_legacy_fn=is_legacy_password_hash,
             hash_fn=hash_password, enrich_fn=_enrich_user, tenant_ref=tenant_ref,
         )
+        if code == 200:
+            reset_login_rate_limit(ip_addr, username)
+        elif code in (401, 403):
+            lock_sec = record_login_failure(ip_addr, username)
+            if lock_sec:
+                msg = 'تم قفل محاولات الدخول مؤقتاً بسبب تكرار المحاولات الخاطئة'
+                resp = jsonify({'success': False, 'error': msg, 'message': msg, 'retry_after': lock_sec})
+                resp.headers['Retry-After'] = str(lock_sec)
+                return resp, 429
         return jsonify(body), code
     except Exception as e:
         return _err(e)

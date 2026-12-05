@@ -82,21 +82,28 @@ def serve_product_upload(filename):
     parts = [p for p in norm.split('/') if p]
     if not parts or '..' in parts or '\x00' in norm:
         return jsonify({'success': False, 'error': 'Invalid file path'}), 400
-    auth_hdr = (request.headers.get('Authorization') or '').strip()
-    auth_user = resolve_request_user(request) if auth_hdr.startswith('Bearer ') else None
-    if auth_hdr.startswith('Bearer ') and not auth_user:
+    auth_user = resolve_request_user(request)
+    if not auth_user or not is_valid_tenant_id(auth_user.get('tenant_id')):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+    user_tid = str(auth_user.get('tenant_id')).strip()
     if len(parts) == 2 and is_valid_tenant_id(parts[0]):
         req_tid, leaf = parts[0], parts[1]
-        if auth_user and auth_user.get('tenant_id') != req_tid:
+        if user_tid != req_tid:
             return jsonify({'success': False, 'error': 'Cross-tenant media access denied'}), 403
         tdir = os.path.realpath(os.path.join(STORAGE_ROOT_DIR, req_tid, 'products'))
-        if os.path.commonpath([STORAGE_ROOT_DIR, tdir]) != STORAGE_ROOT_DIR or not os.path.isdir(tdir):
+        fpath = os.path.realpath(os.path.join(tdir, leaf))
+        if os.path.commonpath([STORAGE_ROOT_DIR, tdir]) != STORAGE_ROOT_DIR or os.path.commonpath([tdir, fpath]) != tdir:
+            return jsonify({'success': False, 'error': 'Invalid file path'}), 400
+        if not os.path.isfile(fpath):
             return jsonify({'success': False, 'error': 'Media not found'}), 404
         return send_from_directory(tdir, leaf)
-    if auth_user and auth_user.get('tenant_id') != DEFAULT_TENANT_ID:
+    if len(parts) != 1 or user_tid != DEFAULT_TENANT_ID:
+        return jsonify({'success': False, 'error': 'Cross-tenant media access denied'}), 403
+    ldir = os.path.realpath(LEGACY_UPLOAD_DIR)
+    lpath = os.path.realpath(os.path.join(ldir, parts[0]))
+    if os.path.commonpath([ldir, lpath]) != ldir or not os.path.isfile(lpath):
         return jsonify({'success': False, 'error': 'Media not found'}), 404
-    return send_from_directory(LEGACY_UPLOAD_DIR, parts[-1])
+    return send_from_directory(ldir, parts[0])
 
 
 @ready_products_bp.route('/api/inventory/ready-products', methods=['POST'])

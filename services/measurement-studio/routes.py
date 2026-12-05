@@ -12,6 +12,7 @@ from repository import (
 from storage import get_studio_media_dir, resolve_safe_studio_path
 from erp_sync_client import sync_measurements_to_erp_core
 from subpixel_a4_detector import detect_a4_corners_subpixel
+from error_utils import studio_error_response
 
 studio_bp = Blueprint('studio_bp', __name__)
 
@@ -57,9 +58,9 @@ def save_session():
             'message': 'تم حفظ وتحديث جلسة المعايرة والمقاسات بنجاح 📐',
         }), 200
     except SessionLockedError as e:
-        return jsonify({'success': False, 'error': str(e), 'locked': True}), 409
+        return studio_error_response(e, status_code=409, allow_client_msg=True, extra={'locked': True})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+        return studio_error_response(e)
 
 
 @studio_bp.route('/api/v1/studio/recent', methods=['GET'])
@@ -67,11 +68,11 @@ def save_session():
 @require_studio_roles(*STUDIO_ALLOWED_ROLES)
 def list_recent():
     try:
-        limit = int(request.args.get('limit', 20))
+        limit = max(1, min(int(request.args.get('limit', 20)), 100))
         res = get_recent_sessions(limit)
         return jsonify({'success': True, 'data': res, 'count': len(res)}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+        return studio_error_response(e, extra={'data': []})
 
 
 @studio_bp.route('/api/v1/studio/<order_id>', methods=['GET'])
@@ -84,7 +85,7 @@ def get_by_path(order_id):
             return jsonify({'success': True, 'data': res}), 200
         return jsonify({'success': False, 'error': f'لم يتم العثور على جلسة للطلب: {order_id}', 'data': None}), 404
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': None}), 400
+        return studio_error_response(e, extra={'data': None})
 
 
 @studio_bp.route('/api/v1/studio', methods=['GET'])
@@ -138,7 +139,7 @@ def approve_session():
             'message': 'تم اعتماد المقاسات ومزامنتها مع erp-core بنجاح',
         }), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+        return studio_error_response(e)
 
 
 @studio_bp.route('/api/v1/studio/detect-a4-subpixel', methods=['POST'])
@@ -154,4 +155,4 @@ def detect_a4():
         result = detect_a4_corners_subpixel(raw_bytes)
         return jsonify(result), (200 if result.get('success') else 422)
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+        return studio_error_response(e)
