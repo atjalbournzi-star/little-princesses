@@ -3,6 +3,7 @@ import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 export function PaymentVoucherModal({
   isOpen, onClose, isEdit = false, editData = null,
@@ -116,79 +117,82 @@ export function PaymentVoucherModal({
 
   const inp = 'w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs font-medium outline-none transition';
   const lbl = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1';
-  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
-  const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] text-slate-900 dark:text-white rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 20V8m0 0l-4 4m4-4l4 4M4 6h16" /></svg>
-            </span>
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{isEdit ? 'تعديل سند صرف' : 'إصدار سند صرف نقدية'}</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">صرف وسداد نقدية مع ربط الحساب المدين ومركز التكلفة آلياً</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer text-xs">✕</button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="p-5 overflow-y-auto flex-1 custom-scrollbar">
-            <div className="lp-crm-section-box grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-[#0B132B]/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
-              <div className="sm:col-span-2">
-                <label className={lbl}>المستفيد / جهة الصرف *</label>
-                <input list="payment-parties" type="text" value={party} onChange={(e) => {
-                  const val = e.target.value; setParty(val);
-                  const pAcc = findPartnerAccount?.(val);
-                  if (pAcc) setTargetAcc(String(pAcc.code || pAcc.acc_code));
-                }} className={inp} />
-                <datalist id="payment-parties">
-                  {supplierNames.map((s) => <option key={s} value={s}>{s}</option>)}
-                  {(employees || []).map((emp) => <option key={emp.id || emp.name} value={emp.name}>{emp.name}</option>)}
-                  {(partnerAccounts || []).map((p) => <option key={p.code} value={getCleanPartnerName?.(p) || p.name}>{p.name}</option>)}
-                </datalist>
-              </div>
-              <div>
-                <label className={lbl}>المبلغ المطلوب صرفه *</label>
-                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className={`${inp} font-mono font-extrabold text-rose-700 dark:text-rose-400 text-left`} />
-              </div>
-              <div>
-                <label className={lbl}>العملة</label>
-                <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={`${inp} font-bold`}>{['YER ', 'SAR ', 'USD $'].map((c) => <option key={c} value={c}>{c}</option>)}</select>
-              </div>
-              <div>
-                <label className={lbl}>سعر الصرف (مقابل YER)</label>
-                <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" value={exchangeRate} onChange={(e) => setExchangeRate(InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className={`${inp} font-mono font-bold text-left`} />
-              </div>
-              <div>
-                <label className={lbl}>طريقة الدفع</label>
-                <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className={inp}>{['نقد (كاش)', 'حوالة بنكية', 'شبكة / بطاقة', 'آجل (على الحساب)'].map((p) => <option key={p} value={p}>{p}</option>)}</select>
-              </div>
-              <div>
-                <label className={lbl}>حساب الصندوق/البنك المسحوب منه (الدائن)</label>
-                <select value={cashAcc} onChange={(e) => setCashAcc(e.target.value)} className={inp}>{cashAccounts.map((a) => <option key={a.code || a.acc_code} value={a.code || a.acc_code}>{a.code || a.acc_code} - {a.name || a.account_name}</option>)}</select>
-              </div>
-              <div>
-                <label className={lbl}>الحساب المدين / مركز التكلفة</label>
-                <select value={targetAcc} onChange={(e) => setTargetAcc(e.target.value)} className={inp}>{targetAccounts.map((a) => <option key={a.code || a.acc_code} value={a.code || a.acc_code}>{a.code || a.acc_code} - {a.name || a.account_name}</option>)}</select>
-              </div>
-              <div className="sm:col-span-2">
-                <label className={lbl}>البيان والشرح المحاسبي</label>
-                <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className={inp} />
-              </div>
-            </div>
-          </div>
-          <div className="lp-crm-portal-footer px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
-            <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift h-9 px-5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">إلغاء</button>
-            <button type="submit" disabled={busy || numAmount <= 0 || !party.trim()} className="lp-brand-cta no-lift h-9 px-6 rounded-full font-bold text-xs shadow-xs cursor-pointer disabled:opacity-40">
-              {busy ? 'جاري الحفظ...' : 'اعتماد سند الصرف'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+  const voucherIcon = (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 20V8m0 0l-4 4m4-4l4 4M4 6h16" />
+    </svg>
   );
-  return (typeof document !== 'undefined' && createPortal) ? createPortal(content, document.body) : content;
+
+  return (
+    <AppModal
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="portal"
+      size="2xl"
+      zIndexClass="z-[9999]"
+      portal={true}
+      backdropClassName="animate-fadeIn"
+      panelClassName="text-slate-900 dark:text-white border-slate-200 dark:border-slate-700 max-h-[90vh] flex flex-col"
+      title={isEdit ? 'تعديل سند صرف' : 'إصدار سند صرف نقدية'}
+      subtitle="صرف وسداد نقدية مع ربط الحساب المدين ومركز التكلفة آلياً"
+      icon={voucherIcon}
+      iconWrapClassName="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+      closeIcon="✕"
+    >
+      <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className="p-5 overflow-y-auto flex-1 custom-scrollbar">
+          <div className="lp-crm-section-box grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-[#0B132B]/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div className="sm:col-span-2">
+              <label className={lbl}>المستفيد / جهة الصرف *</label>
+              <input list="payment-parties" type="text" value={party} onChange={(e) => {
+                const val = e.target.value; setParty(val);
+                const pAcc = findPartnerAccount?.(val);
+                if (pAcc) setTargetAcc(String(pAcc.code || pAcc.acc_code));
+              }} className={inp} />
+              <datalist id="payment-parties">
+                {supplierNames.map((s) => <option key={s} value={s}>{s}</option>)}
+                {(employees || []).map((emp) => <option key={emp.id || emp.name} value={emp.name}>{emp.name}</option>)}
+                {(partnerAccounts || []).map((p) => <option key={p.code} value={getCleanPartnerName?.(p) || p.name}>{p.name}</option>)}
+              </datalist>
+            </div>
+            <div>
+              <label className={lbl}>المبلغ المطلوب صرفه *</label>
+              <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className={`${inp} font-mono font-extrabold text-rose-700 dark:text-rose-400 text-left`} />
+            </div>
+            <div>
+              <label className={lbl}>العملة</label>
+              <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={`${inp} font-bold`}>{['YER ', 'SAR ', 'USD $'].map((c) => <option key={c} value={c}>{c}</option>)}</select>
+            </div>
+            <div>
+              <label className={lbl}>سعر الصرف (مقابل YER)</label>
+              <input type="number" step="any" min="0" inputMode="decimal" data-numeric="decimal" value={exchangeRate} onChange={(e) => setExchangeRate(InputSanitizers ? InputSanitizers.sanitizeDecimal(e.target.value) : e.target.value)} dir="ltr" className={`${inp} font-mono font-bold text-left`} />
+            </div>
+            <div>
+              <label className={lbl}>طريقة الدفع</label>
+              <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className={inp}>{['نقد (كاش)', 'حوالة بنكية', 'شبكة / بطاقة', 'آجل (على الحساب)'].map((p) => <option key={p} value={p}>{p}</option>)}</select>
+            </div>
+            <div>
+              <label className={lbl}>حساب الصندوق/البنك المسحوب منه (الدائن)</label>
+              <select value={cashAcc} onChange={(e) => setCashAcc(e.target.value)} className={inp}>{cashAccounts.map((a) => <option key={a.code || a.acc_code} value={a.code || a.acc_code}>{a.code || a.acc_code} - {a.name || a.account_name}</option>)}</select>
+            </div>
+            <div>
+              <label className={lbl}>الحساب المدين / مركز التكلفة</label>
+              <select value={targetAcc} onChange={(e) => setTargetAcc(e.target.value)} className={inp}>{targetAccounts.map((a) => <option key={a.code || a.acc_code} value={a.code || a.acc_code}>{a.code || a.acc_code} - {a.name || a.account_name}</option>)}</select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className={lbl}>البيان والشرح المحاسبي</label>
+              <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className={inp} />
+            </div>
+          </div>
+        </div>
+        <div className="lp-crm-portal-footer px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
+          <button type="button" onClick={onClose} className="lp-crm-btn-secondary no-lift h-9 px-5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">إلغاء</button>
+          <button type="submit" disabled={busy || numAmount <= 0 || !party.trim()} className="lp-brand-cta no-lift h-9 px-6 rounded-full font-bold text-xs shadow-xs cursor-pointer disabled:opacity-40">
+            {busy ? 'جاري الحفظ...' : 'اعتماد سند الصرف'}
+          </button>
+        </div>
+      </form>
+    </AppModal>
+  );
 }
 export default PaymentVoucherModal;

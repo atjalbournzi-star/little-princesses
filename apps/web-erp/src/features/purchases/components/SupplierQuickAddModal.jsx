@@ -1,5 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 export function SupplierQuickAddModal({
   show,
@@ -96,92 +97,95 @@ export function SupplierQuickAddModal({
     }
   };
 
-  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
-
-  const modalContent = (
-    <div className="fixed inset-0 w-screen h-screen backdrop-blur-xs bg-slate-900/50 dark:bg-slate-950/80 z-[10000] flex items-center justify-center p-4 transition-all select-none" dir="rtl" onClick={onClose}>
-      <div className="bg-white dark:bg-slate-900 rounded-[20px] p-5 w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3.5" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0">🏢</span>
-            <div>
-              <h3 className="font-extrabold text-slate-900 dark:text-white text-[13px]">إضافة مورد جديد</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">تسجيل بيانات المورد الجديد واعتماده في النظام</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-700 dark:text-slate-300 dark:hover:text-white hover:bg-rose-50 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer transition">✕</button>
+  const modalHeader = (
+    <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="flex items-center gap-2">
+        <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0">🏢</span>
+        <div>
+          <h3 className="font-extrabold text-slate-900 dark:text-white text-[13px]">إضافة مورد جديد</h3>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">تسجيل بيانات المورد الجديد واعتماده في النظام</p>
         </div>
-
-        <form onSubmit={handleSave} className="space-y-3">
-          <div>
-            <label className={labelCls}>اسم المورد / المحل *</label>
-            <input
-              type="text"
-              required
-              className={inputCls}
-              value={quickSupplierData.name}
-              onChange={e => setQuickSupplierData(prev => ({ ...prev, name: e.target.value }))}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label className={labelCls}>رقم الهاتف الأساسي *</label>
-              <input
-                type="tel"
-                required
-                className={inputCls + " font-mono"}
-                value={quickSupplierData.phone}
-                onChange={e => setQuickSupplierData(prev => ({ ...prev, phone: e.target.value }))}
-              />
-            </div>
-
-            <div>
-              <label className={labelCls}>المدينة</label>
-              <input
-                type="text"
-                className={inputCls}
-                value={quickSupplierData.city}
-                onChange={e => setQuickSupplierData(prev => ({ ...prev, city: e.target.value }))}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>العنوان / تفاصيل الموقع أو السوق</label>
-            <input
-              type="text"
-              className={inputCls}
-              value={quickSupplierData.address}
-              onChange={e => setQuickSupplierData(prev => ({ ...prev, address: e.target.value }))}
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-8 px-4 bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-[11px] rounded-full transition cursor-pointer"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="lp-brand-cta h-8 px-5 disabled:opacity-50 font-bold text-[11px] rounded-full transition cursor-pointer shadow-xs"
-            >
-              {isSaving ? 'جاري الحفظ...' : 'حفظ المورد'}
-            </button>
-          </div>
-        </form>
       </div>
+      <button type="button" onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-700 dark:text-slate-300 dark:hover:text-white hover:bg-rose-50 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer transition">✕</button>
     </div>
   );
 
-  if (typeof document !== 'undefined' && createPortal) {
-    return createPortal(modalContent, document.body);
-  }
-  return modalContent;
+  return (
+    <AppModal
+      isOpen={Boolean(show)}
+      onClose={onClose}
+      variant="card"
+      size="lg"
+      zIndexClass="z-[10000]"
+      portal={true}
+      backdropClassName="w-screen h-screen bg-slate-900/50 dark:bg-slate-950/80 p-4 transition-all"
+      panelClassName="p-5 shadow-2xl space-y-3.5"
+      header={modalHeader}
+    >
+      <form onSubmit={handleSave} className="space-y-3">
+        <div>
+          <label className={labelCls}>اسم المورد / المحل *</label>
+          <input
+            type="text"
+            required
+            className={inputCls}
+            value={quickSupplierData.name}
+            onChange={e => setQuickSupplierData(prev => ({ ...prev, name: e.target.value }))}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label className={labelCls}>رقم الهاتف الأساسي *</label>
+            <input
+              type="tel"
+              required
+              className={inputCls + " font-mono"}
+              value={quickSupplierData.phone}
+              onChange={e => setQuickSupplierData(prev => ({ ...prev, phone: e.target.value }))}
+            />
+          </div>
+
+          <div>
+            <label className={labelCls}>المدينة</label>
+            <input
+              type="text"
+              className={inputCls}
+              value={quickSupplierData.city}
+              onChange={e => setQuickSupplierData(prev => ({ ...prev, city: e.target.value }))}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className={labelCls}>العنوان / تفاصيل الموقع أو السوق</label>
+          <input
+            type="text"
+            className={inputCls}
+            value={quickSupplierData.address}
+            onChange={e => setQuickSupplierData(prev => ({ ...prev, address: e.target.value }))}
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 px-4 bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-[11px] rounded-full transition cursor-pointer"
+          >
+            إلغاء
+          </button>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="lp-brand-cta h-8 px-5 disabled:opacity-50 font-bold text-[11px] rounded-full transition cursor-pointer shadow-xs"
+          >
+            {isSaving ? 'جاري الحفظ...' : 'حفظ المورد'}
+          </button>
+        </div>
+      </form>
+    </AppModal>
+  );
 }
 
 export default SupplierQuickAddModal;
