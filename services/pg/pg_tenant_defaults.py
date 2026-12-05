@@ -4,6 +4,7 @@
 
 from decimal import Decimal
 from .pg_chart_seed import DEFAULT_CHART_OF_ACCOUNTS
+from .pg_sequences import scope_sequence_prefix
 
 DEFAULT_TENANT_SEQUENCES = (
     ('chart_of_accounts', 'ACC', 'ACC-', 4), ('product_variants', 'BARCODE', 'LP80', 6),
@@ -81,7 +82,7 @@ def seed_tenant_core_data(cur, tid, name, subdomain, currency, phone, address, a
         cur.execute(
             "INSERT INTO public.number_sequences (tenant_id, id, entity, sequence_key, prefix, current_number, padding, description) "
             "VALUES (%s, %s, %s, %s, %s, 0, %s, %s) ON CONFLICT (tenant_id, sequence_key) DO NOTHING;",
-            (tid, f"SEQ-{tid}-{skey}", ent, skey, pfx, pad, f"Sequence {skey}"),
+            (tid, f"SEQ-{tid}-{skey}", ent, skey, scope_sequence_prefix(pfx, tid), pad, f"Sequence {skey}"),
         )
 
     for wh_code, wh_name, wh_loc in DEFAULT_TENANT_WAREHOUSES:

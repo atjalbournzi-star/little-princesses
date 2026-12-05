@@ -61,6 +61,10 @@ from tests.audit.test_fixed_assets import (
     run_fa1_acquisition_straight_line_depreciation_and_cap,
     run_fa2_disposal_gain_loss_and_statement_reconciliation,
 )
+from tests.audit.test_multitenancy_adversarial import (
+    run_mt1_erp_core_idor_spoofing_sqli_and_rls,
+    run_mt2_satellites_storage_backup_and_concurrency,
+)
 
 
 def run_reconciliation_10(cur):
@@ -105,6 +109,8 @@ def main():
         ("FA2_FIXED_ASSET_DISPOSAL_GAIN_AND_LOSS", run_fa2_disposal_gain_loss_and_statement_reconciliation),
         ("R1_ADJUSTING_COST_CENTERS_AND_REVERSAL", run_r1_adjusting_entries_cost_centers_and_reversal),
         ("R2_FINANCIAL_STATEMENTS_CF_AND_CLOSING", run_r2_financial_statements_cashflow_and_year_end_closing),
+        ("MT1_MULTITENANCY_IDOR_SPOOF_SQLI_RLS", run_mt1_erp_core_idor_spoofing_sqli_and_rls),
+        ("MT2_SATELLITES_STORAGE_BACKUP_CONCURRENCY", run_mt2_satellites_storage_backup_and_concurrency),
     ]
     lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {len(tests)}/{len(tests)}) ==="]
     passed = 0

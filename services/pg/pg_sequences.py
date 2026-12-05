@@ -2,8 +2,10 @@
 # Centralized Atomic Sequence Generator for Little Princesses ERP
 # Thread-safe and concurrency-protected sequence generator using PostgreSQL row locks.
 
+import hashlib
 import logging
 from .db_pool import get_db_cursor, clean_str, clean_num
+from services.security.tenant_context import DEFAULT_TENANT_ID, get_current_tenant_id
 
 logger = logging.getLogger("LittlePrincesses_PG_Sequences")
 
@@ -11,6 +13,18 @@ logger = logging.getLogger("LittlePrincesses_PG_Sequences")
 def ensure_number_sequences_schema(cur):
     """Runtime DDL disabled (No Runtime DDL). Table managed via migrations/003."""
     return None
+
+def scope_sequence_prefix(prefix: str, tenant_id: str = None) -> str:
+    """Appends a deterministic 6-char tenant tag for non-default tenants to guarantee globally unique PK IDs."""
+    base = str(prefix or '').strip()
+    tid = str(tenant_id if tenant_id is not None else get_current_tenant_id()).strip()
+    if not tid or tid == DEFAULT_TENANT_ID:
+        return base
+    tag = hashlib.sha256(tid.encode('utf-8')).hexdigest()[:6].upper()
+    if tag in base:
+        return base
+    return f"{base}{tag}-" if base.endswith('-') else f"{base}{tag}"
+
 
 
 def get_next_sequence_number(cur, sequence_key: str, fallback_prefix: str = None, fallback_padding: int = 6) -> str:
@@ -36,8 +50,10 @@ def get_next_sequence_number(cur, sequence_key: str, fallback_prefix: str = None
 
     if not row:
         # في حال عدم وجود المفتاح، يتم إنشاؤه تلقائياً دون تعطل
-        pfx = fallback_prefix or f"{key}-"
+        active_tid = get_current_tenant_id()
+        pfx = scope_sequence_prefix(fallback_prefix or f"{key}-", tenant_id=active_tid)
         pad = int(fallback_padding or 6)
+        seq_id = f"SEQ-{active_tid}-{key}" if active_tid and active_tid != DEFAULT_TENANT_ID else f"SEQ-{key}"
         ins_sql = """
             INSERT INTO number_sequences (id, entity, sequence_key, prefix, current_number, padding, description)
             VALUES (%s, %s, %s, %s, 1, %s, %s)
@@ -46,7 +62,7 @@ def get_next_sequence_number(cur, sequence_key: str, fallback_prefix: str = None
                 updated_at = CURRENT_TIMESTAMP
             RETURNING prefix, current_number, padding;
         """
-        cur.execute(ins_sql, (f"SEQ-{key}", key.lower(), key, pfx, pad, f"تسلسل تلقائي {key}"))
+        cur.execute(ins_sql, (seq_id, key.lower(), key, pfx, pad, f"تسلسل تلقائي {key}"))
         row = cur.fetchone()
 
     prefix = row['prefix'] if row and 'prefix' in row else (fallback_prefix or f"{key}-")
