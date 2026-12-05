@@ -134,9 +134,15 @@ class TestPhase3SatellitesAndJWT(unittest.TestCase):
         r_bad_hmac = client.post('/api/v1/social/webhook', data=raw_body, content_type='application/json', headers={'X-Hub-Signature-256': 'sha256=deadbeef', 'Idempotency-Key': f'wh-{uuid.uuid4().hex}'})
         self.assertEqual(r_bad_hmac.status_code, 401)
 
-        # 2. Valid HMAC but missing Idempotency-Key -> 400
-        r_no_idem = client.post('/api/v1/social/webhook', data=raw_body, content_type='application/json', headers={'X-Hub-Signature-256': valid_sig})
-        self.assertEqual(r_no_idem.status_code, 400)
+        # 2. Valid HMAC without Idempotency-Key header -> Wave 6E auto-derives key (202 queued, replay -> 200 duplicate)
+        auto_body = json.dumps({'platform': 'WhatsApp Business', 'event_type': 'message', 'msg_id': f'auto-{uuid.uuid4().hex}'}).encode('utf-8')
+        auto_sig = 'sha256=' + hmac.new(b'test-p3-hmac-secret-key', auto_body, hashlib.sha256).hexdigest()
+        r_auto_1 = client.post('/api/v1/social/webhook', data=auto_body, content_type='application/json', headers={'X-Hub-Signature-256': auto_sig})
+        self.assertEqual(r_auto_1.status_code, 202, r_auto_1.get_data(as_text=True))
+        self.assertFalse(r_auto_1.get_json().get('duplicate'))
+        r_auto_2 = client.post('/api/v1/social/webhook', data=auto_body, content_type='application/json', headers={'X-Hub-Signature-256': auto_sig})
+        self.assertEqual(r_auto_2.status_code, 200)
+        self.assertTrue(r_auto_2.get_json().get('duplicate'))
 
         # 3. Valid HMAC + Idempotency-Key -> 202 queued, replay -> 200 duplicate
         wh_idem = f'wh-p3-{uuid.uuid4().hex}'
