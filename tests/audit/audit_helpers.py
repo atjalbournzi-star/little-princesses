@@ -117,6 +117,9 @@ def restore_clean_state(snap):
         al = snap["audit_seq"]
         cur.execute("SELECT setval('public.audit_logs_id_seq', %s, %s);", (al["last_value"], al["is_called"]))
         cur.execute("UPDATE public.chart_of_accounts SET opening_balance = 0.0000, current_balance = 0.0000;")
+        pre_seq_ids = [r["id"] for r in snap["seq_rows"]]
+        if pre_seq_ids:
+            cur.execute("DELETE FROM public.number_sequences WHERE NOT (id = ANY(%s));", (pre_seq_ids,))
         for r in snap["seq_rows"]:
             cur.execute(
                 "UPDATE public.number_sequences SET current_number = %s, updated_at = %s WHERE id = %s;",

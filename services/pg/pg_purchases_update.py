@@ -59,6 +59,8 @@ def update_purchase(payload):
         cur.execute("SELECT * FROM purchases WHERE id = %s OR invoice_no = %s LIMIT 1 FOR UPDATE;", (p_id, p_inv or p_id))
         ex_pur = cur.fetchone()
         if not ex_pur: raise ValueError(f"فاتورة المشتريات {p_inv or p_id} غير موجودة في قاعدة البيانات")
+        if ex_pur.get('receipt_status') in ('Received', 'Posted', 'Cancelled'):
+            raise ValueError(f"مخالفة معايير المحاسبة (IFRS): فاتورة المشتريات المرحّلة ({ex_pur.get('invoice_no')}) مقفلة ضد التعديل المباشر؛ استخدم مرتجع المشتريات أو الإلغاء العكسي.")
         assert_period_open(cur, inv_date)
         assert_period_open(cur, ex_pur.get('invoice_date'))
 

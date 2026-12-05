@@ -120,7 +120,7 @@ def add_purchase(payload):
             ex_pur = cur.fetchone()
 
         if ex_pur:
-            pur_id, inv_no = ex_pur['id'], (ex_pur.get('invoice_no') or ex_pur['id'])
+            raise ValueError(f"مخالفة معايير المحاسبة (IFRS): فاتورة المشتريات ({ex_pur.get('invoice_no')}) مرحّلة ومقفلة ضد التعديل المباشر.")
         else:
             inv_no = get_next_sequence_number(cur, 'PUR', fallback_prefix='PUR-')
             pur_id = inv_no

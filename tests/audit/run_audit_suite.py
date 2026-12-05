@@ -2,6 +2,7 @@
 # Permanent Zero-Pollution DBA & CPA Audit Suite Runner (T1..T5 + F1..F3 + 10 Recon + Radar)
 
 import sys
+import psycopg2
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -25,6 +26,10 @@ from tests.audit.test_coa_and_periods import (
     run_f2_fiscal_periods_and_locks,
 )
 from tests.audit.test_opening_balances import run_f3_opening_balances_and_trial_balance
+from tests.audit.test_p2p_cycle import (
+    run_p1_landed_cost_and_settlement,
+    run_p2_immutability_and_debit_note_return,
+)
 
 
 def run_reconciliation_10(cur):
@@ -51,8 +56,10 @@ def main():
         ("F1_COA_HIERARCHY_AND_GUARDS", run_f1_coa_hierarchy_and_guards),
         ("F2_FISCAL_PERIODS_AND_LOCKS", run_f2_fiscal_periods_and_locks),
         ("F3_OPENING_BALANCES_AND_TRIAL_BALANCE", run_f3_opening_balances_and_trial_balance),
+        ("P1_P2P_LANDED_COST_AND_SETTLEMENT", run_p1_landed_cost_and_settlement),
+        ("P2_P2P_LOCK_AND_DEBIT_NOTE_RETURN", run_p2_immutability_and_debit_note_return),
     ]
-    lines = ["=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - 8/8) ==="]
+    lines = ["=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - 10/10) ==="]
     passed = 0
     try:
         for name, fn in tests:

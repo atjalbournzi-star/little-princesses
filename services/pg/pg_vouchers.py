@@ -4,19 +4,19 @@ from decimal import Decimal, InvalidOperation
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, today_str
 from .account_resolver import (
     resolve_exchange_rate, resolve_account_id, resolve_leaf_account,
-    resolve_cash_account_by_currency, resolve_bank_account_by_currency,
     resolve_receiving_account, resolve_customer_advance_account,
     resolve_receivables_account, resolve_payables_account
 )
 from .pg_vouchers_query import get_vouchers, get_voucher_card_data
 from .pg_financial_sync import sync_customer_order_from_voucher
+from .pg_purchase_settlement import resolve_purchase_for_voucher, assert_purchase_payment_within_due, sync_purchase_payment_status
+from .decimal_math import resolve_base_currency, to_dec
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_vouchers_reverse import reverse_voucher
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
 from services.security import assert_period_open
-
 
 def normalize_payment_method(raw_m):
     """توحيد اسم طريقة الدفع وإزالة أي تفاصيل حساب أو مبالغ"""
@@ -27,7 +27,6 @@ def normalize_payment_method(raw_m):
     if any(k in s for k in ['شبكة', 'بطاقة', 'مدى', 'pos', 'card', 'visa']): return 'شبكة / بطاقة'
     if any(k in s for k in ['آجل', 'حساب', 'شيك', 'credit']): return 'آجل (على الحساب)'
     return 'نقد (كاش)'
-
 
 def add_voucher(payload):
     """إصدار أو تعديل سند مالي وترحيل القيد المحاسبي المزدوج آلياً مع الترقيم المتسلسل والتدقيق"""
@@ -48,7 +47,7 @@ def add_voucher(payload):
     if amt_dec <= Decimal('0'):
         raise ValueError("مبلغ السند يجب أن يكون أكبر من الصفر")
     amt = float(amt_dec)
-    curr = clean_str(data.get('currency') or 'YER')
+    curr = clean_str(data.get('currency') or '')
     rate = clean_num(data.get('exchange_rate') or 1.0)
     base_amt = clean_num(data.get('base_amount') or (amt * rate))
     pay_method = normalize_payment_method(data.get('payment_method') or data.get('pay_method'))
@@ -61,10 +60,10 @@ def add_voucher(payload):
 
     with get_db_cursor(commit=True) as cur:
         assert_period_open(cur, p_date)
+        base_curr = resolve_base_currency(cur); curr = curr or base_curr
         resolved_user = resolve_active_user_id(cur, raw_uid)
         rate = resolve_exchange_rate(cur, curr, rate)
-        if curr != 'YER' and (base_amt <= 0 or base_amt == amt):
-            base_amt = amt * rate
+        base_amt = float(to_dec(amt_dec * to_dec(rate))) if curr != base_curr else float(to_dec(amt_dec))
 
         raw_cash = data.get('account_id') or data.get('acc_code') or data.get('source_acc')
         resolved_cash_acc = None
@@ -96,6 +95,10 @@ def add_voucher(payload):
             cur.execute("SELECT id FROM customers WHERE name = %s OR phone = %s LIMIT 1;", (party_val, party_val))
             c_row = cur.fetchone()
             if c_row: cust_id = c_row['id']
+        linked_pur = resolve_purchase_for_voucher(cur, data) if p_type == 'Payment' else None
+        resolved_invoice_id = linked_pur['id'] if linked_pur else None
+        if linked_pur and not supp_id: supp_id = linked_pur.get('supplier_id')
+        if linked_pur and not party_val: party_val = linked_pur.get('supplier_name') or ''
         if supp_id:
             cur.execute("SELECT id FROM suppliers WHERE id = %s LIMIT 1;", (supp_id,))
             if not cur.fetchone(): supp_id = None
@@ -135,15 +138,17 @@ def add_voucher(payload):
             pay_no = get_next_sequence_number(cur, seq_key, fallback_prefix=f"{seq_key}-")
             pay_id = pay_no
 
+        if resolved_invoice_id:
+            assert_purchase_payment_within_due(cur, resolved_invoice_id, base_amt, exclude_payment_id=(existing_v['id'] if existing_v else None))
         query = """
             INSERT INTO payments (
-                id, payment_no, customer_id, supplier_id, payment_type, amount, currency,
+                id, payment_no, invoice_id, customer_id, supplier_id, payment_type, amount, currency,
                 exchange_rate, base_amount, payment_method, account_id, date, status, notes,
                 party_name, target_account_id, order_id, reference_no, created_by
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', %s, %s, %s, %s, %s, %s)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', %s, %s, %s, %s, %s, %s)
             ON CONFLICT (id) DO UPDATE SET
-                payment_no = EXCLUDED.payment_no, customer_id = COALESCE(EXCLUDED.customer_id, payments.customer_id),
-                supplier_id = COALESCE(EXCLUDED.supplier_id, payments.supplier_id),
+                payment_no = EXCLUDED.payment_no, invoice_id = COALESCE(EXCLUDED.invoice_id, payments.invoice_id),
+                customer_id = COALESCE(EXCLUDED.customer_id, payments.customer_id), supplier_id = COALESCE(EXCLUDED.supplier_id, payments.supplier_id),
                 payment_type = EXCLUDED.payment_type, amount = EXCLUDED.amount, currency = EXCLUDED.currency,
                 exchange_rate = EXCLUDED.exchange_rate, base_amount = EXCLUDED.base_amount, payment_method = EXCLUDED.payment_method,
                 account_id = EXCLUDED.account_id, date = EXCLUDED.date, notes = EXCLUDED.notes,
@@ -152,7 +157,7 @@ def add_voucher(payload):
                 created_by = COALESCE(payments.created_by, EXCLUDED.created_by)
             RETURNING *, payment_no as voucher_no, payment_type as voucher_type;
         """
-        cur.execute(query, (pay_id, pay_no, cust_id, supp_id, p_type, amt, curr, rate, base_amt, pay_method, resolved_cash_acc, p_date, notes, party_val, resolved_target_acc, resolved_order_id, order_ref or None, resolved_user))
+        cur.execute(query, (pay_id, pay_no, resolved_invoice_id, cust_id, supp_id, p_type, amt, curr, rate, base_amt, pay_method, resolved_cash_acc, p_date, notes, party_val, resolved_target_acc, resolved_order_id, order_ref or None, resolved_user))
         res = dict(cur.fetchone())
 
         if amt > 0:
@@ -161,6 +166,7 @@ def add_voucher(payload):
                 sync_customer_order_from_voucher(cur, cust_id, voucher_amount=base_amt, voucher_id=pay_id, voucher_no=pay_no, notes=notes, pay_method=pay_method, p_date=p_date)
             elif p_type == 'Payment' and supp_id:
                 cur.execute("UPDATE suppliers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_amt, supp_id))
+            if resolved_invoice_id: res['invoice_payment_status'] = sync_purchase_payment_status(cur, resolved_invoice_id)
 
             auto_jv_no = f"AUTO-VCH-{pay_no}"
             deb_acc = resolved_cash_acc if p_type == 'Receipt' else resolved_target_acc
@@ -206,7 +212,6 @@ def add_voucher(payload):
         res['entry_no'] = f"AUTO-VCH-{pay_no}"
         if res.get('created_at'): res['created_at'] = str(res['created_at'])
         return res
-
 
 def delete_voucher(payload):
     """إلغاء آمن ومحكوم للسند المالي دون مساس بسلامة الحسابات"""

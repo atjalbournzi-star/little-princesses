@@ -43,7 +43,7 @@ from services.pg.pg_ready_queries import get_pos_catalog, lookup_pos_barcode, ge
 from services.pg.pg_order_stages import create_order_stages, resolve_product_stages, get_order_stages_by_order
 from services.pg.pg_purchases import (
     get_purchases, get_purchase_by_id, add_purchase, update_purchase, delete_purchase,
-    purge_purchases, cancel_purchase, reconcile_inventory_governance
+    purge_purchases, cancel_purchase, reconcile_inventory_governance, return_purchase_items
 )
 from services.pg.pg_suppliers import get_suppliers, add_supplier, delete_supplier
 from services.pg.pg_vouchers import (

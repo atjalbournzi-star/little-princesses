@@ -90,3 +90,16 @@ def create_procurement_alias():
     except Exception as e:
         code, msg = translate_shield_error(e)
         return jsonify({'success': False, 'error': msg, 'message': msg}), code
+
+
+@warehouses_bp.route('/api/purchases/return', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
+@idempotent_op('purchase_return')
+def return_purchase_route():
+    try:
+        data = request.get_json(silent=True) or {}
+        res = pg_service.return_purchase_items(data)
+        return jsonify({'success': True, 'data': res}), 200
+    except Exception as e:
+        code, msg = translate_shield_error(e)
+        return jsonify({'success': False, 'error': msg, 'message': msg}), code

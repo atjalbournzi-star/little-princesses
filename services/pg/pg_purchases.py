@@ -4,6 +4,7 @@
 from .db_pool import execute_query
 from .pg_purchases_write import add_purchase, update_purchase
 from .pg_purchases_cancel import cancel_purchase, delete_purchase, reconcile_inventory_governance, purge_purchases
+from .pg_purchase_return import return_purchase_items
 
 
 def _format_purchase_row(r, pur_items):

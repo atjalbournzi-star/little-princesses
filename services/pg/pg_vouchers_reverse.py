@@ -3,6 +3,7 @@
 
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id
 from .pg_financial_sync import sync_customer_order_from_voucher
+from .pg_purchase_settlement import sync_purchase_payment_status
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
@@ -61,6 +62,7 @@ def reverse_voucher(payload):
             elif amt > 0 and p_row.get('payment_type') == 'Payment' and p_row.get('supplier_id'):
                 cur.execute("UPDATE suppliers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;",
                             (base_amt, p_row['supplier_id']))
+                if p_row.get('invoice_id'): sync_purchase_payment_status(cur, p_row['invoice_id'])
 
         if j_row:
             cur.execute("UPDATE journal_entries SET status = 'Reversed', notes = COALESCE(notes, '') || %s WHERE id = %s;",
