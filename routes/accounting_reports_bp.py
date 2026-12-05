@@ -1,5 +1,5 @@
 # routes/accounting_reports_bp.py
-# Financial Reports Blueprint (Balance Sheet, Trial Balance, Income Statement, GL)
+# Financial Reports Blueprint (Balance Sheet, Trial Balance, Income Statement, Cash Flow, GL, Reconciliations)
 # Compliance: Double-entry GAAP/IFRS, Single Source of Truth, < 220 lines
 
 from flask import Blueprint, request, jsonify
@@ -7,6 +7,7 @@ from services.pg.pg_financial_reports import get_balance_sheet_pg, get_trial_bal
 from services.pg.pg_income_statement import get_income_statement_pg
 from services.pg.pg_general_ledger import get_general_ledger_pg
 from services.pg.pg_reconciliations import get_reconciliations_pg
+from services.pg.pg_cash_flow import get_cash_flow_statement_pg
 from services.security import translate_shield_error, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT
 
 accounting_reports_bp = Blueprint('accounting_reports_bp', __name__)
@@ -38,6 +39,16 @@ def trial_balance_report():
 def income_statement_report():
     try:
         return jsonify({'success': True, 'data': get_income_statement_pg(request.args.to_dict())}), 200
+    except Exception as e:
+        code, msg = translate_shield_error(e)
+        return jsonify({'success': False, 'error': msg, 'data': {}}), code
+
+
+@accounting_reports_bp.route('/api/reports/cash-flow', methods=['GET'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
+def cash_flow_report():
+    try:
+        return jsonify({'success': True, 'data': get_cash_flow_statement_pg(request.args.to_dict())}), 200
     except Exception as e:
         code, msg = translate_shield_error(e)
         return jsonify({'success': False, 'error': msg, 'data': {}}), code

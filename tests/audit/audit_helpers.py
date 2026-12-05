@@ -96,6 +96,20 @@ def snapshot_clean_state():
 
 
 def restore_clean_state(snap):
+    import time, psycopg2
+    from db_client import reset_pool
+    for attempt in range(4):
+        try:
+            _restore_clean_state_once(snap)
+            return
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            reset_pool()
+            if attempt == 3:
+                raise
+            time.sleep(0.6 * (attempt + 1))
+
+
+def _restore_clean_state_once(snap):
     with get_db_cursor(commit=True) as cur:
         tbls = existing_operational_tables(cur)
         if tbls:

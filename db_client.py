@@ -53,7 +53,7 @@ def init_pool(minconn=None, maxconn=None, mode=None):
     with _pool_lock:
         if _db_pool is not None and not _db_pool.closed:
             return _db_pool
-        if time.time() - _last_fail_time < 0.8 and _last_fail_err:
+        if time.time() - _last_fail_time < 0.15 and _last_fail_err:
             raise _last_fail_err
         min_c = minconn or DB_POOL_MIN
         max_c = maxconn or DB_POOL_MAX
@@ -61,20 +61,20 @@ def init_pool(minconn=None, maxconn=None, mode=None):
         if not db_url or not db_url.strip():
             raise ValueError(f"DATABASE_URL not configured for mode ({active_mode})")
         logger.info(f"🔄 Initializing PostgreSQL connection pool ({active_mode}) [min={min_c}, max={max_c}]...")
-        for attempt in range(2):
+        for attempt in range(4):
             try:
                 _db_pool = pool.ThreadedConnectionPool(
                     minconn=min_c, maxconn=max_c, dsn=db_url,
                     connect_timeout=min(DB_TIMEOUT, 15),
-                    keepalives=1, keepalives_idle=10, keepalives_interval=3, keepalives_count=3
+                    keepalives=1, keepalives_idle=15, keepalives_interval=10, keepalives_count=5
                 )
                 _pool_semaphore = threading.BoundedSemaphore(max_c)
                 logger.info("✅ PostgreSQL connection pool created successfully.")
                 _last_fail_err = None
                 return _db_pool
             except Exception as e:
-                if attempt == 0:
-                    time.sleep(1)
+                if attempt < 3:
+                    time.sleep(0.5 * (attempt + 1))
                     continue
                 _last_fail_time = time.time()
                 _last_fail_err = e

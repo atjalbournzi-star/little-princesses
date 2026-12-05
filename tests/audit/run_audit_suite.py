@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (19/19: T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2 + E1..E2 + I1..I3)
+# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (21/21: T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2 + E1..E2 + I1..I3 + R1..R2)
 
 import sys
 from pathlib import Path
@@ -48,6 +48,10 @@ from tests.audit.test_inventory_transfers_and_adjustments import (
 from tests.audit.test_inventory_costing_and_backdate import (
     run_i3_weighted_avg_costing_and_backdate_guard,
 )
+from tests.audit.test_financial_statements_and_closing import (
+    run_r1_adjusting_entries_cost_centers_and_reversal,
+    run_r2_financial_statements_cashflow_and_year_end_closing,
+)
 
 
 def run_reconciliation_10(cur):
@@ -85,6 +89,8 @@ def main():
         ("I1_WAREHOUSE_TRANSFERS_GL_AND_REVERSAL", run_i1_warehouse_transfers_gl_and_reversal),
         ("I2_ADJUSTMENTS_IMMUTABILITY_AND_GUARDS", run_i2_adjustments_immutability_and_stock_guards),
         ("I3_WEIGHTED_AVG_COSTING_AND_BACKDATE", run_i3_weighted_avg_costing_and_backdate_guard),
+        ("R1_ADJUSTING_COST_CENTERS_AND_REVERSAL", run_r1_adjusting_entries_cost_centers_and_reversal),
+        ("R2_FINANCIAL_STATEMENTS_CF_AND_CLOSING", run_r2_financial_statements_cashflow_and_year_end_closing),
     ]
     lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {len(tests)}/{len(tests)}) ==="]
     passed = 0
