@@ -42,22 +42,6 @@ export async function getAccountAuditLogs() {
   }
 }
 
-export async function syncChartOfAccounts() {
-  try {
-    const res = await fetch('/api/accounts/sync-cloud', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-    }).then((r) => r.json());
-    if (res && res.success && Array.isArray(res.data)) return res;
-  } catch (e) {}
-  try {
-    const res = await fetch('/api/accounts/list').then((r) => r.json());
-    return { success: true, data: res?.data || [] };
-  } catch (e) {
-    return { success: false, data: [] };
-  }
-}
-
 export const journalAPI = {
   getJournalEntries: async () => {
     try {

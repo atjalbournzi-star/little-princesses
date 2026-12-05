@@ -8,7 +8,7 @@ import { productionAPI, bomAPI, productAPI, qualityAPI } from './api/atelierApi.
 import { measurementApi } from './api/measurementApi.js';
 import {
   suggestAccountCode, saveAccount, deleteAccount, getAccountAuditLogs,
-  syncChartOfAccounts, journalAPI, expenseAPI, reportsAPI,
+  journalAPI, expenseAPI, reportsAPI,
 } from './api/accountingApi.js';
 import { settingsAPI, backupAPI, fetchSyncStatus, syncGoogleSheets, hrAPI } from './api/systemApi.js';
 import { jobRolesAPI } from './api/jobRolesApi.js';
@@ -37,8 +37,7 @@ export const API = {
     saveAccount,
     deleteAccount,
     getAuditLogs: getAccountAuditLogs,
-    syncChart: syncChartOfAccounts,
-    journal: journalAPI,
+      journal: journalAPI,
     expenses: expenseAPI,
     reports: reportsAPI,
     fixedAssets: fixedAssetsAPI,
