@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { Icons } from '../../../components/Icons.jsx';
 import { Journal } from '../../Journal.jsx';
 import { JournalUtils } from '../utils/journalUtils.js';
@@ -108,61 +109,29 @@ export function JournalEntriesTab({ journal, accounts, postingAccounts, formData
             <span className="text-xs bg-rose-50 dark:bg-pink-950/60 text-fuchsia-700 dark:text-pink-300 font-bold px-2.5 py-0.5 rounded-full font-mono">{(journal||[]).length}</span>
           </div>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-          {(!journal || journal.length === 0) ? (
-            <div className="text-center py-12 text-slate-500 dark:text-slate-400 text-xs font-medium">لا توجد قيود مسجلة بعد 📑</div>
-          ) : (
-            <table className="w-full min-w-[820px] text-xs table-fixed border-collapse">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
-                  <th className="px-3.5 py-3 text-right w-[15%]">رقم القيد والتاريخ</th>
-                  <th className="px-3.5 py-3 text-right w-[30%]">الحساب المدين والدائن</th>
-                  <th className="px-3.5 py-3 text-right w-[20%]">البيان ونوع المرجع</th>
-                  <th className="px-3.5 py-3 text-left w-[20%]">المبالغ وسعر الصرف</th>
-                  <th className="px-3.5 py-3 text-center w-[15%]">الإجراءات</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]">
-                {journal.map(j => {
-                  const debitLabel  = getAccLabel(j.debit,  j.debit_code,  accounts);
-                  const creditLabel = getAccLabel(j.credit, j.credit_code, accounts);
-                  const origAmt = parseFloat(j.amount) || 0;
-                  const curr = j.currency || 'YER';
-                  const isForeign = !String(curr).includes('YER');
-                  const rate    = parseFloat(j.exchange_rate) || 1.0;
-                  const baseAmt = parseFloat(j.base_amount) || (curr === 'YER' ? origAmt : origAmt * rate);
-                  const refInfo = [j.ref_type, j.ref_id].filter(Boolean).join(' - ') || 'قيد يدوي';
-                  return (
-                    <tr key={j.id} className="hover:bg-slate-50 dark:bg-[#0F172A] transition-colors border-b border-slate-200 dark:border-slate-800/60">
-                      <td className="px-3.5 py-3 text-right">
-                        <div className="font-mono font-bold text-xs text-fuchsia-700 dark:text-pink-300 truncate">{j.entry_no || `JRN-${j.id}`}</div>
-                        <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1"><span>📅</span><span>{j.date || '—'}</span></div>
-                      </td>
-                      <td className="px-3.5 py-3 text-right">
-                        <div className="font-bold text-xs text-slate-900 dark:text-white truncate flex items-center gap-1.5"><span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-400 shrink-0">مدين</span><span className="truncate">{debitLabel}</span></div>
-                        <div className="font-medium text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate flex items-center gap-1.5"><span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 dark:bg-pink-950/60 text-fuchsia-700 dark:text-pink-300 shrink-0">دائن</span><span className="truncate">{creditLabel}</span></div>
-                      </td>
-                      <td className="px-3.5 py-3 text-right">
-                        <div className="font-semibold text-xs text-slate-900 dark:text-white truncate">{j.notes || j.statement || '—'}</div>
-                        <div className="mt-1"><span className="bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded text-[10.5px] font-medium inline-block">🏷️ {refInfo}</span></div>
-                      </td>
-                      <td className="px-3.5 py-3 text-left tabular-nums">
-                        <div className="font-mono font-bold text-xs text-slate-900 dark:text-white">{origAmt.toLocaleString('en-US',{minimumFractionDigits:2})} <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{curr}</span></div>
-                        {isForeign && <div className="text-[10.5px] font-mono text-teal-700 dark:text-teal-400 font-bold mt-0.5">{baseAmt.toLocaleString('en-US',{minimumFractionDigits:2})} <span className="text-[10px] font-normal">YER</span>{rate > 1 && <span className="text-slate-500 dark:text-slate-400 text-[10px] font-normal mr-1">(@{rate})</span>}</div>}
-                      </td>
-                      <td className="px-3.5 py-3 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button type="button" onClick={() => handleOpenEdit(j)} className="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-400 hover:bg-[#C5EDF0] rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer">✏️ تعديل</button>
-                          <button type="button" onClick={() => handleDeleteEntry(j)} disabled={isDeletingId === j.id} className="px-2.5 py-1 bg-rose-50 text-[#D64545] hover:bg-rose-100 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50">🗑️ حذف</button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+        <DataTable
+          variant="dense"
+          emptyMode="block"
+          emptyMessage="لا توجد قيود مسجلة بعد 📑"
+          emptyClassName="text-center py-12 text-slate-500 dark:text-slate-400 text-xs font-medium"
+          wrapperClassName="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"
+          tableClassName="w-full min-w-[820px] text-xs table-fixed border-collapse"
+          theadClassName=""
+          theadRowClassName="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800"
+          thClassName="px-3.5 py-3"
+          tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]"
+          rowClassName="hover:bg-slate-50 dark:bg-[#0F172A] transition-colors border-b border-slate-200 dark:border-slate-800/60"
+          tdClassName="px-3.5 py-3"
+          rows={journal || []}
+          rowKey="id"
+          columns={[
+            { key: 'entry', header: 'رقم القيد والتاريخ', align: 'right', headerClassName: 'w-[15%]', render: (j) => (<><div className="font-mono font-bold text-xs text-fuchsia-700 dark:text-pink-300 truncate">{j.entry_no || `JRN-${j.id}`}</div><div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1"><span>📅</span><span>{j.date || '—'}</span></div></>) },
+            { key: 'accounts', header: 'الحساب المدين والدائن', align: 'right', headerClassName: 'w-[30%]', render: (j) => (<><div className="font-bold text-xs text-slate-900 dark:text-white truncate flex items-center gap-1.5"><span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-400 shrink-0">مدين</span><span className="truncate">{getAccLabel(j.debit, j.debit_code, accounts)}</span></div><div className="font-medium text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate flex items-center gap-1.5"><span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 dark:bg-pink-950/60 text-fuchsia-700 dark:text-pink-300 shrink-0">دائن</span><span className="truncate">{getAccLabel(j.credit, j.credit_code, accounts)}</span></div></>) },
+            { key: 'notes', header: 'البيان ونوع المرجع', align: 'right', headerClassName: 'w-[20%]', render: (j) => (<><div className="font-semibold text-xs text-slate-900 dark:text-white truncate">{j.notes || j.statement || '—'}</div><div className="mt-1"><span className="bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded text-[10.5px] font-medium inline-block">🏷️ {[j.ref_type, j.ref_id].filter(Boolean).join(' - ') || 'قيد يدوي'}</span></div></>) },
+            { key: 'amount', header: 'المبالغ وسعر الصرف', align: 'left', tabular: true, headerClassName: 'w-[20%]', render: (j) => { const origAmt = parseFloat(j.amount) || 0; const curr = j.currency || 'YER'; const isForeign = !String(curr).includes('YER'); const rate = parseFloat(j.exchange_rate) || 1.0; const baseAmt = parseFloat(j.base_amount) || (curr === 'YER' ? origAmt : origAmt * rate); return (<><div className="font-mono font-bold text-xs text-slate-900 dark:text-white">{origAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{curr}</span></div>{isForeign && <div className="text-[10.5px] font-mono text-teal-700 dark:text-teal-400 font-bold mt-0.5">{baseAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-[10px] font-normal">YER</span>{rate > 1 && <span className="text-slate-500 dark:text-slate-400 text-[10px] font-normal mr-1">(@{rate})</span>}</div>}</>); } },
+            { key: 'actions', header: 'الإجراءات', align: 'center', nowrap: true, headerClassName: 'w-[15%]', render: (j) => (<div className="flex items-center justify-center gap-1.5"><button type="button" onClick={() => handleOpenEdit(j)} className="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-400 hover:bg-[#C5EDF0] rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer">✏️ تعديل</button><button type="button" onClick={() => handleDeleteEntry(j)} disabled={isDeletingId === j.id} className="px-2.5 py-1 bg-rose-50 text-[#D64545] hover:bg-rose-100 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50">🗑️ حذف</button></div>) },
+          ]}
+        />
       </div>
     </div>
   );

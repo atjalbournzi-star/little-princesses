@@ -1,5 +1,6 @@
 import React from 'react';
 import KpiCard from '../../../components/ui/KpiCard';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 // src/features/reports/components/InventoryReportView.jsx
 // عرض تقارير حركة وتقييم المخزون وتنبيهات النواقص (Inventory Views)
@@ -46,64 +47,23 @@ export function InventoryReportView({ inventoryStats = {}, inventory = [], repor
           </span>
         </div>
 
-        <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-right text-[11px]">
-            <thead>
-              <tr className="h-9 bg-slate-50/90 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold">
-                <th className="px-2.5 py-1">اسم الصنف / الخامة</th>
-                <th className="px-2.5 py-1">التصنيف</th>
-                <th className="px-2.5 py-1 text-center font-mono">الكمية المتوفرة</th>
-                <th className="px-2.5 py-1 text-left font-mono">سعر التكلفة</th>
-                <th className="px-2.5 py-1 text-left font-mono">القيمة الإجمالية</th>
-                <th className="px-2.5 py-1 text-center font-mono">حد الطلب</th>
-                <th className="px-2.5 py-1 text-center">حالة التوفر</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {inv.length === 0 ? (
-                <tr><td colSpan="7" className="p-5 text-center text-slate-500 dark:text-slate-400 font-medium">لا توجد أصناف مخزنية مسجلة📦</td></tr>
-              ) : (
-                inv.map((item, idx) => {
-                  const qty = parseFloat(item.quantity || item.qty || 0);
-                  const cost = parseFloat(item.unit_cost !== undefined && item.unit_cost !== null && item.unit_cost !== '' ? item.unit_cost : (item.cost !== undefined && item.cost !== null && item.cost !== '' ? item.cost : (item.cost_price || item.unit_price || item.price || 0)));
-                  const total = parseFloat(item.total_value !== undefined && item.total_value !== null ? item.total_value : (qty * cost));
-                  const minQty = parseFloat(item.min_qty || item.alert_threshold || 5);
-                  const isLow = qty <= minQty;
-
-                  return (
-                    <tr key={idx} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="px-2.5 py-1 font-bold text-slate-800 dark:text-white">
-                        {item.name || item.item_name || item.fabric_name}
-                      </td>
-                      <td className="px-2.5 py-1 text-slate-600 dark:text-slate-300">{item.category || item.type || 'أقمشة وخامات'}</td>
-                      <td className="px-2.5 py-1 text-center font-mono text-[11px] font-bold text-slate-900 dark:text-white tabular-nums">
-                        {Number(qty.toFixed(2))} {item.unit || 'متر'}
-                      </td>
-                      <td className="px-2.5 py-1 text-left font-mono text-[11px] font-medium text-slate-800 dark:text-white tabular-nums">
-                        {fmtMoney(cost)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span>
-                      </td>
-                      <td className="px-2.5 py-1 text-left font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {fmtMoney(total)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span>
-                      </td>
-                      <td className="px-2.5 py-1 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{minQty}</td>
-                      <td className="px-2.5 py-1 text-center">
-                        {isLow ? (
-                          <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                            نقص بالمخزون
-                          </span>
-                        ) : (
-                          <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                            متوفر كافي
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          variant="compact"
+          wrapperClassName="overflow-x-auto custom-scrollbar"
+          emptyMessage="لا توجد أصناف مخزنية مسجلة📦"
+          emptyClassName="p-5 text-center text-slate-500 dark:text-slate-400 font-medium"
+          rows={inv}
+          rowKey={(_, idx) => idx}
+          columns={[
+            { key: 'name', header: 'اسم الصنف / الخامة', cellClassName: 'font-bold text-slate-800 dark:text-white', render: (item) => item.name || item.item_name || item.fabric_name },
+            { key: 'category', header: 'التصنيف', cellClassName: 'text-slate-600 dark:text-slate-300', render: (item) => item.category || item.type || 'أقمشة وخامات' },
+            { key: 'qty', header: 'الكمية المتوفرة', align: 'center', mono: true, tabular: true, cellClassName: 'text-[11px] font-bold text-slate-900 dark:text-white', render: (item) => `${Number((parseFloat(item.quantity || item.qty || 0)).toFixed(2))} ${item.unit || 'متر'}` },
+            { key: 'cost', header: 'سعر التكلفة', align: 'left', mono: true, tabular: true, cellClassName: 'text-[11px] font-medium text-slate-800 dark:text-white', render: (item) => { const c = parseFloat(item.unit_cost !== undefined && item.unit_cost !== null && item.unit_cost !== '' ? item.unit_cost : (item.cost !== undefined && item.cost !== null && item.cost !== '' ? item.cost : (item.cost_price || item.unit_price || item.price || 0))); return <>{fmtMoney(c)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></>; } },
+            { key: 'total', header: 'القيمة الإجمالية', align: 'left', mono: true, tabular: true, cellClassName: 'text-[11px] font-bold text-emerald-600 dark:text-emerald-400', render: (item) => { const q = parseFloat(item.quantity || item.qty || 0); const c = parseFloat(item.unit_cost !== undefined && item.unit_cost !== null && item.unit_cost !== '' ? item.unit_cost : (item.cost !== undefined && item.cost !== null && item.cost !== '' ? item.cost : (item.cost_price || item.unit_price || item.price || 0))); const tot = parseFloat(item.total_value !== undefined && item.total_value !== null ? item.total_value : (q * c)); return <>{fmtMoney(tot)} <span className="text-[10px] text-slate-400 font-sans">{reportCurrency}</span></>; } },
+            { key: 'min_qty', header: 'حد الطلب', align: 'center', mono: true, tabular: true, cellClassName: 'text-[11px] text-slate-500 dark:text-slate-400', render: (item) => parseFloat(item.min_qty || item.alert_threshold || 5) },
+            { key: 'status', header: 'حالة التوفر', align: 'center', render: (item) => ((parseFloat(item.quantity || item.qty || 0)) <= parseFloat(item.min_qty || item.alert_threshold || 5) ? <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800">نقص بالمخزون</span> : <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">متوفر كافي</span>) },
+          ]}
+        />
       </div>
     </div>
   );

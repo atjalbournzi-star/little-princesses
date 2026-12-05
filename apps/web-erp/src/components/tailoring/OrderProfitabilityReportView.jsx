@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import DataTable from '../ui/DataTable.jsx';
 import { TailoringAPI } from '../../services/api/tailoringApi.js';
 
 // src/components/tailoring/OrderProfitabilityReportView.jsx
@@ -80,34 +81,34 @@ const [data, setData] = useState(null);
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <table className="w-full text-right text-xs border-collapse">
-          <thead className="bg-slate-50 dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-            <tr>
-              <th className="p-2.5">الطلب / التشغيل</th><th className="p-2.5">العميل</th><th className="p-2.5">التصميم</th><th className="p-2.5">النمط</th><th className="p-2.5">القماش</th><th className="p-2.5 text-center">سعر البيع</th><th className="p-2.5 text-center">التكلفة الفعلية</th><th className="p-2.5 text-center">صافي الربح</th><th className="p-2.5 text-center">الهامش %</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {loading ? (
-              <tr><td colSpan="9" className="p-6 text-center text-slate-400">جاري تحميل بيانات الربحية...</td></tr>
-            ) : items.length === 0 ? (
-              <tr><td colSpan="9" className="p-6 text-center text-slate-400">لا توجد أوامر مطابقة للفلاتر المحددة</td></tr>
-            ) : items.map((r, idx) => (
-              <tr key={r.production_order_id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                <td className="p-2 font-mono font-bold text-slate-900 dark:text-white">{r.order_no} <span className="text-[10px] text-slate-400 block">{r.production_order_no}</span></td>
-                <td className="p-2">{r.customer_name || '—'}</td>
-                <td className="p-2 font-semibold">{r.design_name || '—'}</td>
-                <td className="p-2 text-[11px]">{r.item_mode}</td>
-                <td className="p-2 text-[11px]">{r.material_source}</td>
-                <td className="p-2 text-center font-mono">{fmt(r.net_sales_price)}</td>
-                <td className="p-2 text-center font-mono text-rose-600 dark:text-rose-400">{fmt(r.total_cost)}</td>
-                <td className={`p-2 text-center font-mono font-bold ${r.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{fmt(r.net_profit)}</td>
-                <td className="p-2 text-center font-mono font-bold">{r.margin_pct}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        variant="comfortable"
+        wrapperClassName="bg-white dark:bg-[#111C38] rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto"
+        tableClassName="w-full text-right text-xs border-collapse"
+        theadClassName="bg-slate-50 dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+        theadRowClassName=""
+        thClassName="p-2.5"
+        tbodyClassName="divide-y divide-slate-200 dark:divide-slate-800"
+        rowClassName="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+        tdClassName="p-2"
+        isLoading={loading}
+        loadingMessage="جاري تحميل بيانات الربحية..."
+        emptyMessage="لا توجد أوامر مطابقة للفلاتر المحددة"
+        emptyClassName="p-6 text-center text-slate-400"
+        rows={items}
+        rowKey={(r, idx) => r.production_order_id || idx}
+        columns={[
+          { key: 'order', header: 'الطلب / التشغيل', mono: true, cellClassName: 'font-bold text-slate-900 dark:text-white', render: (r) => <>{r.order_no} <span className="text-[10px] text-slate-400 block">{r.production_order_no}</span></> },
+          { key: 'customer', header: 'العميل', render: (r) => r.customer_name || '—' },
+          { key: 'design', header: 'التصميم', cellClassName: 'font-semibold', render: (r) => r.design_name || '—' },
+          { key: 'item_mode', header: 'النمط', cellClassName: 'text-[11px]' },
+          { key: 'material_source', header: 'القماش', cellClassName: 'text-[11px]' },
+          { key: 'sales', header: 'سعر البيع', align: 'center', mono: true, render: (r) => fmt(r.net_sales_price) },
+          { key: 'cost', header: 'التكلفة الفعلية', align: 'center', mono: true, cellClassName: 'text-rose-600 dark:text-rose-400', render: (r) => fmt(r.total_cost) },
+          { key: 'profit', header: 'صافي الربح', align: 'center', mono: true, cellClassName: (r) => `font-bold ${r.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`, render: (r) => fmt(r.net_profit) },
+          { key: 'margin', header: 'الهامش %', align: 'center', mono: true, cellClassName: 'font-bold', render: (r) => `${r.margin_pct}%` },
+        ]}
+      />
     </div>
   );
 }

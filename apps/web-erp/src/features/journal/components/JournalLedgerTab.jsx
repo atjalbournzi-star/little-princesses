@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { JournalUtils } from '../utils/journalUtils.js';
 
 // src/features/journal/components/JournalLedgerTab.jsx
@@ -87,48 +88,26 @@ export function JournalLedgerTab({ postingAccounts, ledgerAccount, setLedgerAcco
                     </span>
                   </div>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs table-fixed border-collapse">
-                    <thead>
-                      <tr className="bg-white text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
-                        <th className="px-3.5 py-3 text-right w-[20%]">التاريخ ورقم القيد</th>
-                        <th className="px-3.5 py-3 text-right w-[30%]">البيان</th>
-                        <th className="px-3.5 py-3 text-left w-[15%]">العملة وسعر الصرف</th>
-                        <th className="px-3.5 py-3 text-left w-[20%]">مدين / دائن (YER)</th>
-                        <th className="px-3.5 py-3 text-left w-[15%]">الرصيد التراكمي</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
-                      {accGroup.rows.map(r => {
-                        const origVal = r.debit_orig > 0 ? r.debit_orig : (r.credit_orig > 0 ? r.credit_orig : 0);
-                        const isForeignRow = r.currency && !String(r.currency).includes('YER');
-                        return (
-                          <tr key={r.id} className="hover:bg-slate-50 dark:bg-[#0F172A] transition-colors border-b border-slate-200 dark:border-slate-800/60">
-                            <td className="px-3.5 py-2.5 text-right">
-                              <div className="font-mono text-slate-500 dark:text-slate-400 text-[11px] tabular-nums flex items-center gap-1"><span>📅</span><span>{r.date}</span></div>
-                              <div className="font-mono font-bold text-xs text-fuchsia-700 dark:text-pink-300 mt-0.5 truncate">{r.entry_no}</div>
-                            </td>
-                            <td className="px-3.5 py-2.5 text-right"><div className="font-medium text-slate-900 dark:text-white text-xs truncate">{r.notes || '—'}</div></td>
-                            <td className="px-3.5 py-2.5 text-left">
-                              <div className="font-mono font-bold text-xs text-slate-900 dark:text-white tabular-nums">{origVal.toLocaleString('en-US',{minimumFractionDigits:2})} <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{r.currency}</span></div>
-                              <div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">سعر: {r.exchange_rate > 1 ? r.exchange_rate.toLocaleString('en-US') : '1.0'}</div>
-                            </td>
-                            <td className="px-3.5 py-2.5 text-left">
-                              <div className="flex items-center gap-2"><span className="text-[10.5px] font-bold text-teal-700 dark:text-teal-400 bg-sky-50 dark:bg-sky-950/50 px-1.5 py-0.5 rounded">مدين</span><span className="font-mono font-bold text-xs text-teal-700 dark:text-teal-400 tabular-nums">{r.debit_base > 0 ? r.debit_base.toLocaleString('en-US',{minimumFractionDigits:2}) : '0.00'}</span></div>
-                              <div className="flex items-center gap-2 mt-1"><span className="text-[10.5px] font-bold text-[#D64545] bg-rose-50 px-1.5 py-0.5 rounded">دائن</span><span className="font-mono font-bold text-xs text-[#D64545] tabular-nums">{r.credit_base > 0 ? r.credit_base.toLocaleString('en-US',{minimumFractionDigits:2}) : '0.00'}</span></div>
-                            </td>
-                            <td className="px-3.5 py-2.5 text-left">
-                              <div className={`font-mono font-extrabold text-xs tabular-nums ${r.running_balance_base >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-[#D64545]'}`}>
-                                {isForeignRow ? `${r.running_balance_orig.toLocaleString('en-US',{minimumFractionDigits:2})} ${r.currency}` : r.running_balance_base.toLocaleString('en-US',{minimumFractionDigits:2})}
-                              </div>
-                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">YER ﷼</div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  variant="dense"
+                  wrapperClassName="overflow-x-auto"
+                  tableClassName="w-full text-xs table-fixed border-collapse"
+                  theadClassName=""
+                  theadRowClassName="bg-white text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800"
+                  thClassName="px-3.5 py-3"
+                  tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800"
+                  rowClassName="hover:bg-slate-50 dark:bg-[#0F172A] transition-colors border-b border-slate-200 dark:border-slate-800/60"
+                  tdClassName="px-3.5 py-2.5"
+                  rows={accGroup.rows}
+                  rowKey="id"
+                  columns={[
+                    { key: 'entry', header: 'التاريخ ورقم القيد', align: 'right', headerClassName: 'w-[20%]', render: (r) => (<><div className="font-mono text-slate-500 dark:text-slate-400 text-[11px] tabular-nums flex items-center gap-1"><span>📅</span><span>{r.date}</span></div><div className="font-mono font-bold text-xs text-fuchsia-700 dark:text-pink-300 mt-0.5 truncate">{r.entry_no}</div></>) },
+                    { key: 'notes', header: 'البيان', align: 'right', headerClassName: 'w-[30%]', render: (r) => <div className="font-medium text-slate-900 dark:text-white text-xs truncate">{r.notes || '—'}</div> },
+                    { key: 'currency', header: 'العملة وسعر الصرف', align: 'left', headerClassName: 'w-[15%]', render: (r) => { const origVal = r.debit_orig > 0 ? r.debit_orig : (r.credit_orig > 0 ? r.credit_orig : 0); return (<><div className="font-mono font-bold text-xs text-slate-900 dark:text-white tabular-nums">{origVal.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">{r.currency}</span></div><div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">سعر: {r.exchange_rate > 1 ? r.exchange_rate.toLocaleString('en-US') : '1.0'}</div></>); } },
+                    { key: 'dc', header: 'مدين / دائن (YER)', align: 'left', headerClassName: 'w-[20%]', render: (r) => (<><div className="flex items-center gap-2"><span className="text-[10.5px] font-bold text-teal-700 dark:text-teal-400 bg-sky-50 dark:bg-sky-950/50 px-1.5 py-0.5 rounded">مدين</span><span className="font-mono font-bold text-xs text-teal-700 dark:text-teal-400 tabular-nums">{r.debit_base > 0 ? r.debit_base.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}</span></div><div className="flex items-center gap-2 mt-1"><span className="text-[10.5px] font-bold text-[#D64545] bg-rose-50 px-1.5 py-0.5 rounded">دائن</span><span className="font-mono font-bold text-xs text-[#D64545] tabular-nums">{r.credit_base > 0 ? r.credit_base.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}</span></div></>) },
+                    { key: 'running', header: 'الرصيد التراكمي', align: 'left', headerClassName: 'w-[15%]', render: (r) => { const isForeignRow = r.currency && !String(r.currency).includes('YER'); return (<><div className={`font-mono font-extrabold text-xs tabular-nums ${r.running_balance_base >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-[#D64545]'}`}>{isForeignRow ? `${r.running_balance_orig.toLocaleString('en-US', { minimumFractionDigits: 2 })} ${r.currency}` : r.running_balance_base.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div><div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">YER ﷼</div></>); } },
+                  ]}
+                />
               </div>
             ))}
           </div>

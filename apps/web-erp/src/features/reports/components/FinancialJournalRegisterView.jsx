@@ -3,6 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { JournalVoucherModal } from '../../vouchers/components/JournalVoucherModal.jsx';
 import { JournalReverseModal } from './JournalReverseModal.jsx';
 import KpiCard from '../../../components/ui/KpiCard';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 export function FinancialJournalRegisterView({
   filteredJournal = [], accounts = [], setJournal, setAccounts,
@@ -95,63 +96,26 @@ export function FinancialJournalRegisterView({
           </div>
         </div>
 
-        <div className="overflow-x-auto custom-scrollbar">
-          {rows.length === 0 ? (
-            <div className="text-center py-12 text-slate-500 dark:text-slate-400 text-xs font-bold">لا توجد قيود يومية مسجلة خلال الفترة المحددة</div>
-          ) : (
-            <table className="w-full text-[11.5px] text-right border-collapse min-w-[820px]">
-              <thead>
-                <tr className="h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                  <th className="px-3 py-2 text-right w-[15%]">رقم القيد والتاريخ</th>
-                  <th className="px-3 py-2 text-right w-[24%]">من حساب (المدين)</th>
-                  <th className="px-3 py-2 text-right w-[24%]">إلى حساب (الدائن)</th>
-                  <th className="px-3 py-2 text-right w-[22%]">البيان والمرجع</th>
-                  <th className="px-3 py-2 text-left font-mono w-[13%]">المبلغ ({reportCurrency})</th>
-                  <th className="px-3 py-2 text-center w-[9%]">إجراء</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-                {rows.map((j, idx) => {
-                  const debitLabel = getAccLabel(j.debit, j.debit_code);
-                  const creditLabel = getAccLabel(j.credit, j.credit_code);
-                  const origAmt = parseFloat(j.amount) || 0;
-                  const curr = j.currency || 'YER';
-                  const isForeign = !String(curr).includes('YER');
-                  const rate = parseFloat(j.exchange_rate) || 1;
-                  const baseAmt = parseFloat(j.base_amount) || (isForeign ? origAmt * rate : origAmt);
-                  const refInfo = [j.ref_type, j.ref_id].filter(Boolean).join(' - ') || 'قيد محاسبي';
-                  return (
-                    <tr key={j.id || j.entry_no || idx} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="px-3 py-2">
-                        <div className="font-mono font-bold text-xs truncate" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{j.entry_no || `JV-${j.id}`}</div>
-                        <div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">{(j.date || j.entry_date || '').slice(0, 10)}</div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <span className="inline-block text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800 ml-1.5">مدين</span>
-                        <span className="font-semibold text-slate-900 dark:text-slate-100">{debitLabel}</span>
-                      </td>
-                      <td className="px-3 py-2">
-                        <span className="inline-block text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 ml-1.5">دائن</span>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">{creditLabel}</span>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[240px]" title={j.notes || j.statement || ''}>{j.notes || j.statement || ''}</div>
-                        <span className="lp-crm-kpi-chip text-[9.5px] px-2 py-0.2 rounded-full border border-slate-200 dark:border-slate-700 inline-block mt-0.5">{refInfo}</span>
-                      </td>
-                      <td className="px-3 py-2 text-left font-mono tabular-nums" dir="ltr">
-                        <div className="font-extrabold text-slate-900 dark:text-white">{origAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-[10px] font-sans text-slate-400">{curr}</span></div>
-                        {isForeign && <div className="text-[10px] text-sky-700 dark:text-sky-400 font-bold">{baseAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} YER</div>}
-                      </td>
-                      <td className="px-2 py-2 text-center whitespace-nowrap">
-                        {String(j.status || 'Posted').toLowerCase() === 'reversed' || String(j.entry_no || '').startsWith('REV-') ? <span className="text-[10px] font-bold text-slate-400">{String(j.entry_no || '').startsWith('REV-') ? 'قيد عكسي' : 'معكوس'}</span> : <button type="button" onClick={() => setReversingEntry(j)} className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 cursor-pointer">عكس القيد</button>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+        <DataTable
+          variant="financial"
+          emptyMode="block"
+          emptyMessage="لا توجد قيود يومية مسجلة خلال الفترة المحددة"
+          emptyClassName="text-center py-12 text-slate-500 dark:text-slate-400 text-xs font-bold"
+          wrapperClassName="overflow-x-auto custom-scrollbar"
+          tableClassName="min-w-[820px]"
+          rowClassName="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors"
+          tdClassName="px-3 py-2"
+          rows={rows}
+          rowKey={(j, idx) => j.id || j.entry_no || idx}
+          columns={[
+            { key: 'entry', header: 'رقم القيد والتاريخ', align: 'right', headerClassName: 'w-[15%]', render: (j) => (<><div className="font-mono font-bold text-xs truncate" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{j.entry_no || `JV-${j.id}`}</div><div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">{(j.date || j.entry_date || '').slice(0, 10)}</div></>) },
+            { key: 'debit', header: 'من حساب (المدين)', align: 'right', headerClassName: 'w-[24%]', render: (j) => (<><span className="inline-block text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800 ml-1.5">مدين</span><span className="font-semibold text-slate-900 dark:text-slate-100">{getAccLabel(j.debit, j.debit_code)}</span></>) },
+            { key: 'credit', header: 'إلى حساب (الدائن)', align: 'right', headerClassName: 'w-[24%]', render: (j) => (<><span className="inline-block text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 ml-1.5">دائن</span><span className="font-semibold text-slate-800 dark:text-slate-200">{getAccLabel(j.credit, j.credit_code)}</span></>) },
+            { key: 'notes', header: 'البيان والمرجع', align: 'right', headerClassName: 'w-[22%]', render: (j) => (<><div className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[240px]" title={j.notes || j.statement || ''}>{j.notes || j.statement || ''}</div><span className="lp-crm-kpi-chip text-[9.5px] px-2 py-0.2 rounded-full border border-slate-200 dark:border-slate-700 inline-block mt-0.5">{[j.ref_type, j.ref_id].filter(Boolean).join(' - ') || 'قيد محاسبي'}</span></>) },
+            { key: 'amount', header: `المبلغ (${reportCurrency})`, numeric: true, headerClassName: 'w-[13%]', render: (j) => { const origAmt = parseFloat(j.amount) || 0; const curr = j.currency || 'YER'; const isForeign = !String(curr).includes('YER'); const rate = parseFloat(j.exchange_rate) || 1; const baseAmt = parseFloat(j.base_amount) || (isForeign ? origAmt * rate : origAmt); return (<><div className="font-extrabold text-slate-900 dark:text-white">{origAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-[10px] font-sans text-slate-400">{curr}</span></div>{isForeign && <div className="text-[10px] text-sky-700 dark:text-sky-400 font-bold">{baseAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} YER</div>}</>); } },
+            { key: 'action', header: 'إجراء', align: 'center', nowrap: true, headerClassName: 'w-[9%]', cellClassName: 'px-2 py-2', render: (j) => (String(j.status || 'Posted').toLowerCase() === 'reversed' || String(j.entry_no || '').startsWith('REV-') ? <span className="text-[10px] font-bold text-slate-400">{String(j.entry_no || '').startsWith('REV-') ? 'قيد عكسي' : 'معكوس'}</span> : <button type="button" onClick={() => setReversingEntry(j)} className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 cursor-pointer">عكس القيد</button>) },
+          ]}
+        />
       </div>
 
       <JournalReverseModal entry={reversingEntry} onClose={() => setReversingEntry(null)} showToast={showToast} onReversed={() => { if (setJournal) apiFetch('/api/journal').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setJournal(d.data); }).catch(() => {}); if (setAccounts) apiFetch('/api/accounts/list').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setAccounts(d.data); }).catch(() => {}); }} />

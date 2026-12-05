@@ -5,6 +5,7 @@ import { FinancialJournalRegisterView } from './FinancialJournalRegisterView.jsx
 import { FinancialCashFlowView } from './FinancialCashFlowView.jsx';
 import { FinancialVatReturnView } from './FinancialVatReturnView.jsx';
 import KpiCard from '../../../components/ui/KpiCard';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 export function FinancialReportView({
   financialSubTab, setFinancialSubTab,
@@ -32,17 +33,21 @@ export function FinancialReportView({
         <span>{title}</span>
         <span dir="ltr" className="font-mono text-slate-900 dark:text-white tabular-nums">{isNeg ? `(${totalTxt})` : totalTxt}</span>
       </div>
-      <table className="w-full text-[11.5px]">
-        <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/60 bg-white dark:bg-[#111C38]/90">
-          {(rows || []).map((r) => (
-            <tr key={r.code} className="h-8 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-              <td className="px-3.5 py-1.5 font-mono font-bold w-24 text-[11px]" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{r.code}</td>
-              <td className="px-3.5 py-1.5 font-medium text-slate-800 dark:text-slate-200">{r.name}</td>
-              <td dir="ltr" className="px-3.5 py-1.5 text-left font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">{fmtMoney(r.amount)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable
+        variant="financial"
+        hideHeader
+        tableClassName="w-full text-[11.5px]"
+        tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800/60 bg-white dark:bg-[#111C38]/90"
+        rowClassName="h-8 hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors"
+        tdClassName="px-3.5 py-1.5"
+        rows={rows || []}
+        rowKey="code"
+        columns={[
+          { key: 'code', mono: true, cellClassName: 'font-bold w-24 text-[11px]', cellStyle: { color: 'var(--lp-ws-medallion-fg)' } },
+          { key: 'name', cellClassName: 'font-medium text-slate-800 dark:text-slate-200' },
+          { key: 'amount', numeric: true, cellClassName: 'font-bold text-slate-900 dark:text-slate-100', render: (r) => fmtMoney(r.amount) },
+        ]}
+      />
     </div>
   );
 
