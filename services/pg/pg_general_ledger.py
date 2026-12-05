@@ -1,7 +1,7 @@
 # services/pg/pg_general_ledger.py
-# General Ledger Statement Engine (Decimal 0.0001, Cost Center Support, Zero Hardcode)
+# General Ledger Statement Engine (Decimal 0.0001, Cost Center Support, Indexed Joins)
 
-from .db_pool import get_db_cursor, execute_query, clean_str
+from .db_pool import get_db_cursor, clean_str
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 
 
@@ -13,90 +13,82 @@ def get_general_ledger_pg(params=None):
     start = clean_str(params.get('start_date') or params.get('start') or '') or None
     end = clean_str(params.get('end_date') or params.get('end') or '') or None
 
-    with get_db_cursor(commit=False) as cur:
-        base_curr = resolve_base_currency(cur)
-
     is_all = not acc_filter or acc_filter.upper() == 'ALL'
     clean_acc = acc_filter.replace('ACC-', '').replace('ACC_', '')
-
-    target_acc = None
-    opening_bal = DEC_0
-    acc_nature = "debit"
-
-    if not is_all:
-        target_acc = execute_query("""
-            SELECT id, account_code, account_name, normal_balance, COALESCE(opening_balance, 0.0000) as opening
-            FROM chart_of_accounts
-            WHERE id = %s OR account_code = %s OR REPLACE(REPLACE(id, 'ACC-', ''), 'ACC_', '') = %s
-            LIMIT 1;
-        """, params=(acc_filter, acc_filter, clean_acc), fetch_one=True)
-        if target_acc:
-            raw_norm = str(target_acc.get('normal_balance') or '').strip().lower()
-            acc_nature = 'credit' if raw_norm in ('credit', 'دائن') else 'debit'
-            opening_bal = to_dec(target_acc.get('opening'))
-            if start:
-                prior_row = execute_query("""
-                    SELECT COALESCE(SUM(l.debit_base - l.credit_base), 0.0000) as prior_net
-                    FROM journal_entry_lines l
-                    JOIN journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no)
-                    LEFT JOIN chart_of_accounts a ON (
-                        a.id = l.account_id OR a.account_code = l.account_id
-                        OR REPLACE(REPLACE(a.id, 'ACC-', ''), 'ACC_', '') = REPLACE(REPLACE(l.account_id, 'ACC-', ''), 'ACC_', '')
-                    )
-                    WHERE (l.account_id = %s OR a.account_code = %s OR REPLACE(REPLACE(l.account_id, 'ACC-', ''), 'ACC_', '') = %s)
-                      AND j.status IN ('Posted', 'Reversed')
-                      AND j.entry_date::date < %s::date;
-                """, params=(acc_filter, acc_filter, clean_acc, start), fetch_one=True)
-                prior_net = to_dec(prior_row.get('prior_net')) if prior_row else DEC_0
-                opening_bal = to_dec(opening_bal - prior_net) if acc_nature == 'credit' else to_dec(opening_bal + prior_net)
-
-    where_clauses = ["j.status IN ('Posted', 'Reversed')"]
-    sql_params = []
-    if not is_all:
-        where_clauses.append("""
-            (l.account_id = %s OR a.account_code = %s
-             OR REPLACE(REPLACE(l.account_id, 'ACC-', ''), 'ACC_', '') = %s
-             OR REPLACE(REPLACE(a.id, 'ACC-', ''), 'ACC_', '') = %s)
-        """)
-        sql_params.extend([acc_filter, acc_filter, clean_acc, clean_acc])
-    if cc_filter:
-        where_clauses.append("l.cost_center_id = %s")
-        sql_params.append(cc_filter)
-    if start:
-        where_clauses.append("j.entry_date::date >= %s::date")
-        sql_params.append(start)
-    if end:
-        where_clauses.append("j.entry_date::date <= %s::date")
-        sql_params.append(end)
 
     try: limit = min(max(int(params.get('limit') or (500 if is_all else 1000)), 1), 5000)
     except Exception: limit = 500 if is_all else 1000
     try: offset = max(int(params.get('offset') or 0), 0)
     except Exception: offset = 0
-    sql_params.extend([limit, offset])
 
-    query = f"""
-        SELECT
-            l.id as line_id, j.id as entry_id, COALESCE(j.entry_no, 'JV-' || j.id) as entry_no,
-            j.entry_date::date as date, j.created_at, l.cost_center_id,
-            COALESCE(a.id, l.account_id) as account_id, COALESCE(a.account_code, l.account_id) as account_code,
-            COALESCE(a.account_name, l.account_id) as account_name, COALESCE(a.normal_balance, 'Debit') as normal_balance,
-            COALESCE(l.line_description, j.description, j.notes, '') as notes,
-            COALESCE(l.debit, 0.0000) as debit_orig, COALESCE(l.credit, 0.0000) as credit_orig,
-            COALESCE(l.debit_base, 0.0000) as debit_base, COALESCE(l.credit_base, 0.0000) as credit_base,
-            COALESCE(j.currency, %s) as currency, COALESCE(j.exchange_rate, 1.0000) as exchange_rate,
-            COALESCE(j.ref_type, 'قيد يومية') as ref_type, COALESCE(j.ref_id, '') as ref_id, j.status
-        FROM journal_entry_lines l
-        JOIN journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no)
-        LEFT JOIN chart_of_accounts a ON (
-            a.id = l.account_id OR a.account_code = l.account_id
-            OR REPLACE(REPLACE(a.id, 'ACC-', ''), 'ACC_', '') = REPLACE(REPLACE(l.account_id, 'ACC-', ''), 'ACC_', '')
-        )
-        WHERE {' AND '.join(where_clauses)}
-        ORDER BY j.entry_date ASC, j.created_at ASC, j.id ASC, l.id ASC
-        LIMIT %s OFFSET %s;
-    """
-    rows = execute_query(query, params=tuple([base_curr] + sql_params), fetch_all=True) or []
+    target_acc = None
+    opening_bal = DEC_0
+    acc_nature = "debit"
+
+    with get_db_cursor(commit=False) as cur:
+        base_curr = resolve_base_currency(cur)
+
+        if not is_all:
+            cur.execute("""
+                SELECT id, account_code, account_name, normal_balance, COALESCE(opening_balance, 0.0000) AS opening
+                FROM chart_of_accounts
+                WHERE id = %s OR account_code = %s OR REPLACE(REPLACE(id, 'ACC-', ''), 'ACC_', '') = %s
+                LIMIT 1;
+            """, (acc_filter, acc_filter, clean_acc))
+            target_acc = cur.fetchone()
+            if target_acc:
+                raw_norm = str(target_acc.get('normal_balance') or '').strip().lower()
+                acc_nature = 'credit' if raw_norm in ('credit', 'دائن') else 'debit'
+                opening_bal = to_dec(target_acc.get('opening'))
+                if start:
+                    cur.execute("""
+                        SELECT COALESCE(SUM(l.debit_base - l.credit_base), 0.0000) AS prior_net
+                        FROM journal_entry_lines l
+                        JOIN journal_entries j ON l.entry_id = j.id
+                        WHERE l.account_id = %s
+                          AND j.status IN ('Posted', 'Reversed')
+                          AND j.entry_date < %s::date;
+                    """, (target_acc['id'], start))
+                    prior_row = cur.fetchone()
+                    prior_net = to_dec(prior_row.get('prior_net')) if prior_row else DEC_0
+                    opening_bal = to_dec(opening_bal - prior_net) if acc_nature == 'credit' else to_dec(opening_bal + prior_net)
+
+        where_clauses = ["j.status IN ('Posted', 'Reversed')"]
+        sql_params = [base_curr]
+        if not is_all:
+            where_clauses.append("l.account_id = %s")
+            sql_params.append(target_acc['id'] if target_acc else acc_filter)
+        if cc_filter:
+            where_clauses.append("l.cost_center_id = %s")
+            sql_params.append(cc_filter)
+        if start:
+            where_clauses.append("j.entry_date >= %s::date")
+            sql_params.append(start)
+        if end:
+            where_clauses.append("j.entry_date <= %s::date")
+            sql_params.append(end)
+        sql_params.extend([limit, offset])
+
+        query = f"""
+            SELECT
+                l.id AS line_id, j.id AS entry_id, COALESCE(j.entry_no, 'JV-' || j.id) AS entry_no,
+                j.entry_date AS date, j.created_at, l.cost_center_id,
+                COALESCE(a.id, l.account_id) AS account_id, COALESCE(a.account_code, l.account_id) AS account_code,
+                COALESCE(a.account_name, l.account_id) AS account_name, COALESCE(a.normal_balance, 'Debit') AS normal_balance,
+                COALESCE(l.line_description, j.description, j.notes, '') AS notes,
+                COALESCE(l.debit, 0.0000) AS debit_orig, COALESCE(l.credit, 0.0000) AS credit_orig,
+                COALESCE(l.debit_base, 0.0000) AS debit_base, COALESCE(l.credit_base, 0.0000) AS credit_base,
+                COALESCE(j.currency, %s) AS currency, COALESCE(j.exchange_rate, 1.0000) AS exchange_rate,
+                COALESCE(j.ref_type, 'قيد يومية') AS ref_type, COALESCE(j.ref_id, '') AS ref_id, j.status
+            FROM journal_entry_lines l
+            JOIN journal_entries j ON l.entry_id = j.id
+            LEFT JOIN chart_of_accounts a ON a.id = l.account_id
+            WHERE {' AND '.join(where_clauses)}
+            ORDER BY j.entry_date ASC, j.created_at ASC, j.id ASC, l.id ASC
+            LIMIT %s OFFSET %s;
+        """
+        cur.execute(query, tuple(sql_params))
+        rows = cur.fetchall() or []
 
     ledger_rows, running_balance, acc_running = [], opening_bal, {}
     if not is_all and (start or opening_bal != DEC_0):

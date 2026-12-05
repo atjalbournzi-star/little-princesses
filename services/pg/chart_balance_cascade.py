@@ -23,24 +23,26 @@ def cascade_account_balances(cur):
 def refresh_chart_balances_atomic(cur):
     """مزامنة واحتساب أرصدة الحسابات التفصيلية والتجميعية من قيود اليومية المعتمدة حصراً"""
     cur.execute("""
-        WITH leaf_calc AS (
+        WITH line_totals AS (
+            SELECT
+                l.account_id,
+                COALESCE(SUM(l.debit_base), 0.0000) AS total_debit,
+                COALESCE(SUM(l.credit_base), 0.0000) AS total_credit
+            FROM journal_entry_lines l
+            JOIN journal_entries j ON l.entry_id = j.id
+            WHERE j.status IN ('Posted', 'Reversed')
+            GROUP BY l.account_id
+        ),
+        leaf_calc AS (
             SELECT c.id,
                    ROUND(COALESCE(c.opening_balance, 0.0) +
                    CASE WHEN c.normal_balance = 'Credit'
-                        THEN (COALESCE(SUM(l.credit_base), 0.0) - COALESCE(SUM(l.debit_base), 0.0))
-                        ELSE (COALESCE(SUM(l.debit_base), 0.0) - COALESCE(SUM(l.credit_base), 0.0))
-                   END, 4) as calc_balance
+                        THEN (COALESCE(m.total_credit, 0.0) - COALESCE(m.total_debit, 0.0))
+                        ELSE (COALESCE(m.total_debit, 0.0) - COALESCE(m.total_credit, 0.0))
+                   END, 4) AS calc_balance
             FROM chart_of_accounts c
-            LEFT JOIN (
-                journal_entry_lines l
-                JOIN journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no) AND j.status IN ('Posted', 'Reversed')
-            ) ON (
-                l.account_id = c.id
-                OR l.account_id = c.account_code
-                OR REPLACE(REPLACE(l.account_id, 'ACC-', ''), 'ACC_', '') = c.account_code
-            )
+            LEFT JOIN line_totals m ON m.account_id = c.id
             WHERE c.is_group = FALSE OR c.is_group IS NULL
-            GROUP BY c.id, c.normal_balance, c.opening_balance
         )
         UPDATE chart_of_accounts
         SET current_balance = leaf_calc.calc_balance
