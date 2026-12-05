@@ -1,5 +1,5 @@
 // src/features/feedback/utils/qualityMetrics.js
-// دوال احتساب مؤشرات الجودة والأداء والفلترة الزمنية
+// دوال احتساب مؤشرات الجودة والأداء والفلترة الزمنية (مطابقة 100% لعقد الخادم SSOT)
 
 function filterItemsByTime(items, timeframe, dateField = 'date') {
   if (timeframe === 'all' || !items) return items || [];
@@ -31,13 +31,9 @@ function calculateQualityMetrics({
   const totalReturnsCount = timeReturns.length;
   const totalEvalsCount = timeEvaluations.length;
 
-  const passedInspections = timeInspections.filter(i => (i.inspection_result || i.Inspection_Result) === 'PASS').length;
+  const passedInspections = timeInspections.filter(i => ['PASS', 'PASSED', 'ناجح'].includes(String(i.inspection_result || i.Inspection_Result || '').toUpperCase())).length;
   const firstPassYield = totalInspectionsCount > 0 ? ((passedInspections / totalInspectionsCount) * 100).toFixed(1) : null;
-
-  const totalBaseUnits = totalInspectionsCount || 0;
-  const defectRate = totalBaseUnits > 0
-    ? ((totalDefectsCount / totalBaseUnits) * 100).toFixed(1)
-    : null;
+  const defectRate = totalInspectionsCount > 0 ? ((totalDefectsCount / totalInspectionsCount) * 100).toFixed(1) : null;
 
   let promoters = 0, passives = 0, detractors = 0, ratingSum = 0;
   timeFeedback.forEach(f => {
@@ -53,7 +49,10 @@ function calculateQualityMetrics({
 
   const reworkCost = timeDefects.reduce((sum, d) => sum + (parseFloat(d.rework_cost || d.Rework_Cost || d.cost || d.Cost) || 0), 0);
   const wasteCost = timeDefects.reduce((sum, d) => sum + (parseFloat(d.waste_cost || d.Waste_Cost) || 0), 0);
+  const defectReturnCost = timeDefects.reduce((sum, d) => sum + (parseFloat(d.return_cost || d.Return_Cost) || 0), 0);
   const returnCost = timeReturns.reduce((sum, r) => sum + (parseFloat(r.refund_amount || r.Refund_Amount) || 0), 0);
+  const replacementCost = timeReturns.reduce((sum, r) => sum + (parseFloat(r.replacement_cost || r.Replacement_Cost) || 0), 0);
+  const compensationCost = timeComplaints.reduce((sum, c) => sum + (parseFloat(c.compensation_cost || c.Compensation_Cost) || 0), 0);
   const maintenanceExpenses = timeExpenses.filter(e => {
     const cat = String(e.exp_category || e.exp_type || '');
     const notes = String(e.notes || '');
@@ -61,57 +60,46 @@ function calculateQualityMetrics({
   });
   const directMaintenance = maintenanceExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
 
-  const totalCOPQ = reworkCost + wasteCost + returnCost + directMaintenance;
-  const totalSalesRev = timeOrders.reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  const totalCOPQ = Number((reworkCost + wasteCost + defectReturnCost + returnCost + replacementCost + compensationCost).toFixed(2));
+  const totalSalesRev = timeOrders.reduce((sum, o) => sum + (parseFloat(o.total_amount || o.total) || 0), 0);
   const copqPercentage = totalSalesRev > 0 ? ((totalCOPQ / totalSalesRev) * 100).toFixed(1) : '0.0';
 
-  // احتساب مؤشر جودة الموردين بناءً على فحوصات الخامات وتقييمات التوريد الفعلية حصراً (دون أي أرقام ثابتة)
   const supplierInspections = timeInspections.filter(i => {
-    const type = String(i.inspection_type || i.stage || '').toLowerCase();
+    const type = String(i.production_stage || i.inspection_type || i.stage || '').toLowerCase();
     return type.includes('supplier') || type.includes('incoming') || type.includes('خامات') || type.includes('توريد');
   });
   const supplierEvals = timeEvaluations.filter(e => {
-    const target = String(e.target_type || e.eval_type || e.category || '').toLowerCase();
+    const target = String(e.entity_type || e.target_type || e.evaluation_type || e.eval_type || '').toLowerCase();
     return target.includes('supplier') || target.includes('مورد');
   });
 
   const totalSupplierRecords = supplierInspections.length + supplierEvals.length;
   let supplierAcceptanceRate = null;
   if (totalSupplierRecords > 0) {
-    const passedCount = supplierInspections.filter(i => (i.inspection_result || i.Inspection_Result) === 'PASS').length;
-    const evalScoreSum = supplierEvals.reduce((sum, e) => sum + (Number(e.score || e.rating || 0) * (e.rating ? 20 : 1)), 0);
-    const totalScore = (passedCount * 100) + evalScoreSum;
-    supplierAcceptanceRate = Math.round(totalScore / totalSupplierRecords);
+    const passedCount = supplierInspections.filter(i => ['PASS', 'PASSED', 'ناجح'].includes(String(i.inspection_result || i.Inspection_Result || '').toUpperCase())).length;
+    const evalScoreSum = supplierEvals.reduce((sum, e) => sum + (e.percentage != null ? Number(e.percentage) : (Number(e.score || e.rating || 0) * 20)), 0);
+    supplierAcceptanceRate = Number((((passedCount * 100) + evalScoreSum) / totalSupplierRecords).toFixed(1));
   }
 
-  let oqs = null;
-  let prodScore = null, reliabScore = null, custScore = null, suppScore = null, sizingFitScore = null;
+  const prodScore = defectRate !== null ? Math.max(50, Math.min(100, Number((100 - (parseFloat(defectRate) * 3)).toFixed(1)))) : null;
+  const custScore = csat !== null ? Math.max(50, Math.min(100, Number(((parseFloat(csat) / 5.0) * 100).toFixed(1)))) : null;
+  const suppScore = supplierAcceptanceRate;
 
-  if (defectRate !== null) {
-    prodScore = Math.max(50, Math.min(100, Math.round(100 - (parseFloat(defectRate) * 3))));
-  }
-  if (csat !== null) {
-    custScore = Math.max(50, Math.min(100, Math.round((parseFloat(csat) / 5.0) * 100)));
-  }
-  if (supplierAcceptanceRate !== null) {
-    suppScore = Math.round(supplierAcceptanceRate);
-  }
-
-  if (totalInspectionsCount > 0) {
-    const p = prodScore !== null ? prodScore : 100;
-    const r = reliabScore !== null ? reliabScore : 100;
-    const c = custScore !== null ? custScore : 100;
-    const s = suppScore !== null ? suppScore : 100;
-    const z = sizingFitScore !== null ? sizingFitScore : 100;
-    oqs = Math.round((p * 0.25) + (r * 0.25) + (c * 0.20) + (s * 0.15) + (z * 0.15));
-  }
+  const activeParts = [
+    [prodScore, 0.45],
+    [custScore, 0.35],
+    [suppScore, 0.20],
+  ].filter(([v]) => v !== null);
+  const oqs = activeParts.length > 0
+    ? Number((activeParts.reduce((s, [v, w]) => s + (v * w), 0) / activeParts.reduce((s, [, w]) => s + w, 0)).toFixed(1))
+    : null;
 
   return {
-    oqs, prodScore, reliabScore, custScore, suppScore, sizingFitScore,
+    oqs, prodScore, reliabScore: null, custScore, suppScore, sizingFitScore: null,
     defectRate, firstPassYield, csat, nps, totalCOPQ, copqPercentage,
     totalOrdersCount, totalFactoryCount, totalFeedbackCount, totalInspectionsCount,
     totalDefectsCount, totalComplaintsCount, totalReturnsCount, totalEvalsCount, totalSupplierRecords,
-    reworkCost, wasteCost, returnCost, directMaintenance,
+    reworkCost, wasteCost, returnCost: returnCost + defectReturnCost, replacementCost, compensationCost, directMaintenance,
     rawDefects: timeDefects, rawInspections: timeInspections, rawFeedback: timeFeedback,
     rawComplaints: timeComplaints, rawReturns: timeReturns, rawEvaluations: timeEvaluations,
     rawMaintenanceExpenses: maintenanceExpenses

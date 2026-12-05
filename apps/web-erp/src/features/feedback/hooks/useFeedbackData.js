@@ -51,6 +51,7 @@ export function useFeedbackData({
             if (Array.isArray(res.data.corrective_actions)) setCorrectiveActions(res.data.corrective_actions);
             if (Array.isArray(res.data.checkpoints)) setCheckpoints(res.data.checkpoints);
             if (Array.isArray(res.data.settings)) setQualitySettings(res.data.settings);
+            if (Array.isArray(res.data.evaluations)) setMasterEvaluations(res.data.evaluations);
           }
         }
         if (typeof qualityAPI.getEvaluations === 'function') {

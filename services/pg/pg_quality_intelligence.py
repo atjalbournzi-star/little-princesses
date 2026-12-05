@@ -37,15 +37,22 @@ def get_quality_intelligence(dimension=None):
                     r[k] = float(r[k])
             return {'dimension': 'defects', 'categories': rows, 'count': len(rows)}
 
-        # 2. Dimension: Workers / Tailors Quality Ranking
+        # 2. Dimension: Workers / Tailors Quality Ranking (Artisan from production_orders, NOT inspector)
         if dim in ('workers', 'tailors'):
             cur.execute("""
-                SELECT COALESCE(inspector_name, 'غير محدد') as worker_name,
+                SELECT COALESCE(
+                           NULLIF(TRIM(po.tailor_name), ''),
+                           NULLIF(TRIM(po.cutter_name), ''),
+                           NULLIF(TRIM(po.embroiderer_name), ''),
+                           NULLIF(TRIM(po.finisher_name), ''),
+                           'غير معيّن'
+                       ) as worker_name,
                        COUNT(*) as total_checked,
-                       COALESCE(SUM(quantity_passed), 0) as total_passed,
-                       COALESCE(SUM(quantity_failed), 0) as total_failed,
-                       ROUND(COALESCE(AVG(CASE WHEN inspection_result IN ('PASS', 'PASSED', 'ناجح') THEN 100.0 ELSE 0.0 END), 100.0), 1) as pass_rate
-                FROM quality_inspections
+                       COALESCE(SUM(qi.quantity_passed), 0) as total_passed,
+                       COALESCE(SUM(qi.quantity_failed), 0) as total_failed,
+                       ROUND(COALESCE(AVG(CASE WHEN UPPER(qi.inspection_result) IN ('PASS', 'PASSED', 'ناجح') THEN 100.0 ELSE 0.0 END), 100.0), 1) as pass_rate
+                FROM quality_inspections qi
+                LEFT JOIN production_orders po ON po.id = qi.production_order_id
                 GROUP BY worker_name
                 ORDER BY pass_rate DESC, total_checked DESC;
             """)
@@ -100,13 +107,15 @@ def get_quality_intelligence(dimension=None):
         passed_insp = int(insp_stats.get('passed_count') or 0)
         fpy = round((passed_insp / max(1, tot_insp)) * 100.0, 1) if tot_insp > 0 else 100.0
 
-        cur.execute("SELECT COUNT(*) as total_defects, COALESCE(SUM(total_cost), 0.0) as total_coq FROM quality_defects;")
+        cur.execute("SELECT COUNT(*) as total_defects, COALESCE(SUM(total_cost), 0.0) as def_copq FROM quality_defects;")
         def_stats = dict(cur.fetchone() or {})
         tot_defects = int(def_stats.get('total_defects') or 0)
-        tot_coq = float(def_stats.get('total_coq') or 0.0)
-
-        cur.execute("SELECT COUNT(*) as total_complaints FROM quality_complaints;")
-        tot_complaints = int((cur.fetchone() or {}).get('total_complaints') or 0)
+        cur.execute("SELECT COALESCE(SUM(COALESCE(refund_amount, 0.0) + COALESCE(replacement_cost, 0.0)), 0.0) as ret_copq FROM quality_returns;")
+        ret_copq = float((cur.fetchone() or {}).get('ret_copq') or 0.0)
+        cur.execute("SELECT COUNT(*) as total_complaints, COALESCE(SUM(compensation_cost), 0.0) as cmp_copq FROM quality_complaints;")
+        cmp_stats = dict(cur.fetchone() or {})
+        tot_complaints = int(cmp_stats.get('total_complaints') or 0)
+        tot_coq = round(float(def_stats.get('def_copq') or 0.0) + ret_copq + float(cmp_stats.get('cmp_copq') or 0.0), 2)
 
         cur.execute("SELECT COUNT(*) as total_actions, COALESCE(SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END), 0) as completed_actions FROM quality_actions;")
         act_stats = dict(cur.fetchone() or {})

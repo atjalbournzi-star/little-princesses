@@ -129,7 +129,7 @@ def approve_job_card():
 @require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER)
 @idempotent_op('job_card_rework')
 def rework_job_card():
-    return run_status_post(pg_service.submit_tailor_stage_completion)
+    return run_status_post(pg_service.reject_tailor_job_and_rework)
 
 
 @atelier_bp.route('/api/quality/feedback', methods=['GET'])
@@ -181,7 +181,7 @@ QA_ROUTES = {
     'corrective_actions': (pg_service.get_quality_actions, pg_service.add_quality_action),
     'checkpoints': (pg_service.get_quality_checkpoints, pg_service.save_quality_checkpoint),
     'settings': (pg_service.get_quality_settings, pg_service.save_quality_settings),
-    'evaluations': (lambda: [], lambda d: {'id': (d or {}).get('record_id', 'EVAL-OK'), 'saved': True}),
+    'evaluations': (pg_service.get_quality_evaluations, pg_service.add_quality_evaluation),
 }
 
 

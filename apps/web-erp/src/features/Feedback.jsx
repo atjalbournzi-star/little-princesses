@@ -111,6 +111,24 @@ export function Feedback({
         <ProfilesTab activeTab="materials" fabricQualityProfiles={data.fabricQualityProfiles} />
       )}
 
+      {/* 5. الشكاوى والمرتجعات */}
+      {(data.activeTab === 'complaints' || data.activeTab === 'returns') && ComplaintsTab && (
+        <ComplaintsTab
+          activeTab={data.activeTab} complaints={data.complaints} returns={data.returns}
+          currencyDisplay={data.currencyDisplay} onOpenModal={data.setActiveModalType}
+          onUpdateComplaintStatus={actions.handleUpdateComplaintStatus}
+          onUpdateReturnStatus={actions.handleUpdateReturnStatus}
+        />
+      )}
+
+      {/* 6. خطط الإجراءات التصحيحية والوقائية CAPA */}
+      {data.activeTab === 'capa' && CapaTab && (
+        <CapaTab
+          correctiveActions={data.correctiveActions} onOpenModal={data.setActiveModalType}
+          onUpdateCAPAStatus={actions.handleUpdateCAPAStatus}
+        />
+      )}
+
       {ModalsContainer && (
         <ModalsContainer
           activeModalType={data.activeModalType} setActiveModalType={data.setActiveModalType}

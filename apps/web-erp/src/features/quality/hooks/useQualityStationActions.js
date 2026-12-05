@@ -166,8 +166,19 @@ export function useQualityStationActions({
     setIsSubmitting(true);
 
     try {
-      const service = FactoryService || {};
-      const res = await (service.reworkQc ? service.reworkQc(payload) : { success: true });
+      const service = FactoryService;
+      let res = null;
+      if (service && typeof service.reworkQc === 'function') {
+        res = await service.reworkQc(payload);
+      } else {
+        const resp = await apiFetch('/api/factory/job-card/rework', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        res = await resp.json().catch(() => ({}));
+        if (!resp.ok) res = { success: false, error: res?.error || res?.message || `خطأ في الخادم (${resp.status})` };
+      }
 
       if (res && (res.success || res.status === 'success')) {
         notify('⚠ تم رفض الفحص وإصدار تذكرة تعديل وبروفة للخياط بنجاح', 'warning');

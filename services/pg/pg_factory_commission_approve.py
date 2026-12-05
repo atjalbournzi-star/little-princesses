@@ -9,7 +9,7 @@ from .stage_normalizer import normalize_canonical_stage, CANONICAL_STAGE_NAMES, 
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryCommissionApprove")
-NEXT_STAGE_MAP = {'القص والتحضير ': ('مرحلة الخياطة ', 40), 'مرحلة الخياطة ': ('التطريز والشك ', 60), 'التطريز والشك ': ('الفحص والتشطيب النهائي ', 80), 'الفحص والتشطيب النهائي ': ('جاهز للتسليم ', 100)}
+NEXT_STAGE_MAP = {'cutting': ('مرحلة الخياطة', 40), 'sewing': ('التطريز والشك', 60), 'embroidery': ('الفحص والتشطيب النهائي', 80), 'finishing': ('جاهز للتسليم', 100)}
 
 
 def _strip_icons(text):
@@ -75,7 +75,7 @@ def approve_tailor_commission_and_qc(payload):
                 comm_id = generate_id("COMM")
                 cur.execute("INSERT INTO tailor_commissions (id, production_order_id, order_no, employee_id, employee_name, role, product_name, child_name, stage, wage_amount, pieces_count, production_type, order_date, completed_at, is_on_time, quality_score, quality_notes, status, approved_by, approved_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, CURRENT_TIMESTAMP, %s, %s, %s, 'Approved', %s, CURRENT_TIMESTAMP);", (comm_id, po['id'], po.get('production_order_no') or po['id'], emp_id, emp_name, emp_role, po.get('product_model_name') or po.get('product_name'), display_child, cur_stage, wage_amount, pieces_count, 'stock' if is_stock else 'custom', is_on_time, quality_score, quality_notes, approved_by))
 
-        next_stage, next_prog = NEXT_STAGE_MAP.get(cur_stage, ('جاهز للتسليم', 100))
+        next_stage, next_prog = NEXT_STAGE_MAP.get(c_cur_stage, ('جاهز للتسليم', 100))
         clean_next = _strip_icons(next_stage)
         if not advance_stage: clean_next, next_prog = clean_cur, po.get('progress') or 20
         new_status = 'Completed' if next_prog >= 100 else 'In Progress'
@@ -84,7 +84,7 @@ def approve_tailor_commission_and_qc(payload):
         updated_po = cur.fetchone()
         cur.execute("UPDATE order_stages SET qa_status = 'Passed', qa_score = %s, qa_notes = %s, qa_inspected_at = CURRENT_TIMESTAMP, status = 'Completed', completed_at = CURRENT_TIMESTAMP WHERE (production_order_id = %s OR order_id = %s) AND (stage_name ILIKE %s OR stage_name ILIKE %s);", (quality_score, quality_notes, po['id'], po.get('order_id'), f"%{clean_cur}%", f"%{cur_stage}%"))
         if po.get('order_id'):
-            ord_stage_db = 'Ready' if next_prog >= 100 else ('Embroidery' if 'تطريز' in next_stage else 'Sewing')
+            ord_stage_db = 'Ready' if next_prog >= 100 else ('Inspection' if ('فحص' in clean_next or 'تشطيب' in clean_next) else ('Embroidery' if 'تطريز' in clean_next else 'Sewing'))
             cur.execute("UPDATE orders SET production_status = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s OR order_no = %s;", (ord_stage_db, po['order_id'], po['order_id']))
 
         insp_id, prod_id, prod_name = generate_id("INSP"), po.get('product_id'), (po.get('product_model_name') or po.get('product_name'))

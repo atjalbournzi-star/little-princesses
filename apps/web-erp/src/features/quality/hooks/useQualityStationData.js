@@ -127,15 +127,16 @@ export function useQualityStationData(props = {}) {
     const reworkCount = queue.filter(q => q.status === 'rework').length;
     const passedCount = queue.filter(q => q.status === 'passed').length;
     const totalProcessed = passedCount + reworkCount;
-    const fpy = totalProcessed > 0 ? ((passedCount / totalProcessed) * 100).toFixed(1) : (apiMetrics?.fpy || 98.4);
-    const copqAmount = reworkCount * 2500; // تكلفة وقت الخياط والهدر
+    const apiFpy = apiMetrics?.first_pass_yield ?? apiMetrics?.fpy ?? null;
+    const fpyVal = apiFpy !== null ? Number(apiFpy).toFixed(1) : (totalProcessed > 0 ? ((passedCount / totalProcessed) * 100).toFixed(1) : null);
+    const copqAmount = Number(apiMetrics?.copq ?? apiMetrics?.copq_total ?? 0);
 
     return {
       pending: pendingCount,
-      fpy: `${fpy}%`,
+      fpy: fpyVal !== null ? `${fpyVal}%` : '--',
       rework: reworkCount,
       copq: `${copqAmount.toLocaleString('en-US')} ${activeCurrCode}`.trim(),
-      totalInspections: queue.length
+      totalInspections: apiMetrics?.total_inspections ?? queue.length
     };
   }, [queue, apiMetrics, activeCurrCode]);
 

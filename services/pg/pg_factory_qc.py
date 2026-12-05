@@ -2,7 +2,7 @@ import datetime
 import logging
 from .db_pool import get_db_cursor, clean_num, clean_str, generate_id
 from .pg_audit import get_active_user_context, resolve_active_user_id
-from .stage_normalizer import resolve_stage_due_date
+from .stage_normalizer import resolve_stage_due_date, normalize_canonical_stage
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryQC")
 
@@ -97,10 +97,13 @@ def reject_tailor_job_and_rework(payload):
         cur.execute("""
             SELECT po.*, COALESCE(p.model_name, po.product_name, 'موديل راقي') as product_model_name
             FROM production_orders po
-            LEFT JOIN products p ON po.product_id = p.id
+            LEFT JOIN orders o ON po.order_id = o.id
+            LEFT JOIN products p ON COALESCE(po.product_id, o.product_id) = p.id
             WHERE po.id = %s OR po.production_order_no = %s OR po.order_id = %s
+               OR po.production_order_no = 'PO-' || %s OR po.id = 'PRD-' || %s
+               OR o.order_no = %s OR o.id = %s
             LIMIT 1 FOR UPDATE OF po;
-        """, (po_id, po_id, po_id))
+        """, (po_id, po_id, po_id, po_id, po_id, clean_str(data.get('order_no') or po_id), po_id))
         po = cur.fetchone()
         if not po:
             raise ValueError(f"لم يتم العثور على أمر التشغيل: {po_id}")
@@ -164,7 +167,7 @@ def reject_tailor_job_and_rework(payload):
 
         cur.execute("""
             UPDATE production_orders
-            SET tailor_status = 'rework', wage_credited = false, quality_score = 2.0,
+            SET tailor_status = 'rework', status = 'In Progress', wage_credited = false, quality_score = 2.0,
                 quality_notes = %s, notes = COALESCE(notes, '') || ' | ' || %s, updated_at = CURRENT_TIMESTAMP
             WHERE id = %s RETURNING *;
         """, (
@@ -179,6 +182,16 @@ def reject_tailor_job_and_rework(payload):
                     'created_at', 'updated_at']:
             if res.get(fld):
                 res[fld] = str(res[fld])
+        clean_stg = cur_stage.replace('', '').replace('', '').replace('', '').replace('', '').strip()
+        cur.execute(
+            "UPDATE order_stages SET qa_status = 'Failed', qa_score = 2.0, qa_notes = %s, status = 'Rework', qa_inspected_at = CURRENT_TIMESTAMP "
+            "WHERE (production_order_id = %s OR order_id = %s) AND (stage_name ILIKE %s OR stage_name ILIKE %s);",
+            (f'{defect_type}: {defect_notes}', po['id'], po.get('order_id'), f'%{clean_stg}%', f'%{cur_stage}%'),
+        )
+        if po.get('order_id'):
+            stg_key = normalize_canonical_stage(cur_stage) or 'sewing'
+            ord_st = {'cutting': 'Cutting', 'sewing': 'Sewing', 'embroidery': 'Embroidery', 'finishing': 'Inspection'}.get(stg_key, 'Sewing')
+            cur.execute("UPDATE orders SET production_status = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s OR order_no = %s;", (ord_st, po['order_id'], po['order_id']))
         res['defect_id'] = def_id
         res['inspection_id'] = insp_id
         res['success'] = True

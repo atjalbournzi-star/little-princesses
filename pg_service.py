@@ -97,7 +97,8 @@ from services.pg.pg_quality import (
     get_quality_checkpoints, save_quality_checkpoint,
     get_quality_settings, save_quality_settings,
     ensure_quality_seed_data, get_quality_dashboard_pg,
-    get_quality_summary, get_quality_intelligence
+    get_quality_summary, get_quality_intelligence,
+    get_quality_evaluations, add_quality_evaluation
 )
 from services.pg.pg_auth import get_users_pg, sync_user_to_pg
 from services.pg.pg_audit import (

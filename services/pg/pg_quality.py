@@ -35,6 +35,10 @@ from .pg_quality_dashboard import (
 from .pg_quality_intelligence import (
     get_quality_intelligence
 )
+from .pg_quality_evaluations import (
+    get_quality_evaluations,
+    add_quality_evaluation
+)
 
 __all__ = [
     "get_quality_inspections",
@@ -56,5 +60,7 @@ __all__ = [
     "ensure_quality_seed_data",
     "get_quality_dashboard_pg",
     "get_quality_summary",
-    "get_quality_intelligence"
+    "get_quality_intelligence",
+    "get_quality_evaluations",
+    "add_quality_evaluation"
 ]

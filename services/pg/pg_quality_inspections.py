@@ -163,9 +163,10 @@ def add_quality_defect(payload):
 
         valid_po_id = None
         if po_id:
-            cur.execute("SELECT id FROM production_orders WHERE id = %s LIMIT 1;", (po_id,))
-            if cur.fetchone():
-                valid_po_id = po_id
+            cur.execute("SELECT id FROM production_orders WHERE id = %s OR production_order_no = %s OR order_id = %s LIMIT 1;", (po_id, po_id, po_id))
+            po_r = cur.fetchone()
+            if po_r:
+                valid_po_id = po_r['id']
 
         valid_assigned = lookup_user_id(cur, assigned_to)
 
