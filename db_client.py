@@ -154,7 +154,7 @@ def get_db_cursor(commit=True, dict_cursor=True, mode=None):
 def execute_query(query, params=None, fetch_one=False, fetch_all=False, commit=False, dict_cursor=True, mode=None):
     q_head = (query or '').lstrip().upper()
     is_read_only = (not commit) and (q_head.startswith('SELECT') or q_head.startswith('WITH'))
-    attempts = 2 if is_read_only else 1
+    attempts = 3 if is_read_only else 1
     for attempt in range(attempts):
         try:
             with get_db_cursor(commit=commit, dict_cursor=dict_cursor, mode=mode) as cur:
@@ -169,7 +169,8 @@ def execute_query(query, params=None, fetch_one=False, fetch_all=False, commit=F
         except (psycopg2.OperationalError, psycopg2.InterfaceError):
             if attempt >= attempts - 1:
                 raise
-            reset_pool()
+            if attempt >= 1:
+                reset_pool()
 
 
 def execute_batch(query, param_list, commit=True, mode=None):

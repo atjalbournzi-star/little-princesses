@@ -4,6 +4,7 @@
 import time
 import logging
 import psycopg2
+import psycopg2.pool
 
 logger = logging.getLogger("LittlePrincesses_DB_Resilience")
 TRANSIENT_DB_ERRORS = (psycopg2.OperationalError, psycopg2.InterfaceError)
@@ -44,8 +45,10 @@ def acquire_healthy_connection(get_pool_fn, reset_pool_fn, mode=None, max_attemp
             conn = p.getconn()
         except Exception as err:
             last_err = err
-            logger.warning(" Pool getconn failed (attempt %d/%d): %s", attempt + 1, max_attempts, err)
-            reset_pool_fn()
+            pool_busy = isinstance(err, psycopg2.pool.PoolError) and "closed" not in str(err).lower()
+            logger.warning("Pool getconn failed (attempt %d/%d): %s", attempt + 1, max_attempts, err)
+            if not pool_busy:
+                reset_pool_fn()
             if attempt < max_attempts - 1:
                 time.sleep(0.4 * (attempt + 1))
                 continue
