@@ -4,7 +4,7 @@ from .pg_accounts import refresh_chart_balances_atomic
 from .pg_audit import get_active_user_context, resolve_active_user_id
 from .pg_factory_qc import resolve_inspector_name
 from .pg_wip_accounting import record_labor_wip_accrual
-from .stage_normalizer import normalize_canonical_stage, CANONICAL_STAGE_NAMES
+from .stage_normalizer import normalize_canonical_stage, CANONICAL_STAGE_NAMES, STAGE_WORKER_FIELDS
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryCommissionApprove")
 
@@ -18,10 +18,9 @@ NEXT_STAGE_MAP = {
 
 def _resolve_stage_worker(po, cur_stage):
     t_name = clean_str(po.get('assigned_tailor_id') or po.get('tailor_name') or 'المعلم سليم (خياط أول)')
-    if 'قص' in cur_stage: return clean_str(po.get('cutter_name') or t_name), clean_num(po.get('cutter_wage') or po.get('tailor_wage') or 0.0), 'فني قص وتفصيل'
-    if 'خياط' in cur_stage: return clean_str(po.get('tailor_name') or t_name), clean_num(po.get('tailor_wage') or 0.0), 'خياط'
-    if 'تطريز' in cur_stage: return clean_str(po.get('embroiderer_name') or t_name), clean_num(po.get('embroiderer_wage') or po.get('tailor_wage') or 0.0), 'فني تطريز وشك'
-    if 'تشطيب' in cur_stage or 'فحص' in cur_stage: return clean_str(po.get('finisher_name') or t_name), clean_num(po.get('finisher_wage') or po.get('tailor_wage') or 0.0), 'فني فحص وتشطيب'
+    meta = STAGE_WORKER_FIELDS.get(normalize_canonical_stage(cur_stage))
+    if meta:
+        return clean_str(po.get(meta[0]) or t_name), clean_num(po.get(meta[1]) or po.get('tailor_wage') or 0.0), meta[2]
     return t_name, clean_num(po.get('tailor_wage') or 0.0), 'فني مشغل'
 
 

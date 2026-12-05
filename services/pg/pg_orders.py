@@ -6,6 +6,7 @@ from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, execute_q
 from .pg_orders_write import add_order
 from .pg_orders_cancel import cancel_order
 from .pg_audit import log_audit_event, get_active_user_context
+from .stage_normalizer import resolve_order_status_label, resolve_order_stage_update
 from services.security import assert_period_open
 
 
@@ -70,15 +71,7 @@ def get_orders(params=None):
         r['prod_image_url'], r['model_image'] = img_val, img_val
         r.update({'total': tot, 'paid': pd, 'remaining': rem, 'remaining_balance': rem, 'advance_paid': pd, 'subtotal': float(r.get('subtotal') or (tot - df)), 'qty': int(clean_num(r.get('quantity') or 1)), 'delivery_fee': df, 'delivery_payment_mode': clean_str(r.get('delivery_payment_mode') or 'DIRECT_TO_COURIER'), 'measurement_notes': clean_str(r.get('measurement_notes') or (notes_str if 'تنبيه' in notes_str else ''))})
 
-        prod_st = clean_str(r.get('production_status') or r.get('status') or '')
-        if 'cut' in prod_st.lower() or 'قص' in prod_st: r['status'] = 'قيد القص ✂️'
-        elif 'sew' in prod_st.lower() or 'خياط' in prod_st: r['status'] = 'قيد الخياطة 🪡'
-        elif 'embroid' in prod_st.lower() or 'تطريز' in prod_st: r['status'] = 'التطريز والشك ✨'
-        elif 'inspect' in prod_st.lower() or 'فحص' in prod_st: r['status'] = 'الفحص والتشطيب 🔍'
-        elif 'ready' in prod_st.lower() or 'جاهز' in prod_st: r['status'] = 'جاهز للتسليم 🛍️'
-        elif 'return' in prod_st.lower() or 'مرتجع' in prod_st: r['status'] = 'مرتجع ↩️'
-        elif 'deliver' in prod_st.lower() or 'تسليم' in prod_st or prod_st == 'Completed': r['status'] = 'تم التسليم ✅'
-        else: r['status'] = 'قيد الخياطة 🪡'
+        r['status'] = resolve_order_status_label(r.get('production_status') or r.get('status') or '')
     return rows
 
 
@@ -98,12 +91,7 @@ def update_order(payload):
         updates, params = [], []
         status_raw = clean_str(data.get('status') or data.get('production_status')).lower()
         if status_raw:
-            stage_ar, stage_db, progress = 'قيد الخياطة 🪡', 'Sewing', 40
-            if 'cut' in status_raw or 'قص' in status_raw: stage_ar, stage_db, progress = 'قيد القص ✂️', 'Cutting', 20
-            elif 'embroid' in status_raw or 'تطريز' in status_raw: stage_ar, stage_db, progress = 'التطريز والشك ✨', 'Embroidery', 60
-            elif 'inspect' in status_raw or 'فحص' in status_raw: stage_ar, stage_db, progress = 'الفحص والتشطيب 🔍', 'Inspection', 80
-            elif 'ready' in status_raw or 'جاهز' in status_raw: stage_ar, stage_db, progress = 'جاهز للتسليم 🛍️', 'Ready', 90
-            elif 'deliver' in status_raw or 'تسليم' in status_raw or status_raw == 'completed': stage_ar, stage_db, progress = 'تم التسليم ✅', 'Delivered', 100
+            stage_ar, stage_db, progress = resolve_order_stage_update(status_raw)
 
             updates.append("production_status = %s")
             params.append(stage_db)

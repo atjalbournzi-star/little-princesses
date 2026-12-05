@@ -6,6 +6,10 @@ from .db_pool import execute_query, clean_str
 from .decimal_math import DEC_0, to_dec
 
 
+def is_revenue_account(atype, code):
+    return 'إيراد' in atype or 'ايراد' in atype or 'revenu' in atype or code.startswith('4')
+
+
 def get_income_statement_pg(params=None):
     """حساب قائمة الدخل والأرباح حصراً من قيود اليومية المعتمدة (مع استبعاد قيد الإقفال افتراضياً)"""
     params = params or {}
@@ -62,7 +66,7 @@ def get_income_statement_pg(params=None):
         cat = str(r.get('account_category') or '').lower()
         deb, crd = to_dec(r.get('total_debit')), to_dec(r.get('total_credit'))
 
-        if 'إيراد' in atype or 'ايراد' in atype or 'revenu' in atype or code.startswith('4'):
+        if is_revenue_account(atype, code):
             bal = to_dec(crd - deb)
             if bal != DEC_0 or crd != DEC_0 or deb != DEC_0:
                 rev_accounts.append({'id': r['id'], 'code': code, 'name': name, 'amount': float(bal)})

@@ -1,22 +1,13 @@
 import datetime
 import logging
 from .db_pool import get_db_cursor, clean_str, today_str
+from .stage_normalizer import resolve_stage_due_date
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryJobCard")
 
 
 def _calc_target_deadline(d):
-    cur_stage = d.get('stage') or 'القص والتحضير ✂️'
-    if 'قص' in cur_stage:
-        target_deadline = d.get('cutting_due_date') or d.get('due_date')
-    elif 'خياط' in cur_stage:
-        target_deadline = d.get('sewing_due_date') or d.get('due_date')
-    elif 'تطريز' in cur_stage:
-        target_deadline = d.get('embroidery_due_date') or d.get('due_date')
-    elif 'تشطيب' in cur_stage or 'فحص' in cur_stage:
-        target_deadline = d.get('finishing_due_date') or d.get('due_date')
-    else:
-        target_deadline = d.get('due_date')
+    target_deadline = resolve_stage_due_date(d)
     d['current_target_deadline'] = target_deadline
 
     if target_deadline:

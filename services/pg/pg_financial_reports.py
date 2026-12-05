@@ -3,6 +3,7 @@
 
 from .db_pool import execute_query, clean_str
 from .decimal_math import DEC_0, to_dec
+from .pg_income_statement import is_revenue_account
 
 
 def get_balance_sheet_pg(params=None):
@@ -64,7 +65,7 @@ def get_balance_sheet_pg(params=None):
             bal = to_dec(op + crd - deb)
             eq_rows.append({'id': r['id'], 'code': code, 'name': r['name'], 'amount': float(bal)})
             tot_eq_accs = to_dec(tot_eq_accs + bal)
-        elif 'إيراد' in atype or 'ايراد' in atype or 'revenu' in atype or code.startswith('4'):
+        elif is_revenue_account(atype, code):
             tot_rev = to_dec(tot_rev + (crd - deb))
         elif 'مصروف' in atype or 'تكلفة' in atype or 'expens' in atype or 'cogs' in atype or code.startswith('5'):
             tot_exp = to_dec(tot_exp + (deb - crd))

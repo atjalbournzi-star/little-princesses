@@ -2,6 +2,7 @@ import datetime
 import logging
 from .db_pool import get_db_cursor, clean_num, clean_str, generate_id
 from .pg_audit import get_active_user_context, resolve_active_user_id
+from .stage_normalizer import resolve_stage_due_date
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryQC")
 
@@ -41,16 +42,7 @@ def submit_tailor_stage_completion(payload):
             raise ValueError(f"لم يتم العثور على أمر التشغيل: {po_id}")
 
         cur_stage = po.get('stage') or 'القص والتحضير ✂️'
-        if 'قص' in cur_stage:
-            target_deadline = po.get('cutting_due_date') or po.get('due_date')
-        elif 'خياط' in cur_stage:
-            target_deadline = po.get('sewing_due_date') or po.get('due_date')
-        elif 'تطريز' in cur_stage:
-            target_deadline = po.get('embroidery_due_date') or po.get('due_date')
-        elif 'تشطيب' in cur_stage or 'فحص' in cur_stage:
-            target_deadline = po.get('finishing_due_date') or po.get('due_date')
-        else:
-            target_deadline = po.get('due_date')
+        target_deadline = resolve_stage_due_date(po, cur_stage)
 
         today_dt = datetime.date.today()
         is_on_time = True

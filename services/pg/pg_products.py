@@ -9,12 +9,19 @@ from .pg_audit import log_audit_event, get_active_user_context, resolve_active_u
 from .pg_products_query import get_products, get_product_by_id, get_bom_models, get_product_categories
 from .pg_products_delete import delete_product, delete_bom_model
 
+PRODUCT_SEGMENT_PREFIXES = {'women_adults': ('PROD-WMN', 'PRD-WMN-'), 'custom_free': ('PROD-CST', 'PRD-GEN-'), 'school_uniform': ('PROD-UNI', 'PRD-UNI-'), 'kids': ('PROD-KID', 'PRD-GRL-')}
+VALID_PRODUCT_SEGMENTS = ('kids', 'women_adults', 'custom_free')
+
+
+def normalize_product_segment(raw_segment):
+    seg = clean_str(raw_segment or 'kids')
+    return seg if seg in VALID_PRODUCT_SEGMENTS else 'kids'
+
 
 def get_next_product_sku(segment='kids', category=None):
     """معاينة حية للكود التسلسلي التالي للموديل حسب الفئة دون زيادة العداد الفعلي"""
     seg = clean_str(segment or 'kids').lower()
-    pfx_map = {'women_adults': ('PROD-WMN', 'PRD-WMN-'), 'custom_free': ('PROD-CST', 'PRD-GEN-'), 'school_uniform': ('PROD-UNI', 'PRD-UNI-'), 'kids': ('PROD-KID', 'PRD-GRL-')}
-    seq_key, pfx = pfx_map.get(seg, ('PROD-KID', 'PRD-GRL-'))
+    seq_key, pfx = PRODUCT_SEGMENT_PREFIXES.get(seg, ('PROD-KID', 'PRD-GRL-'))
     with get_db_cursor() as cur:
         ensure_number_sequences_schema(cur)
         next_sku = preview_next_sequence_number(cur, seq_key, fallback_prefix=pfx, fallback_padding=4)
@@ -31,8 +38,7 @@ def add_product(payload):
     name = clean_str(data.get('name') or data.get('model_name') or '')
     sku = clean_str(data.get('sku') or data.get('barcode'))
     barcode = clean_str(data.get('barcode') or sku)
-    target_segment = clean_str(data.get('target_segment') or 'kids')
-    if target_segment not in ('kids', 'women_adults', 'custom_free'): target_segment = 'kids'
+    target_segment = normalize_product_segment(data.get('target_segment'))
     model_no, design_code = clean_str(data.get('model_no') or sku), clean_str(data.get('design_code') or sku)
     category, subcategory = clean_str(data.get('category') or ''), clean_str(data.get('subcategory') or '')
     collection, desc = clean_str(data.get('collection')) or None, clean_str(data.get('description') or '')

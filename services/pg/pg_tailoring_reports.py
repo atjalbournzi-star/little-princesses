@@ -7,6 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, to_decimal
 from .pg_sequences import get_next_sequence_number, ensure_number_sequences_schema
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
+from .pg_products import PRODUCT_SEGMENT_PREFIXES, normalize_product_segment
 
 DEC_4 = Decimal('0.0001')
 DEC_2 = Decimal('0.01')
@@ -137,11 +138,8 @@ def get_order_profitability_report(params=None):
 def promote_bespoke_to_catalog(po_id, payload=None):
     data = (payload.get('data') if isinstance(payload, dict) and isinstance(payload.get('data'), dict) else payload) or {}
     uid = get_active_user_context('admin')
-    seg = clean_str(data.get('target_segment') or 'kids')
-    if seg not in ('kids', 'women_adults', 'custom_free'):
-        seg = 'kids'
-    pfx_map = {'women_adults': ('PROD-WMN', 'PRD-WMN-'), 'custom_free': ('PROD-CST', 'PRD-GEN-'), 'school_uniform': ('PROD-UNI', 'PRD-UNI-'), 'kids': ('PROD-KID', 'PRD-GRL-')}
-    seq_key, pfx = pfx_map[seg]
+    seg = normalize_product_segment(data.get('target_segment'))
+    seq_key, pfx = PRODUCT_SEGMENT_PREFIXES[seg]
 
     with get_db_cursor(commit=True) as cur:
         ensure_number_sequences_schema(cur)
