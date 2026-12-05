@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { UnitConversionService } from '../../../services/unitConversionService.js';
 
 // src/features/inventory/components/InventoryPurchasesTable.jsx
@@ -50,76 +51,29 @@ export function InventoryPurchasesTable({ purchases = [], currencyDisplay = 'YER
 
   return (
     <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
-              <th className="px-4 py-3 text-right">رقم الفاتورة</th>
-              <th className="px-4 py-3 text-right">المورد</th>
-              <th className="px-4 py-3 text-right">الصنف / الخامة الموردة</th>
-              <th className="px-4 py-3 text-right">الكمية الموردة</th>
-              <th className="px-4 py-3 text-right">سعر الوحدة</th>
-              <th className="px-4 py-3 text-right">صافي الفاتورة</th>
-              <th className="px-4 py-3 text-right">طريقة الدفع</th>
-              <th className="px-4 py-3 text-right">تاريخ التوريد</th>
-              <th className="px-4 py-3 text-center">الحالة</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]">
-            {purchases.map((p, idx) => {
-              const pBill = p.purchase_no || p.bill_no || `PUR-${idx + 1}`;
-              const pSup = p.supplier_name || p.supplier || 'مورد عام';
-              const pItem = (p.items && p.items.length > 0)
-                ? p.items.map(it => it.item_name).join(' + ')
-                : (p.fabric_name || p.item_name || p.item || 'صنف مشتريات');
-              const hasMultiItems = Boolean(p.items && p.items.length > 1);
-              const pCost = parseFloat(p.cost_per_unit || p.cost || p.price || 0);
-              const { netOrig, curr, grandYer, isForeign } = getNetInvoiceDisplay(p);
-              const pDate = p.date || p.created_at || '—';
-              const pPay = p.pay_type || p.payment_method || 'نقدي';
-              const pStatus = p.status || p.receipt_status || 'تم الاستلام';
-
-              return (
-                <tr key={p.id || idx} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                  <td className="px-4 py-3 font-mono font-bold text-teal-700 dark:text-teal-400">{pBill}</td>
-                  <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{pSup}</td>
-                  <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white" title={pItem}>{pItem}</td>
-                  <td className="px-4 py-3 font-bold font-mono text-slate-900 dark:text-white">
-                    {formatQtyAndUnit(p)}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-slate-500 dark:text-slate-400">
-                    {hasMultiItems ? 'متعدد' : (pCost > 0 ? pCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—')}
-                  </td>
-                  <td className="px-4 py-3 font-bold font-mono text-fuchsia-700 dark:text-pink-300">
-                    <div>
-                      {netOrig.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
-                      <span className="text-[10px] font-normal font-sans">{curr}</span>
-                    </div>
-                    {isForeign && grandYer > 0 && (
-                      <div className="text-[9.5px] font-mono text-slate-500 dark:text-slate-400 font-normal">
-                        ({grandYer.toLocaleString('en-US', { maximumFractionDigits: 0 })} YER)
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold border ${
-                      pPay === 'آجل' ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60' : 'bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-300 border-sky-200 dark:border-sky-800/60'
-                    }`}>
-                      {pPay}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-slate-500 dark:text-slate-400 text-[11px]">{String(pDate).split('T')[0]}</td>
-                  <td className="px-4 py-3 text-center">
-                    <span className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 px-2 py-0.5 rounded-full text-[10.5px] font-bold">
-                      ✅ {pStatus}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        variant="comfortable"
+        wrapperClassName="overflow-x-auto"
+        tableClassName="w-full text-xs"
+        theadRowClassName="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800"
+        thClassName="px-4 py-3 text-right"
+        tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]"
+        rowClassName="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors"
+        tdClassName="px-4 py-3"
+        rows={purchases}
+        rowKey={(p, idx) => p.id || idx}
+        columns={[
+          { key: 'bill', header: 'رقم الفاتورة', mono: true, cellClassName: 'font-bold text-teal-700 dark:text-teal-400', render: (p, idx) => p.purchase_no || p.bill_no || `PUR-${idx + 1}` },
+          { key: 'supplier', header: 'المورد', cellClassName: 'font-bold text-slate-900 dark:text-white', render: (p) => p.supplier_name || p.supplier || 'مورد عام' },
+          { key: 'item', header: 'الصنف / الخامة الموردة', cellClassName: 'font-semibold text-slate-900 dark:text-white', cellTitle: (p) => (p.items && p.items.length > 0 ? p.items.map(it => it.item_name).join(' + ') : (p.fabric_name || p.item_name || p.item || 'صنف مشتريات')), render: (p) => (p.items && p.items.length > 0 ? p.items.map(it => it.item_name).join(' + ') : (p.fabric_name || p.item_name || p.item || 'صنف مشتريات')) },
+          { key: 'qty', header: 'الكمية الموردة', mono: true, cellClassName: 'font-bold text-slate-900 dark:text-white', render: (p) => formatQtyAndUnit(p) },
+          { key: 'unit_cost', header: 'سعر الوحدة', mono: true, cellClassName: 'text-slate-500 dark:text-slate-400', render: (p) => { const c = parseFloat(p.cost_per_unit || p.cost || p.price || 0); return (p.items && p.items.length > 1) ? 'متعدد' : (c > 0 ? c.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'); } },
+          { key: 'net', header: 'صافي الفاتورة', mono: true, cellClassName: 'font-bold text-fuchsia-700 dark:text-pink-300', render: (p) => { const { netOrig, curr, grandYer, isForeign } = getNetInvoiceDisplay(p); return (<><div>{netOrig.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-[10px] font-normal font-sans">{curr}</span></div>{isForeign && grandYer > 0 && <div className="text-[9.5px] font-mono text-slate-500 dark:text-slate-400 font-normal">({grandYer.toLocaleString('en-US', { maximumFractionDigits: 0 })} YER)</div>}</>); } },
+          { key: 'pay', header: 'طريقة الدفع', render: (p) => { const pPay = p.pay_type || p.payment_method || 'نقدي'; return <span className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold border ${pPay === 'آجل' ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60' : 'bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-300 border-sky-200 dark:border-sky-800/60'}`}>{pPay}</span>; } },
+          { key: 'date', header: 'تاريخ التوريد', mono: true, cellClassName: 'text-slate-500 dark:text-slate-400 text-[11px]', render: (p) => String(p.date || p.created_at || '—').split('T')[0] },
+          { key: 'status', header: 'الحالة', align: 'center', render: (p) => <span className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 px-2 py-0.5 rounded-full text-[10.5px] font-bold">✅ {p.status || p.receipt_status || 'تم الاستلام'}</span> },
+        ]}
+      />
     </div>
   );
 }

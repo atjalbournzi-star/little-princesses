@@ -1,5 +1,6 @@
 import React from 'react';
 import AppModal from '../../../components/ui/AppModal.jsx';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 
 // src/features/inventory/components/ItemMovementModal.jsx
@@ -83,51 +84,28 @@ export function ItemMovementModal({
           </div>
 
           {/* جدول الحركات التاريخية */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-72 overflow-y-auto">
-            {itemTxns.length === 0 ? (
-              <div className="text-center py-8 text-slate-500 dark:text-slate-400 text-xs">
-                لا توجد حركات سابقة مسجلة في كارت الصنف 📋
-              </div>
-            ) : (
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
-                    <th className="px-3 py-2.5 text-right">التاريخ</th>
-                    <th className="px-3 py-2.5 text-right">نوع الحركة</th>
-                    <th className="px-3 py-2.5 text-left">الكمية</th>
-                    <th className="px-3 py-2.5 text-right">رقم المرجع / السند</th>
-                    <th className="px-3 py-2.5 text-right">البيان / الملاحظات</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]">
-                  {itemTxns.map((t, idx) => {
-                    const tQty = parseFloat(t.quantity || 0);
-                    const isPositive = tQty > 0;
-                    const dateStr = t.created_at ? t.created_at.split('T')[0] : '—';
-                    return (
-                      <tr key={t.id || idx} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40">
-                        <td className="px-3 py-2 font-mono text-slate-500 dark:text-slate-400 text-[11px]">{dateStr}</td>
-                        <td className="px-3 py-2 font-bold">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            t.transaction_type === 'WASTAGE' ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' :
-                            t.transaction_type === 'GAIN' ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' :
-                            t.transaction_type === 'TRANSFER' ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300' : 'bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-400'
-                          }`}>
-                            {t.transaction_type || 'حركة مخزنية'}
-                          </span>
-                        </td>
-                        <td className={`px-3 py-2 font-mono font-bold text-left dir-ltr ${isPositive ? 'text-emerald-600' : 'text-rose-600'}`}>
-                          {isPositive ? `+${tQty}` : tQty} {unit}
-                        </td>
-                        <td className="px-3 py-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">{t.reference_id || t.id || '—'}</td>
-                        <td className="px-3 py-2 text-slate-500 dark:text-slate-400 text-[11px]">{t.notes || '—'}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
+          <DataTable
+            variant="financial"
+            emptyMode="block"
+            emptyMessage="لا توجد حركات سابقة مسجلة في كارت الصنف 📋"
+            emptyClassName="text-center py-8 text-slate-500 dark:text-slate-400 text-xs"
+            wrapperClassName="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-72 overflow-y-auto"
+            tableClassName="w-full text-xs"
+            theadRowClassName="bg-slate-50 dark:bg-[#0F172A] text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800"
+            thClassName="px-3 py-2.5 text-right"
+            tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]"
+            rowClassName="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40"
+            tdClassName="px-3 py-2"
+            rows={itemTxns}
+            rowKey={(t, idx) => t.id || idx}
+            columns={[
+              { key: 'date', header: 'التاريخ', mono: true, cellClassName: 'text-slate-500 dark:text-slate-400 text-[11px]', render: (t) => (t.created_at ? t.created_at.split('T')[0] : '—') },
+              { key: 'type', header: 'نوع الحركة', cellClassName: 'font-bold', render: (t) => <span className={`px-2 py-0.5 rounded text-[10px] ${t.transaction_type === 'WASTAGE' ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' : (t.transaction_type === 'GAIN' ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : (t.transaction_type === 'TRANSFER' ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300' : 'bg-sky-50 dark:bg-sky-950/50 text-teal-700 dark:text-teal-400'))}`}>{t.transaction_type || 'حركة مخزنية'}</span> },
+              { key: 'qty', header: 'الكمية', align: 'left', mono: true, cellClassName: (t) => `font-bold dir-ltr ${parseFloat(t.quantity || 0) > 0 ? 'text-emerald-600' : 'text-rose-600'}`, render: (t) => { const q = parseFloat(t.quantity || 0); return `${q > 0 ? `+${q}` : q} ${unit}`; } },
+              { key: 'ref', header: 'رقم المرجع / السند', mono: true, cellClassName: 'text-[11px] text-slate-500 dark:text-slate-400', render: (t) => t.reference_id || t.id || '—' },
+              { key: 'notes', header: 'البيان / الملاحظات', cellClassName: 'text-slate-500 dark:text-slate-400 text-[11px]', render: (t) => t.notes || '—' },
+            ]}
+          />
 
           <div className="flex justify-end pt-2 border-t border-slate-200 dark:border-slate-800">
             <button
