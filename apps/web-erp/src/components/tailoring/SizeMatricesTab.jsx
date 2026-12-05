@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import DataTable from '../ui/DataTable.jsx';
 import { TailoringAPI } from '../../services/api/tailoringApi.js';
 import { InputSanitizers } from '../../utils/inputSanitizers.js';
 
@@ -135,39 +136,36 @@ const [rows, setRows] = useState([]);
         </form>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
-        <table className="w-full text-right text-xs border-collapse">
-          <thead className="bg-slate-50 dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-            <tr>
-              <th className="p-2">المقاس</th><th className="p-2">الفئة</th><th className="p-2 text-center">الصدر ({unitLbl})</th><th className="p-2 text-center">الخصر ({unitLbl})</th><th className="p-2 text-center">الأرداف ({unitLbl})</th><th className="p-2 text-center">الطول ({unitLbl})</th><th className="p-2 text-center">الكتف ({unitLbl})</th><th className="p-2 text-center">الكم ({unitLbl})</th><th className="p-2 text-center">معامل القماش</th><th className="p-2 text-center">الحالة</th><th className="p-2 text-center">إجراء</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {loading ? (
-              <tr><td colSpan="11" className="p-6 text-center text-slate-400">جاري التحميل...</td></tr>
-            ) : filtered.length === 0 ? (
-              <tr><td colSpan="11" className="p-6 text-center text-slate-400">لا توجد مقاسات قياسية مسجلة</td></tr>
-            ) : filtered.map(r => (
-              <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                <td className="p-2 font-mono font-bold text-slate-900 dark:text-white">{r.size_label}</td>
-                <td className="p-2 text-[11px] text-slate-600 dark:text-slate-300">{segLabels[r.segment_code] || r.segment_code}</td>
-                <td className="p-2 text-center font-mono">{toDisplay(r.chest_cm)}</td>
-                <td className="p-2 text-center font-mono">{toDisplay(r.waist_cm)}</td>
-                <td className="p-2 text-center font-mono">{toDisplay(r.hip_cm)}</td>
-                <td className="p-2 text-center font-mono">{toDisplay(r.dress_length_cm)}</td>
-                <td className="p-2 text-center font-mono">{toDisplay(r.shoulder_cm)}</td>
-                <td className="p-2 text-center font-mono">{toDisplay(r.sleeve_cm)}</td>
-                <td className="p-2 text-center font-mono">{r.fabric_factor ?? 1}</td>
-                <td className="p-2 text-center"><span className={`px-2 py-0.5 rounded text-[10px] font-bold ${r.is_active ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'}`}>{r.is_active ? 'نشط' : 'معطّل'}</span></td>
-                <td className="p-2 text-center space-x-1 space-x-reverse">
-                  <button type="button" onClick={() => setEditing(displayUnit === 'in' ? convertRowUnit({ ...r }, 'cm', 'in') : { ...r })} className="px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[10.5px] font-bold cursor-pointer">تعديل</button>
-                  <button type="button" onClick={() => handleToggleActive(r)} className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10.5px] font-bold cursor-pointer">{r.is_active ? 'تعطيل' : 'تفعيل'}</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        variant="comfortable"
+        wrapperClassName="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800"
+        tableClassName="w-full text-right text-xs border-collapse"
+        theadClassName="bg-slate-50 dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+        theadRowClassName=""
+        thClassName="p-2"
+        tbodyClassName="divide-y divide-slate-200 dark:divide-slate-800"
+        rowClassName="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+        tdClassName="p-2"
+        isLoading={loading}
+        loadingMessage="جاري التحميل..."
+        emptyMessage="لا توجد مقاسات قياسية مسجلة"
+        emptyClassName="p-6 text-center text-slate-400"
+        rows={filtered}
+        rowKey="id"
+        columns={[
+          { key: 'size_label', header: 'المقاس', mono: true, cellClassName: 'font-bold text-slate-900 dark:text-white' },
+          { key: 'segment', header: 'الفئة', cellClassName: 'text-[11px] text-slate-600 dark:text-slate-300', render: (r) => segLabels[r.segment_code] || r.segment_code },
+          { key: 'chest', header: `الصدر (${unitLbl})`, align: 'center', mono: true, render: (r) => toDisplay(r.chest_cm) },
+          { key: 'waist', header: `الخصر (${unitLbl})`, align: 'center', mono: true, render: (r) => toDisplay(r.waist_cm) },
+          { key: 'hip', header: `الأرداف (${unitLbl})`, align: 'center', mono: true, render: (r) => toDisplay(r.hip_cm) },
+          { key: 'length', header: `الطول (${unitLbl})`, align: 'center', mono: true, render: (r) => toDisplay(r.dress_length_cm) },
+          { key: 'shoulder', header: `الكتف (${unitLbl})`, align: 'center', mono: true, render: (r) => toDisplay(r.shoulder_cm) },
+          { key: 'sleeve', header: `الكم (${unitLbl})`, align: 'center', mono: true, render: (r) => toDisplay(r.sleeve_cm) },
+          { key: 'fabric', header: 'معامل القماش', align: 'center', mono: true, render: (r) => r.fabric_factor ?? 1 },
+          { key: 'status', header: 'الحالة', align: 'center', render: (r) => <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${r.is_active ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'}`}>{r.is_active ? 'نشط' : 'معطّل'}</span> },
+          { key: 'actions', header: 'إجراء', align: 'center', cellClassName: 'space-x-1 space-x-reverse', render: (r) => (<><button type="button" onClick={() => setEditing(displayUnit === 'in' ? convertRowUnit({ ...r }, 'cm', 'in') : { ...r })} className="px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[10.5px] font-bold cursor-pointer">تعديل</button><button type="button" onClick={() => handleToggleActive(r)} className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10.5px] font-bold cursor-pointer">{r.is_active ? 'تعطيل' : 'تفعيل'}</button></>) },
+        ]}
+      />
     </div>
   );
 }

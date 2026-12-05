@@ -118,6 +118,8 @@ def _collect_metrics():
         if "/services/api/" not in f.relative_to(ROOT).as_posix() and not f.relative_to(ROOT).as_posix().endswith("/services/api.js")
     )
     ui_fixed_inset = sum(1 for f in sorted(UI_ROOT.rglob("*.jsx")) if "fixed inset-0" in f.read_text(encoding="utf-8"))
+    ui_raw_tables = sum(1 for f in sorted(UI_ROOT.rglob("*.jsx")) if "<table" in f.read_text(encoding="utf-8"))
+    ui_raw_kpis = sum(1 for f in sorted(UI_ROOT.rglob("*.jsx")) if "lp-crm-kpi-card" in f.read_text(encoding="utf-8"))
 
     dup_counts = {k: 0 for k in TRACKED_DUP_HELPERS}
     for f in _iter_py():
@@ -143,6 +145,8 @@ def _collect_metrics():
         "route_sql_hits": route_sql,
         "ui_direct_fetch_calls": ui_fetch,
         "ui_fixed_inset_files": ui_fixed_inset,
+        "ui_raw_table_files": ui_raw_tables,
+        "ui_raw_kpi_files": ui_raw_kpis,
         "duplicate_helpers": dup_counts,
         "over_220_backend": over_220,
     }
@@ -161,6 +165,8 @@ def main():
             "max_route_sql_hits": m["route_sql_hits"],
             "max_ui_direct_fetch_calls": m["ui_direct_fetch_calls"],
             "max_ui_fixed_inset_files": m["ui_fixed_inset_files"],
+            "max_ui_raw_table_files": m["ui_raw_table_files"],
+            "max_ui_raw_kpi_files": m["ui_raw_kpi_files"],
             "max_duplicate_helpers": m["duplicate_helpers"],
             "max_over_220_backend": len(m["over_220_backend"]),
         }
@@ -176,6 +182,8 @@ def main():
         (m["route_sql_hits"] > base["max_route_sql_hits"], f"Direct SQL in routes/ grew: {m['route_sql_hits']} > {base['max_route_sql_hits']}"),
         (m["ui_direct_fetch_calls"] > base["max_ui_direct_fetch_calls"], f"Direct UI fetch('/api/') grew: {m['ui_direct_fetch_calls']} > {base['max_ui_direct_fetch_calls']}"),
         (m["ui_fixed_inset_files"] > base.get("max_ui_fixed_inset_files", 12), f"UI fixed inset-0 files grew: {m['ui_fixed_inset_files']} > {base.get('max_ui_fixed_inset_files', 12)}"),
+        (m["ui_raw_table_files"] > base.get("max_ui_raw_table_files", 8), f"UI raw <table> files grew: {m['ui_raw_table_files']} > {base.get('max_ui_raw_table_files', 8)}"),
+        (m["ui_raw_kpi_files"] > base.get("max_ui_raw_kpi_files", 1), f"UI raw lp-crm-kpi-card files grew: {m['ui_raw_kpi_files']} > {base.get('max_ui_raw_kpi_files', 1)}"),
         (len(m["over_220_backend"]) > base["max_over_220_backend"], f"Backend files > {MAX_LINES} lines grew: {m['over_220_backend']}"),
     ]
     failures.extend(msg for bad, msg in checks if bad)
@@ -193,6 +201,8 @@ def main():
     print(f"  Direct SQL in routes/    : {m['route_sql_hits']} / ceiling {base['max_route_sql_hits']}")
     print(f"  UI Direct fetch('/api/') : {m['ui_direct_fetch_calls']} / ceiling {base['max_ui_direct_fetch_calls']}")
     print(f"  UI Modal fixed inset-0   : {m['ui_fixed_inset_files']} / ceiling {base.get('max_ui_fixed_inset_files', 12)}")
+    print(f"  UI Raw <table> Files     : {m['ui_raw_table_files']} / ceiling {base.get('max_ui_raw_table_files', 8)}")
+    print(f"  UI Raw KPI Card Files    : {m['ui_raw_kpi_files']} / ceiling {base.get('max_ui_raw_kpi_files', 1)}")
     print(f"  Tracked Dup Helpers      : {m['duplicate_helpers']} / ceiling {base['max_duplicate_helpers']}")
     print(f"  Backend > {MAX_LINES} Lines      : {len(m['over_220_backend'])} / ceiling {base['max_over_220_backend']}")
     if failures:

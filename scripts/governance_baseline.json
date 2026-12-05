@@ -16,5 +16,7 @@
     "_err": 0,
     "normalize_role": 3
   },
-  "max_over_220_backend": 0
+  "max_over_220_backend": 0,
+  "max_ui_raw_table_files": 8,
+  "max_ui_raw_kpi_files": 1
 }
