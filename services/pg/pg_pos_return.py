@@ -8,10 +8,10 @@ from .db_pool import get_db_cursor, clean_str, generate_id, today_str
 from .pg_sequences import get_next_sequence_number
 from .account_resolver import resolve_receiving_account, resolve_cash_account_by_currency, resolve_bank_account_by_currency, resolve_leaf_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
+from .journal_lines_helper import post_journal_entry_atomic
 from .pg_pos import _sync_inventory_avg_cost
 from .pg_audit import log_audit_event, resolve_active_user_id
-from services.security import assert_period_open
+from services.security import assert_period_open, assert_sufficient_cash_balance
 from .account_resolver import resolve_inventory_account
 from .decimal_math import resolve_base_currency, to_dec as _d
 from .pg_vat import build_pos_return_debit_lines
@@ -20,7 +20,6 @@ logger = logging.getLogger("LittlePrincesses_PG_POSReturn")
 DEC_4 = Decimal('0.0001')
 
 
-# _d imported from .decimal_math (to_dec)
 
 
 def _resolve_account_dynamic(cur, kind):
@@ -48,8 +47,9 @@ def _resolve_refund_splits(cur, order, paid_amt, pay_method, curr):
         if isinstance(raw_split, str):
             try: raw_split = json.loads(raw_split)
             except Exception: raw_split = {}
-        if isinstance(raw_split, dict) and (raw_split.get('cash') or raw_split.get('bank')):
-            c_amt, b_amt = _d(raw_split.get('cash') or 0), _d(raw_split.get('bank') or 0)
+        if isinstance(raw_split, dict):
+            c_amt = _d(raw_split.get('cash_amount') if raw_split.get('cash_amount') is not None else (raw_split.get('cash') or 0))
+            b_amt = _d(raw_split.get('bank_amount') if raw_split.get('bank_amount') is not None else (raw_split.get('bank') or 0))
             if c_amt > 0: splits.append((resolve_leaf_account(cur, resolve_cash_account_by_currency(cur, curr), curr), c_amt))
             if b_amt > 0: splits.append((resolve_leaf_account(cur, raw_split.get('bank_account_id') or resolve_bank_account_by_currency(cur, curr), curr), b_amt))
     prim_acc = resolve_leaf_account(cur, resolve_receiving_account(cur, pay_method, curr), curr)
@@ -182,6 +182,7 @@ def return_pos_order_atomic(order_ref, payload=None):
             acc_base_cr = Decimal('0.0000')
             for ref_acc, ref_amt in refund_splits:
                 ref_base = (ref_amt * rate).quantize(DEC_4, rounding=ROUND_HALF_UP)
+                assert_sufficient_cash_balance(cur, ref_acc, ref_base)
                 acc_base_cr += ref_base
                 rev_lines.append((ref_acc, f"دائن - رد مبلغ مبيعات مرتجعة {order_no}", Decimal('0.0000'), ref_amt, Decimal('0.0000'), ref_base))
                 pv_no = get_next_sequence_number(cur, 'PV', fallback_prefix='PV-')
@@ -197,7 +198,7 @@ def return_pos_order_atomic(order_ref, payload=None):
             jv_ret_no = _insert_balanced_entry(cur, get_next_sequence_number(cur, 'JV', fallback_prefix='JV-'), return_date, f"قيد مرتجع مبيعات POS {order_no} ({reason})", rev_acc, cr_main, tot_amt, base_tot, 'POSReturn', order_id, curr, rate, reason, user_fk_id, rev_lines)
 
         if rem_amt > 0 and order.get('customer_id') and order['customer_id'] != 'CUST-GENERAL':
-            cur.execute("UPDATE public.customers SET current_balance = GREATEST(0.0, COALESCE(current_balance, 0.0) - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_rem, order['customer_id']))
+            cur.execute("UPDATE public.customers SET current_balance = COALESCE(current_balance, 0.0) - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_rem, order['customer_id']))
 
         jv_cogs_no = None
         if total_cogs > 0:

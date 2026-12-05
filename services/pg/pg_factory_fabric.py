@@ -26,7 +26,29 @@ def resolve_operating_warehouse(cur, warehouse_hint=None):
     return (w['id'], w['name']) if w else ('WH-WORKSHOP', 'معمل وورشة الخياطة')
 
 
+def _assert_not_customer_cmt(cur, order_label):
+    """Prevents issuing workshop inventory against Customer-Supplied Fabric (CUSTOMER_CMT) orders."""
+    lbl = clean_str(order_label)
+    if not lbl:
+        return
+    base = lbl.replace('PO-', '').replace('PRD-', '')
+    refs = list({lbl, f"PO-{base}", f"PRD-{base}", base})
+    cur.execute(
+        "SELECT id, production_order_no, material_source FROM production_orders "
+        "WHERE id = ANY(%s) OR production_order_no = ANY(%s) OR order_id = ANY(%s) LIMIT 1;",
+        (refs, refs, refs),
+    )
+    po = cur.fetchone()
+    mat_src = clean_str(po.get('material_source')).upper() if po else ''
+    if mat_src == 'CUSTOMER_CMT':
+        raise ValueError(
+            f"مخالفة عهدة قماش (CMT): لا يجوز صرف خامات من مخزون الورشة لأمر التشغيل "
+            f"{po.get('production_order_no') or lbl} لأن مصدر القماش هو عهدة العميل (CUSTOMER_CMT)."
+        )
+
+
 def deduct_fabric(cur, fabric_id, fabric_name, cut_qty, cut_unit, order_label, customer_name, child_name, warehouse_id=None, created_by=None, skip_cascade=False):
+    _assert_not_customer_cmt(cur, order_label)
     op_wh_id, op_wh_name = resolve_operating_warehouse(cur, warehouse_id)
     inv_row = None
     fabric_id_clean = clean_str(fabric_id)
@@ -137,6 +159,8 @@ def deduct_fabrics_batch(cur, fabrics_list, order_label, customer_name, child_na
         ),
     )
     for item in sorted_fabrics:
+        if clean_str(item.get('material_source') or item.get('source')).upper() == 'CUSTOMER_CMT':
+            raise ValueError('مخالفة عهدة قماش (CMT): لا يجوز صرف خامة من مخزون الورشة لبند مصدره عهدة العميل (CUSTOMER_CMT).')
         fid = item.get('fabric_id') or item.get('id') or item.get('inventory_id') or item.get('material_id') or ''
         fname = item.get('fabric_name') or item.get('name') or item.get('material_name') or ''
         qty = clean_num(item.get('cut_meters') or item.get('quantity') or item.get('qty') or item.get('cut_qty') or item.get('cut_quantity') or item.get('meters') or 0.0)

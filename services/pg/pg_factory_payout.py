@@ -1,12 +1,14 @@
-import datetime
 import logging
-import time
-import uuid
-from .db_pool import get_db_cursor, clean_num, clean_str, generate_id, today_str
-from .account_resolver import resolve_exchange_rate, resolve_account_id, resolve_labor_liability_account
+from .db_pool import get_db_cursor, clean_str, generate_id, today_str
+from .decimal_math import DEC_0, to_dec, resolve_base_currency
+from .account_resolver import (
+    resolve_exchange_rate, resolve_account_id, resolve_leaf_account, resolve_labor_liability_account,
+)
 from .pg_sequences import get_next_sequence_number
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
+from .pg_advances import settle_employee_advances_fifo
+from .journal_lines_helper import post_journal_entry_atomic
+from services.security import assert_period_open, assert_sufficient_cash_balance
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryPayout")
 
@@ -18,12 +20,15 @@ def post_tailor_payout_voucher(payload):
     commission_ids = data.get('commission_ids') or []
     account_id = clean_str(data.get('account_id') or 'ACC-101')
     payment_method = clean_str(data.get('payment_method') or 'Cash')
-    deductions = clean_num(data.get('deductions') or 0.0)
+    deductions = to_dec(data.get('deductions') or 0)
+    if deductions < DEC_0:
+        raise ValueError("قيمة الاستقطاعات لا يمكن أن تكون سالبة")
     notes = clean_str(data.get('notes') or '')
     created_by = clean_str(data.get('created_by') or 'المحاسب العام')
-    currency = clean_str(data.get('currency') or 'YER')
+    payout_date = clean_str(data.get('date') or data.get('payment_date')) or today_str()
 
     with get_db_cursor(commit=True) as cur:
+        assert_period_open(cur, payout_date)
         if commission_ids:
             cur.execute("""
                 SELECT prl.id, prl.worker_id as employee_id, prl.worker_name as employee_name,
@@ -62,25 +67,37 @@ def post_tailor_payout_voucher(payload):
             return {"success": False, "message": "لا توجد قطع معتمدة معلقة جاهزة للصرف لهذا الخياط"}
 
         target_ids = [r['id'] for r in unpaid_pieces]
-        gross_wage = sum(float(r.get('wage_amount') or 0.0) for r in unpaid_pieces)
+        gross_wage = sum((to_dec(r.get('wage_amount') or 0) for r in unpaid_pieces), DEC_0)
         total_pieces = sum(int(r.get('pieces_count') or 1) for r in unpaid_pieces)
         actual_emp_name = emp_name or unpaid_pieces[0]['employee_name']
         actual_emp_id = emp_id or unpaid_pieces[0].get('employee_id')
 
-        custom_amount = clean_num(data.get('amount'))
-        gross = custom_amount if custom_amount > 0 else gross_wage
-        net = gross - deductions
-        if net < 0:
+        custom_amount = to_dec(data.get('amount') or 0)
+        if custom_amount > gross_wage:
+            raise ValueError(
+                f"المبلغ المحدد ({float(custom_amount):,.2f}) يتجاوز إجمالي القطع المقفلة المعتمدة ({float(gross_wage):,.2f})"
+            )
+        gross = custom_amount if custom_amount > DEC_0 else gross_wage
+        net = to_dec(gross - deductions)
+        if net < DEC_0:
             return {"success": False, "message": "صافي المبلغ المصروف لا يمكن أن يكون سالباً"}
 
-        rate = resolve_exchange_rate(cur, currency, 1.0)
-        base_net = net * rate
-        base_gross = gross * rate
-        base_deductions = deductions * rate
+        base_curr = resolve_base_currency(cur)
+        currency = clean_str(data.get('currency') or base_curr)
+        rate = to_dec(resolve_exchange_rate(cur, currency, 1.0))
+        rate = rate if rate > DEC_0 else to_dec(1)
+        base_gross = to_dec(gross * rate)
+        base_deductions = to_dec(deductions * rate)
+        base_net = to_dec(base_gross - base_deductions)
 
-        credit_acc = resolve_account_id(cur, account_id, 'ACC-101-1')
-        payable_acc = resolve_labor_liability_account(cur, 'ACC-203')
-        advance_acc = resolve_account_id(cur, 'ACC-107', 'ACC-107')
+        credit_acc = resolve_leaf_account(cur, resolve_account_id(cur, account_id, 'ACC-101-1', currency=currency), currency)
+        payable_acc = resolve_leaf_account(cur, resolve_labor_liability_account(cur, 'ACC-203'), currency)
+        advance_acc = resolve_leaf_account(cur, resolve_account_id(cur, 'ACC-107', 'ACC-107'), currency)
+
+        if net > DEC_0:
+            assert_sufficient_cash_balance(cur, credit_acc, base_net)
+        if deductions > DEC_0:
+            settle_employee_advances_fifo(cur, actual_emp_id, actual_emp_name, deductions)
 
         pay_no = get_next_sequence_number(cur, 'PV', fallback_prefix='PV-')
         pay_id = pay_no
@@ -90,21 +107,23 @@ def post_tailor_payout_voucher(payload):
             INSERT INTO payments (
                 id, payment_no, payment_type, date, amount, currency,
                 exchange_rate, base_amount, party_name, payment_method, account_id, notes, status, created_at, target_account_id
-            ) VALUES (%s, %s, 'Payment', CURRENT_DATE, %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', CURRENT_TIMESTAMP, %s);
-        """, (pay_id, pay_no, net, currency, rate, base_net, actual_emp_name, payment_method, credit_acc, pay_notes, payable_acc))
+            ) VALUES (%s, %s, 'Payment', %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', CURRENT_TIMESTAMP, %s);
+        """, (pay_id, pay_no, payout_date, net, currency, rate, base_net, actual_emp_name, payment_method, credit_acc, pay_notes, payable_acc))
 
         jv_id = generate_id("JV")
         jv_no = f"JV-PAYOUT-{pay_no}"
         jv_lines = [
-            (payable_acc, f"إقفال مستحقات ({total_pieces}) قطعة للخياط {actual_emp_name}", gross, 0.0, base_gross, 0.0),
-            (credit_acc, f"صرف نقدي للخياط {actual_emp_name} سند {pay_no}", 0.0, net, 0.0, base_net),
+            (payable_acc, f"إقفال مستحقات ({total_pieces}) قطعة للخياط {actual_emp_name}", gross, DEC_0, base_gross, DEC_0),
         ]
-        if deductions > 0:
-            jv_lines.append((advance_acc, f"خصم سلفة/جزاءات للخياط {actual_emp_name}", 0.0, deductions, 0.0, base_deductions))
+        if net > DEC_0:
+            jv_lines.append((credit_acc, f"صرف نقدي للخياط {actual_emp_name} سند {pay_no}", DEC_0, net, DEC_0, base_net))
+        if deductions > DEC_0:
+            jv_lines.append((advance_acc, f"خصم سلفة/جزاءات للخياط {actual_emp_name}", DEC_0, deductions, DEC_0, base_deductions))
         post_journal_entry_atomic(
-            cur, entry_id=jv_id, entry_no=jv_no,
+            cur, entry_id=jv_id, entry_no=jv_no, entry_date=payout_date,
             description=f"قيد صرف وإقفال مستحقات الخياط: {actual_emp_name} بموجب سند {pay_no}",
-            debit_account_id=payable_acc, credit_account_id=credit_acc, amount=gross, base_amount=base_gross,
+            debit_account_id=payable_acc, credit_account_id=(credit_acc if net > DEC_0 else advance_acc),
+            amount=gross, base_amount=base_gross,
             ref_type='TailorPayout', ref_id=pay_id, currency=currency, exchange_rate=rate, notes=pay_notes, lines=jv_lines,
         )
         refresh_chart_balances_atomic(cur)
@@ -123,7 +142,7 @@ def post_tailor_payout_voucher(payload):
 
         return {
             "success": True,
-            "message": f"تم إصدار سند الصرف {pay_no} وترحيله محاسبياً بنجاح ✅",
+            "message": f"تم إصدار سند الصرف {pay_no} وترحيله محاسبياً بنجاح ",
             "voucher": {
                 "id": pay_id,
                 "voucher_no": pay_no,
@@ -131,13 +150,13 @@ def post_tailor_payout_voucher(payload):
                 "employee_name": actual_emp_name,
                 "employee_id": actual_emp_id,
                 "pieces_count": total_pieces,
-                "gross_amount": gross,
-                "deductions": deductions,
-                "net_amount": net,
+                "gross_amount": float(gross),
+                "deductions": float(deductions),
+                "net_amount": float(net),
                 "currency": currency,
                 "account_id": credit_acc,
                 "payment_method": payment_method,
-                "date": str(datetime.date.today()),
+                "date": payout_date,
                 "created_by": created_by,
                 "pieces": [
                     {
@@ -148,8 +167,8 @@ def post_tailor_payout_voucher(payload):
                         "stage": p.get('stage'),
                         "pieces_count": p.get('pieces_count') or 1,
                         "production_type": p.get('production_type') or 'custom',
-                        "wage_amount": float(p.get('wage_amount') or 0.0)
+                        "wage_amount": float(to_dec(p.get('wage_amount') or 0)),
                     } for p in unpaid_pieces
-                ]
-            }
+                ],
+            },
         }

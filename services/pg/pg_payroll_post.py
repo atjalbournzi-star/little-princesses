@@ -155,11 +155,11 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
     tag = ' [صرف مجمع]' if is_bulk else ' [تم الصرف]'
     if pr_row:
         p_id = pr_row['id']
-        cur.execute("UPDATE payroll SET status = 'تم الصرف ', basic_salary = %s, allowances = %s, deductions = %s, pieces_count = %s, payment_date = CURRENT_DATE, notes = COALESCE(notes, '') || %s WHERE id = %s;", (base_val, bonus_col, eff_ded, real_piece_cnt, tag, p_id))
+        cur.execute("UPDATE payroll SET status = 'تم الصرف', basic_salary = %s, allowances = %s, deductions = %s, pieces_count = %s, payment_date = CURRENT_DATE, notes = COALESCE(notes, '') || %s WHERE id = %s;", (base_val, bonus_col, eff_ded, real_piece_cnt, tag, p_id))
     else:
         p_id = p_id or generate_id("PAY")
         p_no = f"PR-{month.replace('-', '')}-{uuid.uuid4().hex[:4].upper()}"
-        cur.execute("INSERT INTO payroll (id, payroll_no, employee_id, employee_name, month, type, pieces_count, basic_salary, allowances, deductions, currency, payment_date, status, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, 'تم الصرف ', %s);", (p_id, p_no, emp_id, emp_name, month, emp_type, real_piece_cnt, base_val, bonus_col, eff_ded, curr, tag.strip()))
+        cur.execute("INSERT INTO payroll (id, payroll_no, employee_id, employee_name, month, type, pieces_count, basic_salary, allowances, deductions, currency, payment_date, status, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, 'تم الصرف', %s);", (p_id, p_no, emp_id, emp_name, month, emp_type, real_piece_cnt, base_val, bonus_col, eff_ded, curr, tag.strip()))
 
     pay_id, pay_no = generate_id("PAY"), f"PAY-SAL-{int(time.time())}-{uuid.uuid4().hex[:4].upper()}"
     pay_desc = f"صرف {'مسير مجمع' if is_bulk else 'راتب'} شهر {month} للموظف: {emp_name}"
@@ -180,7 +180,7 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
 
     if locked_ids:
         cur.execute("UPDATE piece_rate_logs SET payment_status = 'paid', paid_at = CURRENT_TIMESTAMP, voucher_no = %s WHERE id = ANY(%s) AND paid_at IS NULL;", (pay_no, locked_ids))
-    cur.execute("UPDATE tailor_commissions SET paid_at = CURRENT_TIMESTAMP, payout_voucher_no = %s WHERE (employee_id = %s OR employee_name = %s) AND status = 'Approved' AND paid_at IS NULL AND (completed_at IS NULL OR to_char(completed_at, 'YYYY-MM') <= %s);", (pay_no, emp_id, emp_name, month))
+    cur.execute("UPDATE tailor_commissions SET status = 'Paid', paid_at = CURRENT_TIMESTAMP, payout_voucher_no = %s WHERE (employee_id = %s OR employee_name = %s) AND status = 'Approved' AND paid_at IS NULL AND (completed_at IS NULL OR to_char(completed_at, 'YYYY-MM') <= %s);", (pay_no, emp_id, emp_name, month))
 
     return {
         "id": p_id, "emp_name": emp_name, "emp_id": emp_id, "net": float(net), "gross": float(gross),
