@@ -9,6 +9,7 @@ import time
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
+from flask import g, has_request_context
 from config import get_database_url
 
 _POOL = None
@@ -75,14 +76,23 @@ def _acquire_marketing_conn():
 
 
 @contextmanager
-def get_marketing_cursor(commit: bool = False):
+def get_marketing_cursor(commit: bool = False, tenant_id: str = None):
     pool, conn = _acquire_marketing_conn()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute("SET search_path TO marketing;")
+            tid = (
+                str(tenant_id).strip() if tenant_id is not None
+                else (str(getattr(g, 'tenant_id', None) or '').strip() if has_request_context()
+                      else (os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip())
+            )
+            cur.execute("SET LOCAL search_path TO marketing;")
+            cur.execute("SET LOCAL ROLE lp_app_tenant;")
+            cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tid,))
             yield cur
         if commit:
             conn.commit()
+        else:
+            conn.rollback()
     except Exception:
         try:
             conn.rollback()
@@ -94,6 +104,18 @@ def get_marketing_cursor(commit: bool = False):
             pool.putconn(conn)
         except Exception:
             pass
+
+
+def resolve_webhook_tenant_config(tenant_ref: str = None) -> dict:
+    """Resolves per-tenant webhook HMAC secret via SECURITY DEFINER before write tx."""
+    ref = str(tenant_ref or '').strip() or (os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip()
+    with get_marketing_cursor(commit=False, tenant_id='') as cur:
+        cur.execute(
+            "SELECT tenant_id, tenant_slug, webhook_secret, verify_token, is_active "
+            "FROM marketing.fn_resolve_webhook_config(%s);", (ref,)
+        )
+        row = cur.fetchone()
+        return dict(row) if row else None
 
 def fetch_marketing_rows(sql: str, params=None) -> list:
     with get_marketing_cursor(commit=False) as cur:

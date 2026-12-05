@@ -28,7 +28,10 @@ def _load_service_private_key_pem() -> str:
     raise RuntimeError('Service JWT private key not configured (SERVICE_JWT_PRIVATE_KEY_PEM / PATH)')
 
 
-def _mint_service_jwt() -> str:
+def _mint_service_jwt(tenant_id: str) -> str:
+    tid = str(tenant_id or '').strip()
+    if not tid or tid.lower() == 'default':
+        raise ValueError('Valid tenant_id is required to mint studio Service JWT')
     now = int(time.time())
     priv_pem = _load_service_private_key_pem()
     priv = serialization.load_pem_private_key(priv_pem.encode('utf-8'), password=None)
@@ -42,6 +45,7 @@ def _mint_service_jwt() -> str:
         'aud': 'erp-core',
         'sub': 'svc:measurement-studio',
         'svc': 'measurement-studio',
+        'tid': tid,
         'scopes': ['atelier:measurements:sync'],
         'token_type': 'service',
         'iat': now,
@@ -66,7 +70,7 @@ def sync_measurements_to_erp_core(
     """
     idem = (idempotency_key or '').strip() or f"studio-sync-{session_id or order_id}-{hashlib.sha256(json.dumps(measurements_data or [], sort_keys=True, default=str).encode('utf-8')).hexdigest()[:12]}"
     corr = (correlation_id or '').strip() or uuid.uuid4().hex
-    token = _mint_service_jwt()
+    token = _mint_service_jwt(tenant_id)
     endpoint = f"{get_erp_core_url()}/api/v1/internal/atelier/measurements-sync"
     body = json.dumps({
         'order_id': order_id,
@@ -84,7 +88,6 @@ def sync_measurements_to_erp_core(
             'Idempotency-Key': idem,
             'X-Correlation-ID': corr,
             'X-User-Id': str(user_id or 'svc:measurement-studio'),
-            'X-Tenant-ID': str(tenant_id or 'default'),
         },
     )
     try:

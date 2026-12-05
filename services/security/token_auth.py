@@ -43,7 +43,7 @@ def generate_auth_token(user_dict: dict, max_age: int = DEFAULT_MAX_AGE_SECONDS)
     uid = str(user_dict.get('id') or '')
     username = str(user_dict.get('username') or '')
     role = str(user_dict.get('role') or 'data_entry')
-    tenant_id = str(user_dict.get('tenant_id') or os.environ.get('DEFAULT_TENANT_ID') or 'default')
+    tenant_id = str(user_dict.get('tenant_id') or os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip()
     claims = {
         'iss': JWT_ISSUER,
         'aud': JWT_AUDIENCE,
@@ -70,15 +70,18 @@ def generate_service_token(
     scopes: list,
     audience: str = 'erp-core',
     ttl_seconds: int = DEFAULT_SERVICE_TTL_SECONDS,
+    tenant_id: str = None,
 ) -> str:
-    """Issues a short-lived RS256 Service JWT for internal service-to-service calls."""
+    """Issues a short-lived RS256 Service JWT with signed tid claim for S2S calls."""
     now = int(time.time())
     svc = str(service_name or 'internal-service').strip()
+    tid = str(tenant_id or os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip()
     claims = {
         'iss': JWT_ISSUER,
         'aud': audience,
         'sub': f'svc:{svc}',
         'svc': svc,
+        'tid': tid,
         'scopes': list(scopes or []),
         'token_type': 'service',
         'iat': now,

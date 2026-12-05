@@ -4,13 +4,34 @@
 from .db_pool import get_db_cursor
 from .pg_audit import log_audit_event
 from .domain_predicates import is_primary_admin_user
+from services.security.tenant_context import DEFAULT_TENANT_ID
 
 
-def authenticate_user_tx(username, password, ip_addr, *, verify_fn, is_legacy_fn, hash_fn, enrich_fn):
-    """Verifies user credentials, upgrades legacy hashes, and logs audit events atomically."""
-    with get_db_cursor(commit=True) as cur:
+def resolve_active_tenant(tenant_ref=None):
+    """Pre-auth read-only lookup resolving tenant id/subdomain against public.tenants."""
+    ref = str(tenant_ref or '').strip() or DEFAULT_TENANT_ID
+    with get_db_cursor(commit=False, system_bypass=True) as cur:
         cur.execute(
-            "SELECT id, username, password_hash, role, full_name, is_active "
+            "SELECT id, name, subdomain, plan, currency, status, is_active "
+            "FROM public.tenants "
+            "WHERE (id = %s OR LOWER(subdomain) = LOWER(%s)) "
+            "  AND COALESCE(is_active, TRUE) = TRUE "
+            "  AND LOWER(COALESCE(status, 'active')) = 'active' LIMIT 1;",
+            (ref, ref),
+        )
+        row = cur.fetchone()
+        return dict(row) if row else None
+
+
+def authenticate_user_tx(username, password, ip_addr, *, verify_fn, is_legacy_fn, hash_fn, enrich_fn, tenant_ref=None):
+    """Verifies user credentials inside tenant RLS transaction and signs tenant_id into JWT."""
+    tenant = resolve_active_tenant(tenant_ref)
+    if not tenant:
+        return 401, {'success': False, 'message': 'رمز الشركة غير صحيح أو غير نشط'}
+    tid = str(tenant['id']).strip()
+    with get_db_cursor(commit=True, tenant_id=tid) as cur:
+        cur.execute(
+            "SELECT id, username, password_hash, role, full_name, is_active, tenant_id "
             "FROM public.users WHERE LOWER(username) = LOWER(%s) LIMIT 1;",
             (username,),
         )
@@ -34,6 +55,8 @@ def authenticate_user_tx(username, password, ip_addr, *, verify_fn, is_legacy_fn
             cur.execute("UPDATE public.users SET password_hash = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (upgraded, user_dict['id']))
 
         user_dict.pop('password_hash', None)
+        user_dict['tenant_id'] = str(user_dict.get('tenant_id') or tid).strip()
+        user_dict['tenant_subdomain'] = tenant.get('subdomain') or ''
         user_dict, token = enrich_fn(user_dict)
         log_audit_event('AUTH', user_dict['id'], 'LOGIN_SUCCESS', user_id=user_dict['id'], ip_address=ip_addr, details=f"تسجيل دخول ناجح للمستخدم {user_dict['username']}", cur=cur)
         return 200, {

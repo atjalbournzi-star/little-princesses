@@ -7,6 +7,7 @@ import uuid
 from flask import request, jsonify, g
 from .rbac import resolve_request_user, normalize_role, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY
 from .token_auth import verify_service_token
+from .tenant_context import is_valid_tenant_id
 from .error_translator import ForbiddenRoleError, UnauthorizedError
 
 SAFE_ROOT_FILES = {
@@ -114,7 +115,7 @@ def is_safe_static_path(rel_path: str) -> bool:
 def enforce_api_authentication():
     """Flask before_request hook requiring a valid signed token on all /api/* and /save routes."""
     g.correlation_id = (request.headers.get('X-Correlation-ID') or '').strip() or uuid.uuid4().hex
-    g.tenant_id = (request.headers.get('X-Tenant-ID') or '').strip() or 'default'
+    g.tenant_id = None
     if request.method == 'OPTIONS':
         return None
     path = request.path or ''
@@ -134,9 +135,13 @@ def enforce_api_authentication():
         if auth_header.startswith('Bearer '):
             svc_claims = verify_service_token(auth_header.split(' ', 1)[1].strip())
             if svc_claims:
+                svc_tid = str(svc_claims.get('tid') or '').strip()
+                if not is_valid_tenant_id(svc_tid):
+                    return jsonify({'success': False, 'error': 'Service JWT missing valid tid claim'}), 403
+                g.tenant_id = svc_tid
                 g.service_claims = svc_claims
                 g.user_id = (request.headers.get('X-User-Id') or svc_claims.get('sub') or 'svc').strip()
-                request.active_user = {'id': g.user_id, 'role': 'service', 'service': svc_claims.get('svc'), 'is_active': True}
+                request.active_user = {'id': g.user_id, 'role': 'service', 'service': svc_claims.get('svc'), 'tenant_id': svc_tid, 'is_active': True}
                 return None
     user = resolve_request_user(request)
     if not user:
@@ -145,9 +150,13 @@ def enforce_api_authentication():
             'error': 'يرجى تسجيل الدخول للوصول إلى هذا المورد',
             'message': 'يرجى تسجيل الدخول للوصول إلى هذا المورد'
         }), 401
+    user_tid = str(user.get('tenant_id') or '').strip()
+    if not is_valid_tenant_id(user_tid):
+        return jsonify({'success': False, 'error': 'Missing tenant context in signed token'}), 401
     request.active_user = user
     g.user = user
     g.user_id = user.get('id')
+    g.tenant_id = user_tid
     return None
 
 

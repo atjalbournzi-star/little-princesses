@@ -45,10 +45,10 @@ def list_webhooks(limit: int = 100) -> list:
         return [dict(r) for r in (cur.fetchall() or [])]
 
 
-def record_webhook_event(platform: str, event_type: str, payload: dict, idempotency_key: str) -> dict:
-    """Atomically records an incoming webhook event with unique idempotency_key."""
+def record_webhook_event(platform: str, event_type: str, payload: dict, idempotency_key: str, tenant_id: str = None) -> dict:
+    """Atomically records an incoming webhook event scoped to verified tenant_id."""
     event_id = f"EVT-{int(time.time() * 1000)}"
-    with get_marketing_cursor(commit=True) as cur:
+    with get_marketing_cursor(commit=True, tenant_id=tenant_id) as cur:
         cur.execute("""
             INSERT INTO marketing.raw_platform_events (
                 event_id, platform, event_type, payload, status, idempotency_key

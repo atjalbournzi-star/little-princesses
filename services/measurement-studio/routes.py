@@ -111,7 +111,7 @@ def approve_session():
             idempotency_key=getattr(g, 'idempotency_key', ''),
             correlation_id=getattr(g, 'correlation_id', ''),
             user_id=(getattr(g, 'user', None) or {}).get('id'),
-            tenant_id=getattr(g, 'tenant_id', 'default'),
+            tenant_id=getattr(g, 'tenant_id', None),
         )
         sync_ok = isinstance(sync_result, dict) and sync_result.get('success') is True
         if not sync_ok:

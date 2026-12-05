@@ -16,7 +16,7 @@ def run_f3_opening_balances_and_trial_balance():
     with get_db_cursor(commit=False) as cur:
         fx = get_live_fixtures(cur)
 
-    with get_db_cursor(commit=True) as cur:
+    with get_db_cursor(commit=True, system_bypass=True) as cur:
         tbls = existing_operational_tables(cur)
         if tbls:
             cur.execute("TRUNCATE TABLE " + ", ".join(f"public.{t}" for t in tbls) + " RESTART IDENTITY CASCADE;")

@@ -10,6 +10,7 @@ import psycopg2
 import psycopg2.pool
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
+from flask import g, has_request_context
 from config import get_database_url
 
 _POOL = None
@@ -71,12 +72,20 @@ def _checkout_verified_conn(max_tries=3):
 
 
 @contextmanager
-def get_studio_cursor(commit=False):
+def get_studio_cursor(commit=False, tenant_id=None):
     p, conn = _checkout_verified_conn()
     broken = False
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute("SET search_path TO studio;")
+            if tenant_id is not None:
+                tid = str(tenant_id).strip()
+            elif has_request_context():
+                tid = str(getattr(g, 'tenant_id', None) or '').strip()
+            else:
+                tid = (os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip()
+            cur.execute("SET LOCAL search_path TO studio;")
+            cur.execute("SET LOCAL ROLE lp_app_tenant;")
+            cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tid,))
             yield cur
         if commit:
             conn.commit()

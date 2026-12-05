@@ -63,7 +63,8 @@ def add_expense(payload):
     att_name = clean_str(data.get('attachment_name') or '')
     ref_no = clean_str(data.get('reference_no') or data.get('invoice_no') or '')
     att_url = clean_str(data.get('attachment_url') or data.get('receipt_b64') or att_name)
-    branch_id, tenant_id = clean_str(data.get('branch_id') or 'BR-01'), clean_str(data.get('tenant_id') or 'TENANT-01')
+    from services.security.tenant_context import get_current_tenant_id
+    branch_id, tenant_id = clean_str(data.get('branch_id') or 'BR-01'), get_current_tenant_id()
     status = clean_str(data.get('status') or 'draft').lower()
     if status not in ('draft', 'posted', 'rejected'):
         status = 'draft'

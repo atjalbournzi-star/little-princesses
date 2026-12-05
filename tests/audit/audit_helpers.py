@@ -110,7 +110,7 @@ def restore_clean_state(snap):
 
 
 def _restore_clean_state_once(snap):
-    with get_db_cursor(commit=True) as cur:
+    with get_db_cursor(commit=True, system_bypass=True) as cur:
         tbls = existing_operational_tables(cur)
         if tbls:
             joined = ", ".join(f"public.{t}" for t in tbls)
@@ -181,7 +181,7 @@ def get_live_fixtures(cur):
     }
 
 def clean_operational_tables():
-    with get_db_cursor(commit=True) as cur:
+    with get_db_cursor(commit=True, system_bypass=True) as cur:
         tbls = existing_operational_tables(cur)
         if tbls:
             cur.execute("TRUNCATE TABLE " + ", ".join(f"public.{t}" for t in tbls) + " RESTART IDENTITY CASCADE;")
