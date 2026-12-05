@@ -4,13 +4,8 @@
 
 from flask import Blueprint, request, jsonify
 from services.security import (
-    get_fiscal_periods,
-    toggle_fiscal_period,
-    idempotent_op,
-    require_roles,
-    ROLE_ADMIN,
-    ROLE_ACCOUNTANT,
-    translate_shield_error,
+    get_fiscal_periods, toggle_fiscal_period, idempotent_op, require_roles,
+    ROLE_ADMIN, ROLE_ACCOUNTANT, translate_shield_error, ROLES_FINANCE,
 )
 
 periods_bp = Blueprint('periods_bp', __name__)
@@ -29,6 +24,7 @@ def audit_integrity():
 
 
 @periods_bp.route('/api/accounting/periods', methods=['GET'])
+@require_roles(*ROLES_FINANCE)
 def list_periods():
     try:
         data = get_fiscal_periods()

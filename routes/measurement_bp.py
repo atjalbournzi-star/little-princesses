@@ -4,13 +4,14 @@
 
 from flask import Blueprint, request, jsonify
 import pg_service
-from services.security import translate_shield_error
+from services.security import translate_shield_error, require_roles, ROLES_ALL, ROLES_STAFF
 
 measurement_bp = Blueprint('measurement_bp', __name__)
 
 
 @measurement_bp.route('/api/measurements/studio/save', methods=['POST'])
 @measurement_bp.route('/api/measurements/save', methods=['POST'])
+@require_roles(*ROLES_ALL)
 def save_studio_session():
     try:
         data = request.get_json(silent=True) or {}
@@ -26,6 +27,7 @@ def save_studio_session():
 
 
 @measurement_bp.route('/api/measurements/studio/recent', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def get_recent_sessions():
     try:
         limit = int(request.args.get('limit', 20))
@@ -37,6 +39,7 @@ def get_recent_sessions():
 
 
 @measurement_bp.route('/api/measurements/studio/<order_id>', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def get_session_by_path(order_id):
     try:
         res = pg_service.get_measurement_session_by_order(order_id)
@@ -49,6 +52,7 @@ def get_session_by_path(order_id):
 
 
 @measurement_bp.route('/api/measurements/studio', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def get_session_by_query():
     try:
         order_param = request.args.get('order') or request.args.get('order_id') or request.args.get('id')
@@ -65,6 +69,7 @@ def get_session_by_query():
 
 @measurement_bp.route('/api/measurements/studio/approve', methods=['POST'])
 @measurement_bp.route('/api/measurements/approve', methods=['POST'])
+@require_roles(*ROLES_STAFF)
 def approve_session():
     try:
         data = request.get_json(silent=True) or {}
@@ -80,6 +85,7 @@ def approve_session():
 
 
 @measurement_bp.route('/api/measurements/studio/detect-a4-subpixel', methods=['POST'])
+@require_roles(*ROLES_ALL)
 def detect_a4_subpixel():
     try:
         import base64

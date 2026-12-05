@@ -12,7 +12,7 @@ import { tenantAPI } from '../services/api/authApi.js';
 import { fetchSyncStatus, settingsAPI } from '../services/api/systemApi.js';
 import { BrandService } from '../services/brandService.js';
 import { CurrencyService } from '../services/currencyService.js';
-import { ROLES } from '../config/rbac.js';
+import { ROLES, ORDER_CREATOR_ROLES, normalizeRole } from '../config/rbac.js';
 
 /**
  * ============================================================================
@@ -156,7 +156,7 @@ export function Header({
   const tabMetadata = useMemo(() => utils.getTabMetadata(activeTab), [activeTab]);
   const totalAlerts = (watchdogData?.urgent_count || 0) + (watchdogData?.fittings_today_count || 0) + (watchdogData?.alterations_pending_count || 0);
 
-  const canCreateOrder = [ROLES.ADMIN, ROLES.DATA_ENTRY, ROLES.SALES_REP, 'cashier'].includes(userRole);
+  const canCreateOrder = ORDER_CREATOR_ROLES.includes(normalizeRole(userRole));
 
   return (
     <header className="lp-top-header h-16 shrink-0 z-20 bg-gradient-to-r from-pink-600 to-fuchsia-700 border-b border-white/15 px-4 md:px-6 flex items-center justify-between shadow-[0_1px_4px_rgba(0,0,0,0.02)] transition-colors" dir="rtl">

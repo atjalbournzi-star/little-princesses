@@ -61,3 +61,11 @@ def json_counted_list(fetcher):
         return jsonify({'success': True, 'data': rows, 'count': len(rows)}), 200
     except Exception as e:
         return api_error(e, {'data': []})
+
+def run_status_post(handler):
+    """Executes a POST handler returning {success: bool} with 200/400 status."""
+    try:
+        res = handler(request.get_json(silent=True) or {})
+        return jsonify(res), (200 if res.get('success') else 400)
+    except Exception as exc:
+        return api_error(exc)

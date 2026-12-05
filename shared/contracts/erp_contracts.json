@@ -12,9 +12,24 @@
     "standard_rate": "0.1500",
     "standard_rate_num": 0.15,
     "categories": [
-      { "value": "EXEMPT", "label": "معفى (0%)", "short": "معفى 0%", "rate": 0 },
-      { "value": "STANDARD", "label": "خاضع (15%)", "short": "VAT 15%", "rate": 0.15 },
-      { "value": "ZERO_RATED", "label": "صفري (0%)", "short": "صفري 0%", "rate": 0 }
+      {
+        "value": "EXEMPT",
+        "label": "معفى (0%)",
+        "short": "معفى 0%",
+        "rate": 0
+      },
+      {
+        "value": "STANDARD",
+        "label": "خاضع (15%)",
+        "short": "VAT 15%",
+        "rate": 0.15
+      },
+      {
+        "value": "ZERO_RATED",
+        "label": "صفري (0%)",
+        "short": "صفري 0%",
+        "rate": 0
+      }
     ],
     "aliases": {
       "STANDARD": "STANDARD",
@@ -35,7 +50,119 @@
       "صفرية": "ZERO_RATED"
     }
   },
-  "cheque_statuses": ["Received", "Deposited", "Cleared", "Bounced"],
-  "bank_recon_statuses": ["Draft", "Reconciled"],
-  "bank_statement_line_types": ["Transaction", "Bank_Fee", "Bank_Interest"]
+  "cheque_statuses": [
+    "Received",
+    "Deposited",
+    "Cleared",
+    "Bounced"
+  ],
+  "bank_recon_statuses": [
+    "Draft",
+    "Reconciled"
+  ],
+  "bank_statement_line_types": [
+    "Transaction",
+    "Bank_Fee",
+    "Bank_Interest"
+  ],
+  "module_permissions": {
+    "dashboard": [
+      "admin",
+      "accountant",
+      "workshop_manager",
+      "data_entry",
+      "sales_rep"
+    ],
+    "customers": [
+      "admin",
+      "data_entry",
+      "sales_rep"
+    ],
+    "orders": [
+      "admin",
+      "data_entry",
+      "sales_rep"
+    ],
+    "products": [
+      "admin",
+      "workshop_manager"
+    ],
+    "factory": [
+      "admin",
+      "workshop_manager",
+      "tailor"
+    ],
+    "measurement": [
+      "admin",
+      "workshop_manager",
+      "data_entry",
+      "sales_rep",
+      "accountant",
+      "tailor"
+    ],
+    "inventory": [
+      "admin",
+      "workshop_manager"
+    ],
+    "purchases": [
+      "admin",
+      "accountant"
+    ],
+    "accounts": [
+      "admin",
+      "accountant"
+    ],
+    "vouchers": [
+      "admin",
+      "accountant"
+    ],
+    "expenses": [
+      "admin",
+      "accountant"
+    ],
+    "journal": [
+      "admin",
+      "accountant"
+    ],
+    "fixed_assets": [
+      "admin",
+      "accountant"
+    ],
+    "treasury_ops": [
+      "admin",
+      "accountant"
+    ],
+    "reports": [
+      "admin",
+      "accountant"
+    ],
+    "marketing": [
+      "admin",
+      "data_entry",
+      "sales_rep"
+    ],
+    "hr": [
+      "admin"
+    ],
+    "feedback": [
+      "admin",
+      "workshop_manager"
+    ],
+    "settings": [
+      "admin",
+      "accountant"
+    ]
+  },
+  "action_permissions": {
+    "customers:create": [
+      "admin",
+      "data_entry",
+      "sales_rep"
+    ],
+    "orders:create": [
+      "admin",
+      "data_entry",
+      "sales_rep"
+    ]
+  }
 }

@@ -7,7 +7,8 @@ from flask import Blueprint, request, jsonify, send_from_directory
 from werkzeug.utils import secure_filename
 import pg_service
 from services.security import (
-    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, translate_shield_error
+    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT,
+    ROLE_WORKSHOP_MANAGER, translate_shield_error, ROLES_STAFF, ROLES_SALES_FIN,
 )
 
 ready_products_bp = Blueprint('ready_products_bp', __name__)
@@ -83,6 +84,7 @@ def create_ready_product_route():
 
 
 @ready_products_bp.route('/api/pos/catalog', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def get_pos_catalog_route():
     try:
         data = pg_service.get_pos_catalog(request.args.to_dict())
@@ -93,6 +95,7 @@ def get_pos_catalog_route():
 
 
 @ready_products_bp.route('/api/pos/barcode/<path:barcode>', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def lookup_pos_barcode_route(barcode):
     try:
         item = pg_service.lookup_pos_barcode(barcode)
@@ -105,6 +108,7 @@ def lookup_pos_barcode_route(barcode):
 
 
 @ready_products_bp.route('/api/pos/orders/<path:order_ref>/items', methods=['GET'])
+@require_roles(*ROLES_SALES_FIN)
 def get_pos_order_items_route(order_ref):
     try:
         items = pg_service.get_pos_order_items(order_ref)

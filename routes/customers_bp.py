@@ -5,18 +5,15 @@
 from flask import Blueprint, request, jsonify
 import pg_service
 from services.security import (
-    idempotent_op,
-    require_roles,
-    ROLE_ADMIN,
-    ROLE_DATA_ENTRY,
-    ROLE_SALES_REP,
-    translate_shield_error,
+    idempotent_op, require_roles, ROLE_ADMIN, ROLE_DATA_ENTRY, ROLE_SALES_REP,
+    translate_shield_error, ROLE_WORKSHOP_MANAGER, ROLES_STAFF, ROLES_SALES_FIN,
 )
 
 customers_bp = Blueprint('customers_bp', __name__)
 
 @customers_bp.route('/api/customers/metadata', methods=['GET'])
 @customers_bp.route('/api/crm/customers/metadata', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def customer_portal_metadata():
     try:
         meta = pg_service.get_customer_portal_metadata()
@@ -28,6 +25,7 @@ def customer_portal_metadata():
 
 @customers_bp.route('/api/customers/stats', methods=['GET'])
 @customers_bp.route('/api/crm/customers/stats', methods=['GET'])
+@require_roles(*ROLES_SALES_FIN)
 def customer_kpi_stats():
     try:
         curr = request.args.get('currency') or request.args.get('currency_code')
@@ -40,6 +38,7 @@ def customer_kpi_stats():
 @customers_bp.route('/api/customers', methods=['GET'])
 @customers_bp.route('/api/customers/list', methods=['GET'])
 @customers_bp.route('/api/crm/customers', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def list_customers():
     try: customers = pg_service.get_customers()
     except Exception: customers = []
@@ -47,6 +46,7 @@ def list_customers():
 
 @customers_bp.route('/api/customers/<customer_id>', methods=['GET'])
 @customers_bp.route('/api/crm/customers/<customer_id>', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def get_customer_detail(customer_id):
     try:
         cust = pg_service.get_customer_by_id(customer_id)
@@ -114,6 +114,7 @@ def delete_customer(customer_id=None):
 
 @customers_bp.route('/api/crm/customers/<customer_id>/tracking', methods=['GET'])
 @customers_bp.route('/api/customers/<customer_id>/tracking', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def customer_tracking(customer_id):
     try:
         data = pg_service.get_customer_order_tracking(customer_id)
@@ -123,6 +124,7 @@ def customer_tracking(customer_id):
         return jsonify({'success': False, 'error': msg, 'message': msg}), code
 
 @customers_bp.route('/api/crm/customers/confirm-fitting', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP)
 def confirm_fitting():
     try:
         data = request.get_json(silent=True) or {}

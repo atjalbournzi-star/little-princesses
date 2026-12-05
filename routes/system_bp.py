@@ -4,7 +4,10 @@
 
 from flask import Blueprint, request, jsonify, send_file
 import pg_service
-from services.security import idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, translate_shield_error
+from services.security import (
+    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT,
+    translate_shield_error, ROLES_ALL, ROLES_STAFF, ROLES_FINANCE,
+)
 from services.pg.pg_backup_service import get_backups_list, get_backup_file_for_export, verify_and_restore_backup
 
 system_bp = Blueprint('system_bp', __name__)
@@ -16,6 +19,7 @@ def health_check():
 
 @system_bp.route('/api/dashboard/stats', methods=['GET'])
 @system_bp.route('/api/stats', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def dashboard_stats():
     try: data = pg_service.get_dashboard_stats()
     except Exception:
@@ -29,6 +33,7 @@ def dashboard_stats():
 
 @system_bp.route('/api/settings', methods=['GET'])
 @system_bp.route('/api/system/settings', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def get_settings():
     try: return jsonify({'success': True, **pg_service.get_system_settings()}), 200
     except Exception as e:
@@ -49,6 +54,7 @@ def save_settings():
 
 @system_bp.route('/api/currencies', methods=['GET'])
 @system_bp.route('/api/currencies/list', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def get_currencies():
     try: return jsonify({'success': True, 'data': pg_service.get_currencies()}), 200
     except Exception as e:
@@ -57,6 +63,7 @@ def get_currencies():
 
 @system_bp.route('/api/exchange-rates', methods=['GET'])
 @system_bp.route('/api/rates', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def get_exchange_rates():
     try:
         rates = {r['code']: float(r['exchange_rate']) for r in pg_service.get_currencies() if r.get('code')}
@@ -92,6 +99,7 @@ def audit_logs():
         return jsonify({'success': False, 'error': msg, 'message': msg}), code
 
 @system_bp.route('/api/number-sequences', methods=['GET'])
+@require_roles(*ROLES_FINANCE)
 def list_number_sequences():
     try: return jsonify({'success': True, 'data': pg_service.get_number_sequences()}), 200
     except Exception as e:
@@ -100,6 +108,7 @@ def list_number_sequences():
 
 @system_bp.route('/api/sequences/preview', methods=['GET', 'POST'])
 @system_bp.route('/api/number-sequences/preview', methods=['GET', 'POST'])
+@require_roles(*ROLES_STAFF)
 def preview_sequence():
     try:
         k = request.args.get('key') or request.args.get('sequence_key') or ((request.get_json(silent=True) or {}).get('key') if request.is_json else None)
@@ -178,6 +187,7 @@ def backup_snapshot():
         return jsonify({'success': False, 'error': msg}), code
 
 @system_bp.route('/api/sync/status', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def sync_status():
     return jsonify({'success': True, 'connected': True, 'status_label': '🟢 متصل', 'last_sync': 'الآن', 'message': 'المزامنة سارية وقاعدة البيانات السحابية بحالة ممتازة 👑'}), 200
 

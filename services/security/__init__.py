@@ -31,7 +31,15 @@ from .rbac import (
     ROLE_WORKSHOP_MANAGER,
     ROLE_DATA_ENTRY,
     ROLE_SALES_REP,
-    ROLE_TAILOR
+    ROLE_TAILOR,
+    ROLES_ALL,
+    ROLES_STAFF,
+    ROLES_FINANCE,
+    ROLES_SALES,
+    ROLES_SALES_FIN,
+    ROLES_WORKSHOP,
+    ROLES_WORKSHOP_TAILOR,
+    ROLES_OPS,
 )
 from .idempotency import idempotent_op
 from .input_validator import validate_phone, normalize_digits
@@ -58,6 +66,14 @@ __all__ = [
     "ROLE_DATA_ENTRY",
     "ROLE_SALES_REP",
     "ROLE_TAILOR",
+    "ROLES_ALL",
+    "ROLES_STAFF",
+    "ROLES_FINANCE",
+    "ROLES_SALES",
+    "ROLES_SALES_FIN",
+    "ROLES_WORKSHOP",
+    "ROLES_WORKSHOP_TAILOR",
+    "ROLES_OPS",
     "idempotent_op",
     "validate_phone",
     "normalize_digits",

@@ -4,7 +4,8 @@
 from flask import Blueprint, request, jsonify
 import pg_service
 from services.security import (
-    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, translate_shield_error
+    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT,
+    ROLE_WORKSHOP_MANAGER, translate_shield_error, ROLES_STAFF, ROLES_OPS,
 )
 
 warehouses_bp = Blueprint('warehouses_bp', __name__)
@@ -47,6 +48,7 @@ def delete_warehouse_route():
 
 
 @warehouses_bp.route('/api/inventory/items', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def list_inventory_items_alias():
     try:
         data = pg_service.get_inventory(request.args.to_dict())
@@ -70,6 +72,7 @@ def save_inventory_item_alias():
 
 
 @warehouses_bp.route('/api/inventory/procurement', methods=['GET'])
+@require_roles(*ROLES_OPS)
 def list_procurement_alias():
     try:
         purchases = pg_service.get_purchases()

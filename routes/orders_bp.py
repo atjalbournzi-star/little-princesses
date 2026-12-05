@@ -4,12 +4,8 @@
 from flask import Blueprint, request, jsonify
 import pg_service
 from services.security import (
-    idempotent_op,
-    require_roles,
-    ROLE_ADMIN,
-    ROLE_ACCOUNTANT,
-    ROLE_DATA_ENTRY,
-    translate_shield_error
+    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_DATA_ENTRY,
+    translate_shield_error, ROLES_ALL, ROLES_SALES, ROLES_SALES_FIN,
 )
 
 orders_bp = Blueprint('orders_bp', __name__)
@@ -18,6 +14,7 @@ orders_bp = Blueprint('orders_bp', __name__)
 @orders_bp.route('/api/orders', methods=['GET'])
 @orders_bp.route('/api/orders/list', methods=['GET'])
 @orders_bp.route('/api/sales/orders', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def list_orders():
     try:
         orders = pg_service.get_orders()
@@ -32,6 +29,7 @@ def list_orders():
 @orders_bp.route('/api/pos/orders', methods=['POST'])
 @orders_bp.route('/api/orders/create', methods=['POST'])
 @orders_bp.route('/api/sales/orders/create', methods=['POST'])
+@require_roles(*ROLES_SALES)
 @idempotent_op('create_order')
 def create_order():
     try:
@@ -55,6 +53,7 @@ def create_order():
 
 @orders_bp.route('/api/orders/update', methods=['POST'])
 @orders_bp.route('/api/sales/orders/update', methods=['POST'])
+@require_roles(*ROLES_SALES_FIN)
 @idempotent_op('order_update')
 def update_order():
     try:
@@ -85,6 +84,7 @@ def delete_order(order_id=None):
 
 
 @orders_bp.route('/api/pricing/quick-quote', methods=['GET'])
+@require_roles(*ROLES_SALES)
 def quick_quote():
     model_name = request.args.get('model_name', '')
     return jsonify({
@@ -97,6 +97,7 @@ def quick_quote():
 
 @orders_bp.route('/api/customer/track', methods=['GET'])
 @orders_bp.route('/api/track', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def track_order():
     order_id = request.args.get('order') or request.args.get('order_id') or request.args.get('id')
     if not order_id:
@@ -108,6 +109,7 @@ def track_order():
 
 @orders_bp.route('/api/orders/dress-card', methods=['GET'])
 @orders_bp.route('/api/tailoring/dress-card', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def dress_card():
     order_id = request.args.get('order') or request.args.get('order_id') or request.args.get('id')
     if not order_id:
@@ -124,6 +126,7 @@ def dress_card():
 @orders_bp.route('/api/sales/orders/deliver-and-settle', methods=['POST'])
 @orders_bp.route('/api/orders/deliver', methods=['POST'])
 @orders_bp.route('/api/orders/<order_id>/deliver', methods=['POST'])
+@require_roles(*ROLES_SALES_FIN)
 @idempotent_op('order_deliver')
 def deliver_and_settle(order_id=None):
     try:
@@ -151,6 +154,7 @@ def reverse_delivery():
 
 
 @orders_bp.route('/api/sales/scan-to-deliver', methods=['POST'])
+@require_roles(*ROLES_SALES_FIN)
 @idempotent_op('order_scan_deliver')
 def scan_to_deliver():
     try:

@@ -1,22 +1,27 @@
 # routes/atelier_bp.py
 # Factory, Atelier Production, Watchdog, Alterations & QC Flask Blueprint
-# Architectural Standards: Strictly < 220 lines per file
+# Architectural Standards: Strictly <= 220 lines per file
 
 from flask import Blueprint, request, jsonify
 import pg_service
-from services.security import idempotent_op, translate_shield_error, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER
+from routes.http_utils import api_error as _err, run_status_post
+from services.security import (
+    idempotent_op, require_roles,
+    ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP,
+    ROLES_ALL, ROLES_STAFF, ROLES_OPS, ROLES_WORKSHOP, ROLES_WORKSHOP_TAILOR,
+)
 
 atelier_bp = Blueprint('atelier_bp', __name__)
 
 
 def _err_resp(exc, **extra):
-    code, msg = translate_shield_error(exc)
-    return jsonify({'success': False, 'error': msg, 'message': msg, **extra}), code
+    return _err(exc, extra or None)
 
 
 @atelier_bp.route('/api/factory', methods=['GET'])
 @atelier_bp.route('/api/factory/orders', methods=['GET'])
 @atelier_bp.route('/api/production/pipeline', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def list_factory_orders():
     try:
         data = pg_service.get_factory()
@@ -27,6 +32,7 @@ def list_factory_orders():
 
 @atelier_bp.route('/api/factory/analytics', methods=['GET'])
 @atelier_bp.route('/api/production/analytics', methods=['GET'])
+@require_roles(*ROLES_OPS)
 def factory_analytics():
     try:
         return jsonify(pg_service.get_factory_analytics()), 200
@@ -36,6 +42,7 @@ def factory_analytics():
 
 @atelier_bp.route('/api/atelier/watchdog', methods=['GET'])
 @atelier_bp.route('/api/factory/watchdog', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def atelier_watchdog():
     try:
         return jsonify({'success': True, 'data': pg_service.get_atelier_watchdog()}), 200
@@ -45,15 +52,17 @@ def atelier_watchdog():
 
 @atelier_bp.route('/api/alterations', methods=['GET'])
 @atelier_bp.route('/api/factory/alterations', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def list_alterations():
     try:
-        data = pg_service.get_fitting_alterations({k: v for k, v in request.args.items()})
+        data = pg_service.get_fitting_alterations(dict(request.args))
         return jsonify({'success': True, 'data': data, 'count': len(data)}), 200
     except Exception as e:
         return _err_resp(e, data=[])
 
 
 @atelier_bp.route('/api/alterations', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP)
 def add_alteration():
     try:
         return jsonify({'success': True, 'data': pg_service.add_fitting_alteration(request.get_json(silent=True) or {})}), 200
@@ -62,6 +71,7 @@ def add_alteration():
 
 
 @atelier_bp.route('/api/alterations/update-status', methods=['POST'])
+@require_roles(*ROLES_WORKSHOP_TAILOR)
 def update_alteration_status():
     try:
         return jsonify({'success': True, 'data': pg_service.update_fitting_alteration_status(request.get_json(silent=True) or {})}), 200
@@ -76,72 +86,55 @@ def update_alteration_status():
 @atelier_bp.route('/api/atelier/orders', methods=['POST'])
 @atelier_bp.route('/api/job-orders', methods=['POST'])
 @atelier_bp.route('/api/factory/orders', methods=['POST'])
+@require_roles(*ROLES_WORKSHOP_TAILOR)
 @idempotent_op('factory_write')
 def update_factory():
     try:
         res = pg_service.update_factory(request.get_json(silent=True) or {})
         ded_count = res.get('deducted_items', 0) if isinstance(res, dict) else 0
-        return jsonify({'success': True, 'status': 'success', 'data': res, 'deducted_items': ded_count, 'message': f'تم تحديث أمر الإنتاج واقتطاع {ded_count} أصناف قماش بنجاح 🚀'}), 200
+        return jsonify({'success': True, 'status': 'success', 'data': res, 'deducted_items': ded_count, 'message': f'تم تحديث أمر الإنتاج واقتطاع {ded_count} أصناف قماش بنجاح '}), 200
     except Exception as e:
         return _err_resp(e, status='error')
+
 
 
 @atelier_bp.route('/api/factory/delete', methods=['POST'])
 @require_roles(ROLE_ADMIN)
 def delete_factory():
-    try:
-        res = pg_service.delete_factory_order(request.get_json(silent=True) or {})
-        return jsonify(res), (200 if res.get('success') else 400)
-    except Exception as e:
-        return _err_resp(e)
+    return run_status_post(pg_service.delete_factory_order)
 
 
 @atelier_bp.route('/api/factory/stock-inflow', methods=['POST'])
 @require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 @idempotent_op('factory_stock_inflow')
 def stock_inflow():
-    try:
-        res = pg_service.process_stock_inflow(request.get_json(silent=True) or {})
-        return jsonify(res), (200 if res.get('success') else 400)
-    except Exception as e:
-        return _err_resp(e)
+    return run_status_post(pg_service.process_stock_inflow)
 
 
 @atelier_bp.route('/api/factory/stock-inflow/reverse', methods=['POST'])
 @require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 @idempotent_op('factory_stock_inflow_reverse')
 def reverse_stock_inflow():
-    try:
-        res = pg_service.reverse_stock_inflow(request.get_json(silent=True) or {})
-        return jsonify(res), (200 if res.get('success') else 400)
-    except Exception as e:
-        return _err_resp(e)
+    return run_status_post(pg_service.reverse_stock_inflow)
 
 
 @atelier_bp.route('/api/factory/job-card/approve', methods=['POST'])
 @require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER)
 @idempotent_op('job_card_approve')
 def approve_job_card():
-    try:
-        res = pg_service.approve_tailor_commission_and_qc(request.get_json(silent=True) or {})
-        return jsonify(res), (200 if res.get('success') else 400)
-    except Exception as e:
-        return _err_resp(e)
+    return run_status_post(pg_service.approve_tailor_commission_and_qc)
 
 
 @atelier_bp.route('/api/factory/job-card/rework', methods=['POST'])
 @require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER)
 @idempotent_op('job_card_rework')
 def rework_job_card():
-    try:
-        res = pg_service.submit_tailor_stage_completion(request.get_json(silent=True) or {})
-        return jsonify(res), (200 if res.get('success') else 400)
-    except Exception as e:
-        return _err_resp(e)
+    return run_status_post(pg_service.submit_tailor_stage_completion)
 
 
 @atelier_bp.route('/api/quality/feedback', methods=['GET'])
 @atelier_bp.route('/api/feedback', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def get_quality_feedback_route():
     try:
         return jsonify({'success': True, 'data': pg_service.get_quality_feedback()}), 200
@@ -151,6 +144,7 @@ def get_quality_feedback_route():
 
 @atelier_bp.route('/api/quality/feedback', methods=['POST'])
 @atelier_bp.route('/api/feedback', methods=['POST'])
+@require_roles(*ROLES_STAFF)
 def add_quality_feedback_route():
     try:
         return jsonify({'success': True, 'data': pg_service.add_quality_feedback(request.get_json(silent=True) or {})}), 200
@@ -159,6 +153,7 @@ def add_quality_feedback_route():
 
 
 @atelier_bp.route('/api/quality/dashboard', methods=['GET'])
+@require_roles(*ROLES_OPS)
 def get_quality_dashboard_route():
     try:
         data = pg_service.get_quality_dashboard_pg(dict(request.args))
@@ -169,6 +164,7 @@ def get_quality_dashboard_route():
 
 @atelier_bp.route('/api/quality/intelligence', methods=['GET'])
 @atelier_bp.route('/api/quality/intelligence/<dimension>', methods=['GET'])
+@require_roles(*ROLES_OPS)
 def get_quality_intelligence_route(dimension=None):
     try:
         data = pg_service.get_quality_intelligence(dimension)
@@ -190,6 +186,7 @@ QA_ROUTES = {
 
 
 def _make_qa_get(fn):
+    @require_roles(*ROLES_OPS)
     def _get():
         try:
             res = fn()
@@ -200,6 +197,7 @@ def _make_qa_get(fn):
 
 
 def _make_qa_post(fn):
+    @require_roles(*ROLES_WORKSHOP)
     def _post():
         try:
             return jsonify({'success': True, 'data': fn(request.get_json(silent=True) or {}), 'message': 'تم بنجاح'}), 200

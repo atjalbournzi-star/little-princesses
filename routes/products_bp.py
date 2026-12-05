@@ -4,12 +4,16 @@
 
 from flask import Blueprint, request, jsonify
 import pg_service
-from services.security import require_roles, ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, translate_shield_error
+from services.security import (
+    require_roles, ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, translate_shield_error,
+    ROLES_ALL, ROLES_STAFF, ROLES_WORKSHOP,
+)
 
 products_bp = Blueprint('products_bp', __name__)
 
 @products_bp.route('/api/products/categories', methods=['GET'])
 @products_bp.route('/api/categories', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def get_categories():
     try:
         cats = pg_service.get_product_categories()
@@ -32,6 +36,7 @@ def add_category():
 
 @products_bp.route('/api/products/next-sku', methods=['GET'])
 @products_bp.route('/api/sequences/next-sku', methods=['GET'])
+@require_roles(*ROLES_WORKSHOP)
 def get_next_sku():
     try:
         seg = request.args.get('segment') or request.args.get('target_segment') or 'kids'
@@ -47,6 +52,7 @@ def get_next_sku():
 @products_bp.route('/api/bom', methods=['GET'])
 @products_bp.route('/api/products/bom', methods=['GET'])
 @products_bp.route('/api/products/<path:product_id>', methods=['GET'])
+@require_roles(*ROLES_ALL)
 def list_products(product_id=None):
     try:
         req_id = request.args.get('id') or request.args.get('sku') or request.args.get('product_id')

@@ -6,7 +6,7 @@ import { ROLES, resolveRoleFlags } from '../../config/rbac.js';
 
 export function FactoryTailoringBadges({ job, custodyRecord, onOpenAction, onPrintCmtSticker }) {
   if (!job) return null;
-  const rawRole = window.currentUser?.role || window.activeUser?.role || JSON.parse(localStorage.getItem('erp_active_user') || '{}')?.role || ROLES.ADMIN;
+  const rawRole = window.currentUser?.role || window.activeUser?.role || JSON.parse(localStorage.getItem('erp_active_user') || '{}')?.role || '';
   const { isWorkshopMgr, isAccountant, isDataEntry } = resolveRoleFlags(rawRole);
 
   const st = String(job.status || '');

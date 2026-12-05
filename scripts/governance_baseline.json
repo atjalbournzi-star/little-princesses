@@ -18,5 +18,6 @@
   },
   "max_over_220_backend": 0,
   "max_ui_raw_table_files": 8,
-  "max_ui_raw_kpi_files": 1
+  "max_ui_raw_kpi_files": 1,
+  "max_unprotected_routes": 0
 }

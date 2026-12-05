@@ -9,7 +9,9 @@ from flask import request, g
 from .error_translator import ForbiddenRoleError, UnauthorizedError
 from .token_auth import verify_auth_token
 from db_client import get_db_cursor
-from services.contracts_loader import get_contract_roles, get_role_values
+from services.contracts_loader import (
+    get_contract_roles, get_role_values, get_module_permissions, get_role_permissions_map,
+)
 
 _USER_AUTH_CACHE_TTL_SEC = 15.0
 _user_auth_cache = {}
@@ -31,6 +33,7 @@ def invalidate_user_auth_cache(user_id=None, username=None):
         for k in stale_keys:
             _user_auth_cache.pop(k, None)
 
+
 # Standard Sovereign Roles (SSOT from shared/contracts/erp_contracts.json)
 _CONTRACT_ROLES = get_contract_roles()
 ROLE_ADMIN = _CONTRACT_ROLES['ADMIN']
@@ -40,6 +43,16 @@ ROLE_DATA_ENTRY = _CONTRACT_ROLES['DATA_ENTRY']
 ROLE_SALES_REP = _CONTRACT_ROLES['SALES_REP']
 ROLE_TAILOR = _CONTRACT_ROLES['TAILOR']
 _VALID_ROLES = frozenset(get_role_values())
+
+# Reusable Role Groups for Concise Blueprint Enforcement
+ROLES_ALL = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP, ROLE_TAILOR)
+ROLES_STAFF = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP)
+ROLES_FINANCE = (ROLE_ADMIN, ROLE_ACCOUNTANT)
+ROLES_SALES = (ROLE_ADMIN, ROLE_DATA_ENTRY, ROLE_SALES_REP)
+ROLES_SALES_FIN = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_DATA_ENTRY, ROLE_SALES_REP)
+ROLES_WORKSHOP = (ROLE_ADMIN, ROLE_WORKSHOP_MANAGER)
+ROLES_WORKSHOP_TAILOR = (ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_TAILOR)
+ROLES_OPS = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 
 ROLE_MAP = {
     ROLE_ADMIN: 'المدير العام',
@@ -56,7 +69,9 @@ ROLE_MAP = {
     'مدخل بيانات': ROLE_DATA_ENTRY,
     'مندوب مبيعات': ROLE_SALES_REP,
     'خياط': ROLE_TAILOR,
+    'خياط / فني تفصيل': ROLE_TAILOR,
 }
+
 
 def normalize_role(role_str):
     if not role_str:
@@ -66,19 +81,9 @@ def normalize_role(role_str):
         return role_str
     return ROLE_MAP.get(role_str, ROLE_DATA_ENTRY)
 
-ROLE_PERMISSIONS = {
-    ROLE_ADMIN: [
-        'dashboard', 'customers', 'customers:create', 'orders', 'orders:create',
-        'products', 'factory', 'measurement', 'inventory', 'purchases',
-        'accounts', 'vouchers', 'expenses', 'journal', 'reports',
-        'marketing', 'hr', 'feedback', 'settings',
-    ],
-    ROLE_DATA_ENTRY: ['dashboard', 'customers', 'customers:create', 'orders', 'orders:create', 'measurement', 'marketing'],
-    ROLE_SALES_REP: ['dashboard', 'customers', 'customers:create', 'orders', 'orders:create', 'measurement', 'marketing'],
-    ROLE_ACCOUNTANT: ['dashboard', 'measurement', 'purchases', 'accounts', 'vouchers', 'expenses', 'journal', 'reports', 'settings'],
-    ROLE_WORKSHOP_MANAGER: ['dashboard', 'products', 'factory', 'measurement', 'inventory', 'feedback'],
-    ROLE_TAILOR: ['factory', 'measurement'],
-}
+
+MODULE_PERMISSIONS = get_module_permissions()
+ROLE_PERMISSIONS = get_role_permissions_map()
 
 
 def get_role_permissions(role_str):

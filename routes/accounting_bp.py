@@ -8,8 +8,8 @@ from domains.accounting.code_generator import suggest_next_account_code
 from domains.accounting.routes_accounts import fetch_accounts_audit_logs
 from erp_core.accounting.posting_contract import get_accounts_summary_pg
 from services.security import (
-    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT,
-    ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, translate_shield_error,
+    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER,
+    ROLE_DATA_ENTRY, translate_shield_error, ROLES_STAFF, ROLES_FINANCE, ROLES_OPS,
 )
 
 accounting_bp = Blueprint('accounting_bp', __name__)
@@ -21,6 +21,7 @@ from routes.http_utils import api_error as _err, json_counted_list
 @accounting_bp.route('/api/accounts', methods=['GET'])
 @accounting_bp.route('/api/accounts/list', methods=['GET'])
 @accounting_bp.route('/api/accounts/tree', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def list_accounts():
     try: rows = pg_service.get_accounts(request.args.to_dict())
     except Exception: rows = []
@@ -28,12 +29,14 @@ def list_accounts():
 
 
 @accounting_bp.route('/api/accounts/summary', methods=['GET'])
+@require_roles(*ROLES_FINANCE)
 def accounts_summary():
     try: return jsonify({'success': True, 'data': get_accounts_summary_pg()}), 200
     except Exception as e: return _err(e, {'data': []})
 
 
 @accounting_bp.route('/api/accounts/suggest-code', methods=['GET'])
+@require_roles(*ROLES_FINANCE)
 def suggest_code():
     return jsonify({'success': True, 'code': suggest_next_account_code(request.args.get('parent_id', ''))}), 200
 
@@ -204,6 +207,7 @@ def approve_expense():
 
 @accounting_bp.route('/api/cost-centers', methods=['GET'])
 @accounting_bp.route('/api/accounting/cost-centers', methods=['GET'])
+@require_roles(*ROLES_OPS)
 def list_cost_centers():
     try:
         data = pg_service.get_cost_centers()

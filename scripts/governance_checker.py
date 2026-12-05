@@ -5,8 +5,12 @@ import ast
 import json
 import re
 import sys
-from collections import defaultdict
 from pathlib import Path
+
+try:
+    from scripts.governance_ast import iter_py, iter_top_imports, find_cycles, find_unprotected_routes
+except ImportError:
+    from governance_ast import iter_py, iter_top_imports, find_cycles, find_unprotected_routes
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE_PATH = ROOT / "scripts" / "governance_baseline.json"
@@ -17,88 +21,20 @@ TRACKED_DUP_HELPERS = ("_d", "_q4", "_err", "normalize_role")
 MAX_LINES = 220
 
 
-def _iter_py(dirs=PY_DIRS):
-    for d in dirs:
-        p = ROOT / d
-        if p.exists():
-            for f in sorted(p.rglob("*.py")):
-                if "__pycache__" not in f.parts:
-                    yield f
-
-
-def _iter_top_imports(stmts):
-    for node in stmts:
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            yield node
-        elif isinstance(node, (ast.If, ast.Try, ast.With)):
-            for attr in ("body", "orelse", "finalbody"):
-                yield from _iter_top_imports(getattr(node, attr, []) or [])
-            for h in getattr(node, "handlers", []) or []:
-                yield from _iter_top_imports(h.body)
-
-
-def _find_cycles(top_level_only=True):
-    mod_map = {}
-    for f in _iter_py():
-        mod = f.relative_to(ROOT).as_posix()[:-3].replace("/", ".")
-        mod_map[mod[:-9] if mod.endswith(".__init__") else mod] = f
-
-    graph = defaultdict(set)
-    for mod, f in mod_map.items():
-        try:
-            tree = ast.parse(f.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        pkg = mod.split(".") if f.name == "__init__.py" else mod.split(".")[:-1]
-        for node in (_iter_top_imports(tree.body) if top_level_only else ast.walk(tree)):
-            if isinstance(node, ast.Import):
-                graph[mod].update(a.name for a in node.names if a.name in mod_map and a.name != mod)
-            elif isinstance(node, ast.ImportFrom):
-                base = node.module or ""
-                tgt = ".".join(p for p in (*pkg[: len(pkg) - node.level + 1], base) if p) if node.level > 0 else base
-                if tgt in mod_map and tgt != mod:
-                    graph[mod].add(tgt)
-                for a in node.names:
-                    sub = f"{tgt}.{a.name}" if tgt else a.name
-                    if sub in mod_map and sub != mod:
-                        graph[mod].add(sub)
-
-    idx_c, stack, on_s, idx, low, cycles = [0], [], set(), {}, {}, []
-    def dfs(v):
-        idx[v] = low[v] = idx_c[0]; idx_c[0] += 1
-        stack.append(v); on_s.add(v)
-        for w in graph.get(v, ()):
-            if w not in idx:
-                dfs(w); low[v] = min(low[v], low[w])
-            elif w in on_s:
-                low[v] = min(low[v], idx[w])
-        if low[v] == idx[v]:
-            scc = []
-            while True:
-                w = stack.pop(); on_s.remove(w); scc.append(w)
-                if w == v: break
-            if len(scc) > 1:
-                cycles.append(sorted(scc))
-
-    for m in sorted(mod_map):
-        if m not in idx:
-            dfs(m)
-    return cycles
-
-
 def _collect_metrics():
     contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
     ssot = {
         "pg_vat_uses_contract": "get_erp_contracts" in (ROOT / "services/pg/pg_vat.py").read_text(encoding="utf-8"),
         "vatHelper_uses_contract": "@contracts/erp_contracts.json" in (UI_ROOT / "utils/vatHelper.js").read_text(encoding="utf-8"),
         "rbac_js_uses_contract": "@contracts/erp_contracts.json" in (UI_ROOT / "config/rbac.js").read_text(encoding="utf-8"),
+        "rbac_py_uses_contract": "get_role_permissions_map" in (ROOT / "services/security/rbac.py").read_text(encoding="utf-8"),
         "contract_roles_count": len(contract.get("roles") or {}),
     }
 
     sec_top_pg, sec_lazy_pg = [], []
     for f in sorted((ROOT / "services/security").glob("*.py")):
         tree = ast.parse(f.read_text(encoding="utf-8"))
-        top_nodes = set(_iter_top_imports(tree.body))
+        top_nodes = set(iter_top_imports(tree.body))
         for n in ast.walk(tree):
             is_pg = (isinstance(n, ast.ImportFrom) and (n.module or "").startswith("services.pg")) or (
                 isinstance(n, ast.Import) and any(a.name.startswith("services.pg") for a in n.names)
@@ -112,8 +48,9 @@ def _collect_metrics():
         for ln in f.read_text(encoding="utf-8").splitlines()
         if not ln.lstrip().startswith("#") and sql_re.search(ln)
     )
+    fetch_re = re.compile(r"\bfetch\s*\(\s*[\x27\x22`]/api/")
     ui_fetch = sum(
-        len(re.findall(r"\bfetch\s*\(\s*['\"`]/api/", f.read_text(encoding="utf-8")))
+        len(fetch_re.findall(f.read_text(encoding="utf-8")))
         for f in sorted(UI_ROOT.rglob("*.js*"))
         if "/services/api/" not in f.relative_to(ROOT).as_posix() and not f.relative_to(ROOT).as_posix().endswith("/services/api.js")
     )
@@ -122,7 +59,7 @@ def _collect_metrics():
     ui_raw_kpis = sum(1 for f in sorted(UI_ROOT.rglob("*.jsx")) if "lp-crm-kpi-card" in f.read_text(encoding="utf-8"))
 
     dup_counts = {k: 0 for k in TRACKED_DUP_HELPERS}
-    for f in _iter_py():
+    for f in iter_py(ROOT, PY_DIRS):
         try:
             for n in ast.parse(f.read_text(encoding="utf-8")).body:
                 if isinstance(n, ast.FunctionDef) and n.name in dup_counts:
@@ -132,17 +69,18 @@ def _collect_metrics():
 
     over_220 = [
         f"{f.relative_to(ROOT).as_posix()} ({len(f.read_text(encoding='utf-8').splitlines())})"
-        for f in _iter_py(("routes", "services/pg", "services/security", "erp_core"))
+        for f in iter_py(ROOT, ("routes", "services/pg", "services/security", "erp_core"))
         if len(f.read_text(encoding="utf-8").splitlines()) > MAX_LINES
     ]
 
     return {
         "ssot": ssot,
-        "top_level_cycles": _find_cycles(True),
-        "all_cycles": _find_cycles(False),
+        "top_level_cycles": find_cycles(ROOT, PY_DIRS, True),
+        "all_cycles": find_cycles(ROOT, PY_DIRS, False),
         "security_top_pg_imports": sec_top_pg,
         "security_lazy_pg_imports": sec_lazy_pg,
         "route_sql_hits": route_sql,
+        "unprotected_routes": find_unprotected_routes(ROOT),
         "ui_direct_fetch_calls": ui_fetch,
         "ui_fixed_inset_files": ui_fixed_inset,
         "ui_raw_table_files": ui_raw_tables,
@@ -163,6 +101,7 @@ def main():
             "max_security_top_pg_imports": 0,
             "max_security_lazy_pg_imports": len(m["security_lazy_pg_imports"]),
             "max_route_sql_hits": m["route_sql_hits"],
+            "max_unprotected_routes": len(m["unprotected_routes"]),
             "max_ui_direct_fetch_calls": m["ui_direct_fetch_calls"],
             "max_ui_fixed_inset_files": m["ui_fixed_inset_files"],
             "max_ui_raw_table_files": m["ui_raw_table_files"],
@@ -174,12 +113,15 @@ def main():
         print(f"[BASELINE SAVED] {BASELINE_PATH.relative_to(ROOT).as_posix()}")
 
     base = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
-    failures = [f"SSOT violation: {k} is False" for k in ("pg_vat_uses_contract", "vatHelper_uses_contract", "rbac_js_uses_contract") if not m["ssot"][k]]
+    ssot_keys = ("pg_vat_uses_contract", "vatHelper_uses_contract", "rbac_js_uses_contract", "rbac_py_uses_contract")
+    failures = [f"SSOT violation: {k} is False" for k in ssot_keys if not m["ssot"][k]]
+    max_unprot = int(base.get("max_unprotected_routes", 0))
     checks = [
         (len(m["security_top_pg_imports"]) > base["max_security_top_pg_imports"], f"Security top-level pg import(s): {m['security_top_pg_imports']}"),
         (len(m["top_level_cycles"]) > base["max_top_level_cycles"], f"Top-level cycles grew: {len(m['top_level_cycles'])} > {base['max_top_level_cycles']}"),
         (len(m["all_cycles"]) > base["max_all_cycles"], f"Circular cycles grew: {len(m['all_cycles'])} > {base['max_all_cycles']}"),
         (m["route_sql_hits"] > base["max_route_sql_hits"], f"Direct SQL in routes/ grew: {m['route_sql_hits']} > {base['max_route_sql_hits']}"),
+        (len(m["unprotected_routes"]) > max_unprot, f"Unprotected routes missing @require_roles: {m['unprotected_routes']}"),
         (m["ui_direct_fetch_calls"] > base["max_ui_direct_fetch_calls"], f"Direct UI fetch('/api/') grew: {m['ui_direct_fetch_calls']} > {base['max_ui_direct_fetch_calls']}"),
         (m["ui_fixed_inset_files"] > base.get("max_ui_fixed_inset_files", 12), f"UI fixed inset-0 files grew: {m['ui_fixed_inset_files']} > {base.get('max_ui_fixed_inset_files', 12)}"),
         (m["ui_raw_table_files"] > base.get("max_ui_raw_table_files", 8), f"UI raw <table> files grew: {m['ui_raw_table_files']} > {base.get('max_ui_raw_table_files', 8)}"),
@@ -195,10 +137,11 @@ def main():
     print("=================================================================")
     print(" Little Princesses ERP - Governance Audit (SSOT / Layers / AST)")
     print("=================================================================")
-    print(f"  SSOT Contract Linked     : {all(m['ssot'][k] for k in ('pg_vat_uses_contract','vatHelper_uses_contract','rbac_js_uses_contract'))} (roles={m['ssot']['contract_roles_count']})")
+    print(f"  SSOT Contract Linked     : {all(m['ssot'][k] for k in ssot_keys)} (roles={m['ssot']['contract_roles_count']})")
     print(f"  Top-Level Python Cycles  : {len(m['top_level_cycles'])} / ceiling {base['max_top_level_cycles']} {m['top_level_cycles'] or ''}")
     print(f"  Security->PG Top Imports : {len(m['security_top_pg_imports'])} / ceiling {base['max_security_top_pg_imports']} (lazy={len(m['security_lazy_pg_imports'])})")
     print(f"  Direct SQL in routes/    : {m['route_sql_hits']} / ceiling {base['max_route_sql_hits']}")
+    print(f"  Unprotected Routes (AST) : {len(m['unprotected_routes'])} / ceiling {max_unprot}")
     print(f"  UI Direct fetch('/api/') : {m['ui_direct_fetch_calls']} / ceiling {base['max_ui_direct_fetch_calls']}")
     print(f"  UI Modal fixed inset-0   : {m['ui_fixed_inset_files']} / ceiling {base.get('max_ui_fixed_inset_files', 12)}")
     print(f"  UI Raw <table> Files     : {m['ui_raw_table_files']} / ceiling {base.get('max_ui_raw_table_files', 8)}")

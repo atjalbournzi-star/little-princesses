@@ -24,6 +24,26 @@ def get_role_values():
     return tuple(get_contract_roles().values())
 
 
+def get_module_permissions():
+    raw = get_erp_contracts().get("module_permissions") or {}
+    return {k: tuple(v) for k, v in raw.items() if isinstance(v, list)}
+
+
+def get_action_permissions():
+    raw = get_erp_contracts().get("action_permissions") or {}
+    return {k: tuple(v) for k, v in raw.items() if isinstance(v, list)}
+
+
+def get_role_permissions_map():
+    perms = {role: [] for role in get_role_values()}
+    for source in (get_module_permissions(), get_action_permissions()):
+        for perm_key, allowed_roles in source.items():
+            for role in allowed_roles:
+                if role in perms and perm_key not in perms[role]:
+                    perms[role].append(perm_key)
+    return perms
+
+
 def get_vat_category_values():
     cats = (get_erp_contracts().get("vat") or {}).get("categories") or []
     return tuple(c["value"] for c in cats if isinstance(c, dict) and c.get("value"))

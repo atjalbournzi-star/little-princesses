@@ -6,7 +6,8 @@ from flask import Blueprint, request, jsonify
 import pg_service
 from services.pg.pg_inventory_queries import get_inventory_transactions_pg
 from services.security import (
-    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, translate_shield_error
+    idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT,
+    ROLE_WORKSHOP_MANAGER, translate_shield_error, ROLES_STAFF,
 )
 
 inventory_bp = Blueprint('inventory_bp', __name__)
@@ -17,6 +18,7 @@ from routes.http_utils import api_error as _err, json_counted_list
 
 @inventory_bp.route('/api/inventory', methods=['GET'])
 @inventory_bp.route('/api/inventory/list', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def list_inventory():
     try:
         data = pg_service.get_inventory(request.args.to_dict())
@@ -29,6 +31,7 @@ def list_inventory():
 
 
 @inventory_bp.route('/api/warehouses', methods=['GET'])
+@require_roles(*ROLES_STAFF)
 def list_warehouses():
     try: data = pg_service.get_warehouses()
     except Exception: data = []
