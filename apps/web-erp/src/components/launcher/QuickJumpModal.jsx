@@ -1,6 +1,7 @@
 // QuickJumpModal.jsx — Ctrl+K Command Palette for Fast Navigation Across RBAC Screens
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import AppModal from '../ui/AppModal.jsx';
 
 export function QuickJumpModal({ isOpen, screens = [], onClose = () => {}, onSelect = () => {} }) {
   const [query, setQuery] = useState('');
@@ -27,13 +28,13 @@ export function QuickJumpModal({ isOpen, screens = [], onClose = () => {}, onSel
   if (!isOpen) return null;
 
   return (
-    <div
-      className="lp-crystal-modal-scrim fixed inset-0 z-50 flex items-start justify-center pt-20 px-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="القفز السريع للشاشات"
-      dir="rtl"
+    <AppModal
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="bare"
+      zIndexClass="z-50"
+      backdropClassName="lp-crystal-modal-scrim items-start pt-20 px-4"
+      backdropProps={{ role: 'dialog', 'aria-modal': 'true', 'aria-label': "القفز السريع للشاشات" }}
     >
       <div
         className="w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl border"
@@ -100,7 +101,7 @@ export function QuickJumpModal({ isOpen, screens = [], onClose = () => {}, onSel
           )}
         </div>
       </div>
-    </div>
+    </AppModal>
   );
 }
 

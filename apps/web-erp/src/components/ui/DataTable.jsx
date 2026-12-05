@@ -75,6 +75,7 @@ export default function DataTable({
   emptyMode = 'row',
   isLoading = false,
   loadingMessage = '',
+  renderRow = null,
   renderExpandedRow = null,
   expandedRowClassName = '',
   wrapperClassName = '',
@@ -134,6 +135,7 @@ export default function DataTable({
           <tr><td colSpan={colSpan} className={emptyClassName || v.emptyRow}>{emptyMessage}</td></tr>
         ) : (
           safeRows.map((row, idx) => {
+            if (typeof renderRow === 'function') return renderRow(row, idx);
             const trCls = (typeof rowClassName === 'function' ? rowClassName(row, idx) : rowClassName) ?? v.tr;
             const trTitle = typeof rowTitle === 'function' ? rowTitle(row, idx) : rowTitle;
             const handleTrClick = typeof onRowClick === 'function' ? (e) => onRowClick(row, idx, e) : undefined;

@@ -61,8 +61,15 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules')) {
+          const norm = id.replace(/\\/g, '/');
+          if (norm.includes('node_modules')) {
+            if (norm.includes('/react-router') || norm.includes('/@remix-run/')) {
+              return 'vendor-router';
+            }
             return 'vendor-react';
+          }
+          if (norm.includes('/src/components/print/')) {
+            return 'chunk-print-templates';
           }
         },
       },

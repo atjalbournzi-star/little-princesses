@@ -1,5 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import AppModal from '../../../components/ui/AppModal.jsx';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
@@ -118,27 +119,32 @@ export function JournalVoucherModal({
         </div>
 
         <div className="p-4 overflow-y-auto overflow-x-auto flex-1 custom-scrollbar">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <table className="w-full text-xs text-right border-collapse">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                  <th className="p-2.5 w-[36%]">الحساب في الدليل</th><th className="p-2.5 w-[22%]">الجهة الفرعية</th>
-                  <th className="p-2.5 w-[15%] text-center">المدين</th><th className="p-2.5 w-[15%] text-center">الدائن</th><th className="p-2.5 w-[12%] text-center">إجراءات</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]">
-                {lines.map((l, idx) => (
-                  <tr key={l.id} className="hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40">
+          <DataTable
+            variant="financial"
+            wrapperClassName="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+            tableClassName="text-xs"
+            theadRowClassName="bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+            thClassName="p-2.5"
+            tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]"
+            columns={[
+              { key: 'account', header: "<tr className=\"bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800\">\n                  <th className=\"p-2.5 w-[36%]\">الحساب في الدليل", headerClassName: 'w-[36%]' },
+              { key: 'party', header: "الجهة الفرعية", headerClassName: 'w-[22%]' },
+              { key: 'debit', header: "المدين", headerClassName: 'w-[15%] text-center' },
+              { key: 'credit', header: "الدائن", headerClassName: 'w-[15%] text-center' },
+              { key: 'actions', header: "إجراءات", headerClassName: 'w-[12%] text-center' },
+            ]}
+            rows={lines}
+            rowKey="id"
+            renderRow={(l, idx) => (
+              <tr key={l.id} className="hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40">
                     <td className="p-2"><select value={l.account_code} onChange={(e) => handleLineChange(idx, 'account_code', e.target.value)} className={inp}><option value="">-- اختر حساباً --</option>{(accounts || []).filter((a) => !a.is_group).map((a) => <option key={a.code || a.id} value={a.code || a.acc_code}>{a.code || a.acc_code} - {a.name || a.account_name}</option>)}</select></td>
                     <td className="p-2"><select value={l.party_id} onChange={(e) => handleLineChange(idx, 'party_id', e.target.value)} className={inp}><option value="">-- اختياري --</option><optgroup label="عملاء">{(customers || []).map((c) => <option key={c.id || c.name} value={c.name}>{c.name}</option>)}</optgroup><optgroup label="موردون">{suppliers.map((s) => <option key={s} value={s}>{s}</option>)}</optgroup><optgroup label="موظفون">{(employees || []).map((emp) => <option key={emp.id || emp.name} value={emp.name}>{emp.name}</option>)}</optgroup></select></td>
                     <td className="p-2"><input type="number" step="any" placeholder="0" value={l.debit} onChange={(e) => handleLineChange(idx, 'debit', e.target.value)} dir="ltr" className={`${inp} text-sky-700 dark:text-sky-400 font-mono font-bold text-center`} /></td>
                     <td className="p-2"><input type="number" step="any" placeholder="0" value={l.credit} onChange={(e) => handleLineChange(idx, 'credit', e.target.value)} dir="ltr" className={`${inp} text-amber-700 dark:text-amber-400 font-mono font-bold text-center`} /></td>
                     <td className="p-2 text-center"><div className="flex items-center justify-center gap-1"><button type="button" onClick={() => handleDuplicateLine(idx)} title="تكرار" className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-pointer">+</button><button type="button" onClick={() => handleDeleteLine(idx)} title="حذف" className="w-6 h-6 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold cursor-pointer">✕</button></div></td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+            )}
+          />
         </div>
 
         <div className="lp-crm-portal-footer px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shrink-0">

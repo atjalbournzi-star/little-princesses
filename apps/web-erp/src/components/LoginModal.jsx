@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { authAPI } from '../services/api/authApi.js';
 import { BrandService } from '../services/brandService.js';
 import { PlumOrganicBackdrop } from './launcher/PlumOrganicBackdrop.jsx';
@@ -191,24 +190,13 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, showToast }) {
   if (hasSession) {
     return <AppModal isOpen onClose={onClose} closeOnEscape={false} variant="bare" portal zIndexClass="z-[9999]" backdropClassName="p-3 sm:p-4 bg-black/60 backdrop-blur-[4px] animate-fadeIn">{cardNode}</AppModal>;
   }
-  const content = (
-    <div
-      className="lp-radial-hub fixed inset-0 z-[9999] flex items-center justify-center p-4 animate-fadeIn"
-      dir="rtl"
-    >
+  return (
+    <AppModal isOpen closeOnBackdrop={false} closeOnEscape={false} variant="bare" portal zIndexClass="z-[9999]" backdropClassName="lp-radial-hub p-4 animate-fadeIn">
       <PlumOrganicBackdrop />
-      <div
-        className="lp-radial-ring-halo pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] sm:w-[500px] sm:h-[500px] rounded-full opacity-80"
-        aria-hidden="true"
-      />
+      <div className="lp-radial-ring-halo pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] sm:w-[500px] sm:h-[500px] rounded-full opacity-80" aria-hidden="true" />
       {cardNode}
-    </div>
+    </AppModal>
   );
-
-  if (typeof document !== 'undefined' && typeof createPortal === 'function') {
-    return createPortal(content, document.body);
-  }
-  return content;
 }
 
 export default LoginModal;

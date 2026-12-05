@@ -5,7 +5,7 @@
   "max_security_lazy_pg_imports": 1,
   "max_route_sql_hits": 0,
   "max_ui_direct_fetch_calls": 0,
-  "max_ui_fixed_inset_files": 12,
+  "max_ui_fixed_inset_files": 2,
   "max_ssot_leaks": 0,
   "max_ast_clones": 7,
   "max_if_chains": 6,
@@ -17,7 +17,7 @@
     "normalize_role": 3
   },
   "max_over_220_backend": 0,
-  "max_ui_raw_table_files": 8,
+  "max_ui_raw_table_files": 5,
   "max_ui_raw_kpi_files": 1,
   "max_unprotected_routes": 0
 }

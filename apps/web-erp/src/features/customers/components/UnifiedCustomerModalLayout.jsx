@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { PortalProgressStepper } from './PortalProgressStepper.jsx';
 import { PortalLiveSummaryBar } from './PortalLiveSummaryBar.jsx';
 
@@ -99,12 +100,17 @@ export function UnifiedCustomerModalLayout({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[48px] pb-2 px-3 bg-black/60 backdrop-blur-sm select-none"
-      dir="rtl"
+    <AppModal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      closeOnEscape={false}
+      variant="bare"
+      zIndexClass="z-50"
+      backdropClassName="items-start pt-[48px] pb-2 px-3 bg-black/60 backdrop-blur-sm select-none"
     >
       {cardBody}
-    </div>
+    </AppModal>
   );
 }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import AppModal from '../../../components/ui/AppModal.jsx';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
 
@@ -55,21 +56,25 @@ export function JournalCompoundModal({
         </div>
 
         {/* جدول أسطر القيد */}
-        <div className="p-4 overflow-x-auto">
-          <table className="w-full text-xs text-right border-collapse">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                <th className="px-3.5 py-3 text-right w-[30%]">رمز واسم الحساب</th>
-                <th className="px-3.5 py-3 text-right w-[20%]">ربط جهة فرعية</th>
-                <th className="px-3.5 py-3 text-center w-[12%]">المدين</th>
-                <th className="px-3.5 py-3 text-center w-[12%]">الدائن</th>
-                <th className="px-3.5 py-3 text-right w-[20%]">شرح السطر</th>
-                <th className="px-3.5 py-3 text-center w-[6%]">إجراء</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]">
-              {compoundLines.map((line, idx) => (
-                <tr key={line.id} className="hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40 transition-colors">
+        <DataTable
+          variant="financial"
+          wrapperClassName="p-4 overflow-x-auto"
+          tableClassName="text-xs"
+          theadRowClassName="bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+          thClassName="px-3.5 py-3"
+          tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]"
+          columns={[
+            { key: 'account', header: "<tr className=\"bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800\">\n                <th className=\"px-3.5 py-3 text-right w-[30%]\">رمز واسم الحساب", headerClassName: 'text-right w-[30%]' },
+            { key: 'subparty', header: "ربط جهة فرعية", headerClassName: 'text-right w-[20%]' },
+            { key: 'debit', header: "المدين", headerClassName: 'text-center w-[12%]' },
+            { key: 'credit', header: "الدائن", headerClassName: 'text-center w-[12%]' },
+            { key: 'notes', header: "شرح السطر", headerClassName: 'text-right w-[20%]' },
+            { key: 'actions', header: "إجراء", headerClassName: 'text-center w-[6%]' },
+          ]}
+          rows={compoundLines}
+          rowKey="id"
+          renderRow={(line, idx) => (
+            <tr key={line.id} className="hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40 transition-colors">
                   <td className="px-3.5 py-2.5">
                     <select value={line.account_code} onChange={e => handleCompoundLineChange(idx, 'account_code', e.target.value)} className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs font-semibold focus:border-[#00E5FF] outline-none">
                       <option value="">-- اختر حساب --</option>
@@ -104,10 +109,8 @@ export function JournalCompoundModal({
                     </div>
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          )}
+        />
 
         {/* شريط المجاميع والاعتماد */}
         <div className="lp-crm-portal-footer px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

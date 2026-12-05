@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { generateCode128SvgMarkup } from '../utils/barcodeSvg.js';
 import { escapeHtml } from '../../../services/api/apiCore.js';
 import { BrandService } from '../../../services/brandService.js';
@@ -68,7 +69,7 @@ export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = n
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn" dir="rtl" onClick={onClose}>
+    <AppModal isOpen={isOpen} onClose={onClose} variant="bare" zIndexClass="z-[9999]" backdropClassName="p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn">
       <div className="lp-crm-portal-card w-full max-w-md bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="lp-crm-portal-header px-5 py-3.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
@@ -122,7 +123,7 @@ export function HangtagPrintModal({ isOpen, onClose, product, initialVariant = n
           </div>
         </div>
       </div>
-    </div>
+    </AppModal>
   );
 }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
 
 /**
@@ -15,7 +16,7 @@ export function ModelImageModal({ isOpen, onClose, product, imageUrl, modelName 
   const category = product?.category || product?.subcategory || 'أزياء فاخرة';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn" onClick={onClose} dir="rtl">
+    <AppModal isOpen={isOpen} onClose={onClose} variant="bare" zIndexClass="z-50" backdropClassName="p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
       <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
@@ -76,7 +77,7 @@ export function ModelImageModal({ isOpen, onClose, product, imageUrl, modelName 
           </div>
         )}
       </div>
-    </div>
+    </AppModal>
   );
 }
 

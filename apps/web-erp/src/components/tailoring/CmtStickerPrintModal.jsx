@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../ui/AppModal.jsx';
 import { BrandService } from '../../services/brandService.js';
 import { printElementInPopup } from '../../utils/printUtils.js';
 
@@ -24,7 +25,7 @@ export function CmtStickerPrintModal({ isOpen, onClose, custody, job }) {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs" dir="rtl" onClick={onClose}>
+    <AppModal isOpen={isOpen} onClose={onClose} variant="bare" zIndexClass="z-50" backdropClassName="p-4 bg-black/60 backdrop-blur-xs">
       <div className="bg-white dark:bg-[#111C38] rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-3" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
           <h3 className="text-xs font-bold text-slate-900 dark:text-white">ملصق عهدة قماش العميل ({custodyNo})</h3>
@@ -55,7 +56,7 @@ export function CmtStickerPrintModal({ isOpen, onClose, custody, job }) {
           <button type="button" onClick={onPrintSticker} className="px-4 py-1.5 rounded-lg bg-[#B0005A] hover:bg-[#8E0049] text-white text-xs font-bold cursor-pointer">طباعة الملصق</button>
         </div>
       </div>
-    </div>
+    </AppModal>
   );
 }
 

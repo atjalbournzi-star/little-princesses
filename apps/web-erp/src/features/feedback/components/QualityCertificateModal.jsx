@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
 import { BrandService } from '../../../services/brandService.js';
 
@@ -12,7 +13,7 @@ export function QualityCertificateModal({
   if (!selectedCert) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-3 select-none" dir="rtl">
+    <AppModal isOpen={Boolean(selectedCert)} onClose={onClose} closeOnBackdrop={false} variant="bare" zIndexClass="z-50" backdropClassName="bg-black/75 backdrop-blur-xs p-3 select-none">
       <div className="bg-white dark:bg-[#111C38] rounded-xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 max-h-[95vh] overflow-y-auto print:m-0 print:p-8 print:max-w-none print:shadow-none print:border-none">
         
         {/* Certificate Header */}
@@ -100,7 +101,7 @@ export function QualityCertificateModal({
         </div>
 
       </div>
-    </div>
+    </AppModal>
   );
 }
 

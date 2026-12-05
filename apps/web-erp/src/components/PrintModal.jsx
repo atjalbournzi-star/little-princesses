@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import AppModal from './ui/AppModal.jsx';
 import { JobTicketTemplate } from './print/JobTicketTemplate.jsx';
 import { MeasurementInvoiceTemplate } from './print/MeasurementInvoiceTemplate.jsx';
 import { ThermalReceiptTemplate } from './print/ThermalReceiptTemplate.jsx';
@@ -143,9 +144,8 @@ export function PrintModal({ order, customer, measurements, product, products, i
     { id: 'garment_bag', label: '🛍️ ملصق كيس حفظ الفستان (Garment Bag)' },
     { id: 'dress_card', label: '👑 وثيقة فستان الأميرة (Dress Card)' }
   ];
-  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
-  const content = (
-    <div className="fixed inset-0 z-[9999] bg-black/65 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4 animate-fadeIn" dir="rtl" onClick={onClose}>
+  return (
+    <AppModal isOpen={isOpen} onClose={onClose} variant="bare" portal zIndexClass="z-[9999]" backdropClassName="bg-black/65 backdrop-blur-[4px] p-3 sm:p-4 animate-fadeIn">
       <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] shadow-2xl border border-[#E8E5EA] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="px-6 py-3.5 border-b border-[#E8E5EA] bg-[#FAFAFB] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
@@ -195,10 +195,8 @@ export function PrintModal({ order, customer, measurements, product, products, i
           </div>
         </div>
       </div>
-    </div>
+    </AppModal>
   );
-  if (typeof document !== 'undefined' && createPortal) return createPortal(content, document.body);
-  return content;
 }
 export const PrintEngineModal = PrintModal;
 export default PrintModal;

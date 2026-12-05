@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { ProductionCard } from './ProductionCard.jsx';
 
 /**
@@ -30,42 +31,34 @@ export function ProductionBoard({
   const CardComponent = ProductionCard || (typeof ProductionCard !== 'undefined' ? ProductionCard : null);
   const safeList = Array.isArray(filteredFactory) ? filteredFactory.filter(Boolean) : [];
 
-  return (
-    <div className="flex-1 min-h-[300px] overflow-auto custom-scrollbar rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 text-right select-none">
-      <table className="w-full min-w-[1020px] table-fixed text-right border-collapse">
-        <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 shadow-xs">
-          <tr className="h-7.5">
-            <th className="h-7.5 py-1.5 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap overflow-hidden w-[155px] text-right">
-              الطلب ونوع الإنتاج
-            </th>
-            <th className="h-7.5 py-1.5 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap overflow-hidden w-[19%] text-right">
-              الموديل والتفاصيل
-            </th>
-            <th className="h-7.5 py-1.5 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap overflow-hidden w-[18%] text-right">
-              فريق العمل والمراحل
-            </th>
-            <th className="h-7.5 py-1.5 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap overflow-hidden w-[165px] text-right">
-              مرحلة ونسبة الإنجاز
-            </th>
-            <th className="h-7.5 py-1.5 px-3 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap w-[165px] text-center">
-              الوقت المتبقي
-            </th>
-            <th className="h-7.5 py-1.5 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap overflow-hidden w-[85px] text-center sticky left-0 z-10 bg-slate-50 dark:bg-[#0F172A]">
-              الإجراءات
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent font-medium">
-          {safeList.length === 0 ? (
-            <tr>
-              <td colSpan="6" className="p-8 text-center text-slate-700 dark:text-white font-semibold text-xs">
-                <svg className="w-7 h-7 text-slate-400 dark:text-slate-300 mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+  const columns = [
+    { key: 'order', header: "<tr className=\"h-7.5\">\n            <th className=\"h-7.5 py-1.5 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap overflow-hidden w-[155px] text-right\">\n              الطلب ونوع الإنتاج", headerClassName: 'w-[155px] text-right' },
+    { key: 'model', header: "الموديل والتفاصيل", headerClassName: 'w-[19%] text-right' },
+    { key: 'team', header: "فريق العمل والمراحل", headerClassName: 'w-[18%] text-right' },
+    { key: 'stage', header: "مرحلة ونسبة الإنجاز", headerClassName: 'w-[165px] text-right' },
+    { key: 'due', header: "الوقت المتبقي", headerClassName: 'px-3 w-[165px] text-center' },
+    { key: 'actions', header: "الإجراءات", headerClassName: 'w-[85px] text-center sticky left-0 z-10 bg-slate-50 dark:bg-[#0F172A]' },
+  ];
+  const emptyNode = (
+    <>
+      <svg className="w-7 h-7 text-slate-400 dark:text-slate-300 mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                 </svg>
                 <span>لا توجد طلبيات جارية في الورشة</span>
-              </td>
-            </tr>
-          ) : safeList.map(f => {
+    </>
+  );
+  return (
+    <DataTable
+      variant="dense"
+      wrapperClassName="flex-1 min-h-[300px] overflow-auto custom-scrollbar rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38]/90 text-right select-none"
+      tableClassName="min-w-[1020px]"
+      tbodyClassName="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent font-medium"
+      emptyClassName="p-8 text-center text-slate-700 dark:text-white font-semibold text-xs"
+      emptyMessage={emptyNode}
+      columns={columns}
+      rows={safeList}
+      rowKey={(f) => f.id || f.order_no}
+      renderRow={(f) => {
             const Card = CardComponent || ProductionCard;
             if (Card) {
               return (
@@ -105,10 +98,8 @@ export function ProductionBoard({
                 </td>
               </tr>
             );
-          })}
-        </tbody>
-      </table>
-    </div>
+      }}
+    />
   );
 }
 

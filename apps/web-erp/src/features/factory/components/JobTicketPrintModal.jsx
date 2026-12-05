@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
 import { JobCardTailoringBlock } from '../../../components/tailoring/JobCardTailoringBlock.jsx';
 import { BrandService } from '../../../services/brandService.js';
@@ -24,8 +25,8 @@ export function JobTicketPrintModal({ isOpen, onClose, job, product }) {
 
   const onPrintTicket = printCurrentModal;
 
-  const modalNode = (
-    <div className="print-modal-root fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs print:p-0 print:bg-white" onClick={onClose} dir="rtl">
+  return (
+    <AppModal isOpen={isOpen} onClose={onClose} variant="bare" portal zIndexClass="z-50" backdropClassName="print-modal-root p-4 bg-black/60 backdrop-blur-xs print:p-0 print:bg-white">
       <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#E8E5EA] print:shadow-none print:border-none print:max-h-none print:rounded-none" onClick={e => e.stopPropagation()}>
         {/* Controls Header */}
         <div className="print:hidden no-print px-6 py-4 border-b border-[#E8E5EA] flex items-center justify-between bg-gradient-to-r from-purple-50 via-white to-pink-50 sticky top-0 z-20">
@@ -198,13 +199,8 @@ export function JobTicketPrintModal({ isOpen, onClose, job, product }) {
           </div>
         </div>
       </div>
-    </div>
+    </AppModal>
   );
-
-  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.ReactDOM?.createPortal) {
-    return window.ReactDOM.createPortal(modalNode, document.body);
-  }
-  return modalNode;
 }
 
 export default JobTicketPrintModal;

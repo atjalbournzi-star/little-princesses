@@ -1,17 +1,9 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { BrandService } from '../../../services/brandService.js';
 
 // PayoutVoucher.jsx - سند الصرف الملكي الرسمي المعتمد القابل للطباعة والتوقيع
 export function PayoutVoucher({ activeVoucherForPrint, onClose }) {
-  React.useEffect(() => {
-    if (!activeVoucherForPrint) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeVoucherForPrint, onClose]);
-
   if (!activeVoucherForPrint) return null;
 
   const p = activeVoucherForPrint;
@@ -30,11 +22,14 @@ export function PayoutVoucher({ activeVoucherForPrint, onClose }) {
     }, 50);
   };
 
-  const voucherNode = (
-    <div
-      className="print-modal-root fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none print:p-0 print:bg-white"
-      dir="rtl"
-      onClick={onClose}
+  return (
+    <AppModal
+      isOpen={Boolean(activeVoucherForPrint)}
+      onClose={onClose}
+      variant="bare"
+      portal
+      zIndexClass="z-50"
+      backdropClassName="print-modal-root p-3 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none print:p-0 print:bg-white"
     >
       <div
         className="w-full max-w-xl max-h-[85vh] lp-crm-portal-card bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden flex flex-col text-right print:bg-white print:border-none print:shadow-none print:max-h-none print:w-full print:p-0 animate-scaleUp"
@@ -189,13 +184,8 @@ export function PayoutVoucher({ activeVoucherForPrint, onClose }) {
           </button>
         </div>
       </div>
-    </div>
+    </AppModal>
   );
-
-  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.ReactDOM?.createPortal) {
-    return window.ReactDOM.createPortal(voucherNode, document.body);
-  }
-  return voucherNode;
 }
 
 export const TailorVoucherReceipt = PayoutVoucher;
