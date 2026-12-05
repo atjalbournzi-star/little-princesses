@@ -1,5 +1,5 @@
 """Deep AST, SQL, SSOT & React UI Duplication Scanner (Read-Only)."""
-import ast, copy, hashlib, json, os, re
+import ast, copy, hashlib, json, os, re, sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -174,6 +174,22 @@ def main():
     tmp_md = Path(os.environ.get("TEMP", ".")) / "lp_erp_duplication_report.md"
     tmp_md.write_text("\n".join(out), encoding="utf-8")
     print(f"AST_CLONES={len(clones)} | IF_CHAINS={len(rep_ifs)} | SSOT_LEAKS={sc} | DUP_SQL={len(dup_sql)} | ROUTE_SQL={len(r_sql)} | DUP_FETCH={len(dup_f)} (TOTAL={total_f}) | JS_HELPERS={len(dup_fn)}")
+    bp = ROOT / "scripts/governance_baseline.json"
+    if bp.exists():
+        b = json.loads(bp.read_text(encoding="utf-8"))
+        lim = [
+            ("SSOT_LEAKS", sc, b.get("max_ssot_leaks")),
+            ("AST_CLONES", len(clones), b.get("max_ast_clones")),
+            ("IF_CHAINS", len(rep_ifs), b.get("max_if_chains")),
+            ("ROUTE_SQL", len(r_sql), b.get("max_route_sql_hits")),
+            ("DUP_FETCH", len(dup_f), b.get("max_ui_direct_fetch_calls")),
+            ("JS_HELPERS", len(dup_fn), b.get("max_js_helpers")),
+        ]
+        bad = [f"{k}={v} > ceiling {c}" for k, v, c in lim if c is not None and v > int(c)]
+        if bad:
+            print("[FAIL] DUPLICATION RATCHET BLOCKED: " + ", ".join(bad))
+            sys.exit(1)
+        print(f"[PASS] DUPLICATION RATCHET PASSED (SSOT<={b.get('max_ssot_leaks')}, AST<={b.get('max_ast_clones')}, IF<={b.get('max_if_chains')}, JS<={b.get('max_js_helpers')})")
 
 
 if __name__ == "__main__":

@@ -117,6 +117,7 @@ def _collect_metrics():
         for f in sorted(UI_ROOT.rglob("*.js*"))
         if "/services/api/" not in f.relative_to(ROOT).as_posix() and not f.relative_to(ROOT).as_posix().endswith("/services/api.js")
     )
+    ui_fixed_inset = sum(1 for f in sorted(UI_ROOT.rglob("*.jsx")) if "fixed inset-0" in f.read_text(encoding="utf-8"))
 
     dup_counts = {k: 0 for k in TRACKED_DUP_HELPERS}
     for f in _iter_py():
@@ -141,6 +142,7 @@ def _collect_metrics():
         "security_lazy_pg_imports": sec_lazy_pg,
         "route_sql_hits": route_sql,
         "ui_direct_fetch_calls": ui_fetch,
+        "ui_fixed_inset_files": ui_fixed_inset,
         "duplicate_helpers": dup_counts,
         "over_220_backend": over_220,
     }
@@ -149,13 +151,16 @@ def _collect_metrics():
 def main():
     m = _collect_metrics()
     if "--init-baseline" in sys.argv or not BASELINE_PATH.exists():
+        prev = json.loads(BASELINE_PATH.read_text(encoding="utf-8")) if BASELINE_PATH.exists() else {}
         base = {
+            **prev,
             "max_top_level_cycles": len(m["top_level_cycles"]),
             "max_all_cycles": len(m["all_cycles"]),
             "max_security_top_pg_imports": 0,
             "max_security_lazy_pg_imports": len(m["security_lazy_pg_imports"]),
             "max_route_sql_hits": m["route_sql_hits"],
             "max_ui_direct_fetch_calls": m["ui_direct_fetch_calls"],
+            "max_ui_fixed_inset_files": m["ui_fixed_inset_files"],
             "max_duplicate_helpers": m["duplicate_helpers"],
             "max_over_220_backend": len(m["over_220_backend"]),
         }
@@ -170,6 +175,7 @@ def main():
         (len(m["all_cycles"]) > base["max_all_cycles"], f"Circular cycles grew: {len(m['all_cycles'])} > {base['max_all_cycles']}"),
         (m["route_sql_hits"] > base["max_route_sql_hits"], f"Direct SQL in routes/ grew: {m['route_sql_hits']} > {base['max_route_sql_hits']}"),
         (m["ui_direct_fetch_calls"] > base["max_ui_direct_fetch_calls"], f"Direct UI fetch('/api/') grew: {m['ui_direct_fetch_calls']} > {base['max_ui_direct_fetch_calls']}"),
+        (m["ui_fixed_inset_files"] > base.get("max_ui_fixed_inset_files", 12), f"UI fixed inset-0 files grew: {m['ui_fixed_inset_files']} > {base.get('max_ui_fixed_inset_files', 12)}"),
         (len(m["over_220_backend"]) > base["max_over_220_backend"], f"Backend files > {MAX_LINES} lines grew: {m['over_220_backend']}"),
     ]
     failures.extend(msg for bad, msg in checks if bad)
@@ -186,6 +192,7 @@ def main():
     print(f"  Security->PG Top Imports : {len(m['security_top_pg_imports'])} / ceiling {base['max_security_top_pg_imports']} (lazy={len(m['security_lazy_pg_imports'])})")
     print(f"  Direct SQL in routes/    : {m['route_sql_hits']} / ceiling {base['max_route_sql_hits']}")
     print(f"  UI Direct fetch('/api/') : {m['ui_direct_fetch_calls']} / ceiling {base['max_ui_direct_fetch_calls']}")
+    print(f"  UI Modal fixed inset-0   : {m['ui_fixed_inset_files']} / ceiling {base.get('max_ui_fixed_inset_files', 12)}")
     print(f"  Tracked Dup Helpers      : {m['duplicate_helpers']} / ceiling {base['max_duplicate_helpers']}")
     print(f"  Backend > {MAX_LINES} Lines      : {len(m['over_220_backend'])} / ceiling {base['max_over_220_backend']}")
     if failures:
