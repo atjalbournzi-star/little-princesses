@@ -10,6 +10,7 @@ from .pg_warehouse_accounts import create_or_link_warehouse_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .account_resolver import resolve_exchange_rate
+from .decimal_math import resolve_base_currency
 from services.security import assert_period_open
 
 DEC_4 = Decimal('0.0001')
@@ -79,8 +80,7 @@ def create_ready_product_with_variants(payload):
     category = clean_str(data.get('category') or 'فساتين جاهزة')
     season = clean_str(data.get('season_collection') or data.get('collection') or '')
     care_notes = clean_str(data.get('care_notes') or '')
-    curr_raw = clean_str(data.get('currency') or 'YER').upper()
-    curr = 'SAR' if 'SAR' in curr_raw else ('USD' if 'USD' in curr_raw else 'YER')
+    curr_raw = clean_str(data.get('currency') or '').upper()
     default_sell = _d(data.get('selling_price') or 0)
     default_cost = _d(data.get('cost_price') or 0)
     default_min = _d(data.get('min_stock') or 1)
@@ -91,6 +91,8 @@ def create_ready_product_with_variants(payload):
     with get_db_cursor(commit=True) as cur:
         ensure_ready_products_schema(cur)
         assert_period_open(cur, entry_date)
+        base_curr = resolve_base_currency(cur)
+        curr = 'SAR' if 'SAR' in curr_raw else ('USD' if 'USD' in curr_raw else (curr_raw if len(curr_raw) == 3 else base_curr))
         resolved_uid = resolve_active_user_id(cur, raw_uid)
         rate = _d(resolve_exchange_rate(cur, curr, clean_num(data.get('exchange_rate') or 1.0)))
 
@@ -151,12 +153,12 @@ def create_ready_product_with_variants(payload):
                 item_type, image_url, selling_price, style_code, season_collection, care_notes, updated_at
             ) VALUES (
                 %s, %s, %s, 'Product', %s, 'قطعة', %s, 0.0000,
-                %s, %s, 'YER', %s, %s,
+                %s, %s, %s, %s, %s,
                 'finished_product', %s, %s, %s, %s, %s, CURRENT_TIMESTAMP
             ) RETURNING *;
         """, (
             inv_id, style_code, name, category, total_qty,
-            overall_min, avg_unit_cost, wh_id, ('Available' if total_qty > 0 else 'OutOfStock'),
+            overall_min, avg_unit_cost, base_curr, wh_id, ('Available' if total_qty > 0 else 'OutOfStock'),
             image_url, ref_sell_yer, style_code, season, care_notes
         ))
         inv_row = dict(cur.fetchone())
@@ -191,8 +193,8 @@ def create_ready_product_with_variants(payload):
             jv_desc = f"إثبات رصيد افتتاحي فستان جاهز: {name} ({style_code}) - {total_qty} قطعة [{wh_name}]"
             cur.execute("""
                 INSERT INTO public.journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'ReadyProductOpening', %s, 'YER', 1.0, 'Posted', %s, %s);
-            """, (jv_no, jv_no, entry_date, jv_desc, wh_acc, contra_acc, exact_opening_val, exact_opening_val, exact_opening_val, inv_id, jv_desc, resolved_uid))
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'ReadyProductOpening', %s, %s, 1.0, 'Posted', %s, %s);
+            """, (jv_no, jv_no, entry_date, jv_desc, wh_acc, contra_acc, exact_opening_val, exact_opening_val, exact_opening_val, inv_id, base_curr, jv_desc, resolved_uid))
             cur.execute("INSERT INTO public.journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, 0.0, %s, 0.0);",
                         (generate_id("JVL"), jv_no, wh_acc, f"مدين - مخزون جاهز {name} ({wh_name})", exact_opening_val, exact_opening_val))
             cur.execute("INSERT INTO public.journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, 0.0, %s, 0.0, %s);",

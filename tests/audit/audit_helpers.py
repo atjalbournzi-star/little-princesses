@@ -23,6 +23,7 @@ CORE_FINANCIAL_TABLES = (
 OPERATIONAL_TABLES = (
     "journal_entry_lines", "journal_entries", "payments",
     "inventory_transactions", "stock_movements", "purchase_items", "purchases",
+    "piece_rate_logs", "tailor_commissions", "quality_inspections",
     "order_stages", "production_orders", "order_items", "orders",
     "warehouse_stock", "product_variants", "inventory",
     "customers", "suppliers",
@@ -79,6 +80,8 @@ def snapshot_clean_state():
         pre_coa = [r["id"] for r in cur.fetchall()]
         cur.execute("SELECT period_key, is_locked, locked_by, locked_at, notes FROM public.fiscal_periods;")
         pre_periods = [dict(r) for r in cur.fetchall()]
+        cur.execute("SELECT id FROM public.products;")
+        pre_prods = [r["id"] for r in cur.fetchall()]
     return {
         "start_ts": start_ts,
         "seq_rows": seq_rows,
@@ -86,6 +89,7 @@ def snapshot_clean_state():
         "pre_idem_keys": pre_idem,
         "pre_coa_ids": pre_coa,
         "pre_periods": pre_periods,
+        "pre_prod_ids": pre_prods,
     }
 
 
@@ -95,6 +99,11 @@ def restore_clean_state(snap):
         if tbls:
             joined = ", ".join(f"public.{t}" for t in tbls)
             cur.execute(f"TRUNCATE TABLE {joined} RESTART IDENTITY CASCADE;")
+        pre_prods = snap.get("pre_prod_ids") or []
+        if pre_prods:
+            cur.execute("DELETE FROM public.products WHERE NOT (id = ANY(%s));", (pre_prods,))
+        else:
+            cur.execute("DELETE FROM public.products;")
         pre_coa = snap.get("pre_coa_ids") or []
         if pre_coa:
             cur.execute("UPDATE public.chart_of_accounts SET parent_account_id = NULL WHERE NOT (id = ANY(%s));", (pre_coa,))

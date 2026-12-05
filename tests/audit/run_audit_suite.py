@@ -1,8 +1,7 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (T1..T5 + F1..F3 + 10 Recon + Radar)
+# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2)
 
 import sys
-import psycopg2
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -29,6 +28,14 @@ from tests.audit.test_opening_balances import run_f3_opening_balances_and_trial_
 from tests.audit.test_p2p_cycle import (
     run_p1_landed_cost_and_settlement,
     run_p2_immutability_and_debit_note_return,
+)
+from tests.audit.test_products_and_pos import (
+    run_s1_ready_products_pos_and_exchange,
+    run_s2_pos_immutability_return_and_product_archive,
+)
+from tests.audit.test_orders_and_manufacturing import (
+    run_m1_order_wip_delivery_and_reversals,
+    run_m2_mfg_guards_and_tailor_liquidation,
 )
 
 
@@ -58,8 +65,12 @@ def main():
         ("F3_OPENING_BALANCES_AND_TRIAL_BALANCE", run_f3_opening_balances_and_trial_balance),
         ("P1_P2P_LANDED_COST_AND_SETTLEMENT", run_p1_landed_cost_and_settlement),
         ("P2_P2P_LOCK_AND_DEBIT_NOTE_RETURN", run_p2_immutability_and_debit_note_return),
+        ("S1_READY_PRODUCTS_POS_AND_EXCHANGE", run_s1_ready_products_pos_and_exchange),
+        ("S2_POS_LOCK_RETURN_AND_PROD_ARCHIVE", run_s2_pos_immutability_return_and_product_archive),
+        ("M1_ORDER_WIP_DELIVERY_AND_REVERSALS", run_m1_order_wip_delivery_and_reversals),
+        ("M2_MFG_GUARDS_AND_TAILOR_LIQUIDATION", run_m2_mfg_guards_and_tailor_liquidation),
     ]
-    lines = ["=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - 10/10) ==="]
+    lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {len(tests)}/{len(tests)}) ==="]
     passed = 0
     try:
         for name, fn in tests:

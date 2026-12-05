@@ -162,7 +162,8 @@ def return_pos_order_atomic(order_ref, payload=None):
         tot_amt = _d(order.get('total_amount') or 0)
         paid_amt = min(tot_amt, max(Decimal('0.0000'), _d(order.get('paid_amount') or 0)))
         rem_amt = max(Decimal('0.0000'), tot_amt - paid_amt)
-        curr, rate = clean_str(order.get('currency') or 'YER'), _d(order.get('exchange_rate') or 1.0)
+        base_curr = resolve_base_currency(cur)
+        curr, rate = clean_str(order.get('currency') or base_curr), _d(order.get('exchange_rate') or 1.0)
         base_tot, base_rem = (tot_amt * rate).quantize(DEC_4, rounding=ROUND_HALF_UP), (rem_amt * rate).quantize(DEC_4, rounding=ROUND_HALF_UP)
 
         rev_acc, ar_acc = _resolve_account_dynamic(cur, 'rev'), _resolve_account_dynamic(cur, 'ar')
@@ -203,8 +204,9 @@ def return_pos_order_atomic(order_ref, payload=None):
             cogs_lines = [(wh_acc, f"مدين - استرداد تكلفة مخزون مرتجع {order_no}", c_amt, Decimal('0.0000'), c_amt, Decimal('0.0000')) for wh_acc, c_amt in wh_cogs_map.items()]
             cogs_lines.append((cogs_acc, f"دائن - عكس تكلفة المبيعات COGS لمرتجع {order_no}", Decimal('0.0000'), total_cogs, Decimal('0.0000'), total_cogs))
             dr_wh = next(iter(wh_cogs_map.keys()))
-            jv_cogs_no = _insert_balanced_entry(cur, get_next_sequence_number(cur, 'JV', fallback_prefix='JV-'), return_date, f"عكس تكلفة البضاعة المباعة لمرتجع POS {order_no}", dr_wh, cogs_acc, total_cogs, total_cogs, 'POSReturnCOGS', order_id, 'YER', Decimal('1.0000'), f"عكس COGS {order_no}", user_fk_id, cogs_lines)
+            jv_cogs_no = _insert_balanced_entry(cur, get_next_sequence_number(cur, 'JV', fallback_prefix='JV-'), return_date, f"عكس تكلفة البضاعة المباعة لمرتجع POS {order_no}", dr_wh, cogs_acc, total_cogs, total_cogs, 'POSReturnCOGS', order_id, base_curr, Decimal('1.0000'), f"عكس COGS {order_no}", user_fk_id, cogs_lines)
 
+        cur.execute("SET LOCAL app.allow_order_transition = 'on';")
         cur.execute("UPDATE public.orders SET status = 'Returned', production_status = 'Returned', notes = COALESCE(notes, '') || %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (f" | مرتجع مبيعات ({return_date}): {reason}", order_id))
         refresh_chart_balances_atomic(cur)
         log_audit_event('orders', order_id, 'POS_RETURN', old_values={'status': order.get('status'), 'total_amount': float(tot_amt)}, new_values={'status': 'Returned', 'jv_return_no': jv_ret_no, 'jv_cogs_no': jv_cogs_no}, user_id=user_fk_id, document_no=order_no, details=f"مرتجع مبيعات POS {order_no} بمبلغ {float(tot_amt)} {curr} وتكلفة {float(total_cogs)} YER", cur=cur)
