@@ -34,7 +34,7 @@
     if (u.includes('رول') || u.includes('طاق') || u === 'roll' || u === 'bolt') {
       return 'رول';
     }
-    if (u.includes('حب') || u.includes('قطع') || u === 'pc' || u === 'piece') {
+    if (u.includes('حب') || u.includes('قطع') || u === 'pc' || u === 'piece' || u === 'pieces') {
       return 'حبة';
     }
     if (u.includes('متر') || u === 'm' || u === 'meter' || u === 'meters') {
@@ -73,6 +73,7 @@
       case 'سم': return num * CM_TO_METER;
       case 'إنش': return (num * INCH_TO_CM) * CM_TO_METER;
       case 'رول': return (num * ROLL_TO_YARDS) * YARD_TO_METER;
+      case 'حبة': return 0;
       default: return num;
     }
   }
@@ -107,6 +108,7 @@
     var normTo = normalizeUnit(toUnit);
 
     if (normFrom === normTo) return num;
+    if (normFrom === 'حبة' && ['متر', 'وار', 'سم', 'إنش', 'رول'].includes(normTo)) return 0;
 
     // تحويل مباشر عالي السرعة بين الأزواج الشائعة
     var result = 0;

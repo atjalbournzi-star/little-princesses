@@ -8,6 +8,7 @@ from .pg_sequences import get_next_sequence_number
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .pg_advances import settle_employee_advances_fifo
 from .journal_lines_helper import post_journal_entry_atomic
+from .pg_audit import get_active_user_context
 from services.security import assert_period_open, assert_sufficient_cash_balance
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryPayout")
@@ -24,7 +25,7 @@ def post_tailor_payout_voucher(payload):
     if deductions < DEC_0:
         raise ValueError("قيمة الاستقطاعات لا يمكن أن تكون سالبة")
     notes = clean_str(data.get('notes') or '')
-    created_by = clean_str(data.get('created_by') or 'المحاسب العام')
+    created_by = get_active_user_context() or clean_str(data.get('created_by') or 'المحاسب العام')
     payout_date = clean_str(data.get('date') or data.get('payment_date')) or today_str()
 
     with get_db_cursor(commit=True) as cur:

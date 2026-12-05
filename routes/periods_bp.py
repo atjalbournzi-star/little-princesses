@@ -77,7 +77,9 @@ def close_fiscal_year_route():
         from services.pg.pg_year_end_closing import close_fiscal_year_atomic
         body = request.get_json(silent=True) or {}
         payload = dict(body.get('data') or body)
-        payload.setdefault('user_id', getattr(request, 'active_user', {}).get('id') or '')
+        uid = (getattr(request, 'active_user', None) or {}).get('id')
+        if uid:
+            payload['user_id'] = uid
         res = close_fiscal_year_atomic(payload)
         return jsonify({**res, 'net_profit': float(res['net_profit'])}), 200
     except Exception as e:
@@ -93,7 +95,9 @@ def reverse_journal_route():
         from services.pg.pg_ifrs_reversal import reverse_journal_entry
         body = request.get_json(silent=True) or {}
         payload = dict(body.get('data') or body)
-        payload.setdefault('user_id', getattr(request, 'active_user', {}).get('id') or '')
+        uid = (getattr(request, 'active_user', None) or {}).get('id')
+        if uid:
+            payload['user_id'] = uid
         return jsonify(reverse_journal_entry(payload)), 200
     except Exception as e:
         code, msg = translate_shield_error(e)

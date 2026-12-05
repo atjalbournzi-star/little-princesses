@@ -126,7 +126,7 @@ const calculateBomItem = (mat = {}, sizeCode = '6-9Y', lengthInInches = 26, orde
   const qty = Math.max(1, Number(orderQty) || 1);
   const total = (val * qty).toFixed(2);
   const isYard = /(وار|yard|yd)/i.test(cutUnit);
-  const totalMeters = isYard ? (parseFloat(total) / 1.0936).toFixed(2) : total;
+  const totalMeters = isYard ? (parseFloat(total) * 0.9144).toFixed(2) : total;
 
   const invMatch = (fabricInventory || []).find(fi =>
     (mat.fabric_id && String(fi.id || fi.item_code) === String(mat.fabric_id)) ||

@@ -19,7 +19,7 @@ def payload_with_user(extra=None):
     body = request.get_json(silent=True) or {}
     payload = dict(body.get("data") or body)
     active_user = getattr(request, "active_user", None) or {}
-    if active_user.get("id") and not payload.get("user_id"):
+    if active_user.get("id"):
         payload["user_id"] = active_user["id"]
     if extra:
         payload.update(extra)

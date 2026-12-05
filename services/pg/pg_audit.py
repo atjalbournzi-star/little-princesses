@@ -50,7 +50,7 @@ def get_active_user_context(default_user=None):
 
 def resolve_active_user_id(cur=None, user_hint=None):
     """جلب واستيثاق معرف المستخدم النشط ديناميكياً من قاعدة البيانات حصراً دون أي قيم ثابتة"""
-    hint = clean_str(user_hint) if user_hint else get_active_user_context()
+    hint = get_active_user_context() or (clean_str(user_hint) if user_hint else None)
     def _fetch_active_uid(c):
         if hint:
             c.execute("SELECT id FROM users WHERE (id = %s OR username = %s) AND is_active = true LIMIT 1;", (hint, hint))
