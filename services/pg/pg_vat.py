@@ -2,7 +2,7 @@
 # Multi-Rate VAT Engine (STANDARD 15%, EXEMPT 0%, ZERO_RATED 0%) & VAT Return Trial-Balance Reconciliation
 
 from decimal import Decimal
-from .db_pool import get_db_cursor, clean_str
+from .db_pool import get_db_cursor, clean_str, today_str
 from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, to_dec, allocate_exact
 from .account_resolver import resolve_leaf_account
@@ -92,21 +92,23 @@ def build_pos_return_debit_lines(cur, order_no, rev_acc, tot_amt, tax_amt, base_
 def get_vat_return_report_pg(params=None):
     """Generates VAT Return Report (STANDARD/EXEMPT/ZERO_RATED) and reconciles Net VAT with Trial Balance."""
     p = params or {}
-    start_date = clean_str(p.get("start_date")) or "2026-01-01"
-    end_date = clean_str(p.get("end_date")) or "2026-12-31"
+    cur_yr = today_str()[:4]
+    start_date = clean_str(p.get("start_date")) or f"{cur_yr}-01-01"
+    end_date = clean_str(p.get("end_date")) or f"{cur_yr}-12-31"
     sales_boxes = {k: {"taxable_base": DEC_0, "vat_amount": DEC_0} for k in VAT_CATEGORIES}
     pur_boxes = {k: {"taxable_base": DEC_0, "vat_amount": DEC_0} for k in VAT_CATEGORIES}
+    net_oi_sql = "GREATEST(0, oi.total_price - CASE WHEN COALESCE(o.subtotal, 0) > 0 THEN COALESCE(o.discount, 0) * (oi.total_price / o.subtotal) ELSE 0 END)"
 
     with get_db_cursor(commit=False) as cur:
         cur.execute(
-            """
+            f"""
             SELECT oi.tax_category,
-                   COALESCE(SUM(oi.total_price * COALESCE(o.exchange_rate, 1)), 0) AS base_amt,
+                   COALESCE(SUM({net_oi_sql} * COALESCE(o.exchange_rate, 1)), 0) AS base_amt,
                    COALESCE(SUM(oi.tax_amount * COALESCE(o.exchange_rate, 1)), 0) AS vat_amt
             FROM public.order_items oi
             JOIN public.orders o ON oi.order_id = o.id
             WHERE o.order_date BETWEEN %s AND %s
-              AND LOWER(COALESCE(o.status, '')) NOT IN ('cancelled', 'draft')
+              AND LOWER(TRIM(COALESCE(o.status, ''))) NOT IN ('cancelled', 'draft', 'ملغي', 'ملغى')
             GROUP BY oi.tax_category;
             """,
             (start_date, end_date),
@@ -117,9 +119,9 @@ def get_vat_return_report_pg(params=None):
             sales_boxes[cat]["vat_amount"] = to_dec(sales_boxes[cat]["vat_amount"] + to_dec(r["vat_amt"]))
 
         cur.execute(
-            """
+            f"""
             SELECT oi.tax_category,
-                   COALESCE(SUM(oi.total_price * COALESCE(o.exchange_rate, 1)), 0) AS ret_base,
+                   COALESCE(SUM({net_oi_sql} * COALESCE(o.exchange_rate, 1)), 0) AS ret_base,
                    COALESCE(SUM(oi.tax_amount * COALESCE(o.exchange_rate, 1)), 0) AS ret_vat
             FROM public.order_items oi
             JOIN public.orders o ON oi.order_id = o.id
@@ -137,14 +139,40 @@ def get_vat_return_report_pg(params=None):
             sales_ret_vat = to_dec(sales_ret_vat + to_dec(r["ret_vat"]))
 
         cur.execute(
+            f"""
+            SELECT oi.tax_category,
+                   COALESCE(SUM({net_oi_sql} * LEAST(1.0, ABS(it.quantity) / NULLIF(oi.quantity, 0)) * COALESCE(o.exchange_rate, 1)), 0) AS ret_base,
+                   COALESCE(SUM(oi.tax_amount * LEAST(1.0, ABS(it.quantity) / NULLIF(oi.quantity, 0)) * COALESCE(o.exchange_rate, 1)), 0) AS ret_vat
+            FROM public.inventory_transactions it
+            JOIN public.orders o ON o.id = it.reference_id
+            JOIN LATERAL (
+                SELECT oi2.tax_category, oi2.quantity, oi2.total_price, oi2.tax_amount
+                FROM public.order_items oi2
+                WHERE oi2.order_id = o.id AND (it.variant_id IS NULL OR oi2.variant_id = it.variant_id)
+                ORDER BY (oi2.variant_id = it.variant_id) DESC NULLS LAST, oi2.id ASC
+                LIMIT 1
+            ) oi ON TRUE
+            WHERE it.reference_type = 'POS_PARTIAL_RETURN' AND it.transaction_type = 'RETURN_IN'
+              AND it.transaction_date BETWEEN %s AND %s
+            GROUP BY oi.tax_category;
+            """,
+            (start_date, end_date),
+        )
+        for r in cur.fetchall():
+            cat = r["tax_category"] if r["tax_category"] in sales_boxes else VAT_EXEMPT
+            sales_boxes[cat]["taxable_base"] = to_dec(sales_boxes[cat]["taxable_base"] - to_dec(r["ret_base"]))
+            sales_boxes[cat]["vat_amount"] = to_dec(sales_boxes[cat]["vat_amount"] - to_dec(r["ret_vat"]))
+            sales_ret_vat = to_dec(sales_ret_vat + to_dec(r["ret_vat"]))
+
+        cur.execute(
             """
             SELECT pi.tax_category,
-                   COALESCE(SUM(pi.total_price * COALESCE(p.exchange_rate, 1)), 0) AS base_amt,
+                   COALESCE(SUM(GREATEST(0, pi.total_price - CASE WHEN COALESCE(p.original_amount, 0) > 0 THEN COALESCE(p.discount, 0) * (pi.total_price / p.original_amount) ELSE 0 END) * COALESCE(p.exchange_rate, 1)), 0) AS base_amt,
                    COALESCE(SUM(pi.tax_amount * COALESCE(p.exchange_rate, 1)), 0) AS vat_amt
             FROM public.purchase_items pi
             JOIN public.purchases p ON pi.purchase_id = p.id
             WHERE p.invoice_date BETWEEN %s AND %s
-              AND LOWER(COALESCE(p.receipt_status, '')) NOT IN ('cancelled')
+              AND LOWER(TRIM(COALESCE(p.receipt_status, ''))) NOT IN ('cancelled')
             GROUP BY pi.tax_category;
             """,
             (start_date, end_date),

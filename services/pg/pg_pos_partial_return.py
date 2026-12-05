@@ -1,15 +1,16 @@
 # services/pg/pg_pos_partial_return.py
-# Atomic Partial POS Sales Return (Credit Note): Stock/WA Restoration + Balanced Revenue & COGS Reversal
+# Atomic Partial POS Sales Return (Credit Note): Stock/WA Restoration + VAT-Aware Balanced Revenue & COGS Reversal
 
 from decimal import Decimal
-from .db_pool import get_db_cursor, clean_str, generate_id, today_str
-from .decimal_math import DEC_0, to_dec, resolve_base_currency
+from .db_pool import get_db_cursor, clean_str, today_str
+from .decimal_math import DEC_0, to_dec, allocate_exact, resolve_base_currency
 from .account_resolver import resolve_inventory_account, resolve_leaf_account, resolve_receiving_account
 from .pg_sequences import get_next_sequence_number
 from .pg_pos_return import _resolve_account_dynamic, _insert_balanced_entry
+from .pg_vat import build_pos_return_debit_lines
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .pg_audit import log_audit_event, resolve_active_user_id
-from services.security import assert_period_open
+from services.security import assert_period_open, assert_sufficient_cash_balance
 
 
 def _find_sale_tx(sale_txns, item_req):
@@ -24,7 +25,7 @@ def _find_sale_tx(sale_txns, item_req):
 
 
 def return_pos_items_partial(order_ref, payload=None):
-    """تنفيذ مرتجع مبيعات جزئي ذري على فاتورة POS مع قيد إشعار دائن وعكس COGS بدقة Decimal (0.0001)"""
+    """تنفيذ مرتجع مبيعات جزئي ذري على فاتورة POS مع فصل ضريبة VAT (204) عن الإيراد (401) وعكس COGS بدقة Decimal"""
     data = (payload or {}).get("data") or (payload or {})
     ref = clean_str(order_ref or data.get("order_id") or data.get("order_no"))
     if not ref:
@@ -47,7 +48,7 @@ def return_pos_items_partial(order_ref, payload=None):
         if not order:
             raise ValueError(f"فاتورة نقاط البيع غير موجودة: {ref}")
         order_id, order_no = order["id"], order.get("order_no") or order["id"]
-        if str(order.get("status") or "").strip().lower() in ("returned", "cancelled", "مرتجع", "مرتجعة", "ملغي"):
+        if str(order.get("status") or "").strip().lower() in ("returned", "cancelled", "مرتجع", "مرتجعة", "ملغي", "ملغى"):
             raise ValueError(f"الفاتورة {order_no} مرتجعة بالكامل أو ملغاة ولا تقبل مرتجعاً جزئياً")
 
         cur.execute("""
@@ -62,16 +63,17 @@ def return_pos_items_partial(order_ref, payload=None):
 
         cur.execute("SELECT * FROM public.order_items WHERE order_id = %s ORDER BY id ASC;", (order_id,))
         order_items = cur.fetchall()
-
-        subtotal = to_dec(order.get("subtotal") or order.get("total_amount"))
-        tot_order = to_dec(order.get("total_amount"))
-        discount_ratio = (tot_order / subtotal) if subtotal > DEC_0 else Decimal("1.0000")
+        order_disc = max(DEC_0, to_dec(order.get("discount") or 0))
+        oi_weights = [max(DEC_0, to_dec(o.get("total_price") or 0)) for o in order_items]
+        disc_shares = allocate_exact(order_disc, oi_weights) if (order_disc > DEC_0 and sum(oi_weights, DEC_0) > DEC_0) else [DEC_0] * len(order_items)
+        disc_by_oi = {o["id"]: disc_shares[i] for i, o in enumerate(order_items)}
 
         curr = clean_str(order.get("currency") or base_curr)
         rate = to_dec(order.get("exchange_rate") or 1)
+        rate = rate if rate > DEC_0 else Decimal("1.0000")
         ret_doc_no = get_next_sequence_number(cur, "SRT", fallback_prefix="SRT-")
 
-        wh_cogs_map, total_cogs, total_ret_orig = {}, DEC_0, DEC_0
+        wh_cogs_map, total_cogs, total_ret_rev, total_ret_tax = {}, DEC_0, DEC_0, DEC_0
         for req in req_items:
             ret_qty = to_dec(req.get("quantity") or req.get("qty") or 0)
             if ret_qty <= DEC_0:
@@ -94,9 +96,17 @@ def return_pos_items_partial(order_ref, payload=None):
                 raise ValueError(f"كمية المرتجع ({ret_qty}) تتجاوز الكمية القابلة للإرجاع ({to_dec(sold_qty - prev_ret)})")
 
             oi = next((o for o in order_items if (var_id and o.get("variant_id") == var_id) or not var_id), order_items[0] if order_items else None)
-            u_price = to_dec(oi.get("unit_price")) if oi else DEC_0
-            line_ret_orig = to_dec(ret_qty * u_price * discount_ratio)
-            total_ret_orig = to_dec(total_ret_orig + line_ret_orig)
+            if oi:
+                oi_qty = to_dec(oi.get("quantity") or sold_qty)
+                oi_gross = to_dec(oi.get("total_price") or (oi_qty * to_dec(oi.get("unit_price") or 0)))
+                oi_net_rev = max(DEC_0, to_dec(oi_gross - disc_by_oi.get(oi["id"], DEC_0)))
+                oi_tax = max(DEC_0, to_dec(oi.get("tax_amount") or 0))
+                line_ret_rev = to_dec((oi_net_rev * ret_qty) / oi_qty) if oi_qty > DEC_0 else DEC_0
+                line_ret_tax = to_dec((oi_tax * ret_qty) / oi_qty) if (oi_qty > DEC_0 and oi_tax > DEC_0) else DEC_0
+            else:
+                line_ret_rev, line_ret_tax = DEC_0, DEC_0
+            total_ret_rev = to_dec(total_ret_rev + line_ret_rev)
+            total_ret_tax = to_dec(total_ret_tax + line_ret_tax)
 
             cur.execute("SELECT id, account_id FROM public.warehouses WHERE id = %s LIMIT 1;", (wh_id,))
             wh_row = cur.fetchone()
@@ -130,31 +140,38 @@ def return_pos_items_partial(order_ref, payload=None):
                 wh_cogs_map[wh_acc] = to_dec(wh_cogs_map.get(wh_acc, DEC_0) + line_cogs)
                 total_cogs = to_dec(total_cogs + line_cogs)
 
+        total_ret_orig = to_dec(total_ret_rev + total_ret_tax)
         total_ret_base = to_dec(total_ret_orig * rate)
         rev_acc, ar_acc = _resolve_account_dynamic(cur, "rev"), _resolve_account_dynamic(cur, "ar")
-        paid_amt = to_dec(order.get("paid_amount"))
-        refund_acc = resolve_leaf_account(cur, resolve_receiving_account(cur, order.get("payment_method"), curr), curr) if paid_amt > DEC_0 else ar_acc
+        paid_amt = max(DEC_0, to_dec(order.get("paid_amount")))
+        refund_acc = resolve_leaf_account(cur, resolve_receiving_account(cur, order.get("payment_method"), curr), curr)
+        cash_ref = min(paid_amt, total_ret_orig)
+        ar_ref = max(DEC_0, to_dec(total_ret_orig - cash_ref))
+        cash_ref_base = total_ret_base if (cash_ref > DEC_0 and ar_ref == DEC_0) else to_dec(cash_ref * rate)
+        ar_ref_base = to_dec(total_ret_base - cash_ref_base) if ar_ref > DEC_0 else DEC_0
 
         jv_ret_no = None
         if total_ret_orig > DEC_0:
-            jv_ret_no = _insert_balanced_entry(
-                cur, get_next_sequence_number(cur, "JV", fallback_prefix="JV-"), return_date,
-                f"إشعار دائن مرتجع جزئي {ret_doc_no} للفاتورة {order_no} ({reason})",
-                rev_acc, refund_acc, total_ret_orig, total_ret_base, "POSPartialReturn", ret_doc_no,
-                curr, rate, reason, user_fk_id,
-                [
-                    (rev_acc, f"مدين - عكس إيراد مرتجع جزئي {order_no}", total_ret_orig, DEC_0, total_ret_base, DEC_0),
-                    (refund_acc, f"دائن - رد/تسوية مرتجع جزئي {order_no}", DEC_0, total_ret_orig, DEC_0, total_ret_base),
-                ],
-            )
-            if refund_acc != ar_acc:
+            rev_lines = build_pos_return_debit_lines(cur, order_no, rev_acc, total_ret_orig, total_ret_tax, total_ret_base, rate, base_curr)
+            if cash_ref > DEC_0:
+                assert_sufficient_cash_balance(cur, refund_acc, cash_ref_base)
+                rev_lines.append((refund_acc, f"دائن - رد نقدي مرتجع جزئي {order_no}", DEC_0, cash_ref, DEC_0, cash_ref_base))
                 pv_no = get_next_sequence_number(cur, "PV", fallback_prefix="PV-")
                 cur.execute("""
                     INSERT INTO public.payments (id, payment_no, order_id, customer_id, payment_type, amount, currency, exchange_rate, base_amount, payment_method, reference_no, account_id, date, status, notes, party_name, target_account_id, created_by)
                     VALUES (%s, %s, %s, %s, 'Payment', %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', %s, 'عميل (POS)', %s, %s);
-                """, (pv_no, pv_no, order_id, order.get("customer_id"), total_ret_orig, curr, rate, total_ret_base, order.get("payment_method") or "نقد (كاش)", ret_doc_no, refund_acc, return_date, f"صرف مرتجع جزئي {order_no}: {reason}", rev_acc, user_fk_id))
-            elif order.get("customer_id") and order["customer_id"] != "CUST-GENERAL":
-                cur.execute("UPDATE public.customers SET current_balance = GREATEST(0.0000, COALESCE(current_balance, 0.0000) - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (total_ret_base, order["customer_id"]))
+                """, (pv_no, pv_no, order_id, order.get("customer_id"), cash_ref, curr, rate, cash_ref_base, order.get("payment_method") or "نقد (كاش)", ret_doc_no, refund_acc, return_date, f"صرف مرتجع جزئي {order_no}: {reason}", rev_acc, user_fk_id))
+            if ar_ref > DEC_0:
+                rev_lines.append((ar_acc, f"دائن - عكس ذمة مرتجع جزئي {order_no}", DEC_0, ar_ref, DEC_0, ar_ref_base))
+                if order.get("customer_id") and order["customer_id"] != "CUST-GENERAL":
+                    cur.execute("UPDATE public.customers SET current_balance = COALESCE(current_balance, 0.0000) - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (ar_ref_base, order["customer_id"]))
+            cr_main = refund_acc if cash_ref > DEC_0 else ar_acc
+            jv_ret_no = _insert_balanced_entry(
+                cur, get_next_sequence_number(cur, "JV", fallback_prefix="JV-"), return_date,
+                f"إشعار دائن مرتجع جزئي {ret_doc_no} للفاتورة {order_no} ({reason})",
+                rev_acc, cr_main, total_ret_orig, total_ret_base, "POSPartialReturn", ret_doc_no,
+                curr, rate, reason, user_fk_id, rev_lines,
+            )
 
         jv_cogs_no = None
         if total_cogs > DEC_0:
@@ -169,5 +186,5 @@ def return_pos_items_partial(order_ref, payload=None):
             )
 
         refresh_chart_balances_atomic(cur)
-        log_audit_event("orders", order_id, "POS_PARTIAL_RET", new_values={"return_no": ret_doc_no, "refund": str(total_ret_base), "cogs_reversed": str(total_cogs)}, user_id=user_fk_id, document_no=ret_doc_no, cur=cur)
-        return {"success": True, "return_no": ret_doc_no, "order_no": order_no, "refund_amount": total_ret_orig, "cogs_reversed": total_cogs, "jv_return_no": jv_ret_no, "jv_cogs_no": jv_cogs_no}
+        log_audit_event("orders", order_id, "POS_PARTIAL_RET", new_values={"return_no": ret_doc_no, "refund": str(total_ret_base), "tax_reversed": str(total_ret_tax), "cogs_reversed": str(total_cogs)}, user_id=user_fk_id, document_no=ret_doc_no, cur=cur)
+        return {"success": True, "return_no": ret_doc_no, "order_no": order_no, "refund_amount": total_ret_orig, "tax_reversed": total_ret_tax, "cogs_reversed": total_cogs, "jv_return_no": jv_ret_no, "jv_cogs_no": jv_cogs_no}
