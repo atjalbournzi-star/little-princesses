@@ -27,7 +27,7 @@ export function Marketing({ campaigns = [], setCampaigns, products = [], account
     : (currency || `${activeCurrDef.code} ${activeCurrDef.symbol}`.trim());
 
   const {
-    loading, setLoading, search, setSearch,
+    loading, setLoading, search, setSearch, serviceOffline, serviceError,
     localCampaigns, platformsData, matrixData, contentData,
     conversationsData, webhookLogs, dailyBriefData, nlpCommentsData, intentConvsData,
     productsAIData, campaignAttrData, aiRecsData, weightsData,
@@ -55,6 +55,13 @@ export function Marketing({ campaigns = [], setCampaigns, products = [], account
         loading={loading} onSync={handleTriggerSync}
         onOpenExport={() => setShowExportModal(true)}
       />
+
+      {serviceOffline && (
+        <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 flex items-center justify-between gap-2 text-xs text-rose-800 dark:text-rose-200">
+          <span className="font-bold">تنبيه: {serviceError || 'خدمة التسويق والنمو (:5002) غير متصلة حالياً  البيانات المعروضة غير محدثة.'}</span>
+          <button onClick={fetchAllMarketingData} className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shrink-0 cursor-pointer">إعادة المحاولة</button>
+        </div>
+      )}
 
       {activeTab === 'command_center' && (
         <MarketingCommandCenter executiveKPIs={executiveKPIs} funnelData={funnelData} smartAlerts={smartAlerts}

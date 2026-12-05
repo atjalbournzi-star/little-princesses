@@ -2,8 +2,8 @@
 # Flask Blueprint for Marketing AI, Weights, Executive KPIs, Attribution & Intelligence
 # Architectural Standards: Strictly <= 220 lines per file
 
-from flask import Blueprint, request, jsonify
-from route_helpers import json_list_call, json_write_call, g
+from flask import Blueprint, request, jsonify, g
+from route_helpers import json_list_call, json_write_call
 from security import (
     require_marketing_roles, MARKETING_READ_ROLES, MARKETING_WRITE_ROLES,
     MARKETING_WEIGHT_EDIT_ROLES, ROLE_ADMIN, ROLE_DATA_ENTRY,
@@ -16,6 +16,7 @@ from repository_analytics import (
 from repository_ai import (
     get_executive_kpis, get_funnel, get_daily_brief, list_recommendations,
     approve_recommendation, get_smart_alerts, get_customer_intelligence, answer_ai_chat,
+    get_ai_insights, execute_ai_action,
 )
 
 marketing_ai_bp = Blueprint('marketing_ai_bp', __name__)
@@ -38,17 +39,27 @@ def ai_analysis():
 @marketing_ai_bp.route('/api/marketing/ai/insights', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def ai_insights():
-    text = request.args.get('text', '')
-    sample = analyze_arabic_nlp_text(text) if text else None
-    return jsonify({'success': True, 'insights': [sample] if sample else []}), 200
+    try:
+        text = request.args.get('text', '')
+        items = get_ai_insights(sample_text=text)
+        return jsonify({'success': True, 'insights': items, 'count': len(items)}), 200
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e), 'insights': []}), 400
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/action', methods=['POST'])
 @marketing_ai_bp.route('/api/marketing/ai/action', methods=['POST'])
 @require_marketing_roles(*MARKETING_WRITE_ROLES)
 def ai_action():
-    data = request.get_json(silent=True) or {}
-    return jsonify({'success': True, 'action': data.get('action'), 'status': 'completed'}), 200
+    try:
+        data = request.get_json(silent=True) or {}
+        res = execute_ai_action(data)
+        return jsonify({'success': True, **res}), 200
+    except ValueError as e:
+        code = 404 if 'not found' in str(e).lower() else 400
+        return jsonify({'success': False, 'error': str(e)}), code
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/weights', methods=['GET'])
@@ -64,7 +75,7 @@ def get_weights():
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/weights', methods=['PUT'])
 @marketing_ai_bp.route('/api/marketing/ai/weights', methods=['PUT'])
-@require_marketing_roles(*MARKETING_WRITE_ROLES)
+@require_marketing_roles(*MARKETING_WEIGHT_EDIT_ROLES)
 def put_weights():
     return json_write_call(update_weights, 'تم حفظ وتحديث أوزان التقييم بنجاح')
 

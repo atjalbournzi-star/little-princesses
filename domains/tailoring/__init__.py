@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Public API for domains.tailoring"""
 from .state_machine import (
     TailoringStage,

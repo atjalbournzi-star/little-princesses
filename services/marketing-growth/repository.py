@@ -3,6 +3,7 @@
 # Strictly ZERO LEFT JOIN with public.products or public.customers (uses Snapshots & IDs).
 # Architectural Standards: Strictly <= 220 lines per file
 
+from contextlib import nullcontext
 from decimal import Decimal, InvalidOperation
 import json
 import time
@@ -101,67 +102,64 @@ def list_campaigns() -> list:
     return fetch_marketing_rows(_SQL_LIST_CAMPAIGNS)
 
 
-def upsert_campaign(data: dict) -> dict:
-    cid = str(data.get('campaign_id') or '').strip() or f"CAMP-{int(time.time() * 1000)}"
-    c_code = str(data.get('campaign_code') or cid).strip()
-    name = str(data.get('campaign_name') or data.get('name') or 'حملة جديدة').strip()
-    platform = str(data.get('platform') or 'Instagram').strip()
-    objective = str(data.get('objective') or 'مبيعات مباشرة').strip()
-    status = str(data.get('status') or 'نشط').strip()
-    product_id = str(data.get('product_id') or '').strip() or None
-    product_snapshot = str(data.get('product_name_snapshot') or data.get('product_name') or '').strip() or None
-    payment_acc = str(data.get('payment_account') or '').strip() or None
-    start_date = str(data.get('start_date') or '').strip() or None
-    end_date = str(data.get('end_date') or '').strip() or None
-    notes = str(data.get('notes') or '').strip() or None
+def upsert_campaign(data: dict, cur=None) -> dict:
+    s = lambda k, d='': str(data.get(k) or d).strip()
+    cid = s('campaign_id') or f"CAMP-{int(time.time() * 1000)}"
+    c_code, name = s('campaign_code', cid), (s('campaign_name') or s('name') or 'حملة جديدة')
+    platform, objective, status = s('platform', 'Instagram'), s('objective', 'مبيعات مباشرة'), s('status', 'نشط')
+    product_id, payment_acc, notes = s('product_id') or None, s('payment_account') or None, s('notes') or None
+    product_snapshot = s('product_name_snapshot') or s('product_name') or None
+    start_date, end_date = s('start_date') or None, s('end_date') or None
     budget = _to_decimal(data.get('budget'), '0')
     actual_spend = _to_decimal(data.get('actual_spend') if data.get('actual_spend') is not None else data.get('spend'), '0')
-    with get_marketing_cursor(commit=True) as cur:
-        cur.execute("""
+    has_rev = 'revenue_achieved' in data or 'revenue' in data
+    init_rev = _to_decimal(data.get('revenue_achieved') if 'revenue_achieved' in data else data.get('revenue'), '0') if has_rev else Decimal('0')
+    init_roas = (init_rev / actual_spend).quantize(Decimal('0.01')) if actual_spend > 0 else Decimal('0.00')
+    ctx = nullcontext(cur) if cur is not None else get_marketing_cursor(commit=True)
+    with ctx as c:
+        c.execute("""
             INSERT INTO marketing.campaigns (
                 campaign_id, campaign_code, campaign_name, platform, objective, product_id, product_name_snapshot,
-                status, budget, actual_spend, start_date, end_date, payment_account, notes, created_at, updated_at
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::date, %s::date, COALESCE(%s, '604'), %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                status, budget, actual_spend, revenue_achieved, roas, start_date, end_date, payment_account, notes, created_at, updated_at
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::date, %s::date, COALESCE(%s, '604'), %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
             ON CONFLICT (campaign_id) DO UPDATE SET
                 campaign_name = EXCLUDED.campaign_name, platform = EXCLUDED.platform, objective = EXCLUDED.objective,
                 product_id = COALESCE(EXCLUDED.product_id, marketing.campaigns.product_id),
                 product_name_snapshot = COALESCE(EXCLUDED.product_name_snapshot, marketing.campaigns.product_name_snapshot),
                 status = EXCLUDED.status, budget = EXCLUDED.budget, actual_spend = EXCLUDED.actual_spend,
-                start_date = COALESCE(EXCLUDED.start_date, marketing.campaigns.start_date),
-                end_date = COALESCE(EXCLUDED.end_date, marketing.campaigns.end_date),
-                payment_account = COALESCE(EXCLUDED.payment_account, marketing.campaigns.payment_account),
-                notes = COALESCE(EXCLUDED.notes, marketing.campaigns.notes), updated_at = CURRENT_TIMESTAMP
+                revenue_achieved = CASE WHEN %s THEN EXCLUDED.revenue_achieved ELSE COALESCE(marketing.campaigns.revenue_achieved, 0) END,
+                roas = CASE WHEN EXCLUDED.actual_spend > 0 THEN ROUND((CASE WHEN %s THEN EXCLUDED.revenue_achieved ELSE COALESCE(marketing.campaigns.revenue_achieved, 0) END) / EXCLUDED.actual_spend, 2) ELSE 0 END,
+                start_date = COALESCE(EXCLUDED.start_date, marketing.campaigns.start_date), end_date = COALESCE(EXCLUDED.end_date, marketing.campaigns.end_date),
+                payment_account = COALESCE(EXCLUDED.payment_account, marketing.campaigns.payment_account), notes = COALESCE(EXCLUDED.notes, marketing.campaigns.notes), updated_at = CURRENT_TIMESTAMP
             RETURNING *;
-        """, (cid, c_code, name, platform, objective, product_id, product_snapshot, status, budget, actual_spend, start_date, end_date, payment_acc, notes))
-        return dict(cur.fetchone() or {})
+        """, (cid, c_code, name, platform, objective, product_id, product_snapshot, status, budget, actual_spend, init_rev, init_roas, start_date, end_date, payment_acc, notes, has_rev, has_rev))
+        return dict(c.fetchone() or {})
 
 
-def update_campaign(campaign_id: str, data: dict) -> dict:
+def update_campaign(campaign_id: str, data: dict, cur=None) -> dict:
     cid = str(campaign_id or data.get('campaign_id') or '').strip()
-    if not cid:
-        raise ValueError('campaign_id is required')
+    if not cid: raise ValueError('campaign_id is required')
     updates, params = ['updated_at = CURRENT_TIMESTAMP'], []
     for col in ('campaign_name', 'platform', 'objective', 'status', 'payment_account', 'notes', 'product_id', 'product_name_snapshot'):
-        if col in data:
-            updates.append(f"{col} = %s")
-            params.append(str(data[col]).strip() if data[col] is not None else None)
+        if col in data: updates.append(f"{col} = %s"); params.append(str(data[col]).strip() if data[col] is not None else None)
     for dcol in ('start_date', 'end_date'):
-        if dcol in data:
-            updates.append(f"{dcol} = %s::date")
-            params.append(str(data[dcol]).strip() or None)
-    if 'budget' in data:
-        updates.append("budget = %s")
-        params.append(_to_decimal(data['budget'], '0'))
-    if 'actual_spend' in data or 'spend' in data:
-        raw_sp = data.get('actual_spend') if 'actual_spend' in data else data.get('spend')
-        updates.append("actual_spend = %s")
-        params.append(_to_decimal(raw_sp, '0'))
+        if dcol in data: updates.append(f"{dcol} = %s::date"); params.append(str(data[dcol]).strip() or None)
+    if 'budget' in data: updates.append("budget = %s"); params.append(_to_decimal(data['budget'], '0'))
+    has_spend, has_rev = ('actual_spend' in data or 'spend' in data), ('revenue_achieved' in data or 'revenue' in data)
+    new_spend = _to_decimal(data.get('actual_spend') if 'actual_spend' in data else data.get('spend'), '0') if has_spend else None
+    new_rev = _to_decimal(data.get('revenue_achieved') if 'revenue_achieved' in data else data.get('revenue'), '0') if has_rev else None
+    if has_spend: updates.append("actual_spend = %s"); params.append(new_spend)
+    if has_rev: updates.append("revenue_achieved = %s"); params.append(new_rev)
+    if has_spend or has_rev:
+        sp_expr, rv_expr = ("%s" if has_spend else "COALESCE(actual_spend, 0)"), ("%s" if has_rev else "COALESCE(revenue_achieved, 0)")
+        updates.append(f"roas = CASE WHEN {sp_expr} > 0 THEN ROUND(({rv_expr}) / ({sp_expr}), 2) ELSE 0 END")
+        params.extend(([new_spend] if has_spend else []) + ([new_rev] if has_rev else []) + ([new_spend] if has_spend else []))
     params.append(cid)
-    with get_marketing_cursor(commit=True) as cur:
-        cur.execute(f"UPDATE marketing.campaigns SET {', '.join(updates)} WHERE campaign_id = %s RETURNING *;", tuple(params))
-        row = cur.fetchone()
-        if not row:
-            raise ValueError(f'Campaign not found: {cid}')
+    ctx = nullcontext(cur) if cur is not None else get_marketing_cursor(commit=True)
+    with ctx as c:
+        c.execute(f"UPDATE marketing.campaigns SET {', '.join(updates)} WHERE campaign_id = %s RETURNING *;", tuple(params))
+        row = c.fetchone()
+        if not row: raise ValueError(f'Campaign not found: {cid}')
         return dict(row)
 
 
@@ -180,13 +178,10 @@ def list_content() -> list:
 
 def create_content(data: dict) -> dict:
     cnt_id = str(data.get('content_id') or '').strip() or f"CNT-{int(time.time() * 1000)}"
-    platform = str(data.get('platform') or 'Instagram').strip()
-    ctype = str(data.get('content_type') or 'Reel').strip()
-    campaign_id = str(data.get('campaign_id') or '').strip() or None
-    product_id = str(data.get('product_id') or '').strip() or None
+    platform, ctype = str(data.get('platform') or 'Instagram').strip(), str(data.get('content_type') or 'Reel').strip()
+    campaign_id, product_id = str(data.get('campaign_id') or '').strip() or None, str(data.get('product_id') or '').strip() or None
     product_snap = str(data.get('product_name_snapshot') or data.get('product_name') or '').strip() or None
-    caption = str(data.get('caption') or '').strip()
-    media_url = str(data.get('media_url') or '').strip()
+    caption, media_url = str(data.get('caption') or '').strip(), str(data.get('media_url') or '').strip()
     status = str(data.get('status') or 'published').strip()
     with get_marketing_cursor(commit=True) as cur:
         cur.execute("""

@@ -1,7 +1,8 @@
 # services/marketing-growth/routes_social.py
-# Flask Blueprint for Social Webhooks (Strict HMAC-SHA256 + Idempotency-Key) & Social Dashboard
+# Flask Blueprint for Social Webhooks (HMAC-SHA256 + Auto Meta Idempotency) & Social Dashboard
 # Architectural Standards: Strictly <= 220 lines per file
 
+import hashlib
 import json
 from flask import Blueprint, request, jsonify
 from config import get_webhook_verify_token
@@ -16,6 +17,36 @@ from nlp_worker import enqueue_webhook_event
 from route_helpers import json_data_call
 
 social_bp = Blueprint('social_growth_bp', __name__)
+_META_OBJECT_PLATFORMS = {
+    'whatsapp_business_account': 'WhatsApp Business',
+    'instagram': 'Instagram',
+    'page': 'Facebook',
+}
+
+
+def derive_webhook_idempotency_key(payload: dict, raw_body: bytes) -> str:
+    """Derives a deterministic idempotency key from Meta webhook fields or raw SHA-256."""
+    entries = payload.get('entry') if isinstance(payload, dict) else None
+    if isinstance(entries, list) and entries and isinstance(entries[0], dict):
+        e0 = entries[0]
+        changes = e0.get('changes')
+        if isinstance(changes, list) and changes and isinstance(changes[0], dict):
+            val = changes[0].get('value') or {}
+            msgs = val.get('messages')
+            if isinstance(msgs, list) and msgs and isinstance(msgs[0], dict) and msgs[0].get('id'):
+                return f"meta-msg-{msgs[0]['id']}"
+            sts = val.get('statuses')
+            if isinstance(sts, list) and sts and isinstance(sts[0], dict) and sts[0].get('id'):
+                return f"meta-st-{sts[0]['id']}"
+        messaging = e0.get('messaging')
+        if isinstance(messaging, list) and messaging and isinstance(messaging[0], dict):
+            mid = str((messaging[0].get('message') or {}).get('mid') or '').strip()
+            if mid:
+                return f"meta-ig-{mid}"
+        if e0.get('id'):
+            digest = hashlib.sha256(raw_body or b'').hexdigest()[:16]
+            return f"meta-entry-{e0['id']}-{digest}"
+    return f"sha256-{hashlib.sha256(raw_body or b'').hexdigest()}"
 
 
 @social_bp.route('/api/v1/social/webhook', methods=['GET'])
@@ -34,13 +65,9 @@ def verify_social_webhook():
 @social_bp.route('/api/v1/social/webhook', methods=['POST'])
 @social_bp.route('/api/social/webhook', methods=['POST'])
 def ingest_social_webhook():
-    """
-    Strictly enforces HMAC-SHA256 signature verification AND mandatory Idempotency-Key
-    BEFORE accepting or queuing any external webhook payload.
-    """
+    """Enforces HMAC-SHA256 verification and derives deterministic Idempotency-Key for Meta webhooks."""
     bind_request_context()
     raw_body = request.get_data(cache=True) or b''
-
     signature = (
         request.headers.get('X-Hub-Signature-256')
         or request.headers.get('X-Webhook-Signature')
@@ -53,26 +80,23 @@ def ingest_social_webhook():
             'message': 'توقيع HMAC الرقمي مفقود أو غير صالح',
         }), 401
 
+    try:
+        payload = json.loads(raw_body.decode('utf-8')) if raw_body else {}
+    except Exception:
+        return jsonify({'success': False, 'error': 'Invalid JSON payload'}), 400
+    if not isinstance(payload, dict):
+        return jsonify({'success': False, 'error': 'Webhook payload must be a JSON object'}), 400
+
     idem_key = (
         request.headers.get('Idempotency-Key')
         or request.headers.get('idempotency-key')
         or request.headers.get('X-Idempotency-Key')
         or ''
-    ).strip()
-    if not idem_key:
-        return jsonify({
-            'success': False,
-            'error': 'Idempotency-Key header is mandatory for social webhooks',
-            'message': 'مفتاح منع التكرار (Idempotency-Key) إلزامي لاستقبال الـ Webhook',
-        }), 400
+    ).strip() or derive_webhook_idempotency_key(payload, raw_body)
 
-    try:
-        payload = json.loads(raw_body.decode('utf-8')) if raw_body else {}
-    except Exception:
-        return jsonify({'success': False, 'error': 'Invalid JSON payload'}), 400
-
-    platform = str(payload.get('platform') or 'WhatsApp Business').strip()
-    event_type = str(payload.get('event_type') or 'incoming_message').strip()
+    obj_key = str(payload.get('object') or '').strip().lower()
+    platform = str(payload.get('platform') or _META_OBJECT_PLATFORMS.get(obj_key) or 'WhatsApp Business').strip()
+    event_type = str(payload.get('event_type') or obj_key or 'incoming_message').strip()
 
     try:
         rec = record_webhook_event(platform, event_type, payload, idem_key)

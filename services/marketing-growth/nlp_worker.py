@@ -77,12 +77,40 @@ def calculate_content_scores() -> list:
     return results
 
 
+def extract_webhook_message(payload: dict) -> dict:
+    """Unpacks Meta entry[0].changes[0].value.messages[0]/contacts[0] with flat fallback."""
+    def _d(x): return x if isinstance(x, dict) else {}
+    def _f(x): return x[0] if isinstance(x, list) and x and isinstance(x[0], dict) else {}
+    p = _d(payload)
+    text, phone = str(p.get('text') or p.get('message') or '').strip(), str(p.get('phone') or p.get('customer_phone') or '').strip()
+    cust_name, cust_id = str(p.get('customer_name') or '').strip(), str(p.get('customer_id') or '').strip() or None
+    plat_msg_id, e0 = str(p.get('id') or '').strip(), _f(p.get('entry'))
+    val = _d(_f(e0.get('changes')).get('value'))
+    c0, m0, dm = _f(val.get('contacts')), _f(val.get('messages')), _f(e0.get('messaging'))
+    if c0:
+        phone, cust_name = phone or str(c0.get('wa_id') or '').strip(), cust_name or str(_d(c0.get('profile')).get('name') or '').strip()
+    if m0:
+        phone, plat_msg_id = phone or str(m0.get('from') or '').strip(), plat_msg_id or str(m0.get('id') or '').strip()
+        inter = _d(m0.get('interactive'))
+        rep = _d(inter.get('button_reply') or inter.get('list_reply'))
+        text = text or str(_d(m0.get('text')).get('body') or _d(m0.get('button')).get('text') or rep.get('title') or _d(m0.get('image')).get('caption') or '').strip()
+    elif val.get('text'):
+        frm = _d(val.get('from'))
+        text, cust_name = text or str(val.get('text') or '').strip(), cust_name or str(frm.get('username') or frm.get('name') or '').strip()
+        cust_id = cust_id or (str(frm.get('id') or '').strip() or None)
+    if dm:
+        msg_obj = _d(dm.get('message'))
+        text, plat_msg_id = text or str(msg_obj.get('text') or '').strip(), plat_msg_id or str(msg_obj.get('mid') or '').strip()
+        cust_id = cust_id or (str(_d(dm.get('sender')).get('id') or '').strip() or None)
+    return {'text': text, 'phone': phone, 'customer_name': cust_name or 'عميل منصة', 'customer_id': cust_id, 'platform_message_id': plat_msg_id}
+
+
 def process_webhook_event(event_id: str, platform: str, payload: dict):
     """Ingests a queued webhook into marketing.conversations/messages/ai_comment_nlp."""
-    text = str(payload.get('text') or payload.get('message') or '').strip()
-    phone = str(payload.get('phone') or payload.get('customer_phone') or '').strip()
-    cust_name = str(payload.get('customer_name') or 'عميل منصة').strip()
-    cust_id = str(payload.get('customer_id') or '').strip() or None
+    extracted = extract_webhook_message(payload or {})
+    text, phone = extracted['text'], extracted['phone']
+    cust_name, cust_id = extracted['customer_name'], extracted['customer_id']
+    plat_msg_id = extracted['platform_message_id']
     now_ms = int(time.time() * 1000)
 
     try:
@@ -106,7 +134,7 @@ def process_webhook_event(event_id: str, platform: str, payload: dict):
                         message_id, conversation_id, platform_message_id, sender_type, text, timestamp, raw_data
                     ) VALUES (%s, %s, %s, 'customer', %s, CURRENT_TIMESTAMP, %s::jsonb)
                     ON CONFLICT (message_id) DO NOTHING;
-                """, (msg_id, conv_id, str(payload.get('id') or msg_id), text, json.dumps(payload, ensure_ascii=False)))
+                """, (msg_id, conv_id, str(plat_msg_id or msg_id), text, json.dumps(payload, ensure_ascii=False)))
 
                 nlp = analyze_arabic_nlp_text(text)
                 comment_id = f"CMT-{event_id}"

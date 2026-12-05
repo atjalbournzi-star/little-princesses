@@ -1,4 +1,4 @@
-﻿# domains/quality/db_tables.py
+# domains/quality/db_tables.py
 # Quality management table definitions
 
 def create_quality_tables(c):

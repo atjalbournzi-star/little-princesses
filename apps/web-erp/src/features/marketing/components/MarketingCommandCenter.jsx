@@ -51,10 +51,10 @@ export function MarketingCommandCenter({
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
           {[
-            { title: 'ماذا حدث؟', tc: 'text-amber-600 dark:text-amber-300', val: dailyBriefData?.brief?.what_happened || 'بانتظار تسجيل بيانات تسويقية لتحليلها آلياً.' },
-            { title: 'لماذا؟', tc: 'text-indigo-600 dark:text-indigo-300', val: dailyBriefData?.brief?.why_happened || 'يتم تجميع الأسباب والمؤشرات عند إدخال حملات جديدة.' },
-            { title: 'أهم فرصة:', tc: 'text-emerald-600 dark:text-emerald-300', val: dailyBriefData?.brief?.top_opportunity || 'لا توجد فرص معلقة حالياً.' },
-            { title: 'أهم مشكلة:', tc: 'text-rose-600 dark:text-rose-300', val: dailyBriefData?.brief?.critical_issue || 'لا توجد مشكلات تسويقية مرصودة.' }
+            { title: 'ماذا حدث؟', tc: 'text-amber-600 dark:text-amber-300', val: dailyBriefData?.brief?.what_happened || dailyBriefData?.brief?.performance_summary || 'بانتظار تسجيل بيانات تسويقية لتحليلها آلياً.' },
+            { title: 'لماذا؟', tc: 'text-indigo-600 dark:text-indigo-300', val: dailyBriefData?.brief?.why_happened || dailyBriefData?.brief?.customer_demand || 'يتم تجميع الأسباب والمؤشرات عند إدخال حملات جديدة.' },
+            { title: 'أهم فرصة:', tc: 'text-emerald-600 dark:text-emerald-300', val: dailyBriefData?.brief?.top_opportunity || dailyBriefData?.brief?.opportunities || 'لا توجد فرص معلقة حالياً.' },
+            { title: 'أهم مشكلة:', tc: 'text-rose-600 dark:text-rose-300', val: dailyBriefData?.brief?.critical_issue || dailyBriefData?.brief?.negative_signals || 'لا توجد مشكلات تسويقية مرصودة.' }
           ].map((item, i) => (
             <div key={i} className="bg-slate-50 dark:bg-[#0F172A] p-2 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
               <h4 className={`font-bold text-[10.5px] ${item.tc}`}>{item.title}</h4>

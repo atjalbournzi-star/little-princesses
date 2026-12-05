@@ -6,6 +6,8 @@ import { toNum } from '../utils/marketingFormatters.js';
 export function useMarketingData({ campaigns, setCampaigns, showToast, timeframe }) {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [serviceOffline, setServiceOffline] = useState(false);
+  const [serviceError, setServiceError] = useState('');
 
   const [localCampaigns, setLocalCampaigns] = useState(campaigns || []);
   const [platformsData, setPlatformsData] = useState([]);
@@ -87,6 +89,16 @@ export function useMarketingData({ campaigns, setCampaigns, showToast, timeframe
       if (altRes?.success) setSmartAlerts(altRes.alerts || []);
       if (custRes?.success) setCustomerSegments(custRes.segments || {});
       if (permRes?.success) setUserPermissions(permRes.permissions || {});
+      const core = [pRes, cRes, dRes, kpiRes, dbRes];
+      const anyOk = results.some((r) => r.status === 'fulfilled' && r.value?.success === true);
+      const firstFail = core.find((r) => r && (r.serviceUnavailable || r.success === false));
+      if (!anyOk && firstFail) {
+        const msg = firstFail.error || 'تعذر الاتصال بخدمة التسويق والنمو (:5002)  قد تكون الخدمة متوقفة حالياً';
+        setServiceOffline(true); setServiceError(msg);
+        if (showToast) showToast(msg, 'error');
+      } else {
+        setServiceOffline(false); setServiceError('');
+      }
     } catch (err) {
       if (showToast) showToast('تعذر جلب بيانات التسويق من الخادم الموحد', 'error');
     } finally {
@@ -108,7 +120,7 @@ export function useMarketingData({ campaigns, setCampaigns, showToast, timeframe
   const connectedPlatformsCount = (platformsData || []).filter((p) => p.status === 'connected').length;
 
   return {
-    loading, setLoading, search, setSearch,
+    loading, setLoading, search, setSearch, serviceOffline, serviceError,
     localCampaigns, setLocalCampaigns,
     platformsData, matrixData, contentData,
     commentsData, conversationsData, webhookLogs, dashboardSummary,

@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Tailoring Order Domain Service
 Orchestrates order operations, SLA deadline enforcement (e.g. 4-day delivery rule), and transitions.

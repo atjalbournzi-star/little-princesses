@@ -11,6 +11,9 @@ from services.pg.pg_marketing_queries import (
     list_content_pg,
     get_marketing_dashboard_pg,
     get_marketing_ai_analysis_pg,
+    record_social_webhook_pg,
+    get_marketing_ai_insights_pg,
+    execute_marketing_ai_action_pg,
 )
 
 marketing_bp = Blueprint('marketing_bp', __name__)
@@ -69,31 +72,48 @@ def marketing_dashboard():
     return _query_json(get_marketing_dashboard_pg)
 
 
+def _mkt_call(fn, err_extra=None):
+    try:
+        payload, code = fn()
+        return jsonify(payload), code
+    except Exception as e:
+        code, msg = translate_shield_error(e)
+        body = {'success': False, 'error': msg}
+        if err_extra:
+            body.update(err_extra)
+        return jsonify(body), code
+
+
 @marketing_bp.route('/api/social/webhook', methods=['POST'])
 @require_roles(*ROLES_SALES)
 def social_webhook():
-    data = request.get_json(silent=True) or {}
-    return jsonify({'success': True, 'received': True, 'data': data}), 200
+    def _do():
+        data = request.get_json(silent=True) or {}
+        idem = (request.headers.get('Idempotency-Key') or request.headers.get('X-Idempotency-Key') or '').strip()
+        res = record_social_webhook_pg(data, idem_key=idem)
+        return {'success': True, 'received': True, **res}, (200 if res.get('duplicate') else 202)
+    return _mkt_call(_do)
 
 
 @marketing_bp.route('/api/marketing/ai/analysis', methods=['GET'])
 @require_roles(*ROLES_SALES)
 def ai_analysis():
-    try:
-        return jsonify(get_marketing_ai_analysis_pg()), 200
-    except Exception as e:
-        code, msg = translate_shield_error(e)
-        return jsonify({'success': False, 'error': msg, 'recommendations': []}), code
+    return _mkt_call(lambda: (get_marketing_ai_analysis_pg(), 200), {'recommendations': []})
 
 
 @marketing_bp.route('/api/marketing/ai/insights', methods=['GET'])
 @require_roles(*ROLES_SALES)
 def ai_insights():
-    return jsonify({'success': True, 'insights': []}), 200
+    def _do():
+        items = get_marketing_ai_insights_pg()
+        return {'success': True, 'insights': items, 'count': len(items)}, 200
+    return _mkt_call(_do, {'insights': []})
 
 
 @marketing_bp.route('/api/marketing/ai/action', methods=['POST'])
 @require_roles(*ROLES_SALES)
 def ai_action():
-    data = request.get_json(silent=True) or {}
-    return jsonify({'success': True, 'action': data.get('action'), 'status': 'completed'}), 200
+    def _do():
+        res = execute_marketing_ai_action_pg(request.get_json(silent=True) or {})
+        return {'success': True, **res}, 200
+    return _mkt_call(_do)
