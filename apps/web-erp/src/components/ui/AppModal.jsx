@@ -96,8 +96,12 @@ export default function AppModal({
     if (header) return header;
     if (!title && !headerActions) return null;
 
+    const hasTitleSize = /\btext-(?:xs|sm|base|lg|xl|\[)/.test(titleClassName);
+    const hasTitleWeight = /\bfont-(?:normal|medium|semibold|bold|extrabold|black)\b/.test(titleClassName);
+
     if (variant === 'ws') {
       const wsPad = /\bp[xy]?-\S+/.test(headerClassName) ? '' : 'px-5 py-4';
+      const wsTitleCls = `${hasTitleWeight ? '' : 'font-bold'} ${hasTitleSize ? '' : 'text-sm'} ${titleClassName}`.replace(/\s+/g, ' ').trim();
       return (
         <div className={`lp-ws-modal-header ${wsPad} flex items-center justify-between gap-3 shrink-0 ${headerClassName}`.replace(/\s+/g, ' ').trim()} style={headerStyle}>
           <div className="flex items-center gap-2.5 min-w-0">
@@ -107,7 +111,7 @@ export default function AppModal({
               </span>
             )}
             <div className="min-w-0">
-              <h3 className={`font-bold text-sm ${titleClassName}`.trim()}>{title}</h3>
+              <h3 className={wsTitleCls}>{title}</h3>
               {subtitle && <p className={`text-[11px] opacity-85 ${subtitleClassName}`.trim()}>{subtitle}</p>}
             </div>
           </div>
@@ -133,7 +137,7 @@ export default function AppModal({
               </span>
             )}
             <div className="min-w-0">
-              <h3 className={`text-sm font-extrabold text-slate-900 dark:text-slate-100 ${titleClassName}`.trim()}>{title}</h3>
+              <h3 className={`${hasTitleSize ? '' : 'text-sm'} ${hasTitleWeight ? '' : 'font-extrabold'} text-slate-900 dark:text-slate-100 ${titleClassName}`.replace(/\s+/g, ' ').trim()}>{title}</h3>
               {subtitle && <p className={`text-[11px] text-slate-500 dark:text-slate-400 ${subtitleClassName}`.trim()}>{subtitle}</p>}
             </div>
           </div>
@@ -150,20 +154,16 @@ export default function AppModal({
     }
 
     const isCard = variant === 'card';
-    const defaultHdr = isCard
-      ? 'flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2'
-      : 'flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5';
-    const hasTitleSize = /\btext-(?:xs|sm|base|lg|xl|\[)/.test(titleClassName);
-    const defaultTitle = isCard
-      ? `font-bold text-slate-900 dark:text-white ${hasTitleSize ? '' : 'text-xs'}`
-      : `font-bold text-slate-900 dark:text-white ${hasTitleSize ? '' : 'text-sm'}`;
+    const basePb = /\bp[by]?-\S+/.test(headerClassName) ? '' : (isCard ? 'pb-2' : 'pb-2.5');
+    const defaultHdr = `flex items-center justify-between border-b border-slate-200 dark:border-slate-800 ${basePb}`;
+    const defaultTitle = `${hasTitleWeight ? '' : 'font-bold'} text-slate-900 dark:text-white ${hasTitleSize ? '' : (isCard ? 'text-xs' : 'text-sm')}`;
     const defaultClose = isCard
       ? 'text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold text-sm cursor-pointer'
       : 'text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer';
     const subCls = subtitleClassName ? `font-mono ${subtitleClassName}` : 'text-[10px] text-slate-400 font-mono';
 
     return (
-      <div className={`${defaultHdr} ${headerClassName}`.trim()} style={headerStyle}>
+      <div className={`${defaultHdr} ${headerClassName}`.replace(/\s+/g, ' ').trim()} style={headerStyle}>
         <div className="min-w-0">
           <h3 className={`${defaultTitle} ${titleClassName}`.replace(/\s+/g, ' ').trim()}>{title}</h3>
           {subtitle && <p className={subCls}>{subtitle}</p>}
