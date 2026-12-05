@@ -1,72 +1,84 @@
 # services/pg/pg_vouchers_query.py
 # Universal Financial Vouchers & Transactions Data Source - Ultra Fast Query Engine
 from db_client import get_db_cursor, logger
-from psycopg2 import extras
 from .db_pool import clean_num, clean_str, today_str
 
 
 def get_vouchers(params=None, voucher_id=None):
-    """استرجاع سريع ومطبّع ومفهرس للسندات المالية والمعاملات والقيود مع حد افتراضي 100"""
+    """استرجاع سريع ومطبّع ومفهرس للسندات المالية والمعاملات والقيود مع دفع LIMIT داخل الـ CTE"""
     vid = clean_str(voucher_id or (params.get('voucher_id') if isinstance(params, dict) else None))
     limit = int(clean_num(params.get('limit'), 100)) if (isinstance(params, dict) and params.get('limit')) else 100
 
     p_filter = 'WHERE (p.id = %s OR p.payment_no = %s OR p.reference_no = %s)' if vid else ''
     j_filter = 'AND (j.id = %s OR j.entry_no = %s OR j.ref_id = %s)' if vid else ''
-    sql_params = (vid, vid, vid, vid, vid, vid, limit) if vid else (limit,)
+    sql_params = (vid, vid, vid, limit, vid, vid, vid, limit, limit) if vid else (limit, limit, limit)
 
     query = f"""
-    WITH p_data AS (
-        SELECT 
-            p.id::text, 
+    WITH p_base AS (
+        SELECT p.*
+        FROM payments p
+        {p_filter}
+        ORDER BY p.created_at DESC
+        LIMIT %s
+    ),
+    p_data AS (
+        SELECT
+            p.id::text,
             p.payment_no::text AS v_no,
             p.payment_no::text AS voucher_no,
             p.payment_no::text AS payment_no,
-            CASE 
-                WHEN p.payment_type IN ('Receipt', 'سند قبض', 'سند_قبض') THEN 
-                    CASE WHEN tgt.account_code LIKE '301%%' OR p.notes LIKE '%%رأس مال%%' THEN 'إيداع رأس مال' ELSE 'سند قبض' END
+            CASE
+                WHEN p.payment_type IN ('Receipt', 'سند قبض', 'سند_قبض') THEN
+                    CASE WHEN COALESCE(tgt.account_code, tgt_c.account_code) LIKE '301%%' OR p.notes LIKE '%%رأس مال%%' THEN 'إيداع رأس مال' ELSE 'سند قبض' END
                 ELSE 'سند صرف'
             END AS v_type,
-            CASE 
-                WHEN p.payment_type IN ('Receipt', 'سند قبض', 'سند_قبض') THEN 
-                    CASE WHEN tgt.account_code LIKE '301%%' OR p.notes LIKE '%%رأس مال%%' THEN 'إيداع رأس مال' ELSE 'سند قبض' END
+            CASE
+                WHEN p.payment_type IN ('Receipt', 'سند قبض', 'سند_قبض') THEN
+                    CASE WHEN COALESCE(tgt.account_code, tgt_c.account_code) LIKE '301%%' OR p.notes LIKE '%%رأس مال%%' THEN 'إيداع رأس مال' ELSE 'سند قبض' END
                 ELSE 'سند صرف'
             END AS voucher_type,
             (p.payment_type IN ('Receipt', 'سند قبض', 'سند_قبض')) AS "isReceipt",
             (p.payment_type NOT IN ('Receipt', 'سند قبض', 'سند_قبض')) AS "isPayment",
             COALESCE(NULLIF(p.party_name, ''), c.name, s.name, '') AS party,
             COALESCE(NULLIF(p.party_name, ''), c.name, s.name, '') AS party_name,
-            p.amount,
-            p.currency,
-            p.exchange_rate,
-            p.base_amount,
+            p.amount, p.currency, p.exchange_rate, p.base_amount,
             COALESCE(p.payment_method, 'نقد (كاش)') AS pay_method,
-            p.date::text AS date,
-            p.date::text AS date_created,
+            p.date::text AS date, p.date::text AS date_created,
             COALESCE(p.notes, '') AS notes,
-            CASE 
+            CASE
                 WHEN p_leaf.account_name IS NOT NULL THEN CONCAT(p_leaf.account_code, ' - ', p_leaf.account_name)
-                WHEN acc.account_name IS NOT NULL THEN CONCAT(acc.account_code, ' - ', acc.account_name) 
-                ELSE COALESCE(p.account_id::text, '') 
+                WHEN COALESCE(acc.account_name, acc_c.account_name) IS NOT NULL THEN CONCAT(COALESCE(acc.account_code, acc_c.account_code), ' - ', COALESCE(acc.account_name, acc_c.account_name))
+                ELSE COALESCE(p.account_id::text, '')
             END AS account,
             COALESCE(p_leaf.id, p.account_id::text) AS account_id,
-            CASE 
-                WHEN tgt.account_name IS NOT NULL THEN CONCAT(tgt.account_code, ' - ', tgt.account_name) 
-                ELSE COALESCE(p.target_account_id::text, '') 
+            CASE
+                WHEN COALESCE(tgt.account_name, tgt_c.account_name) IS NOT NULL THEN CONCAT(COALESCE(tgt.account_code, tgt_c.account_code), ' - ', COALESCE(tgt.account_name, tgt_c.account_name))
+                ELSE COALESCE(p.target_account_id::text, '')
             END AS target_account,
             p.target_account_id::text AS target_acc,
             COALESCE(p.status, 'Confirmed') AS status,
             p.created_at
-        FROM payments p
+        FROM p_base p
         LEFT JOIN customers c ON p.customer_id = c.id
         LEFT JOIN suppliers s ON p.supplier_id = s.id
-        LEFT JOIN chart_of_accounts acc ON (p.account_id = acc.id OR p.account_id = acc.account_code)
-        LEFT JOIN chart_of_accounts p_leaf ON (acc.is_group = TRUE AND p_leaf.parent_account_id = acc.id AND p_leaf.is_postable = TRUE AND (p_leaf.currency = p.currency OR p_leaf.account_code LIKE '101.1%%'))
-        LEFT JOIN chart_of_accounts tgt ON (p.target_account_id = tgt.id OR p.target_account_id = tgt.account_code)
-        {p_filter}
+        LEFT JOIN chart_of_accounts acc ON acc.id = p.account_id
+        LEFT JOIN chart_of_accounts acc_c ON acc.id IS NULL AND acc_c.account_code = p.account_id
+        LEFT JOIN chart_of_accounts p_leaf ON (COALESCE(acc.is_group, acc_c.is_group) = TRUE AND p_leaf.parent_account_id = COALESCE(acc.id, acc_c.id) AND p_leaf.is_postable = TRUE AND (p_leaf.currency = p.currency OR p_leaf.account_code LIKE '101.1%%'))
+        LEFT JOIN chart_of_accounts tgt ON tgt.id = p.target_account_id
+        LEFT JOIN chart_of_accounts tgt_c ON tgt.id IS NULL AND tgt_c.account_code = p.target_account_id
+    ),
+    j_base AS (
+        SELECT j.*
+        FROM journal_entries j
+        WHERE (j.entry_no IS NULL OR (j.entry_no NOT LIKE 'AUTO-VCH%%' AND j.entry_no NOT LIKE 'JV-PUR%%' AND j.entry_no NOT LIKE 'JV-PAY%%' AND j.entry_no NOT LIKE 'JV-ORD%%' AND j.entry_no NOT LIKE 'JV-EXP%%'))
+          AND (j.ref_type IS NULL OR j.ref_type NOT IN ('Payment', 'Receipt', 'Purchase', 'Order', 'Expense'))
+          {j_filter}
+        ORDER BY j.created_at DESC
+        LIMIT %s
     ),
     j_data AS (
-        SELECT 
-            j.id::text, 
+        SELECT
+            j.id::text,
             j.entry_no::text AS v_no,
             j.entry_no::text AS voucher_no,
             j.entry_no::text AS payment_no,
@@ -76,34 +88,29 @@ def get_vouchers(params=None, voucher_id=None):
             FALSE AS "isPayment",
             COALESCE(NULLIF(j.description, ''), 'طرف عام') AS party,
             COALESCE(NULLIF(j.description, ''), 'طرف عام') AS party_name,
-            j.amount,
-            j.currency,
-            j.exchange_rate,
-            j.base_amount,
+            j.amount, j.currency, j.exchange_rate, j.base_amount,
             'قيد محاسبي'::text AS pay_method,
-            j.entry_date::text AS date,
-            j.entry_date::text AS date_created,
+            j.entry_date::text AS date, j.entry_date::text AS date_created,
             COALESCE(j.notes, j.description, '') AS notes,
-            CASE 
+            CASE
                 WHEN j_leaf.account_name IS NOT NULL THEN CONCAT(j_leaf.account_code, ' - ', j_leaf.account_name)
-                WHEN deb.account_name IS NOT NULL THEN CONCAT(deb.account_code, ' - ', deb.account_name) 
-                ELSE COALESCE(j.debit_account_id::text, '') 
+                WHEN COALESCE(deb.account_name, deb_c.account_name) IS NOT NULL THEN CONCAT(COALESCE(deb.account_code, deb_c.account_code), ' - ', COALESCE(deb.account_name, deb_c.account_name))
+                ELSE COALESCE(j.debit_account_id::text, '')
             END AS account,
             COALESCE(j_leaf.id, j.debit_account_id::text) AS account_id,
-            CASE 
-                WHEN crd.account_name IS NOT NULL THEN CONCAT(crd.account_code, ' - ', crd.account_name) 
-                ELSE COALESCE(j.credit_account_id::text, '') 
+            CASE
+                WHEN COALESCE(crd.account_name, crd_c.account_name) IS NOT NULL THEN CONCAT(COALESCE(crd.account_code, crd_c.account_code), ' - ', COALESCE(crd.account_name, crd_c.account_name))
+                ELSE COALESCE(j.credit_account_id::text, '')
             END AS target_account,
             j.credit_account_id::text AS target_acc,
             COALESCE(j.status, 'Posted') AS status,
             j.created_at
-        FROM journal_entries j
-        LEFT JOIN chart_of_accounts deb ON (j.debit_account_id = deb.id OR j.debit_account_id = deb.account_code)
-        LEFT JOIN chart_of_accounts j_leaf ON (deb.is_group = TRUE AND j_leaf.parent_account_id = deb.id AND j_leaf.is_postable = TRUE AND (j_leaf.currency = j.currency OR j_leaf.account_code LIKE '101.1%%'))
-        LEFT JOIN chart_of_accounts crd ON (j.credit_account_id = crd.id OR j.credit_account_id = crd.account_code)
-        WHERE (j.entry_no IS NULL OR (j.entry_no NOT LIKE 'AUTO-VCH%%' AND j.entry_no NOT LIKE 'JV-PUR%%' AND j.entry_no NOT LIKE 'JV-PAY%%' AND j.entry_no NOT LIKE 'JV-ORD%%' AND j.entry_no NOT LIKE 'JV-EXP%%'))
-          AND (j.ref_type IS NULL OR j.ref_type NOT IN ('Payment', 'Receipt', 'Purchase', 'Order', 'Expense'))
-          {j_filter}
+        FROM j_base j
+        LEFT JOIN chart_of_accounts deb ON deb.id = j.debit_account_id
+        LEFT JOIN chart_of_accounts deb_c ON deb.id IS NULL AND deb_c.account_code = j.debit_account_id
+        LEFT JOIN chart_of_accounts j_leaf ON (COALESCE(deb.is_group, deb_c.is_group) = TRUE AND j_leaf.parent_account_id = COALESCE(deb.id, deb_c.id) AND j_leaf.is_postable = TRUE AND (j_leaf.currency = j.currency OR j_leaf.account_code LIKE '101.1%%'))
+        LEFT JOIN chart_of_accounts crd ON crd.id = j.credit_account_id
+        LEFT JOIN chart_of_accounts crd_c ON crd.id IS NULL AND crd_c.account_code = j.credit_account_id
     )
     SELECT * FROM (
         SELECT * FROM p_data

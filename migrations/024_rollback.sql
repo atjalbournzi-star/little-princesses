@@ -1,0 +1,35 @@
+-- Rollback 024: Remove Wave 13A All-Modules Composite RLS Indexes
+
+DROP INDEX IF EXISTS public.idx_customers_tenant_created;
+DROP INDEX IF EXISTS public.idx_children_tenant_customer;
+DROP INDEX IF EXISTS public.idx_measurements_tenant_customer;
+DROP INDEX IF EXISTS public.idx_orders_tenant_customer_created;
+DROP INDEX IF EXISTS public.idx_orders_tenant_status_created;
+DROP INDEX IF EXISTS public.idx_order_items_tenant_order;
+DROP INDEX IF EXISTS public.idx_order_stages_tenant_prod_order;
+DROP INDEX IF EXISTS public.idx_order_stages_tenant_order;
+DROP INDEX IF EXISTS public.idx_purchases_tenant_supplier_date;
+DROP INDEX IF EXISTS public.idx_purchase_items_tenant_purchase;
+DROP INDEX IF EXISTS public.idx_inv_txns_tenant_ref;
+DROP INDEX IF EXISTS public.idx_payments_tenant_created;
+DROP INDEX IF EXISTS public.idx_payments_tenant_supplier_date;
+DROP INDEX IF EXISTS public.idx_je_tenant_created;
+DROP INDEX IF EXISTS public.idx_expenses_tenant_date_created;
+DROP INDEX IF EXISTS public.idx_cheques_tenant_status_created;
+DROP INDEX IF EXISTS public.idx_employees_tenant_created;
+DROP INDEX IF EXISTS public.idx_payroll_tenant_emp_date;
+DROP INDEX IF EXISTS public.idx_payroll_items_tenant_run;
+DROP INDEX IF EXISTS public.idx_emp_advances_tenant_emp_status;
+DROP INDEX IF EXISTS public.idx_tailor_comm_tenant_emp_status;
+DROP INDEX IF EXISTS public.idx_qi_tenant_created;
+DROP INDEX IF EXISTS public.idx_qd_tenant_created;
+DROP INDEX IF EXISTS public.idx_qc_tenant_created;
+DROP INDEX IF EXISTS public.idx_qa_tenant_created;
+DROP INDEX IF EXISTS public.idx_qeval_tenant_created;
+DROP INDEX IF EXISTS marketing.idx_mkt_campaigns_tenant_status_created;
+DROP INDEX IF EXISTS marketing.idx_mkt_content_tenant_camp_created;
+DROP INDEX IF EXISTS marketing.idx_mkt_comments_tenant_content_created;
+DROP INDEX IF EXISTS marketing.idx_mkt_conv_tenant_cust_created;
+DROP INDEX IF EXISTS marketing.idx_mkt_messages_tenant_conv;
+DROP INDEX IF EXISTS marketing.idx_mkt_attr_facts_tenant_camp;
+DROP INDEX IF EXISTS studio.idx_studio_meas_tenant_cust_created;

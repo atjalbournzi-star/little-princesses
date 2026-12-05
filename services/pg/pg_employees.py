@@ -10,8 +10,10 @@ logger = logging.getLogger("LittlePrincesses_PG_Employees")
 def get_employees(params=None):
     with get_db_cursor() as cur:
         cur.execute("""
-            SELECT e.*, COALESCE((
-                SELECT COUNT(DISTINCT po.id)
+            WITH active_po AS (
+                SELECT po.id, po.cutter_id, po.cutter_name, po.tailor_id, po.assigned_tailor_id, po.tailor_name,
+                       po.embroiderer_id, po.embroiderer_name, po.finisher_id, po.finisher_name,
+                       po.packager_id, po.packager_name
                 FROM production_orders po
                 WHERE po.status NOT IN ('Completed', 'Delivered', 'Cancelled', 'مكتمل', 'تم التسليم', 'ملغي', 'Ready', 'جاهز')
                   AND po.stage NOT ILIKE '%تسليم%' AND po.stage NOT ILIKE '%جاهز%'
@@ -22,15 +24,22 @@ def get_employees(params=None):
                             AND o.status NOT IN ('Delivered', 'Cancelled', 'تم التسليم', 'ملغي', 'مكتمل', 'Completed')
                       )
                   )
-                  AND (
-                      po.cutter_id = e.id OR po.cutter_name = e.name OR po.cutter_name = e.full_name OR
-                      po.tailor_id = e.id OR po.assigned_tailor_id = e.id OR po.tailor_name = e.name OR po.tailor_name = e.full_name OR
-                      po.embroiderer_id = e.id OR po.embroiderer_name = e.name OR po.embroiderer_name = e.full_name OR
-                      po.finisher_id = e.id OR po.finisher_name = e.name OR po.finisher_name = e.full_name OR
-                      po.packager_id = e.id OR po.packager_name = e.name OR po.packager_name = e.full_name
-                  )
-            ), 0) as active_tasks_count
+            ),
+            task_counts AS (
+                SELECT e.id AS emp_id, COUNT(DISTINCT po.id) AS cnt
+                FROM employees e
+                JOIN active_po po ON (
+                    po.cutter_id = e.id OR po.cutter_name = e.name OR po.cutter_name = e.full_name OR
+                    po.tailor_id = e.id OR po.assigned_tailor_id = e.id OR po.tailor_name = e.name OR po.tailor_name = e.full_name OR
+                    po.embroiderer_id = e.id OR po.embroiderer_name = e.name OR po.embroiderer_name = e.full_name OR
+                    po.finisher_id = e.id OR po.finisher_name = e.name OR po.finisher_name = e.full_name OR
+                    po.packager_id = e.id OR po.packager_name = e.name OR po.packager_name = e.full_name
+                )
+                GROUP BY e.id
+            )
+            SELECT e.*, COALESCE(tc.cnt, 0) AS active_tasks_count
             FROM employees e
+            LEFT JOIN task_counts tc ON tc.emp_id = e.id
             ORDER BY e.created_at DESC;
         """)
         rows = cur.fetchall()
@@ -40,16 +49,12 @@ def get_employees(params=None):
             if r.get('updated_at'):
                 r['updated_at'] = str(r['updated_at'])
             sal = float(r.get('salary') or 0.0)
-            r['salary'] = sal
-            r['baseSalary'] = sal
-            r['base_salary'] = sal
+            r['salary'] = r['baseSalary'] = r['base_salary'] = sal
             pw = float(r.get('piece_rate') or r.get('piece_wage') or r.get('pieceRate') or r.get('pieceWage') or sal)
-            r['piece_rate'] = pw
-            r['piece_wage'] = pw
+            r['piece_rate'] = r['piece_wage'] = pw
             r['hire_date'] = str(r['hire_date']) if r.get('hire_date') else today_str()
             r['hireDate'] = r['hire_date']
-            r['type'] = r.get('type') or r.get('employment_type') or 'راتب شهري'
-            r['employment_type'] = r['type']
+            r['type'] = r['employment_type'] = r.get('type') or r.get('employment_type') or 'راتب شهري'
             r['full_name'] = r.get('full_name') or r.get('name')
             raw_st = str(r.get('status') or 'نشط')
             r['status'] = 'نشط' if raw_st in ('Active', 'active', 'نشط') else 'موقوف'
@@ -63,16 +68,12 @@ def _format_emp_dict(res, default_type, default_hire_date, default_status):
     if res.get('updated_at'):
         res['updated_at'] = str(res['updated_at'])
     sal = float(res.get('salary') or 0.0)
-    res['salary'] = sal
-    res['baseSalary'] = sal
-    res['base_salary'] = sal
+    res['salary'] = res['baseSalary'] = res['base_salary'] = sal
     pw = float(res.get('piece_rate') or res.get('piece_wage') or sal)
-    res['piece_rate'] = pw
-    res['piece_wage'] = pw
+    res['piece_rate'] = res['piece_wage'] = pw
     res['hire_date'] = str(res['hire_date']) if res.get('hire_date') else default_hire_date
     res['hireDate'] = res['hire_date']
-    res['type'] = res.get('type') or res.get('employment_type') or default_type
-    res['employment_type'] = res['type']
+    res['type'] = res['employment_type'] = res.get('type') or res.get('employment_type') or default_type
     res['full_name'] = res.get('full_name') or res.get('name')
     res['status'] = res.get('status') or default_status
     return res
@@ -101,7 +102,7 @@ def add_employee(payload):
 
         if not existing and name:
             cur.execute("""
-                SELECT id, name, role, type, salary, phone FROM employees 
+                SELECT id, name, role, type, salary, phone FROM employees
                 WHERE TRIM(LOWER(name)) = TRIM(LOWER(%s))
                   AND TRIM(LOWER(role)) = TRIM(LOWER(%s))
                   AND (
@@ -125,18 +126,10 @@ def add_employee(payload):
             INSERT INTO employees (id, name, full_name, role, type, employment_type, phone, salary, currency, hire_date, status, notes, updated_at)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
             ON CONFLICT (id) DO UPDATE SET
-                name = EXCLUDED.name,
-                full_name = EXCLUDED.full_name,
-                role = EXCLUDED.role,
-                type = EXCLUDED.type,
-                employment_type = EXCLUDED.employment_type,
-                phone = EXCLUDED.phone,
-                salary = EXCLUDED.salary,
-                currency = EXCLUDED.currency,
-                hire_date = EXCLUDED.hire_date,
-                status = EXCLUDED.status,
-                notes = EXCLUDED.notes,
-                updated_at = CURRENT_TIMESTAMP
+                name = EXCLUDED.name, full_name = EXCLUDED.full_name, role = EXCLUDED.role,
+                type = EXCLUDED.type, employment_type = EXCLUDED.employment_type, phone = EXCLUDED.phone,
+                salary = EXCLUDED.salary, currency = EXCLUDED.currency, hire_date = EXCLUDED.hire_date,
+                status = EXCLUDED.status, notes = EXCLUDED.notes, updated_at = CURRENT_TIMESTAMP
             RETURNING *;
         """, (emp_id, name, full_name, role, emp_type, employment_type, phone, salary, currency, hire_date, status, notes))
         res = dict(cur.fetchone())
@@ -144,17 +137,12 @@ def add_employee(payload):
         user_ctx = get_active_user_context('admin')
         new_val = {'id': emp_id, 'name': name, 'role': role, 'salary': salary, 'status': status}
         log_audit_event(
-            entity_type='employees',
-            entity_id=emp_id,
+            entity_type='employees', entity_id=emp_id,
             action='UPDATE' if is_update else 'INSERT',
-            old_values=dict(existing) if existing else None,
-            new_values=new_val,
-            user_id=user_ctx,
-            document_no=emp_id,
-            details=f"{'تحديث' if is_update else 'إضافة'} بيانات الموظف {name} ({emp_id})",
-            cur=cur
+            old_values=dict(existing) if existing else None, new_values=new_val,
+            user_id=user_ctx, document_no=emp_id,
+            details=f"{'تحديث' if is_update else 'إضافة'} بيانات الموظف {name} ({emp_id})", cur=cur
         )
-
         return _format_emp_dict(res, emp_type, hire_date, status)
 
 
@@ -171,14 +159,8 @@ def delete_employee(payload):
         cur.execute("DELETE FROM payroll WHERE employee_id = %s;", (emp_id,))
         cur.execute("DELETE FROM employees WHERE id = %s;", (emp_id,))
         log_audit_event(
-            entity_type='employees',
-            entity_id=emp_id,
-            action='DELETE',
-            old_values=dict(emp_row) if emp_row else {'id': emp_id},
-            user_id=user_ctx,
-            document_no=emp_id,
-            details=f"حذف الموظف {emp_name} ({emp_id})",
-            cur=cur
+            entity_type='employees', entity_id=emp_id, action='DELETE',
+            old_values=dict(emp_row) if emp_row else {'id': emp_id}, user_id=user_ctx,
+            document_no=emp_id, details=f"حذف الموظف {emp_name} ({emp_id})", cur=cur
         )
     return {"success": True, "deleted": True, "id": emp_id}
-

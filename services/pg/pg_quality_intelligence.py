@@ -3,7 +3,7 @@
 # Architectural Standards: Strictly < 220 lines per file
 
 import logging
-from .db_pool import get_db_cursor, clean_num, clean_str
+from .db_pool import get_db_cursor, clean_str
 
 logger = logging.getLogger("LittlePrincesses_PG_QualityIntelligence")
 
@@ -12,12 +12,10 @@ def get_quality_intelligence(dimension=None):
     """
     Computes real-time Quality Intelligence metrics and multi-dimensional breakdowns
     directly from live PostgreSQL tables (quality_inspections, quality_defects, quality_complaints).
-    Zero Hardcoding: 100% computed from persistent database state.
     """
     dim = clean_str(dimension or 'summary').lower()
 
     with get_db_cursor(commit=False) as cur:
-        # 1. Dimension: Defects Analysis
         if dim == 'defects':
             cur.execute("""
                 SELECT COALESCE(defect_type, defect_category, 'عام') as defect_category,
@@ -37,7 +35,6 @@ def get_quality_intelligence(dimension=None):
                     r[k] = float(r[k])
             return {'dimension': 'defects', 'categories': rows, 'count': len(rows)}
 
-        # 2. Dimension: Workers / Tailors Quality Ranking (Artisan from production_orders, NOT inspector)
         if dim in ('workers', 'tailors'):
             cur.execute("""
                 SELECT COALESCE(
@@ -61,7 +58,6 @@ def get_quality_intelligence(dimension=None):
                 r['pass_rate'] = float(r['pass_rate'])
             return {'dimension': 'workers', 'workers': rows, 'count': len(rows)}
 
-        # 3. Dimension: Production Stages Performance
         if dim in ('stages', 'production_stages'):
             cur.execute("""
                 SELECT COALESCE(production_stage, 'مرحلة عامة') as stage_name,
@@ -78,7 +74,6 @@ def get_quality_intelligence(dimension=None):
                 r['fpy'] = float(r['fpy'])
             return {'dimension': 'stages', 'stages': rows, 'count': len(rows)}
 
-        # 4. Dimension: Trends / Chronological Metrics
         if dim in ('trends', 'timeline'):
             cur.execute("""
                 SELECT TO_CHAR(inspection_date, 'YYYY-MM') as period,
@@ -93,38 +88,30 @@ def get_quality_intelligence(dimension=None):
             rows = [dict(r) for r in cur.fetchall() or []]
             return {'dimension': 'trends', 'trends': rows, 'count': len(rows)}
 
-        # 5. Default: Overall Executive Quality Intelligence Summary
         cur.execute("""
-            SELECT COUNT(*) as total_inspections,
-                   COALESCE(SUM(CASE WHEN inspection_result IN ('PASS', 'PASSED', 'ناجح') THEN 1 ELSE 0 END), 0) as passed_count,
-                   COALESCE(SUM(CASE WHEN inspection_result NOT IN ('PASS', 'PASSED', 'ناجح') THEN 1 ELSE 0 END), 0) as failed_count,
-                   COALESCE(SUM(quantity_checked), 0) as total_units_checked,
-                   COALESCE(SUM(quantity_passed), 0) as total_units_passed
-            FROM quality_inspections;
+            SELECT
+                (SELECT COUNT(*) FROM quality_inspections) AS total_inspections,
+                (SELECT COALESCE(SUM(CASE WHEN inspection_result IN ('PASS', 'PASSED', 'ناجح') THEN 1 ELSE 0 END), 0) FROM quality_inspections) AS passed_count,
+                (SELECT COALESCE(SUM(CASE WHEN inspection_result NOT IN ('PASS', 'PASSED', 'ناجح') THEN 1 ELSE 0 END), 0) FROM quality_inspections) AS failed_count,
+                (SELECT COUNT(*) FROM quality_defects) AS total_defects,
+                (SELECT COALESCE(SUM(total_cost), 0.0) FROM quality_defects) AS def_copq,
+                (SELECT COALESCE(SUM(COALESCE(refund_amount, 0.0) + COALESCE(replacement_cost, 0.0)), 0.0) FROM quality_returns) AS ret_copq,
+                (SELECT COUNT(*) FROM quality_complaints) AS total_complaints,
+                (SELECT COALESCE(SUM(compensation_cost), 0.0) FROM quality_complaints) AS cmp_copq,
+                (SELECT COUNT(*) FROM quality_actions) AS total_actions,
+                (SELECT COALESCE(SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END), 0) FROM quality_actions) AS completed_actions,
+                COALESCE((
+                    SELECT json_agg(t) FROM (
+                        SELECT COALESCE(defect_type, 'عيب عام') as name, COUNT(*) as count
+                        FROM quality_defects GROUP BY name ORDER BY count DESC LIMIT 5
+                    ) t
+                ), '[]'::json) AS top_defects;
         """)
-        insp_stats = dict(cur.fetchone() or {})
-        tot_insp = int(insp_stats.get('total_inspections') or 0)
-        passed_insp = int(insp_stats.get('passed_count') or 0)
+        s = dict(cur.fetchone() or {})
+        tot_insp = int(s.get('total_inspections') or 0)
+        passed_insp = int(s.get('passed_count') or 0)
         fpy = round((passed_insp / max(1, tot_insp)) * 100.0, 1) if tot_insp > 0 else 100.0
-
-        cur.execute("SELECT COUNT(*) as total_defects, COALESCE(SUM(total_cost), 0.0) as def_copq FROM quality_defects;")
-        def_stats = dict(cur.fetchone() or {})
-        tot_defects = int(def_stats.get('total_defects') or 0)
-        cur.execute("SELECT COALESCE(SUM(COALESCE(refund_amount, 0.0) + COALESCE(replacement_cost, 0.0)), 0.0) as ret_copq FROM quality_returns;")
-        ret_copq = float((cur.fetchone() or {}).get('ret_copq') or 0.0)
-        cur.execute("SELECT COUNT(*) as total_complaints, COALESCE(SUM(compensation_cost), 0.0) as cmp_copq FROM quality_complaints;")
-        cmp_stats = dict(cur.fetchone() or {})
-        tot_complaints = int(cmp_stats.get('total_complaints') or 0)
-        tot_coq = round(float(def_stats.get('def_copq') or 0.0) + ret_copq + float(cmp_stats.get('cmp_copq') or 0.0), 2)
-
-        cur.execute("SELECT COUNT(*) as total_actions, COALESCE(SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END), 0) as completed_actions FROM quality_actions;")
-        act_stats = dict(cur.fetchone() or {})
-
-        cur.execute("""
-            SELECT COALESCE(defect_type, 'عيب عام') as name, COUNT(*) as count
-            FROM quality_defects GROUP BY name ORDER BY count DESC LIMIT 5;
-        """)
-        top_defects = [dict(r) for r in cur.fetchall() or []]
+        tot_coq = round(float(s.get('def_copq') or 0.0) + float(s.get('ret_copq') or 0.0) + float(s.get('cmp_copq') or 0.0), 2)
 
         return {
             'dimension': 'summary',
@@ -132,12 +119,12 @@ def get_quality_intelligence(dimension=None):
             'fpy_label': f"{fpy}%",
             'total_inspections': tot_insp,
             'passed_inspections': passed_insp,
-            'failed_inspections': int(insp_stats.get('failed_count') or 0),
-            'total_defects': tot_defects,
+            'failed_inspections': int(s.get('failed_count') or 0),
+            'total_defects': int(s.get('total_defects') or 0),
             'cost_of_quality': tot_coq,
-            'total_complaints': tot_complaints,
-            'capa_actions_total': int(act_stats.get('total_actions') or 0),
-            'capa_actions_completed': int(act_stats.get('completed_actions') or 0),
-            'top_defects': top_defects,
+            'total_complaints': int(s.get('total_complaints') or 0),
+            'capa_actions_total': int(s.get('total_actions') or 0),
+            'capa_actions_completed': int(s.get('completed_actions') or 0),
+            'top_defects': list(s.get('top_defects') or []),
             'quality_health': 'EXCELLENT' if fpy >= 95.0 else ('GOOD' if fpy >= 85.0 else 'ATTENTION_REQUIRED')
         }
