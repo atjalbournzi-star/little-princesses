@@ -6,38 +6,9 @@ from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, clean_num, execute_query
 from .coa_guards import normalize_nullable_ref
 from .pg_account_code import suggest_account_code
-from .pg_delivery_cogs import cascade_account_balances
+from .pg_delivery_cogs import cascade_account_balances, refresh_chart_balances_atomic
 from .coa_guards import assert_unique_account_code
 from .decimal_math import resolve_base_currency
-
-def refresh_chart_balances_atomic(cur):
-    """مزامنة واحتساب أرصدة الحسابات التفصيلية والتجميعية من قيود اليومية المعتمدة حصراً"""
-    cur.execute("""
-        WITH leaf_calc AS (
-            SELECT c.id,
-                   ROUND(COALESCE(c.opening_balance, 0.0) + 
-                   CASE WHEN c.normal_balance = 'Credit' 
-                        THEN (COALESCE(SUM(l.credit_base), 0.0) - COALESCE(SUM(l.debit_base), 0.0))
-                        ELSE (COALESCE(SUM(l.debit_base), 0.0) - COALESCE(SUM(l.credit_base), 0.0))
-                   END, 4) as calc_balance
-            FROM chart_of_accounts c
-            LEFT JOIN (
-                journal_entry_lines l 
-                JOIN journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no) AND j.status IN ('Posted', 'Reversed')
-            ) ON (
-                l.account_id = c.id 
-                OR l.account_id = c.account_code
-                OR REPLACE(REPLACE(l.account_id, 'ACC-', ''), 'ACC_', '') = c.account_code
-            )
-            WHERE c.is_group = FALSE OR c.is_group IS NULL
-            GROUP BY c.id, c.normal_balance, c.opening_balance
-        )
-        UPDATE chart_of_accounts
-        SET current_balance = leaf_calc.calc_balance
-        FROM leaf_calc
-        WHERE chart_of_accounts.id = leaf_calc.id;
-    """)
-    cascade_account_balances(cur)
 
 def get_accounts(params=None):
     """استرجاع شجرة دليل الحسابات مع الأرصدة المحلية والأجنبية (قراءة بحتة دون قفل كتابة إلا بطلب صريح)"""

@@ -12,30 +12,26 @@ from .account_resolver import resolve_leaf_account, resolve_labor_liability_acco
 logger = logging.getLogger("LittlePrincesses_PG_WIPAccounting")
 
 
-def resolve_wip_account(cur, default_id='ACC-105-05'):
-    """تحديد حساب إنتاج تحت التشغيل (105.05) ديناميكياً من شجرة الحسابات"""
+def _resolve_postable_account_by_where(cur, where_clause, default_id):
     if cur:
         try:
-            cur.execute("SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND (account_code = '105.05' OR account_name ILIKE '%تحت التشغيل%' OR account_category = 'WIP') ORDER BY level DESC, account_code ASC LIMIT 1;")
+            cur.execute(f"SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND ({where_clause}) ORDER BY level DESC, account_code ASC LIMIT 1;")
             row = cur.fetchone()
             if row and row.get('id'):
                 return row['id']
         except Exception:
             pass
     return default_id
+
+
+def resolve_wip_account(cur, default_id='ACC-105-05'):
+    """تحديد حساب إنتاج تحت التشغيل (105.05) ديناميكياً من شجرة الحسابات"""
+    return _resolve_postable_account_by_where(cur, "account_code = '105.05' OR account_name ILIKE '%تحت التشغيل%' OR account_category = 'WIP'", default_id)
 
 
 def resolve_cogs_account(cur, default_id='ACC-504'):
     """تحديد حساب تكلفة المبيعات والتصنيع ديناميكياً"""
-    if cur:
-        try:
-            cur.execute("SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND (account_code LIKE '504%' OR account_category ILIKE '%COGS%' OR account_name ILIKE '%تكلفة المبيعات%') ORDER BY level DESC, account_code ASC LIMIT 1;")
-            row = cur.fetchone()
-            if row and row.get('id'):
-                return row['id']
-        except Exception:
-            pass
-    return default_id
+    return _resolve_postable_account_by_where(cur, "account_code LIKE '504%' OR account_category ILIKE '%COGS%' OR account_name ILIKE '%تكلفة المبيعات%'", default_id)
 
 
 def record_material_wip_issue(cur, order_label, fabric_id, fabric_name, warehouse_account_id, cost_amount, tx_notes=None, created_by=None, skip_cascade=False):

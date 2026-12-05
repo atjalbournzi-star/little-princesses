@@ -19,9 +19,9 @@ def normalize_payment_method(raw_m):
         return 'نقد (كاش)'
     if any(k in s for k in ['بنك', 'حوالة', 'تحويل', 'bank', 'transfer']):
         return 'حوالة بنكية'
-    if any(k in s for k in ['شبكة', 'بطاقة', 'مدى', 'pos', 'card']):
+    if any(k in s for k in ['شبكة', 'بطاقة', 'مدى', 'pos', 'card', 'visa']):
         return 'شبكة / بطاقة'
-    return 'آجل (على الحساب)' if any(k in s for k in ['آجل', 'حساب', 'شيك']) else 'نقد (كاش)'
+    return 'آجل (على الحساب)' if any(k in s for k in ['آجل', 'حساب', 'شيك', 'credit']) else 'نقد (كاش)'
 
 
 def sync_advance_receipt(cur, data):

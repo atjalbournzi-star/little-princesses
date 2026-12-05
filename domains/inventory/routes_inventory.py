@@ -5,14 +5,7 @@ import json
 import urllib.parse
 import pg_service
 from domains.system.db_connection import get_db
-
-
-def _send_json(handler, data, status=200):
-    handler.send_response(status)
-    handler._send_cors_headers()
-    handler.send_header('Content-Type', 'application/json; charset=utf-8')
-    handler.end_headers()
-    handler.wfile.write(json.dumps(data, ensure_ascii=False, default=str).encode('utf-8'))
+from erp_core.shared.http_handler_utils import send_handler_json as _send_json
 
 
 def _get_body(handler):

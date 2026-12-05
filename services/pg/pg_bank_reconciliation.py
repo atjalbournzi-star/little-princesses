@@ -13,20 +13,19 @@ from .pg_audit import log_audit_event, resolve_active_user_id
 from services.security import assert_period_open, assert_sufficient_cash_balance
 
 
-def _resolve_bank_fee_account(cur):
-    return find_active_postable_account(
-        cur, "account_category = 'Bank_Charges' OR account_code = '509' OR account_name ILIKE '%%عمولات%%بنك%%'",
-        "CASE WHEN account_category = 'Bank_Charges' THEN 0 ELSE 1 END, account_code ASC",
-        error_msg="لم يتم العثور على حساب عمولات ومصاريف بنكية (509) في شجرة الحسابات؛ طبّق Migration 016.",
-    )
+_BANK_ADJ_SPECS = {
+    "fee": ("account_category = 'Bank_Charges' OR account_code = '509' OR account_name ILIKE '%%عمولات%%بنك%%'", "CASE WHEN account_category = 'Bank_Charges' THEN 0 ELSE 1 END, account_code ASC", "لم يتم العثور على حساب عمولات ومصاريف بنكية (509) في شجرة الحسابات؛ طبّق Migration 016."),
+    "interest": ("account_code LIKE '4%%' OR account_type IN ('إيرادات', 'Revenue')", "CASE WHEN account_code = '402' THEN 0 ELSE 1 END, account_code ASC", "لم يتم العثور على حساب إيرادات بنكية في شجرة الحسابات"),
+}
 
 
-def _resolve_bank_interest_account(cur):
-    return find_active_postable_account(
-        cur, "account_code LIKE '4%%' OR account_type IN ('إيرادات', 'Revenue')",
-        "CASE WHEN account_code = '402' THEN 0 ELSE 1 END, account_code ASC",
-        error_msg="لم يتم العثور على حساب إيرادات بنكية في شجرة الحسابات",
-    )
+def _resolve_bank_adj_account(cur, kind):
+    where_sql, order_sql, err_msg = _BANK_ADJ_SPECS[kind]
+    return find_active_postable_account(cur, where_sql, order_sql, error_msg=err_msg)
+
+
+def _resolve_bank_fee_account(cur): return _resolve_bank_adj_account(cur, "fee")
+def _resolve_bank_interest_account(cur): return _resolve_bank_adj_account(cur, "interest")
 
 
 def import_bank_statement_atomic(payload):

@@ -15,20 +15,10 @@ from .decimal_math import DEC_0, resolve_base_currency, to_dec
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_vouchers_reverse import reverse_voucher
+from .pg_receipt_sync import normalize_payment_method
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from services.security import assert_period_open, assert_sufficient_cash_balance
-
-
-def normalize_payment_method(raw_m):
-    """توحيد اسم طريقة الدفع وإزالة أي تفاصيل حساب أو مبالغ"""
-    s = clean_str(raw_m).lower()
-    if not s: return 'نقد (كاش)'
-    if any(k in s for k in ['صندوق', 'نقد', 'كاش', 'cash', 'نقدي']): return 'نقد (كاش)'
-    if any(k in s for k in ['بنك', 'حوالة', 'تحويل', 'bank', 'transfer']): return 'حوالة بنكية'
-    if any(k in s for k in ['شبكة', 'بطاقة', 'مدى', 'pos', 'card', 'visa']): return 'شبكة / بطاقة'
-    if any(k in s for k in ['آجل', 'حساب', 'شيك', 'credit']): return 'آجل (على الحساب)'
-    return 'نقد (كاش)'
 
 
 def add_voucher(payload):

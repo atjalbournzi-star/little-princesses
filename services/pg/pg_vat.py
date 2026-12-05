@@ -59,22 +59,19 @@ def apply_vat_to_lines(items, invoice_discount=DEC_0, price_key="total_price", o
     return total_vat
 
 
-def resolve_input_vat_account(cur, base_curr="YER"):
-    acc_id = find_active_postable_account(
-        cur, "account_category = 'Input_VAT' OR account_code = '109'",
-        "CASE WHEN account_category = 'Input_VAT' THEN 0 ELSE 1 END",
-        error_msg="حساب ضريبة المدخلات (109) غير موجود في شجرة الحسابات؛ طبّق Migration 017.",
-    )
-    return resolve_leaf_account(cur, acc_id, base_curr)
+_VAT_ACCOUNT_SPECS = {
+    "input": ("account_category = 'Input_VAT' OR account_code = '109'", "CASE WHEN account_category = 'Input_VAT' THEN 0 ELSE 1 END", "حساب ضريبة المدخلات (109) غير موجود في شجرة الحسابات؛ طبّق Migration 017."),
+    "output": ("account_category = 'Output_VAT' OR account_code = '204'", "CASE WHEN account_category = 'Output_VAT' THEN 0 ELSE 1 END", "حساب ضريبة المخرجات (204) غير موجود في شجرة الحسابات؛ طبّق Migration 017."),
+}
 
 
-def resolve_output_vat_account(cur, base_curr="YER"):
-    acc_id = find_active_postable_account(
-        cur, "account_category = 'Output_VAT' OR account_code = '204'",
-        "CASE WHEN account_category = 'Output_VAT' THEN 0 ELSE 1 END",
-        error_msg="حساب ضريبة المخرجات (204) غير موجود في شجرة الحسابات؛ طبّق Migration 017.",
-    )
-    return resolve_leaf_account(cur, acc_id, base_curr)
+def _resolve_vat_account(cur, kind, base_curr="YER"):
+    where_sql, order_sql, err_msg = _VAT_ACCOUNT_SPECS[kind]
+    return resolve_leaf_account(cur, find_active_postable_account(cur, where_sql, order_sql, error_msg=err_msg), base_curr)
+
+
+def resolve_input_vat_account(cur, base_curr="YER"): return _resolve_vat_account(cur, "input", base_curr)
+def resolve_output_vat_account(cur, base_curr="YER"): return _resolve_vat_account(cur, "output", base_curr)
 
 
 def build_pos_return_debit_lines(cur, order_no, rev_acc, tot_amt, tax_amt, base_tot, rate, base_curr):
