@@ -7,10 +7,10 @@
 param(
     [int]$MaxLines = 220,
     [string[]]$TargetDirs = @(
-        "apps\web-erp\src",
+        "apps/web-erp/src",
         "erp_core",
-        "services\measurement-studio",
-        "services\marketing-growth"
+        "services/measurement-studio",
+        "services/marketing-growth"
     )
 )
 
@@ -23,6 +23,7 @@ Write-Host ""
 $overLimitFiles = @()
 $passedFiles = @()
 $totalFiles = 0
+$sep = [System.IO.Path]::DirectorySeparatorChar
 
 # 1. Strict File Length Limit Check across the 4 Hybrid Components
 Write-Host "[1/3] Checking source file line counts (Max: $MaxLines lines)..." -ForegroundColor Yellow
@@ -33,11 +34,11 @@ foreach ($dir in $TargetDirs) {
         continue
     }
     $files = Get-ChildItem -Path $dir -Recurse -File -Include *.js, *.jsx, *.py | Where-Object {
-        $_.FullName -notmatch "\\node_modules\\|\\__pycache__\\|\\dist\\|\.min\.js$|\\vendor\\|\\backups\\"
+        $_.FullName -notmatch "[\\/](node_modules|__pycache__|dist|vendor|backups)[\\/]|\.min\.js$"
     }
     foreach ($file in $files) {
         $totalFiles++
-        $relPath = $file.FullName.Replace((Get-Location).Path + "\", "")
+        $relPath = $file.FullName.Replace((Get-Location).Path + $sep, "")
         $lineCount = (Get-Content -Path $file.FullName | Measure-Object -Line).Lines
         if ($lineCount -gt $MaxLines) {
             $overLimitFiles += [PSCustomObject]@{ Path = $relPath; Lines = $lineCount; Over = ($lineCount - $MaxLines) }
@@ -58,7 +59,7 @@ Write-Host ""
 # 2. Decoupled Vite SPA & Secret Isolation Check (apps/web-erp)
 Write-Host "[2/3] Checking apps/web-erp SPA setup & VITE_* secret isolation..." -ForegroundColor Yellow
 
-$spaOk = (Test-Path "apps\web-erp\package.json") -and (Test-Path "apps\web-erp\vite.config.js")
+$spaOk = (Test-Path "apps/web-erp/package.json") -and (Test-Path "apps/web-erp/vite.config.js")
 if ($spaOk) {
     Write-Host "  [OK] apps/web-erp Vite SPA configuration present." -ForegroundColor Green
 } else {
@@ -66,8 +67,8 @@ if ($spaOk) {
 }
 
 $secretViolations = @()
-if (Test-Path "apps\web-erp\.env") {
-    $envLines = Get-Content "apps\web-erp\.env" | Where-Object { $_ -match "SECRET|PASSWORD|PRIVATE_KEY|DATABASE_URL|SERVICE_ROLE" }
+if (Test-Path "apps/web-erp/.env") {
+    $envLines = Get-Content "apps/web-erp/.env" | Where-Object { $_ -match "SECRET|PASSWORD|PRIVATE_KEY|DATABASE_URL|SERVICE_ROLE" }
     if ($envLines) { $secretViolations += $envLines }
 }
 if ($secretViolations.Count -eq 0) {

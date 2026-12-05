@@ -1,6 +1,7 @@
 # tests/audit/run_audit_suite.py
 # Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (35/35: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF3)
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -91,9 +92,22 @@ def run_reconciliation_10(cur):
     return len(blocks)
 
 
+def _filter_tests(all_tests, only_raw):
+    if not only_raw:
+        return all_tests
+    tokens = [t.strip().upper() for t in only_raw.split(",") if t.strip()]
+    picked = [item for item in all_tests if any(item[0].upper().startswith(tok) or tok in item[0].upper() for tok in tokens)]
+    if not picked:
+        raise SystemExit(f"No audit tests matched --only={only_raw!r}. Run with --list to view valid names.")
+    return picked
+
+
 def main():
-    snap = snapshot_clean_state()
-    tests = [
+    parser = argparse.ArgumentParser(description="Little Princesses ERP Permanent Audit Suite")
+    parser.add_argument("--only", default="", help="Comma-separated test prefixes/names (e.g. PERF3 or P1,P2 or SEC)")
+    parser.add_argument("--list", action="store_true", help="List all audit tests and exit")
+    args = parser.parse_args()
+    all_tests = [
         ("T1_PRECISION_AND_REPEATING_DECIMALS", run_t1_precision_and_repeating_decimals),
         ("T2_ORPHANS_AND_HARD_DELETE_BLOCK", run_t2_orphans_and_hard_delete_block),
         ("T3_DB_AND_API_IMBALANCE_BREAK", run_t3_db_and_api_imbalance_break),
@@ -130,7 +144,14 @@ def main():
         ("PERF2_CONCURRENT_API_SLA_POOL_AND_RAM", run_perf2_concurrent_api_sla_pool_and_memory_guard),
         ("PERF3_ALL_MODULES_INDEXES_AND_SINGLE_TRIP", run_perf3_all_modules_indexes_and_single_trip),
     ]
-    lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {len(tests)}/{len(tests)}) ==="]
+    if args.list:
+        for i, (tname, _) in enumerate(all_tests, 1):
+            print(f"{i:02d}. {tname}")
+        return
+    tests = _filter_tests(all_tests, args.only)
+    snap = snapshot_clean_state()
+    mode_lbl = f"SELECTIVE:{args.only} ({len(tests)}/{len(all_tests)})" if args.only else f"{len(tests)}/{len(all_tests)}"
+    lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {mode_lbl}) ==="]
     passed = 0
     try:
         for idx, (name, fn) in enumerate(tests, 1):
