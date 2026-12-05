@@ -8,6 +8,10 @@ from db import get_studio_cursor
 from storage import store_studio_image, apply_dual_read
 
 
+class SessionLockedError(Exception):
+    """Raised when attempting to modify an already approved studio session (409)."""
+
+
 def _clean(val) -> str:
     return str(val or '').strip()
 
@@ -50,6 +54,15 @@ def save_studio_session(payload: dict, actor_name: str = '') -> dict:
     with get_studio_cursor(commit=True) as cur:
         saved_row = None
         if session_id:
+            cur.execute(
+                "SELECT status FROM studio.garment_measurements_studio "
+                "WHERE id = %s::uuid AND is_deleted = FALSE LIMIT 1;",
+                (session_id,),
+            )
+            existing = cur.fetchone()
+            existing_status = _clean(existing.get('status')).lower() if existing else ''
+            if existing_status == 'approved':
+                raise SessionLockedError('لا يمكن تعديل جلسة مقاسات معتمدة  الجلسة مقفلة بعد الاعتماد')
             cur.execute("""
                 UPDATE studio.garment_measurements_studio
                 SET order_id = %s, customer_id = %s, customer_name = %s,
@@ -58,6 +71,7 @@ def save_studio_session(payload: dict, actor_name: str = '') -> dict:
                     measurements_data = %s::jsonb, diagnostics = %s::jsonb,
                     preferred_unit = %s, status = %s, notes = %s, updated_at = NOW()
                 WHERE id = %s::uuid AND is_deleted = FALSE
+                  AND LOWER(COALESCE(status, '')) <> 'approved'
                 RETURNING *;
             """, (
                 order_id, customer_id, customer_name,
@@ -67,6 +81,8 @@ def save_studio_session(payload: dict, actor_name: str = '') -> dict:
                 unit, status, notes, session_id,
             ))
             saved_row = cur.fetchone()
+            if existing and not saved_row:
+                raise SessionLockedError('لا يمكن تعديل جلسة مقاسات معتمدة  الجلسة مقفلة بعد الاعتماد')
 
         if not saved_row:
             cur.execute("""

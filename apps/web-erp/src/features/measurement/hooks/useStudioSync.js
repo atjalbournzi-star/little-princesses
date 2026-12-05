@@ -11,7 +11,9 @@ export function useStudioSync({ state, imgState, showToast }) {
   const [syncStatus, setSyncStatus] = useState('idle');
   const [lastSavedAt, setLastSavedAt] = useState(null);
   const [sessionId, setSessionId] = useState(null);
+  const [sessionStatus, setSessionStatus] = useState('draft');
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(false);
+  const isLocked = String(sessionStatus || '').toLowerCase() === 'approved';
   const autoSaveTimerRef = useRef(null);
 
   const api = measurementApi || API?.measurement;
@@ -54,55 +56,68 @@ export function useStudioSync({ state, imgState, showToast }) {
 
   // Save Session (Draft)
   const saveSession = useCallback(async (isManual = false) => {
-    if (!api?.saveStudioSession) return;
+    if (!api?.saveStudioSession) return null;
+    if (isLocked) {
+      if (isManual) showToast && showToast('الجلسة معتمدة ومقفلة ولا يمكن تعديلها', 'warning');
+      return null;
+    }
     setSyncStatus('saving');
     try {
       const payload = buildPayload('draft');
       const res = await api.saveStudioSession(payload);
       if (res && res.success) {
         if (res.data?.id) setSessionId(res.data.id);
+        if (res.data?.status) setSessionStatus(res.data.status);
         setSyncStatus('saved');
         setLastSavedAt(new Date());
         if (isManual) {
-          showToast && showToast('تم حفظ جلسة المقاسات الهندسية كمسودة في قاعدة البيانات 💾', 'success');
+          showToast && showToast('تم حفظ جلسة المقاسات الهندسية كمسودة في قاعدة البيانات', 'success');
         }
         return res.data;
-      } else {
-        throw new Error(res?.error || 'تعذر الحفظ');
       }
+      if (res?.locked || res?.status === 409) setSessionStatus('approved');
+      throw new Error(res?.error || 'تعذر الحفظ');
     } catch (err) {
       setSyncStatus('error');
-      if (isManual) {
-        showToast && showToast(`فشل الحفظ: ${err.message}`, 'error');
-      }
+      if (isManual) showToast && showToast(`فشل الحفظ: ${err.message}`, 'error');
+      return null;
     }
-  }, [api, buildPayload, showToast]);
+  }, [api, buildPayload, isLocked, showToast]);
 
   // Approve Measurements for Atelier/Factory
   const approveSession = useCallback(async () => {
-    if (!api?.approveStudioSession) return;
+    if (!api?.approveStudioSession) return null;
     setSyncStatus('saving');
     try {
-      await saveSession(false);
+      const saved = isLocked ? null : await saveSession(false);
+      const effectiveId = saved?.id || sessionId;
       const res = await api.approveStudioSession({
-        id: sessionId,
+        id: effectiveId,
         order_id: state.orderId,
         status: 'approved',
-        algorithm_version: '4.0.0'
+        algorithm_version: '4.0.0',
       });
-      if (res && res.success) {
+      if (res?.data?.id) setSessionId(res.data.id);
+      if (res && res.success && !res.sync_pending && res.erp_sync?.success !== false) {
+        setSessionStatus(res.data?.status || 'approved');
         setSyncStatus('saved');
         setLastSavedAt(new Date());
-        showToast && showToast('تم اعتماد المقاسات هندسياً وتمريرها لقسم التصنيع بنجاح! 🚀', 'success');
+        showToast && showToast('تم اعتماد المقاسات هندسياً ومزامنتها مع قسم التصنيع بنجاح', 'success');
         return res.data;
-      } else {
-        throw new Error(res?.error || 'تعذر الاعتماد');
       }
+      if (res?.sync_pending || res?.status === 502 || res?.erp_sync?.success === false) {
+        setSessionStatus(res?.data?.status || 'approved');
+        setSyncStatus('sync_pending');
+        showToast && showToast(res?.error || 'تم الاعتماد في الاستوديو لكن تعذرت المزامنة مع erp-core (sync_pending)', 'warning');
+        return null;
+      }
+      throw new Error(res?.error || 'تعذر الاعتماد');
     } catch (err) {
       setSyncStatus('error');
       showToast && showToast(`فشل اعتماد المقاسات: ${err.message}`, 'error');
+      return null;
     }
-  }, [api, sessionId, state.orderId, saveSession, showToast]);
+  }, [api, isLocked, sessionId, state.orderId, saveSession, showToast]);
 
   // Load Session by Order ID
   const loadSessionByOrderId = useCallback(async (customOrderId) => {
@@ -114,6 +129,7 @@ export function useStudioSync({ state, imgState, showToast }) {
       if (res && res.success && res.data) {
         const d = res.data;
         if (d.id) setSessionId(d.id);
+        setSessionStatus(d.status || 'draft');
         if (d.order_id) state.setOrderId(d.order_id);
         if (d.customer_name) state.setCustomerName(d.customer_name);
         if (d.preferred_unit) state.setUnit(d.preferred_unit);
@@ -142,9 +158,9 @@ export function useStudioSync({ state, imgState, showToast }) {
     }
   }, [api, state, imgState, showToast]);
 
-  // Debounced Auto-save
+  // Debounced Auto-save (frozen once session is approved)
   useEffect(() => {
-    if (!autoSaveEnabled || !sessionId) return;
+    if (!autoSaveEnabled || !sessionId || isLocked) return;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
       saveSession(false);
@@ -152,10 +168,10 @@ export function useStudioSync({ state, imgState, showToast }) {
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-  }, [state.a4Corners, state.measurements, autoSaveEnabled, sessionId, saveSession]);
+  }, [state.a4Corners, state.measurements, autoSaveEnabled, sessionId, isLocked, saveSession]);
 
   return {
-    syncStatus, lastSavedAt, sessionId, autoSaveEnabled, setAutoSaveEnabled,
+    syncStatus, lastSavedAt, sessionId, sessionStatus, isLocked, autoSaveEnabled, setAutoSaveEnabled,
     saveSession, approveSession, loadSessionByOrderId
   };
 }

@@ -6,7 +6,9 @@ import base64
 import os
 from flask import Blueprint, request, jsonify, g, send_from_directory
 from security import require_studio_roles, STUDIO_ALLOWED_ROLES, STUDIO_APPROVE_ROLES
-from repository import save_studio_session, get_session_by_order, get_recent_sessions, mark_session_approved
+from repository import (
+    SessionLockedError, save_studio_session, get_session_by_order, get_recent_sessions, mark_session_approved,
+)
 from storage import get_studio_media_dir
 from erp_sync_client import sync_measurements_to_erp_core
 from subpixel_a4_detector import detect_a4_corners_subpixel
@@ -47,6 +49,8 @@ def save_session():
             'data': res,
             'message': 'تم حفظ وتحديث جلسة المعايرة والمقاسات بنجاح 📐',
         }), 200
+    except SessionLockedError as e:
+        return jsonify({'success': False, 'error': str(e), 'locked': True}), 409
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 400
 
@@ -109,11 +113,22 @@ def approve_session():
             user_id=(getattr(g, 'user', None) or {}).get('id'),
             tenant_id=getattr(g, 'tenant_id', 'default'),
         )
+        sync_ok = isinstance(sync_result, dict) and sync_result.get('success') is True
+        if not sync_ok:
+            return jsonify({
+                'success': False,
+                'sync_pending': True,
+                'data': row,
+                'erp_sync': sync_result,
+                'error': 'تم اعتماد الجلسة في الاستوديو لكن فشلت المزامنة مع erp-core (sync_pending)',
+                'message': 'تعذرت مزامنة المقاسات المعتمدة مع erp-core  يرجى إعادة المحاولة',
+            }), 502
         return jsonify({
             'success': True,
+            'sync_pending': False,
             'data': row,
             'erp_sync': sync_result,
-            'message': 'تم اعتماد المقاسات ومزامنتها مع erp-core بنجاح 🚀',
+            'message': 'تم اعتماد المقاسات ومزامنتها مع erp-core بنجاح',
         }), 200
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 400

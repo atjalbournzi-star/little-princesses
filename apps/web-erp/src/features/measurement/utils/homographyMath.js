@@ -29,32 +29,37 @@ function getHartleyNorm(pts) {
 }
 
 function solveSvdDlt(A) {
-  var ATA = [];
-  for (var r = 0; r < 9; r++) {
-    ATA[r] = new Float64Array(9);
-    for (var c = 0; c < 9; c++) {
-      var sum = 0;
-      for (var k = 0; k < A.length; k++) sum += A[k][r] * A[k][c];
-      ATA[r][c] = sum;
+  // Direct 8x8 Gaussian Elimination with Partial Pivoting (Hartley-normalized DLT, h8 = 1)
+  var n = 8, M = [];
+  if (!A || A.length < n) return null;
+  for (var r = 0; r < n; r++) {
+    var row = new Float64Array(n + 1);
+    for (var c = 0; c < n; c++) row[c] = A[r][c];
+    row[n] = -A[r][n]; M.push(row);
+  }
+  for (var col = 0; col < n; col++) {
+    var piv = col, maxAbs = Math.abs(M[col][col]);
+    for (var r2 = col + 1; r2 < n; r2++) { if (Math.abs(M[r2][col]) > maxAbs) { maxAbs = Math.abs(M[r2][col]); piv = r2; } }
+    if (maxAbs < 1e-12) return null;
+    if (piv !== col) { var tmp = M[col]; M[col] = M[piv]; M[piv] = tmp; }
+    for (var r3 = col + 1; r3 < n; r3++) {
+      var f = M[r3][col] / M[col][col];
+      if (f !== 0) for (var c2 = col; c2 <= n; c2++) M[r3][c2] -= f * M[col][c2];
     }
   }
-  var v = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
-  for (var iter = 0; iter < 45; iter++) {
-    var vNext = new Float64Array(9);
-    for (var i = 0; i < 9; i++) {
-      for (var j = 0; j < 9; j++) vNext[i] += (i === j ? 100 : 0) * v[j] - ATA[i][j] * 0.005 * v[j];
-    }
-    var norm = 0;
-    for (var k = 0; k < 9; k++) norm += vNext[k] * vNext[k];
-    norm = Math.sqrt(norm) || 1;
-    for (var m = 0; m < 9; m++) v[m] = vNext[m] / norm;
+  var h = new Array(9); h[8] = 1.0;
+  for (var i = n - 1; i >= 0; i--) {
+    var sum = M[i][n];
+    for (var j = i + 1; j < n; j++) sum -= M[i][j] * h[j];
+    h[i] = sum / M[i][i];
+    if (!Number.isFinite(h[i])) return null;
   }
-  return v;
+  return h;
 }
 
 function computeHomographyMatrix(srcPts, dstPts) {
   if (!srcPts || !dstPts || srcPts.length !== 4 || dstPts.length !== 4 || !isQuadStrictlyConvex(srcPts)) return null;
-  if (window.cv && window.cv.getPerspectiveTransform) {
+  if (typeof window !== 'undefined' && window.cv && window.cv.getPerspectiveTransform) {
     try {
       var sM = window.cv.matFromArray(4, 1, window.cv.CV_32FC2, [srcPts[0].x, srcPts[0].y, srcPts[1].x, srcPts[1].y, srcPts[2].x, srcPts[2].y, srcPts[3].x, srcPts[3].y]);
       var dM = window.cv.matFromArray(4, 1, window.cv.CV_32FC2, [dstPts[0].x, dstPts[0].y, dstPts[1].x, dstPts[1].y, dstPts[2].x, dstPts[2].y, dstPts[3].x, dstPts[3].y]);
@@ -71,6 +76,7 @@ function computeHomographyMatrix(srcPts, dstPts) {
     A.push([0, 0, 0, -x, -y, -1, x * Y, y * Y, Y]);
   }
   var h = solveSvdDlt(A);
+  if (!h) return null;
   var H_raw = mult3x3(nDst.T_inv, mult3x3([[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], h[8]]], nSrc.T));
   var sc = H_raw[2][2] || 1.0;
   return H_raw.map(function(row) { return row.map(function(v) { return v / sc; }); });

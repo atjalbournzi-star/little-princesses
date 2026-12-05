@@ -5,6 +5,7 @@
 import hashlib
 from decimal import Decimal
 import pg_service
+from services.pg.pg_production_measurements import merge_studio_measurements
 
 
 def _clean_meas(v, unit: str = 'سم') -> str:
@@ -48,7 +49,7 @@ def get_dress_card_payload(target_id: str) -> dict:
     raw_hash = f"LP-DRESS-{order_no}-{tot}"
     verify_hash = hashlib.md5(raw_hash.encode('utf-8')).hexdigest()[:8].upper()
 
-    meas = d.get('measurements') or {}
+    meas = merge_studio_measurements(d.get('measurements') or {}, d.get('studio_measurements_spec') or d.get('measurements_spec'))
     child_name = str(d.get('real_child_name') or d.get('child_name') or 'الأميرة الجميلة')
     customer_name = str(d.get('real_customer_name') or d.get('customer_name') or 'عزيزنا العميل')
     product_name = str(d.get('real_product_name') or d.get('product_name') or 'موديل أزياء راقي خاص')
@@ -183,7 +184,9 @@ def get_dress_card_payload(target_id: str) -> dict:
             'shoulder': shoulder,
             'sleeve_length': sleeve,
             'arm_hole': arm_hole,
-            'notes': str(meas.get('notes') or '')
+            'notes': str(meas.get('notes') or ''),
+            'studio_lines': meas.get('studio_lines') or [],
+            'source': str(meas.get('source') or ('measurement_studio' if meas.get('studio_lines') else 'manual')),
         },
         'financials': {
             'total': float(tot),

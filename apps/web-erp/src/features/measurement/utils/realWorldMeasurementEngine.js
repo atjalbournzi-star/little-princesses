@@ -2,6 +2,7 @@ import { DepthCompensationModule } from './depthCompensationModule.js';
 import { MeasurementGeometryEngine } from './geometryMeasurementEngine.js';
 import { MeasurementHomographyMath } from './homographyMath.js';
 import { MeasurementValidationEngine } from './measurementValidationEngine.js';
+import { UnitConversionService } from '../../../services/unitConversionService.js';
 
 // src/features/measurement/utils/realWorldMeasurementEngine.js
 // RealWorldMeasurementEngine v4.0 - Coordinate Separation & Metric Conversion
@@ -130,12 +131,15 @@ import { MeasurementValidationEngine } from './measurementValidationEngine.js';
 
   function formatDisplayValue(record, targetUnit, showUncertainty) {
     if (!record || record.rawMm <= 0) return '--';
-    var u = targetUnit || record.unit || 'cm';
-    var val = u === 'mm' ? record.finalMm : (u === 'inch' ? record.finalInch : record.finalCm);
-    var uLabel = u === 'mm' ? ' مم' : (u === 'inch' ? '"' : ' سم');
-    var unc = u === 'mm' ? record.uncertaintyMm : (u === 'inch' ? (record.uncertaintyMm / 25.4).toFixed(1) : record.uncertaintyCm);
-    if (showUncertainty && unc > 0) {
-      return val.toFixed(1) + ' ± ' + unc + uLabel;
+    var rawU = String(targetUnit || record.unit || 'cm').trim().toLowerCase();
+    var isMm = rawU === 'mm' || rawU === 'مم' || rawU.includes('مليمتر');
+    var normU = isMm ? 'mm' : UnitConversionService.normalizeUnit(rawU);
+    var isInch = normU === 'إنش';
+    var val = isMm ? record.finalMm : (isInch ? record.finalInch : record.finalCm);
+    var uLabel = isMm ? ' مم' : (isInch ? ' إنش' : ' سم');
+    var uncVal = isMm ? record.uncertaintyMm : (isInch ? Number((record.uncertaintyMm / 25.4).toFixed(2)) : record.uncertaintyCm);
+    if (showUncertainty && uncVal > 0) {
+      return val.toFixed(1) + '  ' + uncVal + uLabel;
     }
     return val.toFixed(1) + uLabel;
   }

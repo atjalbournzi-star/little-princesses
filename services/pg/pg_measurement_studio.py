@@ -4,6 +4,7 @@
 
 import json
 import logging
+from contextlib import nullcontext
 from services.pg.db_pool import get_db_cursor, clean_str, now_iso
 
 logger = logging.getLogger("pg_measurement_studio")
@@ -33,7 +34,7 @@ def _serialize_json(val, default):
     return json.dumps(default)
 
 
-def save_measurement_session(payload: dict) -> dict:
+def save_measurement_session(payload: dict, cur=None) -> dict:
     """Atomic Upsert for A4 Homography Studio measurement sessions."""
     ensure_measurement_studio_schema()
     data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
@@ -55,25 +56,36 @@ def save_measurement_session(payload: dict) -> dict:
     measurements_json = _serialize_json(data.get("measurements_data") or data.get("measurements") or data.get("measurementsData"), [])
     diagnostics_json = _serialize_json(data.get("diagnostics"), {})
 
-    with get_db_cursor(commit=True) as cur:
-        # Validate customer foreign key safely
+    ctx = nullcontext(cur) if cur is not None else get_db_cursor(commit=True)
+    with ctx as c:
         valid_cust_id = None
         if raw_cust_id:
-            cur.execute("SELECT id FROM customers WHERE id = %s LIMIT 1;", (raw_cust_id,))
-            c_row = cur.fetchone()
+            c.execute("SELECT id FROM customers WHERE id = %s LIMIT 1;", (raw_cust_id,))
+            c_row = c.fetchone()
             if c_row:
                 valid_cust_id = c_row.get("id")
 
         saved_row = None
         if session_id:
-            cur.execute("""
-                UPDATE garment_measurements_studio
+            c.execute(
+                "SELECT status FROM studio.garment_measurements_studio "
+                "WHERE id = %s::uuid AND is_deleted = FALSE LIMIT 1;",
+                (session_id,),
+            )
+            existing = c.fetchone()
+            existing_status = clean_str(existing.get("status")).lower() if existing else ""
+            if existing_status == "approved":
+                from services.security.error_translator import WorkflowGuardError
+                raise WorkflowGuardError("لا يمكن تعديل جلسة مقاسات معتمدة  الجلسة مقفلة بعد الاعتماد")
+            c.execute("""
+                UPDATE studio.garment_measurements_studio
                 SET order_id = %s, customer_id = %s, customer_name = %s,
                     image_url = %s, image_storage_path = %s, a4_orientation = %s,
                     a4_corners = %s::jsonb, homography_matrix = %s::jsonb,
                     measurements_data = %s::jsonb, diagnostics = %s::jsonb,
                     preferred_unit = %s, status = %s, notes = %s, updated_at = NOW()
                 WHERE id = %s::uuid AND is_deleted = FALSE
+                  AND LOWER(COALESCE(status, '')) <> 'approved'
                 RETURNING *;
             """, (
                 order_id, valid_cust_id, customer_name,
@@ -82,11 +94,14 @@ def save_measurement_session(payload: dict) -> dict:
                 measurements_json, diagnostics_json,
                 unit, status, notes, session_id
             ))
-            saved_row = cur.fetchone()
+            saved_row = c.fetchone()
+            if existing and not saved_row:
+                from services.security.error_translator import WorkflowGuardError
+                raise WorkflowGuardError("لا يمكن تعديل جلسة مقاسات معتمدة  الجلسة مقفلة بعد الاعتماد")
 
         if not saved_row:
-            cur.execute("""
-                INSERT INTO garment_measurements_studio (
+            c.execute("""
+                INSERT INTO studio.garment_measurements_studio (
                     id, order_id, customer_id, customer_name,
                     image_url, image_storage_path, a4_orientation,
                     a4_corners, homography_matrix, measurements_data,
@@ -94,7 +109,7 @@ def save_measurement_session(payload: dict) -> dict:
                 ) VALUES (COALESCE(%s::uuid, gen_random_uuid()), %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
                 RETURNING *;
             """, (session_id, order_id, valid_cust_id, customer_name, image_url, storage_path, orientation, corners_json, homography_json, measurements_json, diagnostics_json, unit, status, notes, created_by))
-            saved_row = cur.fetchone()
+            saved_row = c.fetchone()
 
         return dict(saved_row) if saved_row else {}
 
@@ -107,7 +122,7 @@ def get_measurement_session_by_order(identifier: str) -> dict:
     ident = clean_str(identifier)
     with get_db_cursor() as cur:
         cur.execute("""
-            SELECT * FROM garment_measurements_studio
+            SELECT * FROM studio.garment_measurements_studio
             WHERE is_deleted = FALSE AND (
                 order_id = %s OR id::text = %s
             )
@@ -137,7 +152,7 @@ def get_recent_measurement_sessions(limit: int = 20) -> list:
                    preferred_unit, status, notes, created_by, created_at, updated_at,
                    diagnostics,
                    jsonb_array_length(CASE WHEN jsonb_typeof(measurements_data) = 'array' THEN measurements_data ELSE '[]'::jsonb END) AS lines_count
-            FROM garment_measurements_studio
+            FROM studio.garment_measurements_studio
             WHERE is_deleted = FALSE
             ORDER BY created_at DESC
             LIMIT %s;
@@ -145,7 +160,7 @@ def get_recent_measurement_sessions(limit: int = 20) -> list:
         return [dict(r) for r in cur.fetchall() or []]
 
 
-def approve_measurement_session(payload: dict) -> dict:
+def approve_measurement_session(payload: dict, cur=None) -> dict:
     """Approve measurement session and mark ready for atelier production."""
     ensure_measurement_studio_schema()
     data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
@@ -155,7 +170,8 @@ def approve_measurement_session(payload: dict) -> dict:
     if not target:
         raise ValueError("معرف الجلسة أو رقم الطلب مطلوب للاعتماد")
 
-    with get_db_cursor(commit=True) as cur:
+    ctx = nullcontext(cur) if cur is not None else get_db_cursor(commit=True)
+    with ctx as cur:
         cur.execute("""
             UPDATE studio.garment_measurements_studio
             SET status = %s, updated_at = NOW()

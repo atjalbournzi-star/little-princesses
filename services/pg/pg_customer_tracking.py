@@ -2,6 +2,7 @@
 # Customer order tracking portal queries and fitting confirmations
 
 from .db_pool import get_db_cursor, clean_str, clean_num
+from .pg_production_measurements import merge_studio_measurements
 
 _AGE_BRACKETS = ((45, '1-2 سنوات'), (55, '2-3 سنوات'), (60, '4 سنوات'), (65, '5 سنوات'), (70, '6 سنوات'), (75, '7 سنوات'), (80, '8 سنوات'), (85, '9 سنوات'), (90, '10 سنوات'), (95, '11 سنة'), (100, '12 سنة'))
 
@@ -24,7 +25,8 @@ def get_customer_order_tracking(order_target):
                    COALESCE(ch.age::text, '') as child_age,
                    po.stage as factory_stage,
                    po.progress as factory_progress,
-                   po.status as factory_status
+                   po.status as factory_status,
+                   po.measurements_spec as studio_measurements_spec
             FROM orders o
             LEFT JOIN customers c ON o.customer_id = c.id
             LEFT JOIN products p ON o.product_id = p.id
@@ -47,7 +49,8 @@ def get_customer_order_tracking(order_target):
                        COALESCE(po.child_name, 'الأميرة') as real_child_name,
                        po.stage as factory_stage,
                        po.progress as factory_progress,
-                       po.status as factory_status
+                       po.status as factory_status,
+                       po.measurements_spec as studio_measurements_spec
                 FROM production_orders po
                 LEFT JOIN orders o ON po.order_id = o.id
                 LEFT JOIN customers c ON o.customer_id = c.id
@@ -107,9 +110,8 @@ def get_customer_order_tracking(order_target):
                 d['delivery_date'] = ev_date
             if not d.get('order_date') and ms_date:
                 d['order_date'] = ms_date
-            if not d.get('child_age') and est_age:
-                d['child_age'] = est_age
-        d['measurements'] = meas_dict
+            if not d.get('child_age') and est_age: d['child_age'] = est_age
+        d['measurements'] = merge_studio_measurements(meas_dict, d.get('studio_measurements_spec') or d.get('measurements_spec'))
 
         if d.get('product_id'):
             cur.execute("SELECT bom, image_url FROM products WHERE id = %s;", (str(d.get('product_id')),))
@@ -161,16 +163,9 @@ def get_customer_order_tracking(order_target):
         raw_prog = clean_num(d.get('factory_progress') or d.get('progress') or 0)
         if raw_prog <= 0:
             stage_low = cur_stage.lower()
-            if any(w in stage_low for w in ['قص', 'تحضير', 'prep', 'cut']):
-                raw_prog = 20
-            elif any(w in stage_low for w in ['خياط', 'حياك', 'تركيب', 'sew']):
-                raw_prog = 50
-            elif any(w in stage_low for w in ['تطريز', 'شك', 'embroidery']):
-                raw_prog = 75
-            elif any(w in stage_low for w in ['جود', 'فحص', 'تدقيق', 'qc', 'quality']):
-                raw_prog = 90
-            elif any(w in stage_low for w in ['بروف', 'تسليم', 'مكتمل', 'جاهز', 'fit', 'finish', 'ready']):
-                raw_prog = 100
+            for keys, pct in ((('قص', 'تحضير', 'prep', 'cut'), 20), (('خياط', 'حياك', 'تركيب', 'sew'), 50), (('تطريز', 'شك', 'embroidery'), 75), (('جود', 'فحص', 'تدقيق', 'qc', 'quality'), 90), (('بروف', 'تسليم', 'مكتمل', 'جاهز', 'fit', 'finish', 'ready'), 100)):
+                if any(w in stage_low for w in keys):
+                    raw_prog = pct; break
         d['progress'] = int(raw_prog)
 
         notes_str = str(d.get('notes') or '')

@@ -10,7 +10,7 @@ export const measurementApi = {
       });
       const json = await res.json();
       if (res.ok && json?.success) return json;
-      return { success: false, error: json?.error || 'تعذر حفظ جلسة المعايرة' };
+      return { success: false, status: res.status, locked: res.status === 409 || Boolean(json?.locked), error: json?.error || 'تعذر حفظ جلسة المعايرة' };
     } catch (err) {
       return { success: false, error: err.message };
     }
@@ -50,7 +50,11 @@ export const measurementApi = {
       });
       const json = await res.json();
       if (res.ok && json?.success) return json;
-      return { success: false, error: json?.error || 'تعذر اعتماد الجلسة' };
+      return {
+        success: false, status: res.status, sync_pending: Boolean(json?.sync_pending),
+        data: json?.data || null, erp_sync: json?.erp_sync || null,
+        error: json?.error || json?.message || 'تعذر اعتماد الجلسة',
+      };
     } catch (err) {
       return { success: false, error: err.message };
     }
