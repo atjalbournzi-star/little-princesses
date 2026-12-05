@@ -6,7 +6,8 @@ from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, clean_num, execute_query
 from .pg_account_code import suggest_account_code
 from .pg_delivery_cogs import cascade_account_balances
-
+from .coa_guards import assert_unique_account_code
+from .decimal_math import resolve_base_currency
 
 def refresh_chart_balances_atomic(cur):
     """مزامنة واحتساب أرصدة الحسابات التفصيلية والتجميعية من قيود اليومية المعتمدة حصراً"""
@@ -36,7 +37,6 @@ def refresh_chart_balances_atomic(cur):
         WHERE chart_of_accounts.id = leaf_calc.id;
     """)
     cascade_account_balances(cur)
-
 
 def get_accounts(params=None):
     """استرجاع شجرة دليل الحسابات مع الأرصدة المحلية والأجنبية (قراءة بحتة دون قفل كتابة إلا بطلب صريح)"""
@@ -88,7 +88,6 @@ def get_accounts(params=None):
     """
     return execute_query(query, fetch_all=True) or []
 
-
 def add_account(payload):
     """إضافة أو تحديث حساب في شجرة الحسابات"""
     data = payload.get('data') or payload
@@ -109,11 +108,11 @@ def add_account(payload):
 
     raw_norm = str(data.get('normal_balance') or data.get('nature') or '').strip().lower()
     norm_bal = 'Credit' if raw_norm in ('credit', 'دائن') else ('Debit' if raw_norm in ('debit', 'مدين') else ('Credit' if acc_type in ('Liabilities', 'Equity', 'Revenue', 'خصوم', 'حقوق ملكية', 'إيرادات') else 'Debit'))
-    curr = clean_str(data.get('currency') or 'YER')
-    notes = clean_str(data.get('notes') or '')
-
+    curr_in, notes = clean_str(data.get('currency') or ''), clean_str(data.get('notes') or '')
+    is_upd = bool(data.get('id') or data.get('account_id'))
     with get_db_cursor(commit=True) as cur:
-        # استعلام ديناميكي عن الحساب الأب لربط parent_account_id و parent_account_code إلزامياً
+        assert_unique_account_code(cur, code, acc_id, is_upd)
+        curr = curr_in or resolve_base_currency(cur)
         if p_code or p_id:
             cur.execute("SELECT id, account_code, level FROM chart_of_accounts WHERE account_code = %s OR id = %s LIMIT 1;", (p_code or p_id, p_id or p_code))
             parent_row = cur.fetchone()
@@ -121,7 +120,7 @@ def add_account(payload):
                 p_id = parent_row['id']
                 p_code = parent_row['account_code']
                 lvl = int(parent_row.get('level') or 1) + 1
-                cur.execute("UPDATE chart_of_accounts SET is_group = TRUE WHERE id = %s;", (p_id,))
+                cur.execute("UPDATE chart_of_accounts SET is_group = TRUE, is_postable = FALSE WHERE id = %s;", (p_id,))
 
         query = """
             INSERT INTO chart_of_accounts (
@@ -144,7 +143,6 @@ def add_account(payload):
         for k, v in res.items():
             if isinstance(v, (Decimal, uuid.UUID)): res[k] = float(v) if isinstance(v, Decimal) else str(v)
         return res
-
 
 def delete_account(payload):
     """حذف حساب مع التحقق من عدم وجود حسابات فرعية أو قيود مرتبطة"""
@@ -169,7 +167,6 @@ def delete_account(payload):
         cur.execute("DELETE FROM chart_of_accounts WHERE account_code IN (%s, %s) OR id IN (%s, %s);", (raw_code, clean_code, raw_code, acc_id))
         return {"deleted": clean_code, "id": acc_id, "success": True}
 
-
 def reset_clean_chart_of_accounts(payload=None):
     """إعادة ضبط وتصفير شجرة الحسابات وإعادتها للهيكل النظيف القياسي"""
     with get_db_cursor(commit=True) as cur:
@@ -191,7 +188,6 @@ def reset_clean_chart_of_accounts(payload=None):
         """)
     return {"reset": True, "accounts": get_accounts()}
 
-
 def get_currencies(params=None):
     """استرجاع قائمة العملات المعرفة وأسعار الصرف الحية"""
     from .ref_cache import get_cached_ref
@@ -201,7 +197,6 @@ def get_currencies(params=None):
             if r.get('last_updated'): r['last_updated'] = str(r['last_updated'])
         return rows
     return get_cached_ref('currencies', _load, ttl=180)
-
 
 def update_exchange_rate(payload):
     """تحديث سعر الصرف لعملة محددة"""

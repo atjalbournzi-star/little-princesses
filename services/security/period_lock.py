@@ -40,7 +40,11 @@ def assert_period_open(cur, tx_date):
     row = cur.fetchone()
 
     if row and row.get('is_locked'):
-        raise FiscalPeriodLockedError("الفترة المحاسبية مغلقة ولا يمكن الترحيل فيها")
+        raise FiscalPeriodLockedError(f"الفترة المحاسبية ({row['period_key']}) مغلقة ولا يمكن الترحيل فيها")
+    if not row:
+        cur.execute("SELECT 1 FROM public.fiscal_periods LIMIT 1;")
+        if cur.fetchone():
+            raise FiscalPeriodLockedError(f"التاريخ ({d_str}) يقع خارج السنة المالية المفتوحة ولا توجد فترة محاسبية معرفة له")
     return True
 
 

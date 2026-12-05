@@ -6,6 +6,7 @@ from services.pg.db_pool import get_db_cursor
 from services.pg.decimal_math import resolve_base_currency
 from services.pg.account_resolver import (
     resolve_cash_account_by_currency,
+    resolve_bank_account_by_currency,
     resolve_sales_revenue_account,
     resolve_receivables_account,
     resolve_payables_account,
@@ -38,7 +39,7 @@ def existing_operational_tables(cur):
     return [t for t in OPERATIONAL_TABLES if t in found]
 
 
-def assert_zero_pollution(cur, label="Check", expected_idem_count=None):
+def assert_zero_pollution(cur, label="Check", expected_idem_count=None, expected_coa_count=None, expected_periods_count=None):
     counts = {}
     for tbl in existing_operational_tables(cur):
         cur.execute(f"SELECT COUNT(*) AS c FROM public.{tbl};")
@@ -53,8 +54,13 @@ def assert_zero_pollution(cur, label="Check", expected_idem_count=None):
     assert max_seq == 0, f"[{label}] Expected MAX(current_number)=0, got {max_seq}"
     if expected_idem_count is not None:
         cur.execute("SELECT COUNT(*) AS c FROM public.idempotency_keys;")
-        idem_cnt = int(cur.fetchone()["c"])
-        assert idem_cnt == expected_idem_count, f"[{label}] idempotency_keys changed: {idem_cnt} != {expected_idem_count}"
+        assert int(cur.fetchone()["c"]) == expected_idem_count, f"[{label}] idempotency_keys count changed"
+    if expected_coa_count is not None:
+        cur.execute("SELECT COUNT(*) AS c FROM public.chart_of_accounts;")
+        assert int(cur.fetchone()["c"]) == expected_coa_count, f"[{label}] chart_of_accounts count changed"
+    if expected_periods_count is not None:
+        cur.execute("SELECT COUNT(*) AS c FROM public.fiscal_periods;")
+        assert int(cur.fetchone()["c"]) == expected_periods_count, f"[{label}] fiscal_periods count changed"
     return counts
 
 
@@ -68,12 +74,18 @@ def snapshot_clean_state():
         cur.execute("SELECT last_value, is_called FROM public.audit_logs_id_seq;")
         al_seq = dict(cur.fetchone())
         cur.execute("SELECT idempotency_key FROM public.idempotency_keys;")
-        pre_idem_keys = [r["idempotency_key"] for r in cur.fetchall()]
+        pre_idem = [r["idempotency_key"] for r in cur.fetchall()]
+        cur.execute("SELECT id FROM public.chart_of_accounts;")
+        pre_coa = [r["id"] for r in cur.fetchall()]
+        cur.execute("SELECT period_key, is_locked, locked_by, locked_at, notes FROM public.fiscal_periods;")
+        pre_periods = [dict(r) for r in cur.fetchall()]
     return {
         "start_ts": start_ts,
         "seq_rows": seq_rows,
         "audit_seq": al_seq,
-        "pre_idem_keys": pre_idem_keys,
+        "pre_idem_keys": pre_idem,
+        "pre_coa_ids": pre_coa,
+        "pre_periods": pre_periods,
     }
 
 
@@ -83,6 +95,19 @@ def restore_clean_state(snap):
         if tbls:
             joined = ", ".join(f"public.{t}" for t in tbls)
             cur.execute(f"TRUNCATE TABLE {joined} RESTART IDENTITY CASCADE;")
+        pre_coa = snap.get("pre_coa_ids") or []
+        if pre_coa:
+            cur.execute("UPDATE public.chart_of_accounts SET parent_account_id = NULL WHERE NOT (id = ANY(%s));", (pre_coa,))
+            cur.execute("DELETE FROM public.chart_of_accounts WHERE NOT (id = ANY(%s));", (pre_coa,))
+        pre_periods = snap.get("pre_periods") or []
+        if pre_periods:
+            pkeys = [r["period_key"] for r in pre_periods]
+            cur.execute("DELETE FROM public.fiscal_periods WHERE NOT (period_key = ANY(%s));", (pkeys,))
+            for r in pre_periods:
+                cur.execute(
+                    "UPDATE public.fiscal_periods SET is_locked = %s, locked_by = %s, locked_at = %s, notes = %s WHERE period_key = %s;",
+                    (r["is_locked"], r["locked_by"], r["locked_at"], r["notes"], r["period_key"]),
+                )
         pre_keys = snap.get("pre_idem_keys") or []
         if pre_keys:
             cur.execute("DELETE FROM public.idempotency_keys WHERE NOT (idempotency_key = ANY(%s));", (pre_keys,))
@@ -105,6 +130,12 @@ def get_live_fixtures(cur):
     cur.execute("SELECT id, account_id FROM public.warehouses WHERE is_active = TRUE ORDER BY id ASC LIMIT 1;")
     wh = dict(cur.fetchone())
     base_curr = resolve_base_currency(cur)
+    cur.execute(
+        "SELECT id, account_code FROM public.chart_of_accounts "
+        "WHERE is_group = TRUE AND (account_type ILIKE '%ملكية%' OR account_type ILIKE '%equity%') "
+        "ORDER BY level DESC, account_code DESC LIMIT 1;"
+    )
+    eq_parent = dict(cur.fetchone())
     return {
         "user": user,
         "user_id": user["id"],
@@ -112,7 +143,10 @@ def get_live_fixtures(cur):
         "warehouse_acc": wh.get("account_id") or resolve_inventory_account(cur, wh["id"]),
         "base_curr": base_curr,
         "cash_acc": resolve_cash_account_by_currency(cur, base_curr),
+        "bank_acc": resolve_bank_account_by_currency(cur, base_curr),
         "rev_acc": resolve_sales_revenue_account(cur),
         "ar_acc": resolve_receivables_account(cur),
         "ap_acc": resolve_payables_account(cur),
+        "equity_parent_id": eq_parent["id"],
+        "equity_parent_code": eq_parent["account_code"],
     }

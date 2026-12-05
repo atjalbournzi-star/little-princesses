@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (T1..T5 + 10 Recon + Radar)
+# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (T1..T5 + F1..F3 + 10 Recon + Radar)
 
 import sys
 from pathlib import Path
@@ -20,6 +20,11 @@ from tests.audit.test_acid_and_concurrency import (
     run_t4_mid_posting_failure_rollback,
     run_t5_concurrent_double_post_race,
 )
+from tests.audit.test_coa_and_periods import (
+    run_f1_coa_hierarchy_and_guards,
+    run_f2_fiscal_periods_and_locks,
+)
+from tests.audit.test_opening_balances import run_f3_opening_balances_and_trial_balance
 
 
 def run_reconciliation_10(cur):
@@ -43,8 +48,11 @@ def main():
         ("T3_DB_AND_API_IMBALANCE_BREAK", run_t3_db_and_api_imbalance_break),
         ("T4_MID_POSTING_FAILURE_ROLLBACK", run_t4_mid_posting_failure_rollback),
         ("T5_CONCURRENT_DOUBLE_POST_RACE", run_t5_concurrent_double_post_race),
+        ("F1_COA_HIERARCHY_AND_GUARDS", run_f1_coa_hierarchy_and_guards),
+        ("F2_FISCAL_PERIODS_AND_LOCKS", run_f2_fiscal_periods_and_locks),
+        ("F3_OPENING_BALANCES_AND_TRIAL_BALANCE", run_f3_opening_balances_and_trial_balance),
     ]
-    lines = ["=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/) ==="]
+    lines = ["=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - 8/8) ==="]
     passed = 0
     try:
         for name, fn in tests:
@@ -58,7 +66,13 @@ def main():
         restore_clean_state(snap)
 
     with get_db_cursor(commit=False) as cur:
-        counts = assert_zero_pollution(cur, "Post-cleanup", expected_idem_count=len(snap["pre_idem_keys"]))
+        counts = assert_zero_pollution(
+            cur,
+            "Post-cleanup",
+            expected_idem_count=len(snap["pre_idem_keys"]),
+            expected_coa_count=len(snap["pre_coa_ids"]),
+            expected_periods_count=len(snap["pre_periods"]),
+        )
         q_cnt = run_reconciliation_10(cur)
     radar = check_accounting_integrity()
     radar_ok = radar.get("overall_status") == "HEALTHY" and all(eq["diff"] == 0.0 for eq in radar.get("equations", []))
@@ -66,7 +80,7 @@ def main():
 
     lines.append(f"  [PASS] RECONCILIATION_QUERIES | {q_cnt}/10 queries = 0.0 diff")
     lines.append(f"  [PASS] INTEGRITY_RADAR | status={radar.get('overall_status')}, all_diffs=0.0")
-    lines.append(f"  [PASS] ZERO_POLLUTION_PROOF | ZERO_POLLUTION=True, counts_sum={sum(counts.values())}")
+    lines.append(f"  [PASS] ZERO_POLLUTION_PROOF | ZERO_POLLUTION=True, counts_sum={sum(counts.values())}, coa={len(snap['pre_coa_ids'])}, periods={len(snap['pre_periods'])}")
     lines.append(f"\n=== AUDIT SUITE SUMMARY: {passed}/{len(tests)} PASS | ZERO_POLLUTION=True ===")
     report = "\n".join(lines)
     print(report)

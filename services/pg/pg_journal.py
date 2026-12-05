@@ -7,7 +7,9 @@ from .db_pool import (
     get_db_cursor, execute_query, clean_num,
     clean_str, generate_id, today_str
 )
-from .account_resolver import resolve_exchange_rate, resolve_account_id, resolve_leaf_account
+from .account_resolver import resolve_exchange_rate
+from .decimal_math import resolve_base_currency
+from .coa_guards import assert_postable_account
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -15,7 +17,6 @@ from .journal_lines_helper import insert_sorted_journal_lines
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_Journal")
-
 
 def get_journal_entries(params=None):
     params = params or {}
@@ -85,7 +86,6 @@ def get_journal_entries(params=None):
         r['lines'] = entry_lines
     return rows
 
-
 def add_journal_entry(payload):
     data = payload.get('data') or payload
     raw_uid = clean_str(data.get('created_by') or data.get('user_id') or '')
@@ -95,7 +95,7 @@ def add_journal_entry(payload):
     j_date = clean_str(data.get('date') or data.get('entry_date')) or today_str()
     desc = clean_str(data.get('description') or data.get('statement') or data.get('notes') or 'قيد محاسبي')
     amt = clean_num(data.get('amount') or data.get('total_amount') or 0.0)
-    curr = clean_str(data.get('currency') or 'YER')
+    curr = clean_str(data.get('currency') or '')
     rate = clean_num(data.get('exchange_rate') or 1.0)
     base_amt = clean_num(data.get('base_amount') or (amt * rate))
     ref_type = clean_str(data.get('ref_type') or data.get('party_type') or 'Manual')
@@ -104,6 +104,7 @@ def add_journal_entry(payload):
 
     with get_db_cursor(commit=True) as cur:
         assert_period_open(cur, j_date)
+        base_curr = resolve_base_currency(cur); curr = curr or base_curr
         resolved_user = resolve_active_user_id(cur, raw_uid)
         rate = resolve_exchange_rate(cur, curr, rate)
         rate_dec = Decimal(str(rate))
@@ -122,13 +123,13 @@ def add_journal_entry(payload):
                 raw_acc = l.get('account_id') or l.get('account_code') or l.get('code')
                 if not raw_acc:
                     raise ValueError("يرجى تحديد حساب لكل سطر مالي")
-                l_acc = resolve_leaf_account(cur, resolve_account_id(cur, raw_acc, None, curr), curr)
+                l_acc = assert_postable_account(cur, raw_acc, curr)
                 d_base = Decimal(str(clean_num(l.get('debit_base')))) if clean_num(l.get('debit_base')) > 0 else (d_val * rate_dec).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
                 c_base = Decimal(str(clean_num(l.get('credit_base')))) if clean_num(l.get('credit_base')) > 0 else (c_val * rate_dec).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
                 tot_deb += d_val
                 tot_crd += c_val
                 parsed_lines.append((l_acc, float(d_val), float(c_val), float(d_base), float(c_base), clean_str(l.get('line_description') or l.get('description') or desc)))
-            if len(parsed_lines) < 2 or tot_deb <= 0 or abs(tot_deb - tot_crd) >= Decimal('0.01'):
+            if len(parsed_lines) < 2 or tot_deb <= 0 or tot_deb != tot_crd:
                 raise ValueError("القيد غير متوازن! يجب أن يحتوي القيد على سطرين على الأقل وأن يتساوى مجموع المدين والدائن (> 0)")
             if amt <= 0:
                 amt = float(tot_deb)
@@ -136,7 +137,7 @@ def add_journal_entry(payload):
         else:
             if amt <= 0:
                 raise ValueError("مبلغ القيد المحاسبي يجب أن يكون أكبر من الصفر")
-            if curr != 'YER' and (base_amt <= 0 or base_amt == amt):
+            if curr != base_curr and (base_amt <= 0 or base_amt == amt):
                 base_amt = float((Decimal(str(amt)) * rate_dec).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP))
 
         existing_j = None
@@ -150,8 +151,8 @@ def add_journal_entry(payload):
             j_id = j_no
         first_deb = next((p[0] for p in parsed_lines if p[1] > 0), None)
         first_crd = next((p[0] for p in parsed_lines if p[2] > 0), None)
-        deb_acc = resolve_leaf_account(cur, resolve_account_id(cur, data.get('debit_account_id') or data.get('debit') or data.get('debit_code') or first_deb, first_deb, curr), curr)
-        crd_acc = resolve_leaf_account(cur, resolve_account_id(cur, data.get('credit_account_id') or data.get('credit') or data.get('credit_code') or first_crd, first_crd, curr), curr)
+        deb_acc = assert_postable_account(cur, data.get('debit_account_id') or data.get('debit') or data.get('debit_code') or first_deb, curr, first_deb)
+        crd_acc = assert_postable_account(cur, data.get('credit_account_id') or data.get('credit') or data.get('credit_code') or first_crd, curr, first_crd)
         if not deb_acc or not crd_acc:
             raise ValueError("يرجى تحديد حسابات صحيحة للطرف المدين والطرف الدائن")
         query = """
@@ -197,7 +198,6 @@ def add_journal_entry(payload):
         res['entry_no'] = j_no
         if res.get('created_at'): res['created_at'] = str(res['created_at'])
         return res
-
 
 def delete_journal_entry(payload):
     data = payload.get('data') or payload
