@@ -131,7 +131,7 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
     cur.execute("""
         INSERT INTO public.orders (id, order_no, customer_id, variant_id, order_date, delivery_date, currency, exchange_rate, subtotal, discount, tax, total_amount, paid_amount, base_amount, payment_status, production_status, status, payment_method, gift_wrap, gift_wrap_fee, split_payment_details, campaign_id, notes, created_by, updated_at)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0.0, %s, %s, %s, %s, 'Delivered', 'Delivered', %s, %s, %s, %s::jsonb, %s, %s, %s, CURRENT_TIMESTAMP) RETURNING *;
-    """, (order_id, order_no, cust_id, first_var, order_date, order_date, curr, rate, subtotal, discount, tot_amt, paid_amt, (tot_amt * rate).quantize(DEC_4), pay_status, pay_method, gift_wrap, gift_wrap_fee, json.dumps(split_json, ensure_ascii=False) if split_json else None, camp_id, notes, user_fk_id))
+    """, (order_id, order_no, cust_id, first_var, order_date, order_date, curr, rate, subtotal, discount, tot_amt, paid_amt, (tot_amt * rate).quantize(DEC_4), pay_status, pay_method, gift_wrap, gift_wrap_fee, json.dumps(split_json, ensure_ascii=False, default=lambda v: float(v) if isinstance(v, type(DEC_4)) else str(v)) if split_json else None, camp_id, notes, user_fk_id))
     res = dict(cur.fetchone())
 
     total_cogs = Decimal('0.0000')

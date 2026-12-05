@@ -39,6 +39,18 @@ def _parse_return_items(data):
     }]
 
 
+def _resolve_return_variance_account(cur, base_curr):
+    cur.execute(
+        "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
+        "AND (account_code LIKE '5%%' OR account_type IN ('تكلفة المبيعات', 'مصروفات', 'COGS', 'Expenses')) "
+        "ORDER BY CASE WHEN account_category = 'COGS' OR account_code LIKE '501%%' THEN 0 ELSE 1 END, account_code ASC LIMIT 1;"
+    )
+    row = cur.fetchone()
+    if not row:
+        raise ValueError("لا يوجد حساب فروقات تكلفة/مبيعات فعال في دليل الحسابات")
+    return resolve_leaf_account(cur, row["id"], base_curr)
+
+
 def return_purchase_items(payload):
     """Issues a Debit Note / Partial Purchase Return at exact landed cost (IFRS compliant)."""
     data = payload.get("data") or payload
@@ -80,7 +92,7 @@ def return_purchase_items(payload):
             raise ValueError(f"لا توجد بنود مسجلة لفاتورة المشتريات ({inv_no})")
 
         ret_no = get_next_sequence_number(cur, "PR", fallback_prefix="DN-")
-        total_ret_yer = DEC_0
+        total_ret_yer, total_inv_credit_yer = DEC_0, DEC_0
         returned_lines = []
 
         for req in req_items:
@@ -119,7 +131,7 @@ def return_purchase_items(payload):
             landed_unit_yer = to_dec(in_tx["unit_cost"]) if in_tx else to_dec(to_dec(matched["unit_price"]) * rate)
             line_ret_yer = to_dec(ret_qty * landed_unit_yer)
 
-            cur.execute("SELECT quantity FROM public.inventory WHERE id = %s FOR UPDATE;", (inv_id,))
+            cur.execute("SELECT quantity, unit_cost FROM public.inventory WHERE id = %s FOR UPDATE;", (inv_id,))
             inv_row = cur.fetchone()
             cur.execute("SELECT quantity FROM public.warehouse_stock WHERE warehouse_id = %s AND inventory_id = %s FOR UPDATE;", (wh_id, inv_id))
             ws_row = cur.fetchone()
@@ -128,11 +140,20 @@ def return_purchase_items(payload):
             if ret_qty > avail_inv or ret_qty > avail_ws:
                 raise ValueError(f"الرصيد المخزني المتاح للصنف [{matched['item_name']}] ({min(avail_inv, avail_ws)}) أقل من كمية المرتجع ({ret_qty})")
 
+            cur_wac = to_dec((inv_row or {}).get("unit_cost"))
+            old_val_yer, new_inv_qty = to_dec(avail_inv * cur_wac), to_dec(avail_inv - ret_qty)
+            if new_inv_qty > DEC_0 and old_val_yer >= line_ret_yer:
+                inv_credit_yer, new_wac = line_ret_yer, to_dec((old_val_yer - line_ret_yer) / new_inv_qty)
+            elif new_inv_qty <= DEC_0:
+                inv_credit_yer, new_wac = old_val_yer, cur_wac
+            else:
+                inv_credit_yer, new_wac = to_dec(ret_qty * cur_wac), cur_wac
+
             cur.execute(
-                "UPDATE public.inventory SET quantity = quantity - %s, "
-                "status = CASE WHEN (quantity - %s) <= 0 THEN 'OutOfStock' ELSE status END, "
+                "UPDATE public.inventory SET quantity = %s, unit_cost = %s, "
+                "status = CASE WHEN %s <= 0 THEN 'OutOfStock' ELSE status END, "
                 "updated_at = CURRENT_TIMESTAMP WHERE id = %s;",
-                (ret_qty, ret_qty, inv_id),
+                (new_inv_qty, new_wac, new_inv_qty, inv_id),
             )
             cur.execute(
                 "UPDATE public.warehouse_stock SET quantity = quantity - %s, updated_at = CURRENT_TIMESTAMP "
@@ -146,6 +167,7 @@ def return_purchase_items(payload):
                 (generate_id("ITXN"), inv_id, wh_id, -ret_qty, landed_unit_yer, pur_id, f"إشعار دائن {ret_no} لفاتورة {inv_no}: {reason}", resolved_user),
             )
             total_ret_yer = to_dec(total_ret_yer + line_ret_yer)
+            total_inv_credit_yer = to_dec(total_inv_credit_yer + inv_credit_yer)
             returned_lines.append({
                 "inventory_id": inv_id, "item_name": matched["item_name"],
                 "returned_qty": float(ret_qty), "landed_unit_cost_yer": float(landed_unit_yer),
@@ -153,19 +175,24 @@ def return_purchase_items(payload):
             })
 
         total_ret_orig = to_dec(total_ret_yer / rate) if rate > DEC_0 else total_ret_yer
-        jv_id = generate_id("JV")
-        jv_no = get_next_sequence_number(cur, "JV", fallback_prefix="JV-")
+        inv_cr_orig = to_dec(total_inv_credit_yer / rate) if rate > DEC_0 else total_inv_credit_yer
+        var_yer, var_orig = to_dec(total_ret_yer - total_inv_credit_yer), to_dec(total_ret_orig - inv_cr_orig)
+        jv_id, jv_no = generate_id("JV"), get_next_sequence_number(cur, "JV", fallback_prefix="JV-")
         desc = f"إشعار دائن / مرتجع مشتريات {ret_no} للفاتورة {inv_no} - {supp_name}"
+        jv_tot_orig, jv_tot_yer = max(total_ret_orig, inv_cr_orig), max(total_ret_yer, total_inv_credit_yer)
         cur.execute(
             "INSERT INTO public.journal_entries "
             "(id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by) "
             "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Purchase_Return', %s, %s, %s, 'Posted', %s, %s);",
-            (jv_id, jv_no, ret_date, desc, ap_acc, inv_acc, total_ret_orig, total_ret_orig, total_ret_yer, ret_no, curr, rate, f"{inv_no} | {reason}", resolved_user),
+            (jv_id, jv_no, ret_date, desc, ap_acc, inv_acc, jv_tot_orig, jv_tot_orig, jv_tot_yer, ret_no, curr, rate, f"{inv_no} | {reason}", resolved_user),
         )
-        insert_sorted_journal_lines(cur, jv_id, [
-            (ap_acc, f"تخفيض ذمة المورد ({supp_name}) - مرتجع {ret_no}", total_ret_orig, DEC_0, total_ret_yer, DEC_0),
-            (inv_acc, f"رد مخزون خامات - مرتجع {ret_no} لفاتورة {inv_no}", DEC_0, total_ret_orig, DEC_0, total_ret_yer),
-        ])
+        j_lines = [(ap_acc, f"تخفيض ذمة المورد ({supp_name}) - مرتجع {ret_no}", total_ret_orig, DEC_0, total_ret_yer, DEC_0)]
+        if total_inv_credit_yer > DEC_0:
+            j_lines.append((inv_acc, f"رد مخزون خامات - مرتجع {ret_no} لفاتورة {inv_no}", DEC_0, inv_cr_orig, DEC_0, total_inv_credit_yer))
+        if var_yer != DEC_0:
+            v_acc = _resolve_return_variance_account(cur, base_curr)
+            j_lines.append((v_acc, f"فرق تكلفة مرتجع مشتريات {ret_no}", DEC_0 if var_yer > DEC_0 else abs(var_orig), var_orig if var_yer > DEC_0 else DEC_0, DEC_0 if var_yer > DEC_0 else abs(var_yer), var_yer if var_yer > DEC_0 else DEC_0))
+        insert_sorted_journal_lines(cur, jv_id, j_lines)
 
         if supp_id:
             cur.execute("UPDATE public.suppliers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (total_ret_yer, supp_id))
