@@ -1,0 +1,41 @@
+{
+  "version": "1.0.0",
+  "roles": {
+    "ADMIN": "admin",
+    "ACCOUNTANT": "accountant",
+    "WORKSHOP_MANAGER": "workshop_manager",
+    "DATA_ENTRY": "data_entry",
+    "SALES_REP": "sales_rep",
+    "TAILOR": "tailor"
+  },
+  "vat": {
+    "standard_rate": "0.1500",
+    "standard_rate_num": 0.15,
+    "categories": [
+      { "value": "EXEMPT", "label": "معفى (0%)", "short": "معفى 0%", "rate": 0 },
+      { "value": "STANDARD", "label": "خاضع (15%)", "short": "VAT 15%", "rate": 0.15 },
+      { "value": "ZERO_RATED", "label": "صفري (0%)", "short": "صفري 0%", "rate": 0 }
+    ],
+    "aliases": {
+      "STANDARD": "STANDARD",
+      "TAXABLE": "STANDARD",
+      "VAT": "STANDARD",
+      "S": "STANDARD",
+      "15": "STANDARD",
+      "15%": "STANDARD",
+      "خاضع": "STANDARD",
+      "EXEMPT": "EXEMPT",
+      "E": "EXEMPT",
+      "معفى": "EXEMPT",
+      "معفي": "EXEMPT",
+      "ZERO_RATED": "ZERO_RATED",
+      "ZERO": "ZERO_RATED",
+      "Z": "ZERO_RATED",
+      "صفري": "ZERO_RATED",
+      "صفرية": "ZERO_RATED"
+    }
+  },
+  "cheque_statuses": ["Received", "Deposited", "Cleared", "Bounced"],
+  "bank_recon_statuses": ["Draft", "Reconciled"],
+  "bank_statement_line_types": ["Transaction", "Bank_Fee", "Bank_Interest"]
+}

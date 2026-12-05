@@ -1,13 +1,8 @@
 // rbac.js — Role-Based Access Control (RBAC) Matrix for Little Princesses ERP
 
-export const ROLES = {
-  ADMIN: 'admin',
-  ACCOUNTANT: 'accountant',
-  WORKSHOP_MANAGER: 'workshop_manager',
-  DATA_ENTRY: 'data_entry',
-  SALES_REP: 'sales_rep',
-  TAILOR: 'tailor',
-};
+import contracts from '@contracts/erp_contracts.json';
+
+export const ROLES = Object.freeze({ ...contracts.roles });
 
 export const MODULE_PERMISSIONS = {
   dashboard: [ROLES.ADMIN, ROLES.ACCOUNTANT, ROLES.WORKSHOP_MANAGER, ROLES.DATA_ENTRY, ROLES.SALES_REP],

@@ -7,12 +7,11 @@ from .decimal_math import DEC_0, to_dec, allocate_exact
 from .account_resolver import resolve_leaf_account
 from .pg_financial_reports import get_trial_balance_pg
 
-STANDARD_VAT_RATE = Decimal("0.1500")
-_CAT_ALIASES = {
-    "STANDARD": "STANDARD", "TAXABLE": "STANDARD", "VAT": "STANDARD", "S": "STANDARD", "15": "STANDARD", "15%": "STANDARD", "خاضع": "STANDARD",
-    "EXEMPT": "EXEMPT", "E": "EXEMPT", "معفى": "EXEMPT", "معفي": "EXEMPT",
-    "ZERO_RATED": "ZERO_RATED", "ZERO": "ZERO_RATED", "Z": "ZERO_RATED", "صفري": "ZERO_RATED", "صفرية": "ZERO_RATED",
-}
+from services.contracts_loader import get_erp_contracts
+
+_VAT_CONTRACT = get_erp_contracts()["vat"]
+STANDARD_VAT_RATE = Decimal(str(_VAT_CONTRACT["standard_rate"]))
+_CAT_ALIASES = dict(_VAT_CONTRACT["aliases"])
 
 
 def normalize_vat_spec(raw_cat=None, raw_rate=None):

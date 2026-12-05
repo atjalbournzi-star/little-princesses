@@ -5,14 +5,11 @@
 from flask import Blueprint, request, jsonify
 from services.pg.pg_fixed_assets import get_fixed_assets, acquire_fixed_asset, run_monthly_depreciation
 from services.pg.pg_fixed_assets_disposal import dispose_fixed_asset
-from services.security import idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, translate_shield_error
+from services.security import idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT
+from routes.http_utils import api_error as _err
 
 fixed_assets_bp = Blueprint('fixed_assets_bp', __name__)
 
-
-def _err(e):
-    code, msg = translate_shield_error(e)
-    return jsonify({'success': False, 'error': msg, 'message': msg}), code
 
 
 @fixed_assets_bp.route('/api/fixed-assets', methods=['GET'])

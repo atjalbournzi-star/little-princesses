@@ -3,15 +3,13 @@ Little Princesses ERP - Master Action Map
 Maps all frontend/API action strings to their respective domain handler functions.
 """
 
-from . import (
-    pg_quality, pg_auth, pg_customers, pg_products,
-    pg_inventory, pg_orders, pg_purchases, pg_suppliers,
-    pg_vouchers, pg_expenses, pg_accounts, pg_journal,
-    pg_factory, pg_payroll, pg_system, pg_audit,
-    pg_dashboard, pg_customer_tracking, pg_warehouses,
-    pg_receipt_sync, pg_cost_centers, pg_financial_sync,
-    pg_measurement_studio, pg_sequences
-)
+import services.pg.pg_quality as pg_quality, services.pg.pg_auth as pg_auth, services.pg.pg_customers as pg_customers, services.pg.pg_products as pg_products
+import services.pg.pg_inventory as pg_inventory, services.pg.pg_orders as pg_orders, services.pg.pg_purchases as pg_purchases, services.pg.pg_suppliers as pg_suppliers
+import services.pg.pg_vouchers as pg_vouchers, services.pg.pg_expenses as pg_expenses, services.pg.pg_accounts as pg_accounts, services.pg.pg_journal as pg_journal
+import services.pg.pg_factory as pg_factory, services.pg.pg_payroll as pg_payroll, services.pg.pg_system as pg_system, services.pg.pg_audit as pg_audit
+import services.pg.pg_dashboard as pg_dashboard, services.pg.pg_customer_tracking as pg_customer_tracking, services.pg.pg_warehouses as pg_warehouses
+import services.pg.pg_receipt_sync as pg_receipt_sync, services.pg.pg_cost_centers as pg_cost_centers, services.pg.pg_financial_sync as pg_financial_sync
+import services.pg.pg_measurement_studio as pg_measurement_studio, services.pg.pg_sequences as pg_sequences
 
 ACTION_HANDLERS = {
     # الجودة والمطابقة

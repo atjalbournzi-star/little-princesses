@@ -9,14 +9,11 @@ from services.pg.pg_bank_reconciliation import (
     import_bank_statement_atomic, reconcile_bank_statement_atomic,
 )
 from services.pg.pg_treasury_queries import get_cheques_pg, get_bank_reconciliations_pg
-from services.security import idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, translate_shield_error
+from services.security import idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT
+from routes.http_utils import api_error as _err
 
 treasury_ops_bp = Blueprint("treasury_ops_bp", __name__)
 
-
-def _err(exc):
-    code, msg = translate_shield_error(exc)
-    return jsonify({"success": False, "error": msg, "message": msg}), code
 
 
 def _payload_with_user(extra=None):

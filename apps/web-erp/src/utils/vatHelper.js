@@ -1,25 +1,23 @@
-// vatHelper.js  Shared Multi-Rate VAT Options & Proportional Tax Calculator (Mirrors pg_vat.py)
+// vatHelper.js  Multi-Rate VAT Helper (Consumes SSOT @contracts/erp_contracts.json)
 
-export const VAT_OPTIONS = [
-  { value: 'EXEMPT', label: 'معفى (0%)', short: 'معفى 0%', rate: 0 },
-  { value: 'STANDARD', label: 'خاضع (15%)', short: 'VAT 15%', rate: 0.15 },
-  { value: 'ZERO_RATED', label: 'صفري (0%)', short: 'صفري 0%', rate: 0 },
-];
+import contracts from '@contracts/erp_contracts.json';
+
+export const VAT_OPTIONS = contracts.vat.categories;
+const STANDARD_RATE = Number(contracts.vat.standard_rate_num ?? 0.15);
 
 export function normalizeVatCategory(cat) {
   const k = String(cat || 'EXEMPT').trim().toUpperCase();
-  if (k === 'STANDARD' || k === 'ZERO_RATED' || k === 'EXEMPT') return k;
-  return 'EXEMPT';
+  return contracts.vat.aliases[k] || 'EXEMPT';
 }
 
 export function vatRateFor(cat) {
-  return normalizeVatCategory(cat) === 'STANDARD' ? 0.15 : 0;
+  return normalizeVatCategory(cat) === 'STANDARD' ? STANDARD_RATE : 0;
 }
 
 export function vatShortLabel(cat) {
   const norm = normalizeVatCategory(cat);
   const found = VAT_OPTIONS.find((o) => o.value === norm);
-  return found ? found.short : 'معفى 0%';
+  return found ? found.short : VAT_OPTIONS[0].short;
 }
 
 export function calcLinesVat(items = [], invoiceDiscount = 0, getLineTotal = (i) => Number(i?.total || i?.total_price || 0)) {

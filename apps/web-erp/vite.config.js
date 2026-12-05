@@ -1,5 +1,10 @@
 import { defineConfig } from 'vite';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const sharedContractsDir = path.resolve(__dirname, '../../shared/contracts');
 
 const createProxyConfig = () => ({
   '/api/v1/studio': {
@@ -34,10 +39,16 @@ const createProxyConfig = () => ({
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      '@contracts': sharedContractsDir,
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,
     proxy: createProxyConfig(),
+    fs: { allow: [path.resolve(__dirname, '../..')] },
   },
   preview: {
     host: '127.0.0.1',
