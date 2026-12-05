@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 // src/features/settings/components/UsersPermissionsTab.jsx
 // تبويب إدارة المستخدمين وصلاحيات الأدوار المتوافق مع هوية السندات المالية
@@ -45,9 +46,35 @@ export function UsersPermissionsTab({
     onSaveUser(formData, () => setShowModal(false));
   };
 
+  const userColumns = [
+    { key: 'username', header: 'المستخدم', mono: true, cellClassName: 'font-bold text-slate-900 dark:text-white' },
+    { key: 'full_name', header: 'الاسم الكامل', cellClassName: 'font-medium text-slate-800 dark:text-slate-200', render: (u) => u.full_name || '' },
+    { key: 'role', header: 'الدور الوظيفي', render: (u) => (
+      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-rose-50 dark:bg-pink-950/60 text-rose-700 dark:text-pink-300 border-rose-200 dark:border-pink-800/60">
+        {roles.find(r => r.value === u.role)?.label || u.role}
+      </span>
+    ) },
+    { key: 'status', header: 'الحالة', align: 'center', render: (u) => (
+      <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full border ${u.is_active !== 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'}`}>
+        {u.is_active !== 0 ? 'نشط' : 'معطل'}
+      </span>
+    ) },
+    { key: 'actions', header: 'الإجراءات', align: 'center', render: (u) => (
+      <div className="flex items-center justify-center gap-1.5">
+        <button type="button" onClick={() => handleOpenEdit(u)} className="h-7 px-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-bold transition cursor-pointer">
+          تعديل
+        </button>
+        {u.username !== 'admin' && (
+          <button type="button" onClick={() => onDeleteUser(u)} className="h-7 px-3 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 text-[10.5px] font-bold transition cursor-pointer">
+            حذف
+          </button>
+        )}
+      </div>
+    ) },
+  ];
+
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs space-y-3 select-none text-right" dir="rtl">
-      {/* الترويسة وأزرار التحكم */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-1.5">
           <svg className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -71,7 +98,6 @@ export function UsersPermissionsTab({
         </button>
       </div>
 
-      {/* شريط البحث السريع */}
       <div className="flex items-center gap-2">
         <div className="relative w-full sm:w-72">
           <input
@@ -88,58 +114,23 @@ export function UsersPermissionsTab({
         <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">({filteredUsers.length} مستخدم)</span>
       </div>
 
-      {/* جدول الحسابات والمستخدمين */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 custom-scrollbar">
-        <table className="w-full text-right border-collapse">
-          <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
-            <tr className="h-7.5">
-              <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">المستخدم</th>
-              <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">الاسم الكامل</th>
-              <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">الدور الوظيفي</th>
-              <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">الحالة</th>
-              <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">الإجراءات</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent">
-            {loadingUsers ? (
-              <tr><td colSpan="5" className="text-center py-6 text-slate-500 text-xs">جارٍ جلب المستخدمين...</td></tr>
-            ) : filteredUsers.length === 0 ? (
-              <tr><td colSpan="5" className="text-center py-6 text-slate-500 text-xs">لا يوجد مستخدمين مطابقين للبحث.</td></tr>
-            ) : (
-              filteredUsers.map(u => (
-                <tr key={u.id || u.username} className="h-10 border-b border-slate-200 dark:border-slate-800/60 hover:bg-rose-50/35 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
-                  <td className="py-1 px-2.5 font-mono font-bold text-slate-900 dark:text-white">{u.username}</td>
-                  <td className="py-1 px-2.5 font-medium text-slate-800 dark:text-slate-200">{u.full_name || '—'}</td>
-                  <td className="py-1 px-2.5">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-rose-50 dark:bg-pink-950/60 text-rose-700 dark:text-pink-300 border-rose-200 dark:border-pink-800/60">
-                      {roles.find(r => r.value === u.role)?.label || u.role}
-                    </span>
-                  </td>
-                  <td className="py-1 px-2.5 text-center">
-                    <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full border ${u.is_active !== 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'}`}>
-                      {u.is_active !== 0 ? 'نشط' : 'معطل'}
-                    </span>
-                  </td>
-                  <td className="py-1 px-2.5 text-center">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <button type="button" onClick={() => handleOpenEdit(u)} className="h-7 px-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-bold transition cursor-pointer">
-                        تعديل
-                      </button>
-                      {u.username !== 'admin' && (
-                        <button type="button" onClick={() => onDeleteUser(u)} className="h-7 px-3 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 text-[10.5px] font-bold transition cursor-pointer">
-                          حذف
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        variant="dense"
+        columns={userColumns}
+        rows={filteredUsers}
+        rowKey={(u) => u.id || u.username}
+        isLoading={loadingUsers}
+        loadingMessage="جارٍ جلب المستخدمين..."
+        emptyMessage="لا يوجد مستخدمين مطابقين للبحث."
+        emptyClassName="text-center py-6 text-slate-500 text-xs"
+        wrapperClassName="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 custom-scrollbar"
+        tableClassName="table-auto"
+        theadClassName="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800"
+        thClassName="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight"
+        rowClassName="h-10 border-b border-slate-200 dark:border-slate-800/60 hover:bg-rose-50/35 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors"
+        tdClassName="py-1 px-2.5"
+      />
 
-      {/* نافذة إضافة / تعديل مستخدم */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/80 flex items-center justify-center p-4 backdrop-blur-xs select-none" dir="rtl">
           <div className="bg-white dark:bg-slate-900 rounded-[20px] max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fadeIn">
@@ -150,19 +141,19 @@ export function UsersPermissionsTab({
             <form onSubmit={handleSubmit} className="p-3.5 space-y-2 text-xs">
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-0.5">اسم المستخدم *</label>
-                <input type="text" required disabled={editingUser && editingUser.username === 'admin'} value={formData.username} onChange={e => setFormData({...formData, username: e.target.value})} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none font-mono" />
+                <input type="text" required disabled={editingUser && editingUser.username === 'admin'} value={formData.username} onChange={e => setFormData({ ...formData, username: e.target.value })} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none font-mono" />
               </div>
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-0.5">الاسم الكامل للموظف</label>
-                <input type="text" value={formData.full_name} onChange={e => setFormData({...formData, full_name: e.target.value})} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none" />
+                <input type="text" value={formData.full_name} onChange={e => setFormData({ ...formData, full_name: e.target.value })} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none" />
               </div>
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-0.5">كلمة المرور {editingUser && '(اتركها فارغة بدون تغيير)'}</label>
-                <input type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} placeholder={editingUser ? '••••••••' : 'كلمة المرور'} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none font-mono" />
+                <input type="password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} placeholder={editingUser ? '' : 'كلمة المرور'} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none font-mono" />
               </div>
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-0.5">الدور الوظيفي والصلاحيات *</label>
-                <select value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none font-bold">
+                <select value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value })} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none font-bold">
                   {roles.map(r => (<option key={r.value} value={r.value}>{r.label}</option>))}
                 </select>
               </div>

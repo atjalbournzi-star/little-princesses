@@ -1,7 +1,20 @@
 import React, { useState, useRef } from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 // src/features/settings/components/BackupDatabaseTab.jsx
 // تبويب محرك النسخ الاحتياطي واستعادة البيانات المتوافق مع هوية السندات المالية
+
+const SNAPSHOT_COLS = [
+  { key: 'filename', header: 'اسم الملف', mono: true, cellClassName: 'font-bold text-pink-600 dark:text-pink-400' },
+  { key: 'type', header: 'النوع', render: (s) => (
+    <span className="px-2.5 py-0.5 rounded-full text-[9.5px] font-mono bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">
+      {s.type?.toUpperCase()}
+    </span>
+  ) },
+  { key: 'size_formatted', header: 'الحجم', mono: true, cellClassName: 'text-slate-700 dark:text-slate-300' },
+  { key: 'created_at', header: 'التاريخ', mono: true, cellClassName: 'text-slate-500 dark:text-slate-400' },
+];
+
 export function BackupDatabaseTab({
   backupStatus,
   loadingBackup,
@@ -35,7 +48,7 @@ export function BackupDatabaseTab({
           showToast && showToast('تنسيق ملف النسخة غير متطابق ⚠️', 'error');
           setBackupFileContent(null);
         }
-      } catch(err) {
+      } catch (err) {
         showToast && showToast('فشل قراءة الملف ⚠️', 'error');
         setBackupFileContent(null);
       }
@@ -45,7 +58,6 @@ export function BackupDatabaseTab({
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs space-y-3 select-none text-right" dir="rtl">
-      {/* الترويسة الرئيسية للنسخ الاحتياطي */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-1.5">
           <svg className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -85,7 +97,6 @@ export function BackupDatabaseTab({
         </div>
       </div>
 
-      {/* بطاقات المؤشرات الثلاث المدمجة */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
         <div className="py-2 px-3 rounded-2xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">حجم قاعدة البيانات</span>
@@ -106,7 +117,6 @@ export function BackupDatabaseTab({
         </div>
       </div>
 
-      {/* تصدير وتنزيل النسخ */}
       <div className="bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-1.5">
         <h4 className="font-bold text-xs text-slate-900 dark:text-white">تصدير وتنزيل النسخ الاحتياطية:</h4>
         <div className="flex items-center gap-2 flex-wrap">
@@ -119,7 +129,6 @@ export function BackupDatabaseTab({
         </div>
       </div>
 
-      {/* استعادة البيانات وإعادة البناء */}
       <div className="bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2">
         <h4 className="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
           <span>🔄</span><span>محرك استعادة البيانات (Disaster Recovery)</span>
@@ -137,7 +146,6 @@ export function BackupDatabaseTab({
         </div>
       </div>
 
-      {/* منطقة التصفير الشامل والبدء كنسخة نظيفة */}
       <div className="bg-rose-50/30 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/60 rounded-2xl p-3.5 flex items-center justify-between flex-wrap gap-2">
         <div>
           <h4 className="font-bold text-xs text-rose-700 dark:text-rose-400">تهيئة النظام وبدء نسخة جديدة</h4>
@@ -148,32 +156,20 @@ export function BackupDatabaseTab({
         </button>
       </div>
 
-      {/* سجل نقاط الاستعادة المحفوظة على الخادم */}
       {backupStatus?.snapshots && backupStatus.snapshots.length > 0 && (
         <div className="space-y-1.5">
           <h4 className="font-bold text-xs text-slate-900 dark:text-white">نقاط الاستعادة المحفوظة ({backupStatus.snapshots.length}):</h4>
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 custom-scrollbar">
-            <table className="w-full text-right border-collapse">
-              <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800">
-                <tr className="h-7.5">
-                  <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">اسم الملف</th>
-                  <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">النوع</th>
-                  <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">الحجم</th>
-                  <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">التاريخ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent">
-                {backupStatus.snapshots.map((s, idx) => (
-                  <tr key={idx} className="h-9 border-b border-slate-200 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
-                    <td className="py-1 px-2.5 font-mono font-bold text-pink-600 dark:text-pink-400">{s.filename}</td>
-                    <td className="py-1 px-2.5"><span className="px-2.5 py-0.5 rounded-full text-[9.5px] font-mono bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">{s.type?.toUpperCase()}</span></td>
-                    <td className="py-1 px-2.5 font-mono text-slate-700 dark:text-slate-300">{s.size_formatted}</td>
-                    <td className="py-1 px-2.5 font-mono text-slate-500 dark:text-slate-400">{s.created_at}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            variant="dense"
+            columns={SNAPSHOT_COLS}
+            rows={backupStatus.snapshots}
+            rowKey={(s, idx) => s.filename || idx}
+            wrapperClassName="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 custom-scrollbar"
+            tableClassName="table-auto"
+            thClassName="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight"
+            rowClassName="h-9 border-b border-slate-200 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors"
+            tdClassName="py-1 px-2.5"
+          />
         </div>
       )}
     </div>

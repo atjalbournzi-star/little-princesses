@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { bankReconAPI } from '../../../services/api/treasuryOpsApi.js';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 const inp = 'w-full h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs outline-none focus:border-pink-500';
 const lbl = 'block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1';
@@ -71,6 +72,26 @@ export function BankReconPanel({ reconciliations = [], bankAccounts = [], onRefr
     } finally { setBusyId(''); }
   };
 
+  const reconColumns = [
+    { key: 'recon_no', header: 'رقم التسوية', mono: true, cellClassName: 'font-bold text-pink-600 dark:text-pink-400 cursor-pointer underline', onCellClick: (r) => setExpandedId(expandedId === r.id ? '' : r.id) },
+    { key: 'bank', header: 'البنك', cellClassName: 'font-bold', render: (r) => r.bank_account_name || r.bank_account_id },
+    { key: 'statement_date', header: 'تاريخ الكشف', align: 'center', mono: true, cellClassName: 'text-slate-500' },
+    { key: 'closing_statement_balance', header: 'رصيد الكشف', numeric: true, cellClassName: 'font-bold', render: (r) => Number(r.closing_statement_balance || 0).toLocaleString('en-US') },
+    { key: 'book_balance_after', header: 'الرصيد الدفتري', numeric: true, cellClassName: 'font-bold', render: (r) => Number(r.book_balance_after || 0).toLocaleString('en-US') },
+    { key: 'transit', header: 'بالطريق / عمولات', numeric: true, cellClassName: 'text-[10.5px]', render: (r) => `DIT: ${Number(r.deposits_in_transit || 0).toLocaleString('en-US')} | Adj: ${Number(r.adjustments_total || 0).toLocaleString('en-US')}` },
+    { key: 'difference', header: 'الفرق', numeric: true, cellClassName: (r) => `font-extrabold ${Math.abs(r.difference || 0) < 0.01 ? 'text-emerald-600' : 'text-rose-600'}`, render: (r) => Number(r.difference || 0).toLocaleString('en-US') },
+    { key: 'status', header: 'الحالة', align: 'center', render: (r) => (
+      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${r.status === 'Reconciled' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-800'}`}>
+        {r.status === 'Reconciled' ? 'مطابق ومقفل' : 'مسودة'}
+      </span>
+    ) },
+    { key: 'action', header: 'الإجراء', align: 'center', render: (r) => (
+      r.status !== 'Reconciled' ? (
+        <button type="button" disabled={busyId === r.id} onClick={() => handleReconcile(r)} className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer">مطابقة وترحيل</button>
+      ) : <span className="text-[10px] font-bold text-slate-400">معتمد ({r.matched_count})</span>
+    ) },
+  ];
+
   return (
     <div className="space-y-3 animate-fadeIn">
       <div className="flex items-center justify-between gap-2">
@@ -125,58 +146,31 @@ export function BankReconPanel({ reconciliations = [], bankAccounts = [], onRefr
         </form>
       )}
 
-      <div className="lp-crm-portal-card rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] overflow-x-auto">
-        <table className="w-full text-[11.5px] text-right border-collapse">
-          <thead>
-            <tr className="h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-              <th className="px-3 py-2">رقم التسوية</th><th className="px-3 py-2">البنك</th><th className="px-3 py-2 text-center">تاريخ الكشف</th>
-              <th className="px-3 py-2 text-left font-mono">رصيد الكشف</th><th className="px-3 py-2 text-left font-mono">الرصيد الدفتري</th>
-              <th className="px-3 py-2 text-left font-mono">بالطريق / عمولات</th><th className="px-3 py-2 text-left font-mono">الفرق</th>
-              <th className="px-3 py-2 text-center">الحالة</th><th className="px-3 py-2 text-center">الإجراء</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
-            {reconciliations.length === 0 ? (
-              <tr><td colSpan="9" className="text-center py-8 text-slate-400 font-bold">لا توجد تسويات بنكية مستوردة بعد</td></tr>
-            ) : reconciliations.map((r) => (
-              <React.Fragment key={r.id}>
-                <tr className="h-10 hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40">
-                  <td className="px-3 py-1.5 font-mono font-bold text-pink-600 dark:text-pink-400 cursor-pointer underline" onClick={() => setExpandedId(expandedId === r.id ? '' : r.id)}>{r.recon_no}</td>
-                  <td className="px-3 py-1.5 font-bold">{r.bank_account_name || r.bank_account_id}</td>
-                  <td className="px-3 py-1.5 text-center font-mono text-slate-500">{r.statement_date}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold tabular-nums">{Number(r.closing_statement_balance || 0).toLocaleString('en-US')}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold tabular-nums">{Number(r.book_balance_after || 0).toLocaleString('en-US')}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono text-[10.5px] tabular-nums">DIT: {Number(r.deposits_in_transit || 0).toLocaleString('en-US')} | Adj: {Number(r.adjustments_total || 0).toLocaleString('en-US')}</td>
-                  <td dir="ltr" className={`px-3 py-1.5 text-left font-mono font-extrabold tabular-nums ${Math.abs(r.difference || 0) < 0.01 ? 'text-emerald-600' : 'text-rose-600'}`}>{Number(r.difference || 0).toLocaleString('en-US')}</td>
-                  <td className="px-3 py-1.5 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${r.status === 'Reconciled' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-800'}`}>{r.status === 'Reconciled' ? 'مطابق ومقفل' : 'مسودة'}</span></td>
-                  <td className="px-3 py-1.5 text-center">
-                    {r.status !== 'Reconciled' ? (
-                      <button type="button" disabled={busyId === r.id} onClick={() => handleReconcile(r)} className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer">مطابقة وترحيل</button>
-                    ) : <span className="text-[10px] font-bold text-slate-400">معتمد ({r.matched_count})</span>}
-                  </td>
-                </tr>
-                {expandedId === r.id && Array.isArray(r.lines) && (
-                  <tr className="bg-slate-50/70 dark:bg-slate-900/50">
-                    <td colSpan="9" className="p-3">
-                      <div className="space-y-1 text-[11px]">
-                        {r.lines.map((ln) => (
-                          <div key={ln.id} className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800">
-                            <span className="font-mono text-slate-500">{ln.line_date}</span>
-                            <span className="font-bold flex-1">{ln.description}</span>
-                            <span className="font-mono">{ln.line_type}</span>
-                            <span dir="ltr" className="font-mono font-bold">{ln.credit_amount > 0 ? `+${Number(ln.credit_amount).toLocaleString('en-US')}` : `-${Number(ln.debit_amount).toLocaleString('en-US')}`}</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800">{ln.match_status}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </React.Fragment>
+      <DataTable
+        variant="financial"
+        columns={reconColumns}
+        rows={reconciliations}
+        rowKey="id"
+        emptyMessage="لا توجد تسويات بنكية مستوردة بعد"
+        emptyClassName="text-center py-8 text-slate-400 font-bold"
+        wrapperClassName="lp-crm-portal-card rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] overflow-x-auto"
+        tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800/80"
+        rowClassName="h-10 hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40"
+        expandedRowClassName="bg-slate-50/70 dark:bg-slate-900/50"
+        renderExpandedRow={(r) => (expandedId === r.id && Array.isArray(r.lines) ? (
+          <div className="space-y-1 text-[11px]">
+            {r.lines.map((ln) => (
+              <div key={ln.id} className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-800">
+                <span className="font-mono text-slate-500">{ln.line_date}</span>
+                <span className="font-bold flex-1">{ln.description}</span>
+                <span className="font-mono">{ln.line_type}</span>
+                <span dir="ltr" className="font-mono font-bold">{ln.credit_amount > 0 ? `+${Number(ln.credit_amount).toLocaleString('en-US')}` : `-${Number(ln.debit_amount).toLocaleString('en-US')}`}</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800">{ln.match_status}</span>
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
+        ) : null)}
+      />
     </div>
   );
 }

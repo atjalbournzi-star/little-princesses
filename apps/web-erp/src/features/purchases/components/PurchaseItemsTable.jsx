@@ -1,6 +1,7 @@
 import React from 'react';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
 import { VAT_OPTIONS, calcLinesVat, vatShortLabel } from '../../../utils/vatHelper.js';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 export function PurchaseItemsTable({
   itemData, setItemData, emptyItem, editingIndex, setEditingIndex,
@@ -53,6 +54,26 @@ export function PurchaseItemsTable({
   const currentSubtotal = rawItemsSum || billItems.reduce((acc, it) => acc + (parseFloat(it.total) || 0), 0);
   const { totalVat: vatTotal } = calcLinesVat(billItems, headerData?.discount || 0, (i) => parseFloat(i.total) || 0);
   const displayGrandTotal = Number(((Number(grandTotal) || 0) + vatTotal).toFixed(2));
+
+  const itemColumns = [
+    { key: 'idx', header: '#', cellClassName: 'text-slate-400', render: (_, idx) => idx + 1 },
+    { key: 'item', header: 'الصنف', cellClassName: 'font-bold text-slate-800 dark:text-slate-200' },
+    { key: 'unit', header: 'الوحدة', align: 'center', render: (bi) => <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-md text-[10.5px] font-semibold">{bi.unit}</span> },
+    { key: 'qty', header: 'الكمية', align: 'center', mono: true, nowrap: true, cellClassName: 'font-bold text-slate-800 dark:text-slate-200 dir-ltr', render: (bi) => (typeof bi.qty === 'number' ? bi.qty.toLocaleString('en-US') : (isNaN(Number(bi.qty)) ? bi.qty : Number(bi.qty).toLocaleString('en-US'))) },
+    { key: 'price', header: 'السعر', align: 'center', mono: true, cellClassName: 'text-fuchsia-700 dark:text-fuchsia-400 font-bold', render: (bi) => `${bi.price} ${headerData.currency}` },
+    { key: 'total', header: 'الإجمالي', align: 'center', mono: true, cellClassName: 'font-bold text-teal-700 dark:text-teal-400', render: (bi) => `${parseFloat(bi.total).toLocaleString('en-US')} ${headerData.currency}` },
+    { key: 'tax', header: 'الضريبة', align: 'center', render: (bi) => (
+      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${bi.tax_category === 'STANDARD' ? 'bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950/50 dark:text-pink-300 dark:border-pink-800' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'}`}>
+        {vatShortLabel(bi.tax_category)}
+      </span>
+    ) },
+    { key: 'actions', header: 'إجراءات', align: 'center', cellClassName: 'space-x-1 space-x-reverse', render: (bi, idx) => (
+      <>
+        <button type="button" onClick={() => { setItemData({ item: bi.item, unit: bi.unit || 'متر', qty: String(bi.qty), price: String(bi.price), total: String(bi.total), tax_category: bi.tax_category || 'EXEMPT' }); setEditingIndex(idx); }} className="w-7 h-7 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold transition cursor-pointer" title="تعديل"></button>
+        <button type="button" onClick={() => { setBillItems(prev => prev.filter((_, i) => i !== idx)); if (editingIndex === idx) { setEditingIndex(null); setItemData(emptyItem()); } }} className="w-7 h-7 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 rounded-lg text-xs font-bold transition cursor-pointer" title="حذف"></button>
+      </>
+    ) },
+  ];
 
   return (
     <div className="space-y-4">
@@ -112,38 +133,18 @@ export function PurchaseItemsTable({
               مجموع الأصناف: <strong className="font-mono text-slate-800 dark:text-slate-200">{currentSubtotal.toLocaleString('en-US')}</strong> {headerData.currency}
             </span>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-right text-xs">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
-                  <th className="p-2.5">#</th><th className="p-2.5">الصنف</th><th className="p-2.5 text-center">الوحدة</th>
-                  <th className="p-2.5 text-center">الكمية</th><th className="p-2.5 text-center">السعر</th>
-                  <th className="p-2.5 text-center">الإجمالي</th><th className="p-2.5 text-center">الضريبة</th><th className="p-2.5 text-center">إجراءات</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
-                {billItems.map((bi, idx) => (
-                  <tr key={idx} className={editingIndex === idx ? 'bg-amber-50/60 dark:bg-amber-950/20' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/40'}>
-                    <td className="p-2.5 text-slate-400">{idx + 1}</td>
-                    <td className="p-2.5 font-bold text-slate-800 dark:text-slate-200">{bi.item}</td>
-                    <td className="p-2.5 text-center"><span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-md text-[10.5px] font-semibold">{bi.unit}</span></td>
-                    <td className="p-2.5 text-center font-bold font-mono text-slate-800 dark:text-slate-200 dir-ltr whitespace-nowrap">{typeof bi.qty === 'number' ? bi.qty.toLocaleString('en-US') : (isNaN(Number(bi.qty)) ? bi.qty : Number(bi.qty).toLocaleString('en-US'))}</td>
-                    <td className="p-2.5 text-center text-fuchsia-700 dark:text-fuchsia-400 font-bold font-mono">{bi.price} {headerData.currency}</td>
-                    <td className="p-2.5 text-center font-bold font-mono text-teal-700 dark:text-teal-400">{parseFloat(bi.total).toLocaleString('en-US')} {headerData.currency}</td>
-                    <td className="p-2.5 text-center">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${bi.tax_category === 'STANDARD' ? 'bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950/50 dark:text-pink-300 dark:border-pink-800' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'}`}>
-                        {vatShortLabel(bi.tax_category)}
-                      </span>
-                    </td>
-                    <td className="p-2.5 text-center space-x-1 space-x-reverse">
-                      <button type="button" onClick={() => { setItemData({ item: bi.item, unit: bi.unit || 'متر', qty: String(bi.qty), price: String(bi.price), total: String(bi.total), tax_category: bi.tax_category || 'EXEMPT' }); setEditingIndex(idx); }} className="w-7 h-7 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold transition cursor-pointer" title="تعديل"></button>
-                      <button type="button" onClick={() => { setBillItems(prev => prev.filter((_, i) => i !== idx)); if (editingIndex === idx) { setEditingIndex(null); setItemData(emptyItem()); } }} className="w-7 h-7 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 rounded-lg text-xs font-bold transition cursor-pointer" title="حذف"></button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+
+          <DataTable
+            variant="comfortable"
+            columns={itemColumns}
+            rows={billItems}
+            rowKey={(_, idx) => idx}
+            wrapperClassName="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"
+            theadRowClassName="bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800"
+            thClassName="p-2.5"
+            tdClassName="p-2.5"
+            rowClassName={(_, idx) => (editingIndex === idx ? 'bg-amber-50/60 dark:bg-amber-950/20' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/40')}
+          />
 
           <div className="p-3.5 bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2.5">
             <div className="text-xs font-bold text-slate-700 dark:text-slate-300">التسويات المالية للفاتورة</div>

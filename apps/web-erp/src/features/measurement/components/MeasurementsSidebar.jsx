@@ -1,5 +1,6 @@
 import React from 'react';
 import { RealWorldMeasurementEngine } from '../utils/realWorldMeasurementEngine.js';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 // src/features/measurement/components/MeasurementsSidebar.jsx
 // 3-Tier Metric Breakdown (Raw, Garment, Production) & Metrology Uncertainty v4.0
@@ -26,9 +27,15 @@ export function MeasurementsSidebar({
     });
   };
 
+  const summaryCols = [
+    { key: 'name', header: 'القياس', headerClassName: 'text-slate-800 dark:text-white', cellClassName: 'text-slate-800 dark:text-white font-semibold', render: (m) => m.shortName || m.nameAr },
+    { key: 'cm', header: 'المقاس (سم)', align: 'center', mono: true, headerClassName: 'text-rose-700 dark:text-pink-400', cellClassName: 'font-bold text-rose-700 dark:text-pink-400', render: (m) => { const rec = (hasImage && H_imgToWorld) ? getRecord(m) : null; return rec ? `${rec.finalCm} سم` : '--'; } },
+    { key: 'inch', header: 'إنش', align: 'center', dir: 'ltr', mono: true, headerClassName: 'text-sky-600 dark:text-sky-400', cellClassName: 'font-bold text-sky-600 dark:text-sky-400', render: (m) => { const rec = (hasImage && H_imgToWorld) ? getRecord(m) : null; return rec ? `${Number(rec.finalInch).toFixed(1)}"` : '--'; } },
+    { key: 'unc', header: 'عدم اليقين', align: 'center', dir: 'ltr', mono: true, headerClassName: 'text-amber-600 dark:text-amber-300', cellClassName: 'text-[9px] text-amber-600 dark:text-amber-300', render: (m) => { const rec = (hasImage && H_imgToWorld) ? getRecord(m) : null; return rec ? `${rec.uncertaintyMm} مم` : '--'; } },
+  ];
+
   return (
     <aside className="w-[340px] shrink-0 h-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col overflow-hidden text-right select-none text-slate-800 dark:text-slate-100 shadow-xs" dir="rtl">
-      {/* 1. Header with Focus Toggle & Add Custom Button */}
       <div className="min-h-[42px] px-3 bg-gradient-to-l from-rose-50/70 via-white to-white dark:from-slate-950 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div className="text-[12px] font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
           <svg className="w-3.5 h-3.5 text-rose-700 dark:text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -47,16 +54,12 @@ export function MeasurementsSidebar({
           >
             {focusActiveLine ? 'عزل: مفعّل' : 'عزل خط'}
           </button>
-          <button
-            type="button" onClick={onOpenAddCustomModal}
-            className="h-6 px-2.5 rounded-full lp-brand-cta text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
-          >
+          <button type="button" onClick={onOpenAddCustomModal} className="h-6 px-2.5 rounded-full lp-brand-cta text-[10px] font-bold flex items-center gap-1 cursor-pointer transition">
             + مخصص
           </button>
         </div>
       </div>
 
-      {/* 2. Measurements List with 3-Level Display & Uncertainty */}
       <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
         {(measurements || []).map(m => {
           const isSel = activeId === m.id;
@@ -66,7 +69,6 @@ export function MeasurementsSidebar({
           const dispGarment = rec ? (unit === 'mm' ? `${rec.garmentMm} مم` : `${rec.garmentCm} سم`) : '--';
           const warning = sanityWarnings[m.id];
           const grade = rec?.qualityGrade || 'unavailable';
-
           const gradeBadgeClass = grade === 'measured_validated' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/50' :
             (grade === 'estimated' ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-600 dark:text-amber-300 border-amber-200 dark:border-amber-700/50' : 'bg-rose-50 dark:bg-pink-950/60 text-rose-700 dark:text-pink-300 border-rose-200 dark:border-pink-700/50');
 
@@ -81,11 +83,7 @@ export function MeasurementsSidebar({
             >
               <div className="flex items-center justify-between gap-1 mb-0.5">
                 <div className="flex items-center gap-1.5 truncate">
-                  <input
-                    type="checkbox" checked={m.visible}
-                    onChange={e => { e.stopPropagation(); onToggleVisibility(m.id); }}
-                    className="w-3 h-3 rounded accent-rose-600 cursor-pointer"
-                  />
+                  <input type="checkbox" checked={m.visible} onChange={e => { e.stopPropagation(); onToggleVisibility(m.id); }} className="w-3 h-3 rounded accent-rose-600 cursor-pointer" />
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ background: m.color }} />
                   <span className="text-[11px] font-bold text-slate-900 dark:text-white truncate" title={m.nameAr}>{m.nameAr}</span>
                   {m.cp && <span className="text-[8.5px] text-sky-600 dark:text-sky-400 font-mono">⌒</span>}
@@ -117,13 +115,10 @@ export function MeasurementsSidebar({
                     </button>
                   )}
                   {m.isCustom && <button type="button" onClick={e => { e.stopPropagation(); onDeleteMeasurement(m.id); }} className="text-rose-400 hover:text-rose-300 px-0.5 text-xs">✕</button>}
-                  <span className={`font-mono text-[10.5px] font-bold px-1.5 py-0.2 rounded border ${gradeBadgeClass}`}>
-                    {dispFinal}
-                  </span>
+                  <span className={`font-mono text-[10.5px] font-bold px-1.5 py-0.2 rounded border ${gradeBadgeClass}`}>{dispFinal}</span>
                 </div>
               </div>
 
-              {/* 3-Tier Breakdown: Raw -> Garment -> Production */}
               <div className="grid grid-cols-3 gap-1 bg-slate-50 dark:bg-slate-950/70 rounded-lg px-2 py-1 border border-slate-200/70 dark:border-slate-800 text-[9.5px] items-center">
                 <div className="text-slate-400 truncate" title="القياس البصري الخام على مستوى الصورة">
                   <span>خام: </span><span className="font-mono text-slate-800 dark:text-slate-200">{dispRaw}</span>
@@ -143,44 +138,26 @@ export function MeasurementsSidebar({
         })}
       </div>
 
-      {/* 3. Live Verified Summary Table */}
       <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/80 p-2.5 shrink-0">
         <div className="flex items-center justify-between mb-1 text-[11px] font-extrabold text-slate-900 dark:text-white">
           <span>ملخص الاعتماد الهندسي</span>
           <span className="font-mono text-rose-700 dark:text-pink-400 text-[10px]">{activeCount} مقاسات نشطة</span>
         </div>
 
-        <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <table className="w-full text-right text-[10px]">
-            <thead className="bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 sticky top-0 border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="py-1 px-1.5 font-bold text-slate-800 dark:text-white">القياس</th>
-                <th className="py-1 px-1.5 font-bold text-center text-rose-700 dark:text-pink-400">المقاس (سم)</th>
-                <th className="py-1 px-1.5 font-bold text-center text-sky-600 dark:text-sky-400">إنش</th>
-                <th className="py-1 px-1.5 font-bold text-center text-amber-600 dark:text-amber-300">عدم اليقين</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {(measurements || []).filter(m => m.visible && m.placed !== false).map(m => {
-                const rec = (hasImage && H_imgToWorld) ? getRecord(m) : null;
-                return (
-                  <tr key={m.id} className="hover:bg-rose-50/40 dark:hover:bg-slate-800/50">
-                    <td className="py-0.5 px-1.5 text-slate-800 dark:text-white font-semibold">{m.shortName || m.nameAr}</td>
-                    <td className="py-0.5 px-1.5 text-center font-mono font-bold text-rose-700 dark:text-pink-400">
-                      {rec ? `${rec.finalCm} سم` : '--'}
-                    </td>
-                    <td className="py-0.5 px-1.5 text-center font-mono font-bold text-sky-600 dark:text-sky-400" dir="ltr">
-                      {rec ? `${Number(rec.finalInch).toFixed(1)}"` : '--'}
-                    </td>
-                    <td className="py-0.5 px-1.5 text-center font-mono text-[9px] text-amber-600 dark:text-amber-300" dir="ltr">
-                      {rec ? `±${rec.uncertaintyMm} مم` : '--'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          variant="compact"
+          columns={summaryCols}
+          rows={(measurements || []).filter(m => m.visible && m.placed !== false)}
+          rowKey="id"
+          wrapperClassName="max-h-44 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+          tableClassName="text-[10px]"
+          theadClassName="bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 sticky top-0 border-b border-slate-200 dark:border-slate-800"
+          theadRowClassName=""
+          thClassName="py-1 px-1.5 font-bold"
+          tbodyClassName="divide-y divide-slate-100 dark:divide-slate-800"
+          rowClassName="hover:bg-rose-50/40 dark:hover:bg-slate-800/50"
+          tdClassName="py-0.5 px-1.5"
+        />
       </div>
     </aside>
   );

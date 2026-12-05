@@ -74,6 +74,9 @@ export default function DataTable({
   emptyMessage = '',
   emptyMode = 'row',
   isLoading = false,
+  loadingMessage = '',
+  renderExpandedRow = null,
+  expandedRowClassName = '',
   wrapperClassName = '',
   tableClassName = '',
   theadClassName,
@@ -104,6 +107,7 @@ export default function DataTable({
   const baseTh = thClassName !== undefined ? thClassName : v.th;
   const resolvedTbody = tbodyClassName !== undefined ? tbodyClassName : v.tbody;
   const baseTd = tdClassName !== undefined ? tdClassName : v.td;
+  const colSpan = Math.max(1, columns.length);
 
   const tableNode = (
     <table dir={dir} className={mergeCls(v.table, tableClassName)}>
@@ -124,41 +128,47 @@ export default function DataTable({
         </thead>
       )}
       <tbody className={resolvedTbody || undefined}>
-        {safeRows.length === 0 && emptyMessage ? (
-          <tr>
-            <td colSpan={Math.max(1, columns.length)} className={emptyClassName || v.emptyRow}>
-              {emptyMessage}
-            </td>
-          </tr>
+        {isLoading && loadingMessage ? (
+          <tr><td colSpan={colSpan} className={emptyClassName || v.emptyRow}>{loadingMessage}</td></tr>
+        ) : safeRows.length === 0 && emptyMessage ? (
+          <tr><td colSpan={colSpan} className={emptyClassName || v.emptyRow}>{emptyMessage}</td></tr>
         ) : (
           safeRows.map((row, idx) => {
             const trCls = (typeof rowClassName === 'function' ? rowClassName(row, idx) : rowClassName) ?? v.tr;
             const trTitle = typeof rowTitle === 'function' ? rowTitle(row, idx) : rowTitle;
             const handleTrClick = typeof onRowClick === 'function' ? (e) => onRowClick(row, idx, e) : undefined;
+            const expandedContent = typeof renderExpandedRow === 'function' ? renderExpandedRow(row, idx) : null;
             return (
-              <tr key={getKey(row, idx)} onClick={handleTrClick} title={trTitle} className={trCls || undefined}>
-                {columns.map((col, ci) => {
-                  const align = col.align || (col.numeric ? 'left' : '');
-                  const dynCls = typeof col.cellClassName === 'function' ? col.cellClassName(row, idx) : (col.cellClassName || '');
-                  const dynStyle = typeof col.cellStyle === 'function' ? col.cellStyle(row, idx) : col.cellStyle;
-                  const tdTitle = typeof col.cellTitle === 'function' ? col.cellTitle(row, idx) : col.cellTitle;
-                  const handleTdClick = typeof col.onCellClick === 'function' ? (e) => col.onCellClick(row, idx, e) : undefined;
-                  const cls = [
-                    mergeCls(baseTd, dynCls),
-                    ALIGN_CLS[align] || '',
-                    (col.mono || col.numeric) ? 'font-mono' : '',
-                    (col.numeric || col.tabular) ? 'tabular-nums' : '',
-                    col.nowrap ? 'whitespace-nowrap' : '',
-                  ].filter(Boolean).join(' ');
-                  const cellDir = col.dir !== undefined ? col.dir : (col.numeric ? 'ltr' : undefined);
-                  const content = typeof col.render === 'function' ? col.render(row, idx) : row?.[col.key];
-                  return (
-                    <td key={col.key ?? ci} dir={cellDir} title={tdTitle} onClick={handleTdClick} className={cls} style={dynStyle}>
-                      {content}
-                    </td>
-                  );
-                })}
-              </tr>
+              <React.Fragment key={getKey(row, idx)}>
+                <tr onClick={handleTrClick} title={trTitle} className={trCls || undefined}>
+                  {columns.map((col, ci) => {
+                    const align = col.align || (col.numeric ? 'left' : '');
+                    const dynCls = typeof col.cellClassName === 'function' ? col.cellClassName(row, idx) : (col.cellClassName || '');
+                    const dynStyle = typeof col.cellStyle === 'function' ? col.cellStyle(row, idx) : col.cellStyle;
+                    const tdTitle = typeof col.cellTitle === 'function' ? col.cellTitle(row, idx) : col.cellTitle;
+                    const handleTdClick = typeof col.onCellClick === 'function' ? (e) => col.onCellClick(row, idx, e) : undefined;
+                    const cls = [
+                      mergeCls(baseTd, dynCls),
+                      ALIGN_CLS[align] || '',
+                      (col.mono || col.numeric) ? 'font-mono' : '',
+                      (col.numeric || col.tabular) ? 'tabular-nums' : '',
+                      col.nowrap ? 'whitespace-nowrap' : '',
+                    ].filter(Boolean).join(' ');
+                    const cellDir = col.dir !== undefined ? col.dir : (col.numeric ? 'ltr' : undefined);
+                    const content = typeof col.render === 'function' ? col.render(row, idx) : row?.[col.key];
+                    return (
+                      <td key={col.key ?? ci} dir={cellDir} title={tdTitle} onClick={handleTdClick} className={cls} style={dynStyle}>
+                        {content}
+                      </td>
+                    );
+                  })}
+                </tr>
+                {expandedContent && (
+                  <tr className={expandedRowClassName || 'bg-slate-50/70 dark:bg-slate-900/50'}>
+                    <td colSpan={colSpan} className="p-3">{expandedContent}</td>
+                  </tr>
+                )}
+              </React.Fragment>
             );
           })
         )}
