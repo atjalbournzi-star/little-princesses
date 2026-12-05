@@ -2,15 +2,8 @@
 
 import React from 'react';
 import { RadialUtilityControls } from './RadialUtilityControls.jsx';
-
-const ROLE_TITLES = {
-  admin: 'المدير العام',
-  accountant: 'المحاسبة والمالية',
-  workshop_manager: 'إدارة المعمل',
-  data_entry: 'إدخال البيانات',
-  sales_rep: 'المبيعات والعملاء',
-  tailor: 'قسم التفصيل',
-};
+import { TenantSwitcherBadge } from '../header/TenantSwitcherBadge.jsx';
+import { ROLE_CATALOG, normalizeRole } from '../../config/rbac.js';
 
 function cleanBadgeText(value) {
   return String(value || '')
@@ -26,8 +19,9 @@ export function RadialTopbar({
   onOpenQuickJump = () => {},
   onLogout = () => {},
 }) {
-  const roleKey = String(currentUser?.role || '').trim().toLowerCase();
-  const rawRoleLabel = currentUser?.role_label || ROLE_TITLES[roleKey] || currentUser?.role || '';
+  const roleKey = normalizeRole(currentUser?.role);
+  const roleMeta = ROLE_CATALOG.find((r) => r.value === roleKey);
+  const rawRoleLabel = currentUser?.role_label || roleMeta?.shortLabel || currentUser?.role || '';
   const rawUserName = currentUser?.full_name || currentUser?.username || '';
 
   const userName = cleanBadgeText(rawUserName);
@@ -72,6 +66,7 @@ export function RadialTopbar({
             </span>
           )}
         </div>
+        <TenantSwitcherBadge userRole={currentUser?.role} variant="radial" dropdownAlign="right" />
       </div>
 
       {/* Controls: Unified Glass Pills (Quick Jump, Currency Switcher, Logout) */}

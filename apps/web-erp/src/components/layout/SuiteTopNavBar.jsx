@@ -5,6 +5,7 @@ import { ALL_TABS } from '../../config/navigationTabs.js';
 import { getVisibleSuites } from '../../config/suiteRegistry.js';
 import { SuiteCardIcon } from '../launcher/SuiteIcons.jsx';
 import { SuiteTopbarControls } from './SuiteTopbarControls.jsx';
+import { TenantSwitcherBadge } from '../header/TenantSwitcherBadge.jsx';
 
 export function SuiteTopNavBar({
   activeTab,
@@ -99,6 +100,8 @@ export function SuiteTopNavBar({
           </React.Fragment>
         )}
       </nav>
+
+      <TenantSwitcherBadge userRole={currentUser?.role} variant="radial" dropdownAlign="left" />
 
       {/* Leftmost: Decluttered Utility Controls & Compact User Menu */}
       <SuiteTopbarControls
