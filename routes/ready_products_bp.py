@@ -115,6 +115,7 @@ def get_pos_order_items_route(order_ref):
 
 
 @ready_products_bp.route('/api/pos/exchange-size', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 @idempotent_op('pos_exchange_size')
 def exchange_pos_size_route():
     try:
@@ -127,6 +128,7 @@ def exchange_pos_size_route():
 
 
 @ready_products_bp.route('/api/pos/orders/<path:order_id>/return', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 @idempotent_op('pos_order_return')
 def return_pos_order_route(order_id):
     try:

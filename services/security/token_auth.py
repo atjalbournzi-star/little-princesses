@@ -101,6 +101,7 @@ def _verify_rs256_jwt(token: str, expected_audience: str = JWT_AUDIENCE):
             algorithms=[JWT_ALGORITHM],
             issuer=JWT_ISSUER,
             audience=expected_audience,
+            leeway=60,
             options={'require': ['exp', 'iat', 'sub']},
         )
     except Exception:

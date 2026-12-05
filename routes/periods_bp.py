@@ -17,6 +17,7 @@ periods_bp = Blueprint('periods_bp', __name__)
 
 
 @periods_bp.route('/api/audit/integrity', methods=['GET'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 def audit_integrity():
     """Live read-only audit of the 5 Golden Equations in PostgreSQL."""
     try:

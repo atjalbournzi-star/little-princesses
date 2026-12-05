@@ -110,6 +110,7 @@ def preview_sequence():
 
 @system_bp.route('/api/sequences/next', methods=['GET', 'POST'])
 @system_bp.route('/api/number-sequences/next', methods=['GET', 'POST'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 def next_sequence():
     try:
         k = request.args.get('key') or request.args.get('sequence_key') or ((request.get_json(silent=True) or {}).get('key') if request.is_json else None)

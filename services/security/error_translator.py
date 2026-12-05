@@ -54,9 +54,11 @@ def translate_shield_error(exc):
     if isinstance(exc, FiscalPeriodLockedError) or "الفترة المحاسبية مغلقة" in msg or "period_locked" in msg:
         return 423, "الفترة المحاسبية مغلقة ولا يمكن الترحيل فيها"
 
-    # 2. RBAC Forbidden Role
-    if isinstance(exc, ForbiddenRoleError):
-        return 403, msg or "عفواً، ليس لديك الصلاحية الكافية لتنفيذ هذه العملية السيادية"
+    # 2. RBAC Forbidden Role / SoD / Audit Tampering
+    if isinstance(exc, ForbiddenRoleError) or "فصل المهام" in msg or "Audit Immutability" in msg:
+        return 403, msg.split('CONTEXT:')[0].strip() or "عفواً، ليس لديك الصلاحية الكافية لتنفيذ هذه العملية السيادية"
+    if "numeric field overflow" in msg.lower() or "out of range" in msg.lower() or exc.__class__.__name__ == "NumericValueOutOfRange":
+        return 422, "خطأ حدود رقمية (Overflow): القيمة المدخلة تتجاوز السعة القصوى المسموح بها في قاعدة البيانات."
 
     # 3. Idempotency Conflict
     if isinstance(exc, IdempotencyConflictError) or "قيد المعالجة" in msg:

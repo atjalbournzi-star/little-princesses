@@ -139,8 +139,9 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
         var_id = clean_str(itm.get('variant_id')) or None
         p_id = clean_str(itm.get('product_id') or itm.get('inventory_id') or itm.get('id'))
         p_name = clean_str(itm.get('product_name') or itm.get('name') or 'صنف مبيعات')
-        qty = itm.get('_qty') or max(Decimal('1.0000'), _d(itm.get('quantity') or itm.get('qty') or 1))
-        u_price = itm.get('_unit_price') if itm.get('_unit_price') is not None else _d(itm.get('unit_price') or itm.get('price') or 0)
+        rq, rp = (itm.get('quantity') if itm.get('quantity') is not None else itm.get('qty')), (itm.get('unit_price') if itm.get('unit_price') is not None else itm.get('price'))
+        if (rq is not None and _d(rq) <= Decimal('0')) or (rp is not None and _d(rp) < Decimal('0')): raise ValueError("الكمية يجب أن تكون أكبر من الصفر والسعر غير سالب في فاتورة البيع")
+        qty, u_price = (itm.get('_qty') or _d(rq if rq is not None else 1)), (itm.get('_unit_price') if itm.get('_unit_price') is not None else _d(rp or 0))
         t_price = itm.get('_total_price') if itm.get('_total_price') is not None else (qty * u_price).quantize(DEC_4, rounding=ROUND_HALF_UP)
         itm_id = itm.get('id') or itm.get('order_item_id') or generate_id("OITM")
 
@@ -169,10 +170,8 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
         inv_row = cur.fetchone()
 
         item_unit_cost = _d(v_row['cost_price']) if v_row else (_d(inv_row.get('unit_cost') or 0) if inv_row else Decimal('0.0000'))
-        age_sz = (v_row.get('age_size') if v_row else clean_str(itm.get('age_size'))) or None
-        col_nm = (v_row.get('color_name') if v_row else clean_str(itm.get('color_name') or itm.get('selected_color'))) or None
-        sku_v = (v_row.get('sku') if v_row else clean_str(itm.get('sku'))) or None
-        bc_v = (v_row.get('barcode') if v_row else clean_str(itm.get('barcode'))) or None
+        age_sz, col_nm = ((v_row.get('age_size') if v_row else clean_str(itm.get('age_size'))) or None), ((v_row.get('color_name') if v_row else clean_str(itm.get('color_name') or itm.get('selected_color'))) or None)
+        sku_v, bc_v = ((v_row.get('sku') if v_row else clean_str(itm.get('sku'))) or None), ((v_row.get('barcode') if v_row else clean_str(itm.get('barcode'))) or None)
 
         cur.execute("""
             INSERT INTO public.order_items (

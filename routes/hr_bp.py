@@ -61,6 +61,7 @@ def save_job_role():
 
 @hr_bp.route('/api/hr/payroll', methods=['GET'])
 @hr_bp.route('/api/payroll', methods=['GET'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 def get_payroll():
     try:
         month = request.args.get('month')
@@ -71,6 +72,7 @@ def get_payroll():
     return jsonify({'success': True, 'data': data or [], 'count': len(data or [])}), 200
 
 @hr_bp.route('/api/hr/payroll/calculate', methods=['GET'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 def calculate_payroll():
     try:
         month = request.args.get('month')
@@ -120,6 +122,7 @@ def disburse_payroll_bulk():
 
 @hr_bp.route('/api/hr/advances', methods=['GET'])
 @hr_bp.route('/api/advances', methods=['GET'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 def list_advances():
     try:
         params = {k: v for k, v in request.args.items()}

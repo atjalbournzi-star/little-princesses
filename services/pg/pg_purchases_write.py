@@ -26,8 +26,12 @@ def add_purchase(payload):
         for itm in raw_items:
             i_name = clean_str(itm.get('item_name') or itm.get('item') or itm.get('name') or '')
             if not i_name: continue
-            i_qty = max(DEC_4, to_dec(itm.get('qty') or itm.get('quantity') or 1))
-            i_cost = max(DEC_0, to_dec(itm.get('cost') or itm.get('price') or itm.get('unit_price') or 0))
+            raw_q = itm['qty'] if ('qty' in itm and itm['qty'] not in (None, '')) else (itm['quantity'] if ('quantity' in itm and itm['quantity'] not in (None, '')) else 1)
+            i_qty = to_dec(raw_q)
+            if i_qty <= DEC_0: raise ValueError("كمية الصنف في فاتورة المشتريات يجب أن تكون أكبر من الصفر")
+            raw_c = itm['cost'] if ('cost' in itm and itm['cost'] not in (None, '')) else (itm['price'] if ('price' in itm and itm['price'] not in (None, '')) else (itm['unit_price'] if ('unit_price' in itm and itm['unit_price'] not in (None, '')) else 0))
+            i_cost = to_dec(raw_c)
+            if i_cost < DEC_0: raise ValueError("سعر الوحدة في فاتورة المشتريات لا يمكن أن يكون سالباً")
             raw_tp = itm.get('total_price')
             i_tot = to_dec(raw_tp) if raw_tp not in (None, '') else to_dec(i_qty * i_cost)
             items.append({'item_name': i_name, 'unit': clean_str(itm.get('unit') or 'متر'), 'quantity': i_qty, 'unit_price': i_cost, 'total_price': i_tot, 'notes': clean_str(itm.get('notes') or '')})
@@ -50,6 +54,8 @@ def add_purchase(payload):
     discount = to_dec(data.get('discount') or data.get('discount_amount') or 0)
     shipping_cost = to_dec(data.get('shipping_cost') or data.get('freight_cost') or 0)
     transfer_fee = to_dec(data.get('transfer_fee') or data.get('transfer_fees') or 0)
+    if discount < DEC_0 or shipping_cost < DEC_0 or transfer_fee < DEC_0 or discount > orig_amt:
+        raise ValueError("قيم الخصم أو الشحن أو رسوم التحويل غير صالحة (لا يُسمح بالسالب أو بخصم يتجاوز الإجمالي)")
     pay_method = clean_str(data.get('payment_method') or data.get('pay_type') or 'نقدي')
     pay_source_raw = clean_str(data.get('payment_account_code') or data.get('payment_source') or data.get('account_id') or '')
     transfer_no = clean_str(data.get('transaction_ref') or data.get('transaction_id') or data.get('transfer_no') or '')

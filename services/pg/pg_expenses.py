@@ -7,7 +7,7 @@ from .account_resolver import resolve_exchange_rate, resolve_account_id, resolve
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context
 from .pg_expenses_post import post_expense_to_ledger, reverse_expense_atomic
-from services.security import assert_period_open
+from services.security import assert_period_open, ForbiddenRoleError
 
 
 def get_expenses(params=None):
@@ -42,16 +42,16 @@ def get_expenses(params=None):
 def add_expense(payload):
     """تسجيل أو تعديل مسودة المصروف التشغيلي بدقة Decimal ومنع تعديل المرحّل"""
     data = payload.get('data') or payload
-    raw_uid = clean_str(data.get('created_by') or data.get('user_id') or '')
-    resolved_user = raw_uid or get_active_user_context()
+    srv_uid = get_active_user_context()
+    resolved_user = srv_uid or clean_str(data.get('created_by') or data.get('user_id') or '')
 
     exp_id = clean_str(data.get('id') or data.get('expense_id'))
     exp_no = clean_str(data.get('expense_no'))
     cat = clean_str(data.get('category') or data.get('exp_category') or 'مصروفات تشغيلية')
     subtotal = to_dec(data.get('subtotal_amount') or data.get('subtotal') or data.get('amount') or 0)
     discount, tax = to_dec(data.get('discount_amount') or 0), to_dec(data.get('tax_amount') or 0)
-    if subtotal < DEC_0 or discount < DEC_0 or tax < DEC_0 or discount > subtotal:
-        raise ValueError("مبالغ المصروف غير صالحة (يجب ألا تكون سالبة ولا يتجاوز الخصم الإجمالي)")
+    if subtotal <= DEC_0 or discount < DEC_0 or tax < DEC_0 or discount > subtotal:
+        raise ValueError("مبالغ المصروف غير صالحة (يجب أن يكون المبلغ موجباً ولا يتجاوز الخصم الإجمالي)")
     net_amt = max(DEC_0, to_dec(subtotal - discount + tax))
     amt = net_amt
     exp_date = clean_str(data.get('date') or data.get('expense_date')) or today_str()
@@ -102,7 +102,7 @@ def add_expense(payload):
 
         existing_e = None
         if exp_id or (exp_no and not exp_no.startswith('EXP-NEW')):
-            cur.execute("SELECT id, expense_no, status FROM expenses WHERE id = %s OR expense_no = %s LIMIT 1 FOR UPDATE;", (exp_id or '', exp_no or ''))
+            cur.execute("SELECT id, expense_no, category, amount, net_amount, status, notes, date FROM expenses WHERE id = %s OR expense_no = %s LIMIT 1 FOR UPDATE;", (exp_id or '', exp_no or ''))
             existing_e = cur.fetchone()
         if existing_e:
             if str(existing_e.get('status') or '').lower() in ('posted', 'paid', 'reversed'):
@@ -142,9 +142,10 @@ def add_expense(payload):
                 subtotal_amount = EXCLUDED.subtotal_amount, notes = EXCLUDED.notes, created_by = COALESCE(expense_transactions.created_by, EXCLUDED.created_by);
         """, (exp_id, exp_no, tenant_id, branch_id, cost_center_id, cost_center, acc_id, source_acc, cat, pay_method, beneficiary, ref_no, att_url, notes, subtotal, tax, discount, net_amt, amt, curr, rate, base_amt, status, app_at, exp_date, resolved_user))
 
+        old_snap = {'category': existing_e.get('category'), 'amount': str(to_dec(existing_e.get('amount'))), 'status': existing_e.get('status'), 'notes': existing_e.get('notes')} if existing_e else None
         log_audit_event(entity_type='expenses', entity_id=exp_id, action='UPDATE' if existing_e else 'INSERT',
-            new_values={'expense_no': exp_no, 'category': cat, 'amount': float(amt), 'currency': curr},
-            user_id=resolved_user, document_no=exp_no, details=f"سند مصروف تشغيلي {exp_no}: {cat} بمبلغ {float(amt)} {curr}", cur=cur)
+            old_values=old_snap, new_values={'expense_no': exp_no, 'category': cat, 'amount': str(amt), 'currency': curr, 'status': status},
+            user_id=resolved_user, document_no=exp_no, details=f"سند مصروف تشغيلي {exp_no}: {cat} بمبلغ {amt} {curr}", cur=cur)
 
         res['expense_no'], res['id'] = exp_no, exp_id
         if status == 'draft':
@@ -159,7 +160,7 @@ def approve_expense_atomic(payload):
     """اعتماد مسودة المصروف وترحيلها ذرياً إلى دفتر الأستاذ وسندات الصرف"""
     data = payload.get('data') or payload
     exp_id = clean_str(data.get('id') or data.get('expense_id'))
-    u_id = clean_str(data.get('user_id') or get_active_user_context())
+    u_id = clean_str(get_active_user_context() or data.get('user_id') or '')
     if not exp_id:
         return {"success": False, "error": "Missing expense ID"}
 
@@ -174,8 +175,15 @@ def approve_expense_atomic(payload):
         if st in ('cancelled', 'reversed', 'rejected'):
             raise ValueError(f"لا يمكن اعتماد مصروف حالته ({st})")
         assert_period_open(cur, row.get('date'))
+        maker_id = clean_str(row.get('created_by') or '')
+        if maker_id and u_id and maker_id == u_id:
+            cur.execute("SELECT role FROM public.users WHERE id = %s OR username = %s LIMIT 1;", (u_id, u_id))
+            if str((cur.fetchone() or {}).get('role') or '').strip().lower() != 'admin' or bool(data.get('strict_sod')):
+                raise ForbiddenRoleError("مخالفة فصل المهام (SoD): لا يمكن لمنشئ مسودة المصروف اعتمادها وترحيلها لنفسه؛ يتطلب اعتماد مستخدم مخوّل آخر.")
         res = post_expense_to_ledger(cur, dict(row), user_id=u_id)
-        log_audit_event('expenses', row['id'], 'APPROVE', user_id=u_id, document_no=row.get('expense_no'), details=f"اعتماد وترحيل مصروف {row.get('expense_no')}", cur=cur)
+        log_audit_event('expenses', row['id'], 'APPROVE', old_values={'status': st, 'amount': str(to_dec(row.get('amount')))},
+            new_values={'status': 'posted', 'entry_no': res.get('entry_no'), 'voucher_no': res.get('voucher_no')},
+            user_id=u_id, document_no=row.get('expense_no'), details=f"اعتماد وترحيل مصروف {row.get('expense_no')}", cur=cur)
         return {"success": True, **res}
 
 

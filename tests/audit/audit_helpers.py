@@ -138,6 +138,7 @@ def _restore_clean_state_once(snap):
             cur.execute("DELETE FROM public.idempotency_keys WHERE NOT (idempotency_key = ANY(%s));", (pre_keys,))
         else:
             cur.execute("DELETE FROM public.idempotency_keys;")
+        cur.execute("SET LOCAL app.allow_audit_test_cleanup = 'on';")
         cur.execute("DELETE FROM public.audit_logs WHERE created_at >= %s;", (snap["start_ts"],))
         al = snap["audit_seq"]
         cur.execute("SELECT setval('public.audit_logs_id_seq', %s, %s);", (al["last_value"], al["is_called"]))

@@ -26,9 +26,6 @@ def get_current_user_context():
 
 def get_active_user_context(default_user=None):
     """استخراج معرّف المستخدم النشط حصراً من الجلسة الموثقة على الخادم (Zero-Trust Audit)"""
-    ctx_user = get_current_user_context()
-    if ctx_user and str(ctx_user).strip():
-        return str(ctx_user).strip()
     try:
         from flask import request, g, has_request_context
         if has_request_context():
@@ -45,6 +42,9 @@ def get_active_user_context(default_user=None):
                 return g_u.strip()
     except Exception:
         pass
+    ctx_user = get_current_user_context()
+    if ctx_user and str(ctx_user).strip():
+        return str(ctx_user).strip()
     return default_user
 
 
@@ -186,11 +186,21 @@ def get_audit_logs(params=None):
         return {"total": total, "logs": rows, "limit": limit, "offset": offset}
 
 
+def log_document_print(entity_type, entity_id, document_no=None, details=None, user_id=None, cur=None):
+    """توثيق طباعة المستند المالي في سجل التدقيق الرسمي (PRINT)"""
+    srv_uid = get_active_user_context() or clean_str(user_id)
+    return log_audit_event(entity_type=entity_type, entity_id=entity_id, action='PRINT',
+        new_values={'document_no': document_no or entity_id, 'event': 'PRINT'},
+        user_id=srv_uid, document_no=document_no or entity_id,
+        details=details or f"طباعة المستند {document_no or entity_id}", cur=cur)
+
+
 def add_audit_log(payload):
-    """تسجيل حدث تدقيق يدوي من الواجهة الأمامية"""
+    """تسجيل حدث تدقيق يدوي مع أولوية هوية جلسة الخادم لمنع الانتحال"""
     d = payload.get('data') or payload
+    srv_uid = get_active_user_context() or clean_str(d.get('user_id') or d.get('username'))
     log_id = log_audit_event(clean_str(d.get('entity_type') or 'USER_ACTION'), clean_str(d.get('entity_id') or 'CLIENT'),
                              clean_str(d.get('action') or 'LOG'), d.get('old_values'), d.get('new_values'),
-                             clean_str(d.get('user_id') or d.get('username')), clean_str(d.get('ip_address') or '127.0.0.1'),
+                             srv_uid, clean_str(d.get('ip_address') or '127.0.0.1'),
                              document_no=clean_str(d.get('document_no') or d.get('reference_no')), details=clean_str(d.get('details') or d.get('notes')))
     return {"id": log_id, "success": True}

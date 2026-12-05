@@ -4,7 +4,7 @@
 
 from flask import Blueprint, request, jsonify
 import pg_service
-from services.security import idempotent_op, translate_shield_error
+from services.security import idempotent_op, translate_shield_error, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER
 
 atelier_bp = Blueprint('atelier_bp', __name__)
 
@@ -87,6 +87,7 @@ def update_factory():
 
 
 @atelier_bp.route('/api/factory/delete', methods=['POST'])
+@require_roles(ROLE_ADMIN)
 def delete_factory():
     try:
         res = pg_service.delete_factory_order(request.get_json(silent=True) or {})
@@ -96,6 +97,7 @@ def delete_factory():
 
 
 @atelier_bp.route('/api/factory/stock-inflow', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 @idempotent_op('factory_stock_inflow')
 def stock_inflow():
     try:
@@ -106,6 +108,7 @@ def stock_inflow():
 
 
 @atelier_bp.route('/api/factory/stock-inflow/reverse', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 @idempotent_op('factory_stock_inflow_reverse')
 def reverse_stock_inflow():
     try:
@@ -116,6 +119,7 @@ def reverse_stock_inflow():
 
 
 @atelier_bp.route('/api/factory/job-card/approve', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER)
 @idempotent_op('job_card_approve')
 def approve_job_card():
     try:
@@ -126,6 +130,7 @@ def approve_job_card():
 
 
 @atelier_bp.route('/api/factory/job-card/rework', methods=['POST'])
+@require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER)
 @idempotent_op('job_card_rework')
 def rework_job_card():
     try:

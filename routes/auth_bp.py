@@ -1,4 +1,4 @@
-﻿# routes/auth_bp.py
+# routes/auth_bp.py
 # Authentication & User Management Flask Blueprint
 # Architectural Standards: Strictly < 220 lines per file
 
