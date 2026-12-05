@@ -1,6 +1,7 @@
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 import AppModal from '../../../components/ui/AppModal';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 export function AccountStatementModal({
   selectedDetailAcc, setSelectedDetailAcc,
@@ -47,26 +48,27 @@ export function AccountStatementModal({
       {showAuditModal && (
         <AppModal onClose={() => setShowAuditModal(false)} variant="portal" size="3xl" panelClassName="dark:bg-slate-900 flex flex-col max-h-[85vh]" title="سجل التعديلات المحاسبية (Audit Log)" icon={<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}>
             <div className="p-5 flex-1 overflow-y-auto custom-scrollbar">
-              {auditLogs.length === 0 ? (
-                <p className="text-center text-slate-500 py-8 text-xs font-bold">لا توجد سجلات تعديلات سابقة.</p>
-              ) : (
-                <table className="w-full text-right text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
-                    <tr><th className="p-2.5">التاريخ</th><th className="p-2.5">المستخدم</th><th className="p-2.5">كود الحساب</th><th className="p-2.5">الإجراء</th><th className="p-2.5">التفاصيل</th></tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
-                    {auditLogs.map((log, idx) => (
-                      <tr key={idx} className="hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40">
-                        <td className="p-2.5 font-mono text-slate-500">{log.created_at}</td>
-                        <td className="p-2.5 font-bold text-slate-800 dark:text-slate-100">{log.user_name || 'المستخدم'}</td>
-                        <td className="p-2.5 font-mono font-bold" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{log.account_code}</td>
-                        <td className="p-2.5"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${log.action === 'create' ? 'bg-emerald-50 text-emerald-700' : log.action === 'update' ? 'bg-purple-50 text-purple-700' : 'bg-rose-50 text-rose-700'}`}>{log.action}</span></td>
-                        <td className="p-2.5 truncate max-w-xs text-slate-500">{log.new_value || log.old_value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              <DataTable
+                variant="comfortable"
+                emptyMode="block"
+                emptyMessage="لا توجد سجلات تعديلات سابقة."
+                emptyClassName="text-center text-slate-500 py-8 text-xs font-bold"
+                theadClassName="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700"
+                theadRowClassName=""
+                thClassName="p-2.5"
+                tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800"
+                rowClassName="hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40"
+                tdClassName="p-2.5"
+                rows={auditLogs}
+                rowKey={(_, idx) => idx}
+                columns={[
+                  { key: 'created_at', header: 'التاريخ', mono: true, cellClassName: 'text-slate-500' },
+                  { key: 'user_name', header: 'المستخدم', cellClassName: 'font-bold text-slate-800 dark:text-slate-100', render: (log) => log.user_name || 'المستخدم' },
+                  { key: 'account_code', header: 'كود الحساب', mono: true, cellClassName: 'font-bold', cellStyle: { color: 'var(--lp-ws-medallion-fg)' } },
+                  { key: 'action', header: 'الإجراء', render: (log) => <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${log.action === 'create' ? 'bg-emerald-50 text-emerald-700' : log.action === 'update' ? 'bg-purple-50 text-purple-700' : 'bg-rose-50 text-rose-700'}`}>{log.action}</span> },
+                  { key: 'details', header: 'التفاصيل', cellClassName: 'truncate max-w-xs text-slate-500', render: (log) => log.new_value || log.old_value },
+                ]}
+              />
             </div>
             <div className="lp-crm-portal-footer px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end shrink-0">
               <button type="button" onClick={() => setShowAuditModal(false)} className="lp-brand-cta no-lift h-8 px-5 rounded-full font-bold text-xs cursor-pointer">إغلاق</button>

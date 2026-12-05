@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 export function UpcomingDeliveriesCard({ urgentOrders = [], watchdogData = null, onSendWhatsApp = () => {}, setActiveTab = () => {} }) {
   const getStageBadge = (statusStr) => {
@@ -48,34 +49,30 @@ export function UpcomingDeliveriesCard({ urgentOrders = [], watchdogData = null,
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar rounded-xl border border-slate-200/80 dark:border-slate-800">
-        <table className="w-full table-fixed text-xs">
-          <colgroup><col className="w-[18%]" /><col className="w-[26%]" /><col className="w-[28%]" /><col className="w-[14%]" /><col className="w-[14%]" /></colgroup>
-          <thead className="sticky top-0 bg-slate-50 dark:bg-slate-950 z-10 border-b border-slate-200 dark:border-slate-800">
-            <tr className="h-8">
-              {['الأمر', 'العميل', 'البند / الموديل', 'الاستحقاق', 'المرحلة'].map((h) => (
-                <th key={h} className="py-1.5 px-2.5 text-right truncate text-[10.5px] font-bold text-slate-600 dark:text-slate-300">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-            {urgentOrders.length > 0 ? urgentOrders.map((o, i) => {
-              const stageBadge = getStageBadge(o.production_status || o.status || '');
-              return (
-                <tr key={o.id || o.order_no || i} onClick={() => setActiveTab('orders')} title="انقر للانتقال إلى تفاصيل الأمر" className="h-9 hover:bg-rose-50/35 dark:hover:bg-slate-800/40 transition-colors cursor-pointer">
-                  <td className="py-1.5 px-2.5 truncate"><span className="text-[10.5px] font-mono font-bold text-slate-800 dark:text-white py-0.5 px-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full inline-block truncate max-w-full">{o.order_no}</span></td>
-                  <td className="py-1.5 px-2.5 text-[11px] font-semibold text-slate-900 dark:text-white truncate" title={o.customer_name}>{o.customer_name}</td>
-                  <td className="py-1.5 px-2.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate" title={o.product_name || o.item_name || 'بند تصنيع قياسي'}>{o.product_name || o.item_name || 'بند تصنيع قياسي'}</td>
-                  <td className="py-1.5 px-2.5 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 truncate tabular-nums">{o.delivery_date ? String(o.delivery_date).split('T')[0] : '—'}</td>
-                  <td className="py-1.5 px-2.5 truncate"><span className={`${stageBadge.color} border px-2 py-0.5 rounded-full text-[9.5px] font-bold inline-flex items-center truncate`}>{stageBadge.label}</span></td>
-                </tr>
-              );
-            }) : (
-              <tr><td colSpan="5" className="p-10 text-center text-slate-500 dark:text-slate-400 font-semibold text-xs">جميع أوامر التشغيل مجدولة ومكتملة بنجاح</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        variant="dense"
+        wrapperClassName="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar rounded-xl border border-slate-200/80 dark:border-slate-800"
+        tableClassName="w-full table-fixed text-xs"
+        theadClassName="sticky top-0 bg-slate-50 dark:bg-slate-950 z-10 border-b border-slate-200 dark:border-slate-800"
+        theadRowClassName="h-8"
+        thClassName="py-1.5 px-2.5 text-right truncate text-[10.5px] font-bold text-slate-600 dark:text-slate-300"
+        tbodyClassName="divide-y divide-slate-100 dark:divide-slate-800/70"
+        rowClassName="h-9 hover:bg-rose-50/35 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+        tdClassName="py-1.5 px-2.5 truncate"
+        onRowClick={() => setActiveTab('orders')}
+        rowTitle="انقر للانتقال إلى تفاصيل الأمر"
+        emptyMessage="جميع أوامر التشغيل مجدولة ومكتملة بنجاح"
+        emptyClassName="p-10 text-center text-slate-500 dark:text-slate-400 font-semibold text-xs"
+        rows={urgentOrders}
+        rowKey={(o, i) => o.id || o.order_no || i}
+        columns={[
+          { key: 'order_no', header: 'الأمر', headerClassName: 'w-[18%]', render: (o) => <span className="text-[10.5px] font-mono font-bold text-slate-800 dark:text-white py-0.5 px-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full inline-block truncate max-w-full">{o.order_no}</span> },
+          { key: 'customer_name', header: 'العميل', headerClassName: 'w-[26%]', cellClassName: 'text-[11px] font-semibold text-slate-900 dark:text-white', cellTitle: (o) => o.customer_name },
+          { key: 'product', header: 'البند / الموديل', headerClassName: 'w-[28%]', cellClassName: 'text-[11px] font-medium text-slate-600 dark:text-slate-300', cellTitle: (o) => o.product_name || o.item_name || 'بند تصنيع قياسي', render: (o) => o.product_name || o.item_name || 'بند تصنيع قياسي' },
+          { key: 'delivery_date', header: 'الاستحقاق', headerClassName: 'w-[14%]', mono: true, tabular: true, cellClassName: 'text-[11px] font-semibold text-slate-600 dark:text-slate-300', render: (o) => (o.delivery_date ? String(o.delivery_date).split('T')[0] : '—') },
+          { key: 'stage', header: 'المرحلة', headerClassName: 'w-[14%]', render: (o) => { const b = getStageBadge(o.production_status || o.status || ''); return <span className={`${b.color} border px-2 py-0.5 rounded-full text-[9.5px] font-bold inline-flex items-center truncate`}>{b.label}</span>; } },
+        ]}
+      />
     </div>
   );
 }

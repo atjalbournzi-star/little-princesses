@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { chequesAPI } from '../../../services/api/treasuryOpsApi.js';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { CHEQUE_STATUS, CHEQUE_STATUS_META } from '../../../utils/chequeHelper.js';
@@ -100,55 +101,43 @@ export function ChequesPanel({ cheques = [], customers = [], bankAccounts = [], 
         </form>
       )}
 
-      <div className="lp-crm-portal-card rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] overflow-x-auto">
-        <table className="w-full text-[11.5px] text-right border-collapse">
-          <thead>
-            <tr className="h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-              <th className="px-3 py-2">رقم الحافظة</th><th className="px-3 py-2">الورقي</th><th className="px-3 py-2">الساحب / العميل</th>
-              <th className="px-3 py-2">البنك</th><th className="px-3 py-2 text-left font-mono">المبلغ</th>
-              <th className="px-3 py-2 text-center">الاستحقاق</th><th className="px-3 py-2 text-center">الحالة</th><th className="px-3 py-2 text-center">إجراءات الدورة</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
-            {rows.length === 0 ? (
-              <tr><td colSpan="8" className="text-center py-8 text-slate-400 font-bold">لا توجد شيكات مسجلة ضمن هذا التصنيف</td></tr>
-            ) : rows.map((c) => {
-              const meta = CHEQUE_STATUS_META[c.status] || CHEQUE_STATUS_META[CHEQUE_STATUS.RECEIVED];
-              return (
-                <tr key={c.id} className="h-10 hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40">
-                  <td className="px-3 py-1.5 font-mono font-bold text-pink-600 dark:text-pink-400">{c.cheque_no}</td>
-                  <td className="px-3 py-1.5 font-mono">{c.cheque_number}</td>
-                  <td className="px-3 py-1.5 font-bold text-slate-900 dark:text-white">{c.drawer_name}</td>
-                  <td className="px-3 py-1.5 text-slate-600 dark:text-slate-300">{c.bank_account_name || c.bank_name}</td>
-                  <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-extrabold tabular-nums">{Number(c.amount || 0).toLocaleString('en-US')} {c.currency}</td>
-                  <td className="px-3 py-1.5 text-center font-mono text-slate-500">{c.due_date}</td>
-                  <td className="px-3 py-1.5 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.cls}`}>{meta.label}</span></td>
-                  <td className="px-3 py-1.5 text-center whitespace-nowrap">
-                    {c.status === CHEQUE_STATUS.RECEIVED && (
-                      <div className="inline-flex items-center gap-1">
-                        <select className="h-7 px-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10.5px]" value={depBankMap[c.id] || bankAccounts[0]?.id || ''} onChange={(e) => setDepBankMap((p) => ({ ...p, [c.id]: e.target.value }))}>
-                          {bankAccounts.map((b) => <option key={b.id} value={b.id}>{b.account_name || b.name}</option>)}
-                        </select>
-                        <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'deposit')} className="h-7 px-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-bold cursor-pointer">إيداع</button>
-                        <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'bounce')} className="h-7 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-bold cursor-pointer">ارتداد</button>
-                      </div>
-                    )}
-                    {c.status === CHEQUE_STATUS.DEPOSITED && (
-                      <div className="inline-flex items-center gap-1">
-                        <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'clear')} className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer">تحصيل</button>
-                        <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'bounce')} className="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-bold cursor-pointer">ارتداد</button>
-                      </div>
-                    )}
-                    {(c.status === CHEQUE_STATUS.CLEARED || c.status === CHEQUE_STATUS.BOUNCED) && (
-                      <span className="text-[10px] font-bold text-slate-400">{c.status === CHEQUE_STATUS.BOUNCED && c.bounce_reason ? c.bounce_reason : 'مقفل نهائياً'}</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        variant="financial"
+        wrapperClassName="lp-crm-portal-card rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] overflow-x-auto"
+        tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800/80"
+        rowClassName="h-10 hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40"
+        emptyMessage="لا توجد شيكات مسجلة ضمن هذا التصنيف"
+        emptyClassName="text-center py-8 text-slate-400 font-bold"
+        rows={rows}
+        rowKey="id"
+        columns={[
+          { key: 'cheque_no', header: 'رقم الحافظة', mono: true, cellClassName: 'font-bold text-pink-600 dark:text-pink-400' },
+          { key: 'cheque_number', header: 'الورقي', mono: true },
+          { key: 'drawer_name', header: 'الساحب / العميل', cellClassName: 'font-bold text-slate-900 dark:text-white' },
+          { key: 'bank', header: 'البنك', cellClassName: 'text-slate-600 dark:text-slate-300', render: (c) => c.bank_account_name || c.bank_name },
+          { key: 'amount', header: 'المبلغ', numeric: true, cellClassName: 'font-extrabold', render: (c) => `${Number(c.amount || 0).toLocaleString('en-US')} ${c.currency}` },
+          { key: 'due_date', header: 'الاستحقاق', align: 'center', mono: true, cellClassName: 'text-slate-500' },
+          { key: 'status', header: 'الحالة', align: 'center', render: (c) => { const meta = CHEQUE_STATUS_META[c.status] || CHEQUE_STATUS_META[CHEQUE_STATUS.RECEIVED]; return <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.cls}`}>{meta.label}</span>; } },
+          { key: 'actions', header: 'إجراءات الدورة', align: 'center', nowrap: true, render: (c) => (
+            c.status === CHEQUE_STATUS.RECEIVED ? (
+              <div className="inline-flex items-center gap-1">
+                <select className="h-7 px-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10.5px]" value={depBankMap[c.id] || bankAccounts[0]?.id || ''} onChange={(e) => setDepBankMap((p) => ({ ...p, [c.id]: e.target.value }))}>
+                  {bankAccounts.map((b) => <option key={b.id} value={b.id}>{b.account_name || b.name}</option>)}
+                </select>
+                <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'deposit')} className="h-7 px-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-bold cursor-pointer">إيداع</button>
+                <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'bounce')} className="h-7 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-bold cursor-pointer">ارتداد</button>
+              </div>
+            ) : c.status === CHEQUE_STATUS.DEPOSITED ? (
+              <div className="inline-flex items-center gap-1">
+                <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'clear')} className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer">تحصيل</button>
+                <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'bounce')} className="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-bold cursor-pointer">ارتداد</button>
+              </div>
+            ) : (
+              <span className="text-[10px] font-bold text-slate-400">{c.status === CHEQUE_STATUS.BOUNCED && c.bounce_reason ? c.bounce_reason : 'مقفل نهائياً'}</span>
+            )
+          ) },
+        ]}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AppModal from '../../../components/ui/AppModal.jsx';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 // src/features/settings/components/AuditLogsModal.jsx
 // نافذة سجلات تدقيق الأمان والعمليات المتوافقة مع هوية السندات المالية
@@ -80,42 +81,31 @@ export function AuditLogsModal({
         </div>
 
         {/* Table */}
-        <div className="overflow-y-auto flex-1 p-2 custom-scrollbar">
-          <table className="w-full text-right border-collapse text-xs">
-            <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
-              <tr className="h-7.5">
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">#</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">الوقت والتاريخ</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">الإجراء</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">الكيان</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">المستخدم</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">البيانات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent">
-              {loadingAudit ? (
-                <tr><td colSpan="6" className="text-center py-6 text-slate-500 text-xs">جارٍ جلب السجلات...</td></tr>
-              ) : auditLogs.length === 0 ? (
-                <tr><td colSpan="6" className="text-center py-6 text-slate-500 text-xs">لا توجد سجلات تدقيق مطابقة.</td></tr>
-              ) : (
-                auditLogs.map(log => (
-                  <tr key={log.id} className="h-9 border-b border-slate-200 dark:border-slate-800/60 hover:bg-rose-50/35 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
-                    <td className="py-1 px-2.5 font-mono font-bold text-slate-500">{log.id}</td>
-                    <td className="py-1 px-2.5 font-mono text-slate-800 dark:text-slate-200" dir="ltr" style={{textAlign: 'right'}}>{log.created_at || log.timestamp}</td>
-                    <td className="py-1 px-2.5 font-bold font-mono"><span className="px-2.5 py-0.5 rounded-full text-[10px] bg-rose-50 dark:bg-pink-950/50 text-rose-700 dark:text-pink-300 border border-rose-200 dark:border-pink-800/60">{log.action}</span></td>
-                    <td className="py-1 px-2.5 font-bold text-slate-900 dark:text-white">{log.entity_type} <span className="font-mono text-[10px] text-slate-500">({log.entity_id})</span></td>
-                    <td className="py-1 px-2.5 font-bold text-pink-600 dark:text-pink-400">{log.user_id || 'System'}</td>
-                    <td className="py-1 px-2.5 text-center">
-                      {(log.new_values || log.old_values) ? (
-                        <button type="button" onClick={() => setSelectedLog(log)} className="h-6 px-3 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-pink-950/50 text-rose-700 dark:text-pink-300 text-[10.5px] font-bold border border-rose-200 dark:border-pink-800/60 transition cursor-pointer">عرض</button>
-                      ) : <span className="text-slate-400">—</span>}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          variant="dense"
+          wrapperClassName="overflow-y-auto flex-1 p-2 custom-scrollbar"
+          tableClassName="w-full text-right border-collapse text-xs"
+          theadClassName="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800"
+          theadRowClassName="h-7.5"
+          thClassName="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight"
+          tbodyClassName="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent"
+          rowClassName="h-9 border-b border-slate-200 dark:border-slate-800/60 hover:bg-rose-50/35 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors"
+          tdClassName="py-1 px-2.5"
+          isLoading={loadingAudit}
+          loadingMessage="جارٍ جلب السجلات..."
+          emptyMessage="لا توجد سجلات تدقيق مطابقة."
+          emptyClassName="text-center py-6 text-slate-500 text-xs"
+          rows={auditLogs}
+          rowKey="id"
+          columns={[
+            { key: 'id', header: '#', mono: true, cellClassName: 'font-bold text-slate-500' },
+            { key: 'time', header: 'الوقت والتاريخ', mono: true, dir: 'ltr', cellStyle: { textAlign: 'right' }, cellClassName: 'text-slate-800 dark:text-slate-200', render: (log) => log.created_at || log.timestamp },
+            { key: 'action', header: 'الإجراء', mono: true, cellClassName: 'font-bold', render: (log) => <span className="px-2.5 py-0.5 rounded-full text-[10px] bg-rose-50 dark:bg-pink-950/50 text-rose-700 dark:text-pink-300 border border-rose-200 dark:border-pink-800/60">{log.action}</span> },
+            { key: 'entity', header: 'الكيان', cellClassName: 'font-bold text-slate-900 dark:text-white', render: (log) => <>{log.entity_type} <span className="font-mono text-[10px] text-slate-500">({log.entity_id})</span></> },
+            { key: 'user', header: 'المستخدم', cellClassName: 'font-bold text-pink-600 dark:text-pink-400', render: (log) => log.user_id || 'System' },
+            { key: 'data', header: 'البيانات', align: 'center', render: (log) => ((log.new_values || log.old_values) ? <button type="button" onClick={() => setSelectedLog(log)} className="h-6 px-3 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-pink-950/50 text-rose-700 dark:text-pink-300 text-[10.5px] font-bold border border-rose-200 dark:border-pink-800/60 transition cursor-pointer">عرض</button> : <span className="text-slate-400">—</span>) },
+          ]}
+        />
 
         {/* Selected Log Details Modal */}
         {selectedLog && (
