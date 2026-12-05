@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Icons } from '../Icons.jsx';
+import { ROLES, getRoleShortBadge } from '../../config/rbac.js';
 
 /**
- * ============================================================================
- * UserProfileDropdown.jsx — User Profile Card & Role Switcher Menu
- * Architecture: Modular Header Component | Little Princesses ERP
- * ============================================================================
+- ============================================================================
+- UserProfileDropdown.jsx  User Profile Card & Role Switcher Menu
+- Architecture: Modular Header Component | Little Princesses ERP
+- ============================================================================
  */
 
 export function UserProfileDropdown({
@@ -36,6 +37,7 @@ export function UserProfileDropdown({
   const displayName = sanitizeDisplayName(user.full_name || user.username);
   const initials = user.username ? user.username.slice(0, 2).toUpperCase() : 'ERP';
   const isSidebarMode = navMode === 'sidebar';
+  const isAdmin = userRole === ROLES.ADMIN;
 
   return (
     <div className="relative shrink-0" ref={containerRef}>
@@ -69,11 +71,11 @@ export function UserProfileDropdown({
               {displayName}
             </span>
             <span className="text-[10.5px] text-[#6F6B75] dark:text-slate-400">
-              {userRole === 'admin' ? 'المدير التنفيذي' : (user.role_label || user.role)}
+              {isAdmin ? 'المدير التنفيذي' : (user.role_label || user.role)}
             </span>
           </div>
           <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-md border ${getRoleBadgeColor(userRole)}`}>
-            {userRole === 'admin' ? '🛡️ تنفيذي' : userRole === 'accountant' ? '💼 محاسب' : userRole === 'workshop_manager' ? '⚙️ تشغيل' : 'مدخل'}
+            {getRoleShortBadge(userRole)}
           </span>
           <Icons.ChevronDown className="w-3.5 h-3.5 text-[#6F6B75] dark:text-slate-400" />
         </button>
@@ -85,7 +87,7 @@ export function UserProfileDropdown({
             <div className="font-bold text-sm text-[#25232A] dark:text-slate-100">{displayName}</div>
             <div className="text-xs text-[#6F6B75] dark:text-slate-400 font-mono">@{user.username}</div>
             <div className={`mt-2 inline-block text-[11px] font-bold px-2 py-0.5 rounded-md border ${getRoleBadgeColor(userRole)}`}>
-              {userRole === 'admin' ? '🛡️ المدير التنفيذي (Executive Admin)' : (user.role_label || userRole)}
+              {isAdmin ? '🛡️ المدير التنفيذي (Executive Admin)' : (user.role_label || userRole)}
             </div>
           </div>
 
@@ -104,7 +106,7 @@ export function UserProfileDropdown({
             </button>
           )}
 
-          {userRole === 'admin' && (
+          {isAdmin && (
             <button
               type="button"
               onClick={() => { setUserDropdown(false); if (onOpenUsersModal) onOpenUsersModal(); }}

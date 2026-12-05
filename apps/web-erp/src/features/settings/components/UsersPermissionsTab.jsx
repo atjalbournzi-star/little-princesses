@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import DataTable from '../../../components/ui/DataTable.jsx';
+import { ROLES, ROLE_CATALOG } from '../../../config/rbac.js';
 
 // src/features/settings/components/UsersPermissionsTab.jsx
 // تبويب إدارة المستخدمين وصلاحيات الأدوار المتوافق مع هوية السندات المالية
@@ -13,14 +14,9 @@ export function UsersPermissionsTab({
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-  const [formData, setFormData] = useState({ id: null, username: '', full_name: '', password: '', role: 'data_entry', is_active: 1 });
+  const [formData, setFormData] = useState({ id: null, username: '', full_name: '', password: '', role: ROLES.DATA_ENTRY, is_active: 1 });
 
-  const roles = [
-    { value: 'admin', label: 'المدير العام', desc: 'صلاحيات كاملة وغير مقيدة على كامل مفاصل النظام' },
-    { value: 'accountant', label: 'المحاسب المالي', desc: 'القيود، السندات، شجرة الحسابات، والتقارير المالية' },
-    { value: 'data_entry', label: 'مسؤولة المعرض والمبيعات', desc: 'إدارة الطلبات، نقاط البيع، العملاء، ومتابعة العربون' },
-    { value: 'workshop_manager', label: 'مدير الورشة والمعمل', desc: 'أوامر التشغيل، مراحل التفصيل، المخزون، والخياطين' }
-  ];
+  const roles = ROLE_CATALOG.map((r) => ({ value: r.value, label: r.shortLabel, desc: r.desc }));
 
   const filteredUsers = usersList.filter(u => {
     const q = search.toLowerCase();
@@ -29,13 +25,13 @@ export function UsersPermissionsTab({
 
   const handleOpenAdd = () => {
     setEditingUser(null);
-    setFormData({ id: null, username: '', full_name: '', password: '', role: 'data_entry', is_active: 1 });
+    setFormData({ id: null, username: '', full_name: '', password: '', role: ROLES.DATA_ENTRY, is_active: 1 });
     setShowModal(true);
   };
 
   const handleOpenEdit = (u) => {
     setEditingUser(u);
-    setFormData({ id: u.id, username: u.username, full_name: u.full_name || '', password: '', role: u.role || 'data_entry', is_active: u.is_active !== undefined ? u.is_active : 1 });
+    setFormData({ id: u.id, username: u.username, full_name: u.full_name || '', password: '', role: u.role || ROLES.DATA_ENTRY, is_active: u.is_active !== undefined ? u.is_active : 1 });
     setShowModal(true);
   };
 
@@ -48,7 +44,7 @@ export function UsersPermissionsTab({
 
   const userColumns = [
     { key: 'username', header: 'المستخدم', mono: true, cellClassName: 'font-bold text-slate-900 dark:text-white' },
-    { key: 'full_name', header: 'الاسم الكامل', cellClassName: 'font-medium text-slate-800 dark:text-slate-200', render: (u) => u.full_name || '' },
+    { key: 'full_name', header: 'الاسم الكامل', cellClassName: 'font-medium text-slate-800 dark:text-slate-200', render: (u) => u.full_name || '—' },
     { key: 'role', header: 'الدور الوظيفي', render: (u) => (
       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-rose-50 dark:bg-pink-950/60 text-rose-700 dark:text-pink-300 border-rose-200 dark:border-pink-800/60">
         {roles.find(r => r.value === u.role)?.label || u.role}
@@ -149,7 +145,7 @@ export function UsersPermissionsTab({
               </div>
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-0.5">كلمة المرور {editingUser && '(اتركها فارغة بدون تغيير)'}</label>
-                <input type="password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} placeholder={editingUser ? '' : 'كلمة المرور'} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none font-mono" />
+                <input type="password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} placeholder={editingUser ? '••••••••' : 'كلمة المرور'} className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-[11px] outline-none font-mono" />
               </div>
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-0.5">الدور الوظيفي والصلاحيات *</label>

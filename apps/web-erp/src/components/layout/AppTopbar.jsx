@@ -1,10 +1,11 @@
 import { applyThemeMode } from '../../utils/themeBootstrap.js';
 import React from 'react';
 import { UiIcons } from '../icons/UiIcons.jsx';
+import { ORDER_CREATOR_ROLES, normalizeRole } from '../../config/rbac.js';
 
 /**
- * AppTopbar.jsx — Compact Enterprise Top Navigation Header
- * Modular Layout Component | Little Princesses ERP
+- AppTopbar.jsx  Compact Enterprise Top Navigation Header
+- Modular Layout Component | Little Princesses ERP
  */
 export function AppTopbar({
   activeTab, setActiveTab, currentUser, systemCurrency, setSystemCurrency,
@@ -64,8 +65,8 @@ export function AppTopbar({
     hr: 'الموارد البشرية والرواتب', feedback: 'إدارة الجودة الشاملة (QA)', settings: 'إعدادات النظام والحوكمة'
   };
 
-  const role = currentUser?.role || 'admin';
-  const canCreateOrder = ['admin', 'data_entry', 'sales_rep', 'cashier'].includes(role);
+  const role = normalizeRole(currentUser?.role);
+  const canCreateOrder = ORDER_CREATOR_ROLES.includes(role);
 
   return (
     <header className="lp-top-header h-10 min-h-[40px] px-2.5 bg-gradient-to-r from-pink-600 to-fuchsia-700 border-b border-white/15 flex items-center justify-between shrink-0 z-30 select-none">
@@ -84,7 +85,6 @@ export function AppTopbar({
         </button>
       </div>
 
-      {/* Left / End: Actions, Theme, Currency, Bell */}
       <div className="flex items-center gap-1.5">
         {canCreateOrder && (
           <button

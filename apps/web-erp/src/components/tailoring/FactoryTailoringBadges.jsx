@@ -1,15 +1,13 @@
 import React from 'react';
+import { ROLES, resolveRoleFlags } from '../../config/rbac.js';
 
 // src/components/tailoring/FactoryTailoringBadges.jsx
 // شارات الحالات الأربع ومصدر القماش وأزرار إجراءات الورشة السياقية حسب الصلاحيات (RBAC)
 
 export function FactoryTailoringBadges({ job, custodyRecord, onOpenAction, onPrintCmtSticker }) {
   if (!job) return null;
-  const userRole = String(window.currentUser?.role || window.activeUser?.role || JSON.parse(localStorage.getItem('erp_active_user') || '{}')?.role || 'admin').toLowerCase();
-  const isAdmin = userRole.includes('admin') || userRole.includes('مدير عام') || userRole === 'owner';
-  const isWorkshopMgr = isAdmin || userRole.includes('workshop') || userRole.includes('ورشة') || userRole.includes('مشغل');
-  const isAccountant = isAdmin || userRole.includes('accountant') || userRole.includes('محاسب');
-  const isDataEntry = isAdmin || userRole.includes('data_entry') || userRole.includes('إدخال') || userRole.includes('مبيعات');
+  const rawRole = window.currentUser?.role || window.activeUser?.role || JSON.parse(localStorage.getItem('erp_active_user') || '{}')?.role || ROLES.ADMIN;
+  const { isWorkshopMgr, isAccountant, isDataEntry } = resolveRoleFlags(rawRole);
 
   const st = String(job.status || '');
   const isAwaitMeas = st === 'AWAITING_MEASUREMENTS' || String(job.sizing_mode || '') === 'DEFERRED';
@@ -53,7 +51,7 @@ export function FactoryTailoringBadges({ job, custodyRecord, onOpenAction, onPri
             <button type="button" onClick={() => onOpenAction && onOpenAction('issue_materials', job)} className="text-[9px] px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-700 font-bold cursor-pointer">صرف خامات</button>
           )}
           {isBespoke && isWorkshopMgr && (
-            <button type="button" onClick={() => onOpenAction && onOpenAction('promote_catalog', job)} className="text-[9px] px-1.5 py-0.5 rounded bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-700 font-bold cursor-pointer">ترقية للكتالوج</button>
+            <button type="button" onClick={() => onOpenAction && onOpenAction('promote_catalog', job)} className="text-[9px] px-1.5 py-0.5 rounded bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800/60 font-bold cursor-pointer">ترقية للكتالوج</button>
           )}
           {custodyRecord && onPrintCmtSticker && (
             <button type="button" onClick={() => onPrintCmtSticker(custodyRecord, job)} className="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 font-bold cursor-pointer">ملصق {custodyRecord.custody_no}</button>
