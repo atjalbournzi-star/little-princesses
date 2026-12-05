@@ -13,6 +13,7 @@ import {
 import { settingsAPI, backupAPI, fetchSyncStatus, syncGoogleSheets, hrAPI } from './api/systemApi.js';
 import { jobRolesAPI } from './api/jobRolesApi.js';
 import { marketingAPI } from './api/marketingApi.js';
+import { fixedAssetsAPI, reverseJournalEntryAPI, closeFiscalYearAPI } from './api/fixedAssetsApi.js';
 
 export const API = {
   auth: authAPI,
@@ -39,6 +40,9 @@ export const API = {
     journal: journalAPI,
     expenses: expenseAPI,
     reports: reportsAPI,
+    fixedAssets: fixedAssetsAPI,
+    reverseJournal: reverseJournalEntryAPI,
+    closeFiscalYear: closeFiscalYearAPI,
   },
   system: {
     settings: settingsAPI,

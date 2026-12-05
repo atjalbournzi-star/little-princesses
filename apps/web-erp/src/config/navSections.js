@@ -28,6 +28,7 @@ export const NAV_SECTIONS = [
       { id: 'accounts', label: 'شجرة الحسابات والدليل المالي', icon: Icons.Accounts },
       { id: 'vouchers', label: 'السندات والمعاملات المالية', icon: Icons.Vouchers },
       { id: 'expenses', label: 'المصروفات التشغيلية', icon: Icons.Expenses },
+      { id: 'fixed_assets', label: 'الأصول الثابتة والإهلاك', icon: Icons.Accounts },
       { id: 'reports', label: 'التقارير المالية والتشغيلية', icon: Icons.Reports },
     ],
   },

@@ -148,4 +148,10 @@ export const reportsAPI = {
       return res && res.success ? res : null;
     } catch (e) { return null; }
   },
+  getCashFlow: async (params = {}) => {
+    try {
+      const res = await fetch(`/api/reports/cash-flow?${new URLSearchParams(params)}`).then((r) => r.json());
+      return res && res.success ? res : null;
+    } catch (e) { return null; }
+  },
 };

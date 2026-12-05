@@ -37,7 +37,7 @@ export function Reports({
     statementData = {}, dailySalesData = [], modelProfitabilityData = [],
     productionStats = { totalOrders: 0, inProdCount: 0, completedCount: 0, totalWages: 0, totalFabricUsed: 0 },
     inventoryStats = { totalItems: 0, totalValuation: 0, lowStockCount: 0, totalFabrics: 0 },
-    isTBLoading = false, isGLLoading = false
+    cashFlowData = {}, isCFLoading = false, isTBLoading = false, isGLLoading = false
   } = useData({ orders, expenses, vouchers, journal, accounts, purchases, customers, inventory, products, currency }) || {};
 
   React.useEffect(() => {
@@ -48,7 +48,7 @@ export function Reports({
     activeTab, financialSubTab, statementType, selectedLedgerAcc,
     dateRange, reportCurrency, brandProfile, accounts,
     pnlData, balanceSheetData, trialBalanceData, generalLedgerRows,
-    cashBankReconciliation, statementData, dailySalesData, modelProfitabilityData,
+    cashBankReconciliation, statementData, cashFlowData, dailySalesData, modelProfitabilityData,
     productionStats, inventoryStats, inventory, orders, filteredJournal, showToast
   });
 
@@ -111,6 +111,8 @@ export function Reports({
           generalLedgerRows={generalLedgerRows}
           cashBankReconciliation={cashBankReconciliation}
           statementData={statementData}
+          cashFlowData={cashFlowData}
+          isCFLoading={isCFLoading}
           statementType={statementType}
           reportCurrency={reportCurrency}
           fmtMoney={fmtMoney}

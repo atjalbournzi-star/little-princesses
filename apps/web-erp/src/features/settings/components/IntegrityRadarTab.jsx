@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { YearEndCloseModal } from './YearEndCloseModal.jsx';
 
 // src/features/settings/components/IntegrityRadarTab.jsx
 // رادار السلامة والمطابقة المحاسبية الحي ولوحة إدارة قفل الفترات المالية
@@ -9,6 +10,7 @@ export function IntegrityRadarTab({ showToast }) {
   const [loadingRadar, setLoadingRadar] = useState(false);
   const [loadingPeriods, setLoadingPeriods] = useState(false);
   const [togglingKey, setTogglingKey] = useState(null);
+  const [showYearClose, setShowYearClose] = useState(false);
 
   const fetchRadar = useCallback(async () => {
     setLoadingRadar(true);
@@ -140,8 +142,11 @@ export function IntegrityRadarTab({ showToast }) {
               <p className="text-[10.5px] text-slate-500">منع ترحيل القيود والسندات في الأشهر المحاسبية المقفلة</p>
             </div>
           </div>
-          <div className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-            المقفلة: <span className="font-bold text-rose-600">{periods.filter(p => p.is_locked).length}</span> / {periods.length}
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setShowYearClose(true)} className="h-7 px-3 text-[10.5px] font-bold rounded-full bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer">إقفال السنة المالية</button>
+            <div className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
+              المقفلة: <span className="font-bold text-rose-600">{periods.filter(p => p.is_locked).length}</span> / {periods.length}
+            </div>
           </div>
         </div>
 
@@ -187,6 +192,7 @@ export function IntegrityRadarTab({ showToast }) {
           </table>
         </div>
       </div>
+      <YearEndCloseModal isOpen={showYearClose} onClose={() => setShowYearClose(false)} showToast={showToast} onClosed={() => { fetchRadar(); fetchPeriods(); }} />
     </div>
   );
 }

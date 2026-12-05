@@ -5,7 +5,7 @@ export function useReportExport({
   activeTab, financialSubTab, statementType, selectedLedgerAcc,
   dateRange, reportCurrency, brandProfile, accounts,
   pnlData, balanceSheetData, trialBalanceData, generalLedgerRows,
-  cashBankReconciliation, statementData, dailySalesData, modelProfitabilityData,
+  cashBankReconciliation, statementData, cashFlowData = {}, dailySalesData, modelProfitabilityData,
   productionStats, inventoryStats, inventory, orders, filteredJournal = [], showToast
 }) {
   const getTabTitle = useCallback(() => {
@@ -14,6 +14,7 @@ export function useReportExport({
         case 'pnl': return 'قائمة الدخل والأرباح والخسائر (P&L)';
         case 'balance_sheet': return 'الميزانية العمومية والمركز المالي (Balance Sheet)';
         case 'trial_balance': return 'ميزان المراجعة بالمجاميع والأرصدة الختامية';
+        case 'cash_flow': return 'قائمة التدفقات النقدية بالطريقة المباشرة (IAS 7)';
         case 'general_ledger': {
           const curAcc = (accounts || []).find(a => a.id === selectedLedgerAcc || a.code === selectedLedgerAcc);
           const curName = curAcc ? (curAcc.account_name || curAcc.name || curAcc.name_ar || curAcc.code) : selectedLedgerAcc;
@@ -73,6 +74,10 @@ export function useReportExport({
         <tr><th>الكود</th><th>الحساب</th><th>رصيد سابق</th><th>مجموع مدين</th><th>مجموع دائن</th><th>رصيد مدين</th><th>رصيد دائن</th></tr>
         ${trialBalanceData.rows.map(r => `<tr><td>${r.code}</td><td>${r.name}</td><td style="${numFmt}">${r.opening_target || 0}</td><td style="${numFmt}">${r.total_debit_target}</td><td style="${numFmt}">${r.total_credit_target}</td><td style="${numFmt}">${r.debit_balance_target}</td><td style="${numFmt}">${r.credit_balance_target}</td></tr>`).join('')}
         <tr style="background-color:#E2F5F7;font-weight:bold;"><td colspan="2">الإجمالي:</td><td style="${numFmt}">${trialBalanceData.grandOpening}</td><td style="${numFmt}">${trialBalanceData.grandDebit}</td><td style="${numFmt}">${trialBalanceData.grandCredit}</td><td style="${numFmt}">${trialBalanceData.grandDebitBal}</td><td style="${numFmt}">${trialBalanceData.grandCreditBal}</td></tr>`;
+    } else if (activeTab === 'financial' && financialSubTab === 'cash_flow') {
+      filename = `قائمة_التدفقات_النقدية_${reportCurrency.replace(/[^a-zA-Z]/g, '')}.xls`;
+      const secRows = (t, arr, tot) => `<tr style="background-color:#f3f4f6;font-weight:bold;"><td colspan="4">${t}</td></tr>${(arr || []).map((r) => `<tr><td>${r.date}</td><td>${r.entry_no}</td><td>${r.description}</td><td style="${numFmt}">${r.amount}</td></tr>`).join('')}<tr style="background-color:#e0f2fe;font-weight:bold;"><td colspan="3">صافي ${t}</td><td style="${numFmt}">${tot || 0}</td></tr>`;
+      tableHtml = `<tr style="background-color:#007F8C;color:#ffffff;"><th colspan="4">قائمة التدفقات النقدية (IAS 7)</th></tr><tr><th>التاريخ</th><th>القيد</th><th>البيان</th><th>المبلغ (${reportCurrency})</th></tr>${secRows('الأنشطة التشغيلية', cashFlowData.operatingActivities, cashFlowData.netOperatingCash)}${secRows('الأنشطة الاستثمارية', cashFlowData.investingActivities, cashFlowData.netInvestingCash)}${secRows('الأنشطة التمويلية', cashFlowData.financingActivities, cashFlowData.netFinancingCash)}<tr style="background-color:#E2F5F7;font-weight:bold;"><td colspan="3">نقدية آخر المدة</td><td style="${numFmt}">${cashFlowData.closingCash || 0}</td></tr>`;
     } else if (activeTab === 'financial' && financialSubTab === 'journal_register') {
       filename = `سجل_القيود_اليومية_${reportCurrency.replace(/[^a-zA-Z]/g, '')}.xls`;
       tableHtml = `
@@ -122,7 +127,7 @@ export function useReportExport({
     link.click();
     document.body.removeChild(link);
     if (showToast) showToast(`تم تصدير ملف الإكسل المنسق (${filename}) بنجاح 📊`);
-  }, [activeTab, financialSubTab, reportCurrency, brandProfile, dateRange, pnlData, balanceSheetData, trialBalanceData, generalLedgerRows, dailySalesData, modelProfitabilityData, orders, inventory, showToast]);
+  }, [activeTab, financialSubTab, reportCurrency, brandProfile, dateRange, pnlData, balanceSheetData, trialBalanceData, cashFlowData, generalLedgerRows, dailySalesData, modelProfitabilityData, orders, inventory, showToast]);
 
   const handlePrint = useCallback(() => {
     window.print();

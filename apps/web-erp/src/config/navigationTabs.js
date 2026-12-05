@@ -15,6 +15,7 @@ export const ALL_TABS = [
   { id: 'accounts', label: 'شجرة الحسابات والدليل المالي', icon: Icons.Accounts },
   { id: 'vouchers', label: 'السندات والمعاملات المالية', icon: Icons.Vouchers },
   { id: 'expenses', label: 'المصروفات التشغيلية', icon: Icons.Expenses },
+  { id: 'fixed_assets', label: 'الأصول الثابتة والإهلاك', icon: Icons.Accounts, lazy: true },
   { id: 'reports', label: 'التقارير المالية والتشغيلية', icon: Icons.Reports },
   { id: 'marketing', label: 'التسويق ونمو الأعمال', icon: Icons.Marketing, lazy: true },
   { id: 'hr', label: 'الموارد البشرية والرواتب', icon: Icons.HR },

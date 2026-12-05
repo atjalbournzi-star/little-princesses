@@ -47,6 +47,8 @@ const ROUTE_ALIASES = {
   production: 'factory',
   qa: 'feedback',
   journals: 'journal',
+  'fixed-assets': 'fixed_assets',
+  assets: 'fixed_assets',
 };
 
 export function extractTabFromPath(pathname, navMode = 'radial') {

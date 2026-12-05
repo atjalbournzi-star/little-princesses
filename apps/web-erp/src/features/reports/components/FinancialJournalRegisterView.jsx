@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { JournalVoucherModal } from '../../vouchers/components/JournalVoucherModal.jsx';
+import { JournalReverseModal } from './JournalReverseModal.jsx';
 
 export function FinancialJournalRegisterView({
   filteredJournal = [], accounts = [], setJournal, setAccounts,
@@ -9,6 +10,7 @@ export function FinancialJournalRegisterView({
   const [search, setSearch] = useState('');
   const [refFilter, setRefFilter] = useState('ALL');
   const [showCompoundModal, setShowCompoundModal] = useState(false);
+  const [reversingEntry, setReversingEntry] = useState(null);
 
   const getAccLabel = (rawVal, rawCode) => {
     const s = String(rawCode || rawVal || '').trim();
@@ -126,7 +128,8 @@ export function FinancialJournalRegisterView({
                   <th className="px-3 py-2 text-right w-[24%]">من حساب (المدين)</th>
                   <th className="px-3 py-2 text-right w-[24%]">إلى حساب (الدائن)</th>
                   <th className="px-3 py-2 text-right w-[22%]">البيان والمرجع</th>
-                  <th className="px-3 py-2 text-left font-mono w-[15%]">المبلغ ({reportCurrency})</th>
+                  <th className="px-3 py-2 text-left font-mono w-[13%]">المبلغ ({reportCurrency})</th>
+                  <th className="px-3 py-2 text-center w-[9%]">إجراء</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
@@ -161,6 +164,9 @@ export function FinancialJournalRegisterView({
                         <div className="font-extrabold text-slate-900 dark:text-white">{origAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-[10px] font-sans text-slate-400">{curr}</span></div>
                         {isForeign && <div className="text-[10px] text-sky-700 dark:text-sky-400 font-bold">{baseAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} YER</div>}
                       </td>
+                      <td className="px-2 py-2 text-center whitespace-nowrap">
+                        {String(j.status || 'Posted').toLowerCase() === 'reversed' || String(j.entry_no || '').startsWith('REV-') ? <span className="text-[10px] font-bold text-slate-400">{String(j.entry_no || '').startsWith('REV-') ? 'قيد عكسي' : 'معكوس'}</span> : <button type="button" onClick={() => setReversingEntry(j)} className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 cursor-pointer">عكس القيد</button>}
+                      </td>
                     </tr>
                   );
                 })}
@@ -170,6 +176,7 @@ export function FinancialJournalRegisterView({
         </div>
       </div>
 
+      <JournalReverseModal entry={reversingEntry} onClose={() => setReversingEntry(null)} showToast={showToast} onReversed={() => { if (setJournal) fetch('/api/journal').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setJournal(d.data); }).catch(() => {}); if (setAccounts) fetch('/api/accounts/list').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setAccounts(d.data); }).catch(() => {}); }} />
       <JournalVoucherModal
         isOpen={showCompoundModal} onClose={() => setShowCompoundModal(false)}
         accounts={accounts} customers={customers} purchases={purchases}

@@ -21,6 +21,7 @@ import { Settings } from '../../features/Settings.jsx';
 
 const Marketing = lazy(() => import('../../features/Marketing.jsx'));
 const MeasurementStudio = lazy(() => import('../../features/measurement/MeasurementStudio.jsx'));
+const FixedAssets = lazy(() => import('../../features/FixedAssets.jsx'));
 
 const LazyFallback = ({ label }) => (
   <div className="flex flex-col items-center justify-center p-12 text-center min-h-[350px] animate-fadeIn">
@@ -78,6 +79,7 @@ export function AppRouter(props) {
         {isAllowed && activeTab === 'vouchers' && <Vouchers vouchers={vouchers} setVouchers={setVouchers} accounts={accounts} setAccounts={setAccounts} journal={journal} setJournal={setJournal} showToast={showToast} currency={systemCurrency} customers={customers} setCustomers={setCustomers} orders={orders} setOrders={setOrders} expenses={expenses} setExpenses={setExpenses} purchases={purchases} employees={employees} />}
         {isAllowed && activeTab === 'expenses' && <Expenses expenses={expenses} setExpenses={setExpenses} accounts={accounts} setAccounts={setAccounts} vouchers={vouchers} setVouchers={setVouchers} journal={journal} setJournal={setJournal} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'journal' && <Reports initialFinancialSubTab="journal_register" orders={orders} expenses={expenses} vouchers={vouchers} journal={journal} setJournal={setJournal} accounts={accounts} setAccounts={setAccounts} purchases={purchases} customers={customers} inventory={inventory} products={products} employees={employees} showToast={showToast} currency={systemCurrency} />}
+        {isAllowed && activeTab === 'fixed_assets' && (<Suspense fallback={<LazyFallback label="الأصول الثابتة والإهلاك" />}><FixedAssets accounts={accounts} setAccounts={setAccounts} setJournal={setJournal} showToast={showToast} currency={systemCurrency} /></Suspense>)}
         {isAllowed && activeTab === 'reports' && <Reports orders={orders} expenses={expenses} vouchers={vouchers} journal={journal} setJournal={setJournal} accounts={accounts} setAccounts={setAccounts} purchases={purchases} customers={customers} inventory={inventory} products={products} employees={employees} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'hr' && <HR employees={employees} setEmployees={setEmployees} payroll={payroll} setPayroll={setPayroll} accounts={accounts} journal={journal} setJournal={setJournal} factory={factory} jobRoles={jobRoles} setJobRoles={setJobRoles} showToast={showToast} currency={systemCurrency} />}
         {isAllowed && activeTab === 'feedback' && <Feedback feedback={feedback} setFeedback={setFeedback} customers={customers} setCustomers={setCustomers} products={products} orders={orders} setOrders={setOrders} factory={factory} setFactory={setFactory} inventory={inventory} purchases={purchases} expenses={expenses} setExpenses={setExpenses} journal={journal} setJournal={setJournal} employees={employees} campaigns={campaigns} showToast={showToast} currency={systemCurrency} />}

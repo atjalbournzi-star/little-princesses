@@ -58,6 +58,8 @@ export function useReportsData({ orders = [], expenses = [], vouchers = [], jour
   const [isTBLoading, setIsTBLoading] = useState(false);
   const [serverGL, setServerGL] = useState([]);
   const [isGLLoading, setIsGLLoading] = useState(false);
+  const [serverCF, setServerCF] = useState(null);
+  const [isCFLoading, setIsCFLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +75,10 @@ export function useReportsData({ orders = [], expenses = [], vouchers = [], jour
       if (financialSubTab === 'trial_balance' || financialSubTab === 'balance_sheet') {
         setIsTBLoading(true);
         fetch(`/api/reports/trial-balance${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerTB(res.data); }).catch(() => {}).finally(() => { if (active) setIsTBLoading(false); });
+      }
+      if (financialSubTab === 'cash_flow') {
+        setIsCFLoading(true);
+        fetch(`/api/reports/cash-flow${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerCF(res.data); }).catch(() => {}).finally(() => { if (active) setIsCFLoading(false); });
       }
     }
     return () => { active = false; };
@@ -151,6 +157,12 @@ export function useReportsData({ orders = [], expenses = [], vouchers = [], jour
     return { rows, grandOpening, grandDebit, grandCredit, grandDebitBal, grandCreditBal, isBalanced: Math.abs(grandDebit - grandCredit) < 0.05 && Math.abs(grandDebitBal - grandCreditBal) < 0.05 };
   }, [serverTB, toTgtExact]);
 
+  const cashFlowData = useMemo(() => {
+    const s = serverCF || {};
+    const mapAct = (arr) => (arr || []).map((x) => ({ ...x, amount: toTgtExact(x.amount || 0) }));
+    return { ...s, openingCash: toTgtExact(s.openingCash || 0), netOperatingCash: toTgtExact(s.netOperatingCash || 0), netInvestingCash: toTgtExact(s.netInvestingCash || 0), netFinancingCash: toTgtExact(s.netFinancingCash || 0), netCashFlow: toTgtExact(s.netCashFlow || 0), closingCash: toTgtExact(s.closingCash || 0), balanceSheetCash: toTgtExact(s.balanceSheetCash || 0), diff: toTgtExact(s.diff || 0), operatingActivities: mapAct(s.operatingActivities), investingActivities: mapAct(s.investingActivities), financingActivities: mapAct(s.financingActivities) };
+  }, [serverCF, toTgtExact]);
+
   const generalLedgerRows = useMemo(() => (serverGL || []).map((r) => ({
     ...r,
     debit_target: toTgtExact(r.debit_base || 0),
@@ -195,7 +207,7 @@ export function useReportsData({ orders = [], expenses = [], vouchers = [], jour
     activeTab, setActiveTab, financialSubTab, setFinancialSubTab, periodPreset, setPeriodPreset, dateRange, setDateRange,
     reportCurrency, setReportCurrency, selectedLedgerAcc, setSelectedLedgerAcc, statementType, setStatementType, selectedPartyId, setSelectedPartyId,
     targetCode, toReportAmount, fmtMoney, filteredJournal, liveAccountsMap, pnlData, balanceSheetData, trialBalanceData,
-    generalLedgerRows, cashBankReconciliation, statementData, dailySalesData, modelProfitabilityData, productionStats, inventoryStats, isTBLoading, isGLLoading,
+    generalLedgerRows, cashBankReconciliation, statementData, cashFlowData, isCFLoading, dailySalesData, modelProfitabilityData, productionStats, inventoryStats, isTBLoading, isGLLoading,
   };
 }
 
