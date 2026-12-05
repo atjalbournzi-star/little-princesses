@@ -9,7 +9,7 @@ from .pg_sequences import get_next_sequence_number
 from .pg_audit import resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from erp_core.accounting.posting_contract import post_journal_entry
-from services.security import assert_period_open
+from services.security import assert_period_open, assert_sufficient_cash_balance
 
 logger = logging.getLogger("LittlePrincesses_PG_Advances")
 _ADV_COL_READY = False
@@ -105,6 +105,7 @@ def add_advance(payload):
         raw_credit = resolve_account_id(cur, data.get('account_id') or data.get('box_code') or 'ACC-101', 'ACC-101-1', currency=curr)
         credit_acc = resolve_leaf_account(cur, raw_credit, curr)
         debit_acc = resolve_leaf_account(cur, resolve_account_id(cur, 'ACC-107', 'ACC-107'), curr)
+        assert_sufficient_cash_balance(cur, credit_acc, base_dec)
 
         cur.execute("""
             INSERT INTO payments (

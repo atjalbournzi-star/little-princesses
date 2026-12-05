@@ -10,7 +10,7 @@ from .account_resolver import (
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
-from services.security import assert_period_open
+from services.security import assert_period_open, assert_sufficient_cash_balance
 
 
 def post_expense_to_ledger(cur, exp_data, user_id=None):
@@ -64,6 +64,7 @@ def post_expense_to_ledger(cur, exp_data, user_id=None):
     src_in = source_data.get('source_account_id') or source_data.get('payment_source') or source_data.get('source_acc')
     source_acc = resolve_account_id(cur, src_in, currency=curr) or resolve_cash_account_by_currency(cur, curr)
     source_acc = resolve_leaf_account(cur, source_acc, curr)
+    assert_sufficient_cash_balance(cur, source_acc, base_amt)
 
     pay_id, pay_no = f"PAY-{exp_id}", f"PV-{exp_no}"
     v_notes = f"سند صرف مصروف {exp_no}: {cat}  {cost_center}" + (f" (مرجع: {ref_no})" if ref_no else "")

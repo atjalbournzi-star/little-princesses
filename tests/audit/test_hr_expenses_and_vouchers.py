@@ -6,6 +6,7 @@ import datetime
 from decimal import Decimal
 import psycopg2
 from services.pg.db_pool import get_db_cursor
+from services.pg.pg_journal import add_journal_entry
 from services.pg.pg_expenses import add_expense, approve_expense_atomic, delete_expense
 from services.pg.pg_expenses_post import reverse_expense_atomic
 from services.pg.pg_vouchers import add_voucher
@@ -32,12 +33,17 @@ def _bal(cur, acc_id):
     return Decimal(str(cur.fetchone()["current_balance"]))
 
 
+def _seed_treasury(fx, dt, ref_id, amt=50000):
+    add_journal_entry({"date": dt, "ref_type": "Opening", "ref_id": ref_id, "description": f"تمويل خزينة {ref_id}", "lines": [{"account_id": fx["cash_acc"], "debit": amt, "credit": 0}, {"account_id": fx["bank_acc"], "debit": amt, "credit": 0}, {"account_id": "ACC-302", "debit": 0, "credit": amt * 2}]})
+
+
 def run_e1_expenses_vouchers_and_reversals():
     _clean_ops()
     today = datetime.date.today().isoformat()
     with get_db_cursor(commit=False) as cur:
         fx = get_live_fixtures(cur)
 
+    _seed_treasury(fx, today, "OPEN-E1")
     # 1. Draft expense: subtotal=5000, discount=500, tax=225 -> net=4725.0000
     exp = add_expense({
         "category": "كهرباء ومياه", "subtotal_amount": 5000, "discount_amount": 500, "tax_amount": 225,
@@ -52,7 +58,7 @@ def run_e1_expenses_vouchers_and_reversals():
     exp_acc = app_res["account_id"]
 
     with get_db_cursor(commit=False) as cur:
-        assert _bal(cur, exp_acc) == Decimal("4725.0000") and _bal(cur, fx["cash_acc"]) == Decimal("-4725.0000")
+        assert _bal(cur, exp_acc) == Decimal("4725.0000") and _bal(cur, fx["cash_acc"]) == Decimal("45275.0000")
 
     # 2. Posted Expense Immutability (App overwrite + App delete + SQL UPDATE + SQL DELETE)
     app_upd_blk = app_del_blk = sql_upd_blk = sql_del_blk = False
@@ -85,7 +91,7 @@ def run_e1_expenses_vouchers_and_reversals():
     except ValueError:
         dup_exp_rev_blk = True
     with get_db_cursor(commit=False) as cur:
-        assert dup_exp_rev_blk and _bal(cur, exp_acc) == Decimal("0.0000") and _bal(cur, fx["cash_acc"]) == Decimal("0.0000")
+        assert dup_exp_rev_blk and _bal(cur, exp_acc) == Decimal("0.0000") and _bal(cur, fx["cash_acc"]) == Decimal("50000.0000")
 
     # 4. Treasury Voucher (Bank -> Cash 8000) + Immutability (App+SQL) + Reversal
     vch = add_voucher({
@@ -114,7 +120,7 @@ def run_e1_expenses_vouchers_and_reversals():
     dup_v = reverse_voucher({"id": v_id, "reason": "تكرار"})
     assert rev_v["success"] is True and dup_v["success"] is False
     with get_db_cursor(commit=False) as cur:
-        assert _bal(cur, fx["cash_acc"]) == Decimal("0.0000") and _bal(cur, fx["bank_acc"]) == Decimal("0.0000")
+        assert _bal(cur, fx["cash_acc"]) == Decimal("50000.0000") and _bal(cur, fx["bank_acc"]) == Decimal("50000.0000")
     radar = check_accounting_integrity()
     assert radar["overall_status"] == "HEALTHY" and all(eq["diff"] == 0.0 for eq in radar["equations"])
     return "exp(5k-500+225=4725)+lock+rev=0, vch(8k)+lock+rev=0, radar=HEALTHY"
@@ -129,12 +135,13 @@ def run_e2_advances_payroll_fifo_and_guards():
         sal_exp_acc = resolve_labor_expense_account(cur, "ACC-501")
         adv_acc = resolve_account_id(cur, "ACC-107", "ACC-107")
 
+    _seed_treasury(fx, today, "OPEN-E2")
     emp = add_employee({"name": "منى المصممة", "role": "مصممة أزياء", "type": "راتب شهري", "salary": 30000, "currency": fx["base_curr"]})
     emp_id = emp["id"]
     a1 = add_advance({"emp_id": emp_id, "emp_name": "منى المصممة", "amount": 4000, "currency": fx["base_curr"], "account_id": fx["cash_acc"], "advance_date": today, "month": month})
     a2 = add_advance({"emp_id": emp_id, "emp_name": "منى المصممة", "amount": 3000, "currency": fx["base_curr"], "account_id": fx["cash_acc"], "advance_date": today, "month": month})
     with get_db_cursor(commit=False) as cur:
-        assert _bal(cur, adv_acc) == Decimal("7000.0000") and _bal(cur, fx["cash_acc"]) == Decimal("-7000.0000")
+        assert _bal(cur, adv_acc) == Decimal("7000.0000") and _bal(cur, fx["cash_acc"]) == Decimal("43000.0000")
 
     adv_del_blk = adv_inc_blk = emp_del_blk = False
     try:
@@ -172,7 +179,7 @@ def run_e2_advances_payroll_fifo_and_guards():
 
     with get_db_cursor(commit=False) as cur:
         assert _bal(cur, sal_exp_acc) == Decimal("32000.0000") and _bal(cur, adv_acc) == Decimal("2000.0000")
-        assert _bal(cur, fx["cash_acc"]) == Decimal("-34000.0000")
+        assert _bal(cur, fx["cash_acc"]) == Decimal("16000.0000")
         cur.execute("SELECT id, remaining_amount, status FROM public.employee_advances WHERE employee_id = %s ORDER BY created_at ASC;", (emp_id,))
         advs = cur.fetchall()
         assert Decimal(str(advs[0]["remaining_amount"])) == Decimal("0.0000") and advs[0]["status"] == "settled"

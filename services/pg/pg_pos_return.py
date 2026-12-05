@@ -14,6 +14,7 @@ from .pg_audit import log_audit_event, resolve_active_user_id
 from services.security import assert_period_open
 from .account_resolver import resolve_inventory_account
 from .decimal_math import resolve_base_currency
+from .pg_vat import build_pos_return_debit_lines
 
 logger = logging.getLogger("LittlePrincesses_PG_POSReturn")
 DEC_4 = Decimal('0.0001')
@@ -177,7 +178,7 @@ def return_pos_order_atomic(order_ref, payload=None):
 
         jv_ret_no = None
         if tot_amt > 0:
-            rev_lines = [(rev_acc, f"مدين - عكس إيراد/مرتجع مبيعات {order_no}", tot_amt, Decimal('0.0000'), base_tot, Decimal('0.0000'))]
+            rev_lines = build_pos_return_debit_lines(cur, order_no, rev_acc, tot_amt, _d(order.get('tax') or 0), base_tot, rate, base_curr)
             acc_base_cr = Decimal('0.0000')
             for ref_acc, ref_amt in refund_splits:
                 ref_base = (ref_amt * rate).quantize(DEC_4, rounding=ROUND_HALF_UP)

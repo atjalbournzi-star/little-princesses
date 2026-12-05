@@ -35,6 +35,7 @@ from .rbac import (
 )
 from .idempotency import idempotent_op
 from .input_validator import validate_phone, normalize_digits
+from .cash_guard import assert_sufficient_cash_balance
 
 __all__ = [
     "FiscalPeriodLockedError",
@@ -60,4 +61,5 @@ __all__ = [
     "idempotent_op",
     "validate_phone",
     "normalize_digits",
+    "assert_sufficient_cash_balance",
 ]

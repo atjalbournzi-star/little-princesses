@@ -111,7 +111,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
         id: '', order_no: '', customer_id: resolvedCustId,
         customer_name: posParams.posCustomerName, child_id: selChld?.child_id || selChld?.id || null, child_name: posParams.posChildName || 'الأميرة',
         product_name: posParams.cart.length === 1 ? posParams.cart[0].product_name : `سلة كاشير (${posParams.cart.length} أصناف)`,
-        qty: posParams.cart.reduce((s, i) => s + (i.qty || 1), 0), subtotal: posParams.posSubtotal, discount: posParams.posDiscountNum,
+        qty: posParams.cart.reduce((s, i) => s + (i.qty || 1), 0), subtotal: posParams.posSubtotal, discount: posParams.posDiscountNum, tax: posParams.posTaxTotal || 0,
         gift_wrap: !!posParams.posGiftWrap, gift_wrap_fee: posParams.posGiftWrapFee || 0,
         split_payment_details: posParams.splitDetails || null,
         cash_account_id: posParams.cashAccountId || undefined, bank_account_id: posParams.bankAccountId || undefined,
@@ -123,7 +123,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
           product_name: i.product_name, age_size: i.age_size || '', color_name: i.color_name || '',
           sku: i.sku || '', barcode: i.barcode || '',
           quantity: i.qty, unit_price: i.unit_price, total_price: i.total_price,
-          selected_color: i.color_name || i.selected_color || i.color || ''
+          selected_color: i.color_name || i.selected_color || i.color || '', tax_category: i.tax_category || 'EXEMPT'
         }))
       };
       let res = null;

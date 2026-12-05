@@ -1,6 +1,7 @@
 import React from 'react';
 import { PurchaseHeaderForm } from './PurchaseHeaderForm.jsx';
 import { PurchaseItemsTable } from './PurchaseItemsTable.jsx';
+import { calcLinesVat } from '../../../utils/vatHelper.js';
 
 // src/features/purchases/components/PurchaseInvoiceModal.jsx
 // نافذة إصدار فاتورة مشتريات وتوريد جديدة (Purchases Invoice Orchestrator Modal)
@@ -149,7 +150,7 @@ export function PurchaseInvoiceModal(props) {
           <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-2">
             <span>الأصناف: <strong className="font-mono text-slate-900 dark:text-white">{billItems.length}</strong></span>
             <span className="text-slate-300 dark:text-slate-600">|</span>
-            <span>الصافي الإجمالي: <strong className="font-mono text-emerald-600 dark:text-emerald-400 text-xs">{grandTotal.toLocaleString('en-US')} {headerData.currency || 'YER'}</strong></span>
+            <span>الصافي الإجمالي: <strong className="font-mono text-emerald-600 dark:text-emerald-400 text-xs">{(Number(grandTotal || 0) + calcLinesVat(billItems, headerData?.discount || 0, (i) => parseFloat(i.total) || 0).totalVat).toLocaleString('en-US')} {headerData.currency || 'YER'}</strong></span>
           </div>
 
           <div className="flex items-center gap-2">

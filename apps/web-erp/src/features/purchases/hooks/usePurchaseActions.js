@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { inventoryUtils } from '../../inventory/utils/inventoryUtils.js';
+import { calcLinesVat } from '../../../utils/vatHelper.js';
 
 export function usePurchaseActions({
   headerData, setHeaderData, emptyHeader, billItems, setBillItems, emptyItem,
@@ -44,7 +45,7 @@ export function usePurchaseActions({
       currency: hData.currency || defaultCurrency, exchange_rate: hData.exchange_rate || '',
       date: hData.date || todayStrIso, invoice_date: hData.date || todayStrIso, warehouse_id: targetWh,
       freight_cost: fCost, shipping_cost: fCost, transfer_fees: tFees, transfer_fee: tFees, original_amount: rawSum,
-      grand_total: Math.max(0, rawSum - discountAmount + fCost + tFees),
+      grand_total: Math.max(0, rawSum - discountAmount + fCost + tFees + calcLinesVat(itemsList, discountAmount, (i) => Number(i.qty || i.quantity || 0) * Number(i.price || i.cost || i.unit_price || 0)).totalVat),
       receipt_url: hData.receipt_url || '', receipt_attachment: hData.receipt_url || '',
       invoice_image_url: hData.invoice_image_url || '', invoice_attachment: hData.invoice_image_url || '',
       items: (itemsList || []).map(itm => ({
@@ -52,7 +53,7 @@ export function usePurchaseActions({
         qty: parseFloat(itm.qty || itm.quantity) || 0, price: parseFloat(itm.price || itm.cost || itm.unit_price) || 0,
         cost: parseFloat(itm.price || itm.cost || itm.unit_price) || 0,
         total: parseFloat(itm.total || itm.total_price) || ((parseFloat(itm.qty || 0)) * (parseFloat(itm.price || 0))),
-        warehouse_id: targetWh
+        tax_category: itm.tax_category || itm.vat_category || 'EXEMPT', warehouse_id: targetWh
       }))
     };
   };
@@ -96,7 +97,7 @@ export function usePurchaseActions({
       ? pur.items.map(it => ({
           item: it.item_name || it.item || '', unit: it.unit || 'متر',
           qty: String(it.qty || it.quantity || 1), price: String(it.cost || it.unit_price || it.price || 0),
-          total: String(it.total || it.total_price || 0)
+          total: String(it.total || it.total_price || 0), tax_category: it.tax_category || 'EXEMPT'
         }))
       : [{ item: pur.item_name || pur.item || '', unit: pur.unit || 'متر', qty: String(pur.qty || 1), price: String(pur.unit_price || 0), total: String(pur.original_amount || 0) }];
     setBillItems(items); setItemData(emptyItem()); setEditingIndex(null);

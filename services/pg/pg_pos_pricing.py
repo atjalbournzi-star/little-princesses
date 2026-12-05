@@ -4,6 +4,7 @@
 
 from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import clean_str
+from .pg_vat import apply_vat_to_lines
 
 DEC_4 = Decimal('0.0001')
 
@@ -70,5 +71,6 @@ def resolve_pos_pricing(cur, items, data):
     if raw_disc > subtotal:
         raise ValueError("قيمة الخصم لا يمكن أن تتجاوز إجمالي الفاتورة")
 
-    tot_amt = max(Decimal('0.0000'), (subtotal - raw_disc + raw_gift).quantize(DEC_4, rounding=ROUND_HALF_UP))
+    tax_amt = apply_vat_to_lines(priced_items, raw_disc, price_key='_total_price', out_prefix='_')
+    tot_amt = max(Decimal('0.0000'), (subtotal - raw_disc + raw_gift + tax_amt).quantize(DEC_4, rounding=ROUND_HALF_UP))
     return priced_items, subtotal, raw_disc, gift_wrap, raw_gift, tot_amt

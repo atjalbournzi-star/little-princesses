@@ -20,6 +20,7 @@ from routes.bto_bp import bto_bp
 from routes.tailoring_bp import tailoring_bp
 from routes.internal_bp import internal_bp
 from routes.fixed_assets_bp import fixed_assets_bp
+from routes.treasury_ops_bp import treasury_ops_bp
 
 ALL_BLUEPRINTS = [
     auth_bp,
@@ -41,6 +42,7 @@ ALL_BLUEPRINTS = [
     tailoring_bp,
     internal_bp,
     fixed_assets_bp,
+    treasury_ops_bp,
 ]
 
 

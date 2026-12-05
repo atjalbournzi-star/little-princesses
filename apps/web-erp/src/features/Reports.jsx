@@ -113,6 +113,7 @@ export function Reports({
           statementData={statementData}
           cashFlowData={cashFlowData}
           isCFLoading={isCFLoading}
+          dateRange={dateRange}
           statementType={statementType}
           reportCurrency={reportCurrency}
           fmtMoney={fmtMoney}

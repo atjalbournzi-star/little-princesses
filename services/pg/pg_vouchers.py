@@ -10,14 +10,14 @@ from .account_resolver import (
 )
 from .pg_vouchers_query import get_vouchers, get_voucher_card_data
 from .pg_financial_sync import sync_customer_order_from_voucher
-from .pg_purchase_settlement import resolve_purchase_for_voucher, assert_purchase_payment_within_due, sync_purchase_payment_status
+from .pg_purchase_settlement import resolve_purchase_for_voucher, assert_purchase_payment_within_due, sync_purchase_payment_status, compute_purchase_fx_settlement, post_realized_fx_entry
 from .decimal_math import DEC_0, resolve_base_currency, to_dec
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_vouchers_reverse import reverse_voucher
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
-from services.security import assert_period_open
+from services.security import assert_period_open, assert_sufficient_cash_balance
 
 
 def normalize_payment_method(raw_m):
@@ -127,8 +127,14 @@ def add_voucher(payload):
         pay_no = get_next_sequence_number(cur, seq_key, fallback_prefix=f"{seq_key}-")
         pay_id = pay_no
 
+        deb_acc = resolved_cash_acc if p_type == 'Receipt' else resolved_target_acc
+        crd_acc = resolved_target_acc if p_type == 'Receipt' else resolved_cash_acc
+        assert_sufficient_cash_balance(cur, crd_acc, base_dec)
+
+        fx_info = {'ap_clear_base': base_dec, 'fx_diff_base': DEC_0, 'fx_acc': None, 'fx_type': None}
         if resolved_invoice_id:
-            assert_purchase_payment_within_due(cur, resolved_invoice_id, base_dec, exclude_payment_id=None)
+            pur_sum = assert_purchase_payment_within_due(cur, resolved_invoice_id, base_dec, pay_orig_amt=amt_dec, pay_currency=curr)
+            fx_info = compute_purchase_fx_settlement(cur, linked_pur, amt_dec, curr, base_dec, base_curr, pur_sum)
 
         cur.execute("""
             INSERT INTO payments (
@@ -144,14 +150,11 @@ def add_voucher(payload):
             cur.execute("UPDATE customers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_dec, cust_id))
             sync_customer_order_from_voucher(cur, cust_id, voucher_amount=float(base_dec), voucher_id=pay_id, voucher_no=pay_no, notes=notes, pay_method=pay_method, p_date=p_date)
         elif p_type == 'Payment' and supp_id:
-            cur.execute("UPDATE suppliers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_dec, supp_id))
+            cur.execute("UPDATE suppliers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (fx_info['ap_clear_base'], supp_id))
         if resolved_invoice_id:
             res['invoice_payment_status'] = sync_purchase_payment_status(cur, resolved_invoice_id)
 
         auto_jv_no, jv_id = f"AUTO-VCH-{pay_no}", f"JV-{pay_id}"
-        deb_acc = resolved_cash_acc if p_type == 'Receipt' else resolved_target_acc
-        crd_acc = resolved_target_acc if p_type == 'Receipt' else resolved_cash_acc
-
         cur.execute("""
             INSERT INTO journal_entries (
                 id, entry_no, entry_date, description, debit_account_id, credit_account_id,
@@ -162,6 +165,9 @@ def add_voucher(payload):
             (deb_acc, f"مدين - {v_type} {pay_no} ({party_val or 'طرف عام'})", amt_dec, DEC_0, base_dec, DEC_0),
             (crd_acc, f"دائن - {v_type} {pay_no} ({party_val or 'طرف عام'})", DEC_0, amt_dec, DEC_0, base_dec),
         ])
+        if p_type == 'Payment' and fx_info['fx_diff_base'] != DEC_0:
+            fx_jv_no = post_realized_fx_entry(cur, pay_id, pay_no, p_date, deb_acc, fx_info, base_curr, party_val, resolved_user)
+            res.update({'fx_diff_yer': float(fx_info['fx_diff_base']), 'fx_type': fx_info['fx_type'], 'fx_entry_no': fx_jv_no})
         refresh_chart_balances_atomic(cur)
 
         log_audit_event(entity_type='payments', entity_id=pay_id, action='INSERT',

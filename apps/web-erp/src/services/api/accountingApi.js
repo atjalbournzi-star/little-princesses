@@ -154,4 +154,10 @@ export const reportsAPI = {
       return res && res.success ? res : null;
     } catch (e) { return null; }
   },
+  getVatReturn: async (params = {}) => {
+    try {
+      const res = await fetch(`/api/reports/vat-return?${new URLSearchParams(params)}`).then((r) => r.json());
+      return res && res.success ? res : null;
+    } catch (e) { return null; }
+  },
 };

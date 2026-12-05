@@ -3,11 +3,12 @@ import { FinancialBalanceSheetView } from './FinancialBalanceSheetView.jsx';
 import { FinancialStatementsView } from './FinancialStatementsView.jsx';
 import { FinancialJournalRegisterView } from './FinancialJournalRegisterView.jsx';
 import { FinancialCashFlowView } from './FinancialCashFlowView.jsx';
+import { FinancialVatReturnView } from './FinancialVatReturnView.jsx';
 
 export function FinancialReportView({
   financialSubTab, setFinancialSubTab,
   pnlData, balanceSheetData, trialBalanceData,
-  generalLedgerRows, cashBankReconciliation, statementData, statementType, cashFlowData, isCFLoading,
+  generalLedgerRows, cashBankReconciliation, statementData, statementType, cashFlowData, isCFLoading, dateRange,
   reportCurrency, fmtMoney, targetCode, isTBLoading, isGLLoading,
   selectedLedgerAcc, setSelectedLedgerAcc, accounts = [],
   filteredJournal = [], setJournal, setAccounts, customers = [], purchases = [], employees = [], showToast
@@ -17,6 +18,7 @@ export function FinancialReportView({
     { id: 'balance_sheet', label: 'الميزانية العمومية والمركز المالي' },
     { id: 'trial_balance', label: 'ميزان المراجعة بالمجاميع والأرصدة' },
     { id: 'cash_flow', label: 'التدفقات النقدية (IAS 7)' },
+    { id: 'vat_return', label: 'الإقرار الضريبي (VAT)' },
     { id: 'general_ledger', label: 'دفتر الأستاذ العام' },
     { id: 'statements', label: 'كشوفات المطابقات والذمم' },
     { id: 'journal_register', label: 'سجل القيود اليومية' },
@@ -141,6 +143,7 @@ export function FinancialReportView({
       )}
 
       {financialSubTab === 'cash_flow' && (<FinancialCashFlowView cashFlowData={cashFlowData} reportCurrency={reportCurrency} fmtMoney={fmtMoney} isCFLoading={isCFLoading} />)}
+      {financialSubTab === 'vat_return' && (<FinancialVatReturnView dateRange={dateRange} reportCurrency={reportCurrency} fmtMoney={fmtMoney} targetCode={targetCode} />)}
       {(financialSubTab === 'balance_sheet' || financialSubTab === 'trial_balance') && (
         <FinancialBalanceSheetView subTab={financialSubTab} balanceSheetData={balanceSheetData} trialBalanceData={trialBalanceData} reportCurrency={reportCurrency} fmtMoney={fmtMoney} targetCode={targetCode} isTBLoading={isTBLoading} />
       )}

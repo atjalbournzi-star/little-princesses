@@ -7,9 +7,10 @@ from .db_pool import clean_str, clean_num
 from .pg_audit import resolve_active_user_id
 from .journal_lines_helper import insert_sorted_journal_lines
 from services.security import assert_period_open
+from .pg_vat import resolve_input_vat_account
 
 
-def post_purchase_journal(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net_paid_orig, net_paid_yer, curr, rate, inv_acc, supp_acc, user_id):
+def post_purchase_journal(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net_paid_orig, net_paid_yer, curr, rate, inv_acc, supp_acc, user_id, tax_orig=DEC_0, tax_yer=DEC_0, inv_cap_orig=None, inv_cap_yer=None):
     """ترحيل قيد استحقاق فاتورة المشتريات (مدين: المخزون / دائن: ذمم الموردين)"""
     if net_paid_orig <= 0 and net_paid_yer <= 0:
         return None
@@ -36,10 +37,14 @@ def post_purchase_journal(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net
     entry_row = cur.fetchone()
     entry_id = entry_row['id'] if entry_row else f"JV-{pur_id}"
     cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (entry_id,))
-    insert_sorted_journal_lines(cur, entry_id, [
-        (inv_acc, f"مخزون الأقمشة والخامات - فاتورة {inv_no}", to_dec(net_paid_orig), DEC_0, to_dec(net_paid_yer), DEC_0),
-        (supp_acc, f"استحقاق فاتورة {inv_no} - {supp_name}", DEC_0, to_dec(net_paid_orig), DEC_0, to_dec(net_paid_yer)),
-    ])
+    t_orig, t_yer = to_dec(tax_orig or 0), to_dec(tax_yer or 0)
+    ic_orig = to_dec(inv_cap_orig) if inv_cap_orig is not None else to_dec(to_dec(net_paid_orig) - t_orig)
+    ic_yer = to_dec(inv_cap_yer) if inv_cap_yer is not None else to_dec(to_dec(net_paid_yer) - t_yer)
+    j_lines = [(inv_acc, f"مخزون الأقمشة والخامات - فاتورة {inv_no}", ic_orig, DEC_0, ic_yer, DEC_0)]
+    if t_yer > DEC_0:
+        j_lines.append((resolve_input_vat_account(cur), f"ضريبة مدخلات مستردة (VAT) - فاتورة {inv_no}", t_orig, DEC_0, t_yer, DEC_0))
+    j_lines.append((supp_acc, f"استحقاق فاتورة {inv_no} - {supp_name}", DEC_0, to_dec(net_paid_orig), DEC_0, to_dec(net_paid_yer)))
+    insert_sorted_journal_lines(cur, entry_id, j_lines)
     return jv_no
 
 

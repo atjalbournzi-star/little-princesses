@@ -14,6 +14,7 @@ import { settingsAPI, backupAPI, fetchSyncStatus, syncGoogleSheets, hrAPI } from
 import { jobRolesAPI } from './api/jobRolesApi.js';
 import { marketingAPI } from './api/marketingApi.js';
 import { fixedAssetsAPI, reverseJournalEntryAPI, closeFiscalYearAPI } from './api/fixedAssetsApi.js';
+import { chequesAPI, bankReconAPI } from './api/treasuryOpsApi.js';
 
 export const API = {
   auth: authAPI,
@@ -41,6 +42,8 @@ export const API = {
     expenses: expenseAPI,
     reports: reportsAPI,
     fixedAssets: fixedAssetsAPI,
+    cheques: chequesAPI,
+    bankRecon: bankReconAPI,
     reverseJournal: reverseJournalEntryAPI,
     closeFiscalYear: closeFiscalYearAPI,
   },

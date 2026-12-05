@@ -12,7 +12,8 @@ from .pg_audit import log_audit_event, get_active_user_context
 from .pg_sequences import get_next_sequence_number
 from .pg_purchases_posting import post_purchase_journal, post_purchase_payment
 from .pg_purchases_update import update_purchase
-from services.security import assert_period_open
+from .pg_vat import apply_vat_to_lines
+from services.security import assert_period_open, assert_sufficient_cash_balance
 
 
 def add_purchase(payload):
@@ -34,7 +35,7 @@ def add_purchase(payload):
             if i_cost < DEC_0: raise ValueError("سعر الوحدة في فاتورة المشتريات لا يمكن أن يكون سالباً")
             raw_tp = itm.get('total_price')
             i_tot = to_dec(raw_tp) if raw_tp not in (None, '') else to_dec(i_qty * i_cost)
-            items.append({'item_name': i_name, 'unit': clean_str(itm.get('unit') or 'متر'), 'quantity': i_qty, 'unit_price': i_cost, 'total_price': i_tot, 'notes': clean_str(itm.get('notes') or '')})
+            items.append({'item_name': i_name, 'unit': clean_str(itm.get('unit') or 'متر'), 'quantity': i_qty, 'unit_price': i_cost, 'total_price': i_tot, 'tax_category': itm.get('tax_category') or itm.get('vat_category'), 'tax_rate': itm.get('tax_rate') or itm.get('vat_rate'), 'notes': clean_str(itm.get('notes') or '')})
     else:
         s_name = clean_str(data.get('item_name') or data.get('fabric_name') or data.get('item') or '')
         if s_name:
@@ -42,7 +43,7 @@ def add_purchase(payload):
             s_cost = max(DEC_0, to_dec(data.get('unit_price') or data.get('cost_per_unit') or data.get('price') or 0))
             raw_st = data.get('original_amount') or data.get('total_amount')
             s_tot = to_dec(raw_st) if raw_st not in (None, '') else to_dec(s_qty * s_cost)
-            items.append({'item_name': s_name, 'unit': clean_str(data.get('unit') or 'متر'), 'quantity': s_qty, 'unit_price': s_cost, 'total_price': s_tot if s_tot > DEC_0 else to_dec(s_qty * s_cost), 'notes': clean_str(data.get('notes') or '')})
+            items.append({'item_name': s_name, 'unit': clean_str(data.get('unit') or 'متر'), 'quantity': s_qty, 'unit_price': s_cost, 'total_price': s_tot if s_tot > DEC_0 else to_dec(s_qty * s_cost), 'tax_category': data.get('tax_category') or data.get('vat_category'), 'tax_rate': data.get('tax_rate') or data.get('vat_rate'), 'notes': clean_str(data.get('notes') or '')})
     if not items:
         raise ValueError("بنود فاتورة المشتريات فارغة! يرجى إضافة صنف واحد على الأقل")
     total_qty = sum((i['quantity'] for i in items), DEC_0)
@@ -69,10 +70,11 @@ def add_purchase(payload):
         base_curr = resolve_base_currency(cur)
         curr = 'SAR' if 'SAR' in curr_raw.upper() else ('USD' if 'USD' in curr_raw.upper() else (curr_raw.upper() if len(curr_raw) == 3 else base_curr))
         rate = to_dec(resolve_exchange_rate(cur, curr, clean_num(data.get('exchange_rate') or 1.0)), DEC_6)
-        net_paid_orig = max(DEC_0, to_dec((orig_amt + shipping_cost + transfer_fee) - discount))
-        items_amt_yer = to_dec(orig_amt * rate)
-        net_paid_yer = max(DEC_0, to_dec(net_paid_orig * rate))
-        grand_total_yer = net_paid_yer
+        tax_orig = apply_vat_to_lines(items, discount)
+        inv_cap_orig = max(DEC_0, to_dec((orig_amt + shipping_cost + transfer_fee) - discount))
+        net_paid_orig = to_dec(inv_cap_orig + tax_orig)
+        items_amt_yer, tax_yer, inv_cap_yer = to_dec(orig_amt * rate), to_dec(tax_orig * rate), to_dec(inv_cap_orig * rate)
+        net_paid_yer = grand_total_yer = to_dec(inv_cap_yer + tax_yer)
 
         from .pg_audit import resolve_active_user_id
         resolved_user = resolve_active_user_id(cur, clean_str(data.get('user_id') or data.get('created_by')))
@@ -138,11 +140,11 @@ def add_purchase(payload):
         cur.execute("""
             INSERT INTO purchases (
                 id, invoice_no, supplier_id, supplier_name, supplier_phone, invoice_date, item_name, unit, quantity,
-                unit_price, currency, exchange_rate, original_amount, discount, amount_yer, shipping_cost, transfer_fee,
+                unit_price, currency, exchange_rate, original_amount, discount, amount_yer, shipping_cost, transfer_fee, tax_amount,
                 grand_total_yer, payment_method, payment_account_code, transaction_ref, invoice_attachment, receipt_attachment,
                 receipt_status, payment_status, created_by, notes, warehouse_id, created_at
             ) VALUES (
-                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Received', %s, %s, %s, %s, CURRENT_TIMESTAMP
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Received', %s, %s, %s, %s, CURRENT_TIMESTAMP
             ) ON CONFLICT (id) DO UPDATE SET
                 supplier_id = EXCLUDED.supplier_id, supplier_name = EXCLUDED.supplier_name, quantity = EXCLUDED.quantity,
                 unit_price = EXCLUDED.unit_price, original_amount = EXCLUDED.original_amount, discount = EXCLUDED.discount,
@@ -150,7 +152,7 @@ def add_purchase(payload):
                 grand_total_yer = EXCLUDED.grand_total_yer, payment_method = EXCLUDED.payment_method, notes = EXCLUDED.notes,
                 warehouse_id = EXCLUDED.warehouse_id
             RETURNING *;
-        """, (pur_id, inv_no, supp_id, supp_name, supp_phone, inv_date, header_name, header_unit, total_qty, header_price, curr, rate, orig_amt, discount, items_amt_yer, shipping_cost, transfer_fee, grand_total_yer, pay_method, pay_acc_code, transfer_no, invoice_image_url, receipt_url, pay_status, resolved_user, notes, warehouse_id))
+        """, (pur_id, inv_no, supp_id, supp_name, supp_phone, inv_date, header_name, header_unit, total_qty, header_price, curr, rate, orig_amt, discount, items_amt_yer, shipping_cost, transfer_fee, tax_orig, grand_total_yer, pay_method, pay_acc_code, transfer_no, invoice_image_url, receipt_url, pay_status, resolved_user, notes, warehouse_id))
         res = dict(cur.fetchone())
 
         cur.execute("SELECT inventory_id, quantity FROM purchase_items WHERE purchase_id = %s;", (pur_id,))
@@ -163,7 +165,7 @@ def add_purchase(payload):
         cur.execute("DELETE FROM stock_movements WHERE reference_type = 'purchases' AND reference_id = %s;", (pur_id,))
 
         saved_items = []
-        line_yer_shares = allocate_exact(net_paid_yer, [i['total_price'] for i in items])
+        line_yer_shares = allocate_exact(inv_cap_yer, [i['total_price'] for i in items])
         for idx, itm in enumerate(items):
             line_total_yer = line_yer_shares[idx]
             it_cost_yer = to_dec(line_total_yer / itm['quantity']) if itm['quantity'] > DEC_0 else DEC_0
@@ -192,12 +194,13 @@ def add_purchase(payload):
             """, (sm_id, inv_id, warehouse_id, itm['quantity'], it_cost_yer, pur_id, f"توريد مشتريات {inv_no}", resolved_user, inv_date))
 
             p_item_id = f"{pur_id}-ITM-{idx + 1}"
-            cur.execute("INSERT INTO purchase_items (id, purchase_id, inventory_id, item_name, unit, quantity, unit_price, total_price, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);", (p_item_id, pur_id, inv_id, itm['item_name'], itm['unit'], itm['quantity'], itm['unit_price'], itm['total_price'], itm.get('notes') or f"صنف فاتورة {inv_no}"))
+            cur.execute("INSERT INTO purchase_items (id, purchase_id, inventory_id, item_name, unit, quantity, unit_price, total_price, tax_category, tax_rate, tax_amount, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);", (p_item_id, pur_id, inv_id, itm['item_name'], itm['unit'], itm['quantity'], itm['unit_price'], itm['total_price'], itm['tax_category'], itm['tax_rate'], itm['tax_amount'], itm.get('notes') or f"صنف فاتورة {inv_no}"))
             saved_items.append({"id": p_item_id, "item_name": itm['item_name'], "unit": itm['unit'], "quantity": itm['quantity'], "unit_price": itm['unit_price'], "total_price": itm['total_price'], "warehouse_id": warehouse_id})
 
-        post_purchase_journal(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net_paid_orig, net_paid_yer, curr, rate, inv_acc, supp_acc, resolved_user)
+        post_purchase_journal(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net_paid_orig, net_paid_yer, curr, rate, inv_acc, supp_acc, resolved_user, tax_orig=tax_orig, tax_yer=tax_yer, inv_cap_orig=inv_cap_orig, inv_cap_yer=inv_cap_yer)
 
         if not is_credit:
+            assert_sufficient_cash_balance(cur, cash_acc, net_paid_yer)
             post_purchase_payment(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net_paid_orig, net_paid_yer, curr, rate, pay_method, cash_acc, supp_acc, transfer_no, resolved_user)
         elif supp_id:
             cur.execute("UPDATE suppliers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (net_paid_yer, supp_id))

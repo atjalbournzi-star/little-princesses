@@ -22,7 +22,7 @@ function PayMethodIcon({ id }) {
 }
 
 export function POSCartPayment({
-  posSubtotal = 0, currCode, posDiscount = '0', setPosDiscount,
+  posSubtotal = 0, posTaxTotal = 0, currCode, posDiscount = '0', setPosDiscount,
   posGiftWrap = false, setPosGiftWrap, posGiftWrapFee = '0', setPosGiftWrapFee,
   posNetTotal = 0, posPaymentMethod = 'نقد (كاش)', setPosPaymentMethod,
   posCashReceived = '', setPosCashReceived,
@@ -66,10 +66,11 @@ export function POSCartPayment({
     <div className="p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0 space-y-1.5 select-none transition-colors">
       <div className="flex items-center justify-between text-[11px] font-medium text-slate-700 dark:text-slate-200">
         <span>المجموع الفرعي:</span>
-        <span dir="ltr" className="font-mono text-slate-900 dark:text-white font-bold text-[11px] tabular-nums">
-          {posSubtotal.toLocaleString('en-US')} {activeCurrCode}
-        </span>
+        <span dir="ltr" className="font-mono text-slate-900 dark:text-white font-bold text-[11px] tabular-nums">{posSubtotal.toLocaleString('en-US')} {activeCurrCode}</span>
       </div>
+      {posTaxTotal > 0 && (
+        <div className="flex items-center justify-between text-[10.5px] font-bold text-pink-600 dark:text-pink-400"><span>ضريبة المخرجات (VAT 15%):</span><span dir="ltr" className="font-mono tabular-nums">+{posTaxTotal.toLocaleString('en-US')} {activeCurrCode}</span></div>
+      )}
 
       <div className="grid grid-cols-2 gap-1.5 text-[10px]">
         <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-1.5 h-6">

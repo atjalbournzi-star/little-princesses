@@ -8,6 +8,7 @@ from services.pg.pg_income_statement import get_income_statement_pg
 from services.pg.pg_general_ledger import get_general_ledger_pg
 from services.pg.pg_reconciliations import get_reconciliations_pg
 from services.pg.pg_cash_flow import get_cash_flow_statement_pg
+from services.pg.pg_vat import get_vat_return_report_pg
 from services.security import translate_shield_error, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT
 
 accounting_reports_bp = Blueprint('accounting_reports_bp', __name__)
@@ -74,3 +75,13 @@ def reconciliations_report():
     except Exception as e:
         code, msg = translate_shield_error(e)
         return jsonify({'success': False, 'error': msg, 'data': [], 'rows': []}), code
+
+
+@accounting_reports_bp.route('/api/reports/vat-return', methods=['GET'])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
+def vat_return_report():
+    try:
+        return jsonify({'success': True, 'data': get_vat_return_report_pg(request.args.to_dict())}), 200
+    except Exception as e:
+        code, msg = translate_shield_error(e)
+        return jsonify({'success': False, 'error': msg, 'data': {}}), code

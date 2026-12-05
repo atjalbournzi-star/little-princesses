@@ -107,6 +107,7 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
         items = [{'product_id': data.get('product_id'), 'variant_id': data.get('variant_id'), 'product_name': data.get('product_name') or 'صنف POS', 'quantity': clean_num(data.get('qty') or 1.0), 'unit_price': clean_num(data.get('total_amount') or data.get('total') or 0), 'total_price': clean_num(data.get('total_amount') or data.get('total') or 0)}]
 
     items, subtotal, discount, gift_wrap, gift_wrap_fee, tot_amt = resolve_pos_pricing(cur, items, data)
+    tax_amt = sum((i.get('_tax_amount', Decimal('0.0000')) for i in items), Decimal('0.0000'))
     paid_cash, paid_bank, bank_acc_id, split_json = _resolve_split_amounts(data, tot_amt, pay_method)
     paid_amt = paid_cash + paid_bank
     rem_amt = max(Decimal('0.0000'), tot_amt - paid_amt)
@@ -130,8 +131,8 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
     camp_id = clean_str(data.get('campaign_id')) or None
     cur.execute("""
         INSERT INTO public.orders (id, order_no, customer_id, variant_id, order_date, delivery_date, currency, exchange_rate, subtotal, discount, tax, total_amount, paid_amount, base_amount, payment_status, production_status, status, payment_method, gift_wrap, gift_wrap_fee, split_payment_details, campaign_id, notes, created_by, updated_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0.0, %s, %s, %s, %s, 'Delivered', 'Delivered', %s, %s, %s, %s::jsonb, %s, %s, %s, CURRENT_TIMESTAMP) RETURNING *;
-    """, (order_id, order_no, cust_id, first_var, order_date, order_date, curr, rate, subtotal, discount, tot_amt, paid_amt, (tot_amt * rate).quantize(DEC_4), pay_status, pay_method, gift_wrap, gift_wrap_fee, json.dumps(split_json, ensure_ascii=False, default=lambda v: float(v) if isinstance(v, type(DEC_4)) else str(v)) if split_json else None, camp_id, notes, user_fk_id))
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Delivered', 'Delivered', %s, %s, %s, %s::jsonb, %s, %s, %s, CURRENT_TIMESTAMP) RETURNING *;
+    """, (order_id, order_no, cust_id, first_var, order_date, order_date, curr, rate, subtotal, discount, tax_amt, tot_amt, paid_amt, (tot_amt * rate).quantize(DEC_4), pay_status, pay_method, gift_wrap, gift_wrap_fee, json.dumps(split_json, ensure_ascii=False, default=lambda v: float(v) if isinstance(v, type(DEC_4)) else str(v)) if split_json else None, camp_id, notes, user_fk_id))
     res = dict(cur.fetchone())
 
     total_cogs = Decimal('0.0000')
@@ -176,10 +177,10 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
         cur.execute("""
             INSERT INTO public.order_items (
                 id, order_id, product_id, variant_id, age_size, color_name, selected_color, sku, barcode,
-                product_name, quantity, unit_price, cost_price, total_price, total_amount, paid_amount, remaining_amount, notes
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0.0, %s)
+                product_name, quantity, unit_price, cost_price, total_price, total_amount, paid_amount, remaining_amount, tax_category, tax_rate, tax_amount, notes
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0.0, %s, %s, %s, %s)
             ON CONFLICT (id) DO NOTHING;
-        """, (itm_id, order_id, valid_prod_id, var_id, age_sz, col_nm, col_nm, sku_v, bc_v, p_name, qty, u_price, item_unit_cost, t_price, t_price, t_price, notes))
+        """, (itm_id, order_id, valid_prod_id, var_id, age_sz, col_nm, col_nm, sku_v, bc_v, p_name, qty, u_price, item_unit_cost, t_price, t_price, t_price, itm.get('_tax_category', 'EXEMPT'), itm.get('_tax_rate', Decimal('0.0000')), itm.get('_tax_amount', Decimal('0.0000')), notes))
 
         if inv_row:
             real_inv_id = inv_row['id']
@@ -207,7 +208,7 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
 
     jv_info = post_pos_journal_entries(cur, {
         'order_id': order_id, 'order_no': order_no, 'order_date': order_date, 'cust_id': cust_id, 'c_name': c_name,
-        'curr': curr, 'rate': rate, 'tot_amt': tot_amt, 'paid_cash': paid_cash, 'paid_bank': paid_bank,
+        'curr': curr, 'rate': rate, 'tot_amt': tot_amt, 'tax_amt': tax_amt, 'paid_cash': paid_cash, 'paid_bank': paid_bank,
         'cash_account_id': clean_str((split_json or {}).get('cash_account_id') or data.get('cash_account_id') or data.get('account_id')) or None, 'bank_account_id': bank_acc_id, 'total_cogs': total_cogs, 'wh_acc': wh_acc, 'notes': notes
     })
     log_audit_event('orders', order_id, 'INSERT', user_id=resolved_user, document_no=order_no, details=f"عملية بيع POS {order_no} بمبلغ {float(tot_amt)} {curr} وتكلفة {float(total_cogs)} YER", cur=cur)

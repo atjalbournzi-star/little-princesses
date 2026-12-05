@@ -8,6 +8,7 @@ from decimal import Decimal
 import psycopg2
 from app import app
 from services.pg.db_pool import get_db_cursor
+from services.pg.pg_journal import add_journal_entry
 from services.pg.pg_purchases_write import add_purchase
 from services.pg.pg_purchases_update import update_purchase
 from services.pg.pg_purchase_return import return_purchase_items
@@ -26,12 +27,17 @@ def _clean_ops():
         cur.execute("UPDATE public.chart_of_accounts SET opening_balance = 0.0000, current_balance = 0.0000;")
 
 
+def _seed_bank(fx, dt, ref_id, amt=100000):
+    add_journal_entry({"date": dt, "ref_type": "Opening", "ref_id": ref_id, "description": f"تمويل افتتاحي {ref_id}", "lines": [{"account_id": fx["bank_acc"], "debit": amt, "credit": 0}, {"account_id": "ACC-302", "debit": 0, "credit": amt}]})
+
+
 def run_p1_landed_cost_and_settlement():
     _clean_ops()
     today = datetime.date.today().isoformat()
     with get_db_cursor(commit=False) as cur:
         fx = get_live_fixtures(cur)
 
+    _seed_bank(fx, today, "OPEN-P1")
     # 1. Credit purchase: 100 units @ 50 + 500 shipping (Landed Cost = 5,500 -> 55.0000/unit)
     pur = add_purchase({
         "supplier_name": "مورد أقمشة الحرير", "supplier_phone": "773330001",
@@ -119,6 +125,7 @@ def run_p2_immutability_and_debit_note_return():
     with get_db_cursor(commit=False) as cur:
         fx = get_live_fixtures(cur)
 
+    _seed_bank(fx, today, "OPEN-P2")
     pur = add_purchase({
         "supplier_name": "مورد الدانتيل الملكي", "supplier_phone": "773330002",
         "invoice_date": today, "currency": fx["base_curr"], "payment_method": "آجل",

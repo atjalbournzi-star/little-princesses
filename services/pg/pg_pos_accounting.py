@@ -12,6 +12,7 @@ from .pg_wip_accounting import resolve_cogs_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
 from .decimal_math import resolve_base_currency
+from .pg_vat import resolve_output_vat_account
 
 DEC_4 = Decimal('0.0001')
 
@@ -88,8 +89,15 @@ def post_pos_journal_entries(cur, ctx):
         if cust_id != 'CUST-GENERAL':
             cur.execute("UPDATE public.customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_rem, cust_id))
 
-    if tot_amt > 0:
-        lines.append((rev_acc, f"دائن - إيراد مبيعات فورية {order_no}", Decimal('0.0000'), tot_amt, Decimal('0.0000'), base_tot))
+    tax_amt = min(tot_amt, max(Decimal('0.0000'), _d(ctx.get('tax_amt', 0))))
+    net_rev = max(Decimal('0.0000'), tot_amt - tax_amt)
+    base_tax = (tax_amt * rate).quantize(DEC_4, rounding=ROUND_HALF_UP) if tax_amt > 0 else Decimal('0.0000')
+    base_rev = (base_tot - base_tax).quantize(DEC_4, rounding=ROUND_HALF_UP)
+    if net_rev > 0:
+        lines.append((rev_acc, f"دائن - إيراد مبيعات فورية {order_no}", Decimal('0.0000'), net_rev, Decimal('0.0000'), base_rev))
+    if tax_amt > 0:
+        vat_out_acc = resolve_output_vat_account(cur, base_curr)
+        lines.append((vat_out_acc, f"دائن - ضريبة مخرجات مبيعات {order_no}", Decimal('0.0000'), tax_amt, Decimal('0.0000'), base_tax))
 
     sum_dr = sum(x[4] for x in lines)
     sum_cr = sum(x[5] for x in lines)
