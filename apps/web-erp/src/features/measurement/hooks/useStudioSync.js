@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Factory } from '../../Factory.jsx';
 import { MeasurementCanvasDrawing } from '../utils/canvasDrawing.js';
 import { RealWorldMeasurementEngine } from '../utils/realWorldMeasurementEngine.js';
 import { API } from '../../../services/api.js';

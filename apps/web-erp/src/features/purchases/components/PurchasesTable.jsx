@@ -1,5 +1,4 @@
 import React from 'react';
-import { Vouchers } from '../../Vouchers.jsx';
 import { inventoryUtils } from '../../inventory/utils/inventoryUtils.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 import DataTable from '../../../components/ui/DataTable';

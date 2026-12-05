@@ -1,5 +1,3 @@
-import { HR } from '../../features/HR.jsx';
-import { Settings } from '../../features/Settings.jsx';
 import { API } from '../api.js';
 import { BrandService } from '../brandService.js';
 

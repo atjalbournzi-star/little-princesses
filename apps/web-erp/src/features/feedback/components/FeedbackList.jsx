@@ -1,5 +1,4 @@
 import React from 'react';
-import { Feedback } from '../../Feedback.jsx';
 
 // src/features/feedback/components/FeedbackList.jsx
 // جدول استبيانات ورضا العملاء (Customer Feedback & NPS)

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Orders } from '../../Orders.jsx';
 import { BespokeFinancialModal, CustomerHistoryModal } from '../../customers/components/CustomerHistoryModal.jsx';
 
 // src/features/orders/components/OrderVoucherModal.jsx

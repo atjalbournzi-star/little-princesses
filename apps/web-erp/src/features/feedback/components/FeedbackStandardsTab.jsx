@@ -1,5 +1,4 @@
 import React from 'react';
-import { Settings } from '../../Settings.jsx';
 import DataTable from '../../../components/ui/DataTable.jsx';
 
 // src/features/feedback/components/FeedbackStandardsTab.jsx

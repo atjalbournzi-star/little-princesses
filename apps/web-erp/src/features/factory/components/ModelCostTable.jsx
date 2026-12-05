@@ -1,5 +1,4 @@
 import React from 'react';
-import { Factory } from '../../Factory.jsx';
 
 /**
  * ModelCostTable - جدول التكلفة الفعلية وهوامش الربحية للموديلات

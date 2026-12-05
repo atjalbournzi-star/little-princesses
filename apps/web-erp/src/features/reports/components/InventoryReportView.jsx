@@ -1,5 +1,4 @@
 import React from 'react';
-import { Inventory } from '../../Inventory.jsx';
 import KpiCard from '../../../components/ui/KpiCard';
 
 // src/features/reports/components/InventoryReportView.jsx

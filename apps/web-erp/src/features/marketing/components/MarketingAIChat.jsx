@@ -1,6 +1,5 @@
 import React from 'react';
 import { Header } from '../../../components/Header.jsx';
-import { Marketing } from '../../Marketing.jsx';
 
 // src/features/marketing/components/MarketingAIChat.jsx
 // ====================================================================

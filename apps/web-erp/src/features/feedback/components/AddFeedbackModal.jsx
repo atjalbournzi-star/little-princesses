@@ -1,5 +1,4 @@
 import React from 'react';
-import { Feedback } from '../../Feedback.jsx';
 
 // src/features/feedback/components/AddFeedbackModal.jsx
 // نافذة تسجيل تقييم واستبيان عميل جديد

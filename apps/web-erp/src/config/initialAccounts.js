@@ -1,7 +1,3 @@
-import { Accounts } from '../features/Accounts.jsx';
-import { Expenses } from '../features/Expenses.jsx';
-import { Inventory } from '../features/Inventory.jsx';
-import { POS } from '../features/orders/components/POS.jsx';
 
 /**
  * ============================================================================

@@ -1,5 +1,3 @@
-import { Feedback } from '../../features/Feedback.jsx';
-import { Products } from '../../features/Products.jsx';
 import { API } from '../api.js';
 
 /**

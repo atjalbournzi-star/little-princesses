@@ -1,4 +1,3 @@
-import { Settings } from '../../Settings.jsx';
 import { CameraCalibrationEngine } from './cameraCalibrationEngine.js';
 
 // src/features/measurement/utils/measurementConfigManager.js

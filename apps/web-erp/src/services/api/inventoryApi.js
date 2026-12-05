@@ -1,4 +1,3 @@
-import { Inventory } from '../../features/Inventory.jsx';
 import { API } from '../api.js';
 
 /**

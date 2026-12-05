@@ -1,4 +1,3 @@
-import { Inventory } from '../../Inventory.jsx';
 
 /**
  * smartSizingMatcher.js - محرك المطابقة السقفية الذكية وتسعير الفئات واستهلاك الـ BOM
