@@ -1,4 +1,4 @@
-﻿from domains.system.default_sequences import DEFAULT_SEQUENCES
+from domains.system.default_sequences import DEFAULT_SEQUENCES
 
 
 def create_enterprise_tables(c):

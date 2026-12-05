@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Architectural Verification Test Suite for Little Princesses ERP
 Tests Domain Layer Isolation, Invariants, State Machine, Accounting Rules, and Event Decoupling.

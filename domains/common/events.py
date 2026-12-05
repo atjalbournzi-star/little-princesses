@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Lightweight In-Process Domain Event Dispatcher for Little Princesses ERP
 Decouples domain interactions (e.g. Inventory -> Accounting, Sales -> Production).

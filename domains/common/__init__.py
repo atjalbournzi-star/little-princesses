@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Public API for domains.common"""
 from .errors import (
     DomainError,

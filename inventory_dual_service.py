@@ -1,4 +1,4 @@
-﻿# inventory_dual_service.py
+# inventory_dual_service.py
 # Dual Inventory Service - BOM, Finished Stock, Production & Material Accounting
 
 import sqlite3
@@ -33,13 +33,16 @@ def save_bom(prod, inv_item, qty, db_file='little_princesses.db'):
     conn.close()
 
 
-def fetch_bom_list(db_file='little_princesses.db'):
+def _query_rows(sql, db_file='little_princesses.db'):
     conn = get_db(db_file)
-    c = conn.cursor()
-    c.execute("SELECT * FROM bom ORDER BY id DESC")
-    rows = [dict(r) for r in c.fetchall()]
-    conn.close()
-    return rows
+    try:
+        return [dict(r) for r in conn.cursor().execute(sql).fetchall()]
+    finally:
+        conn.close()
+
+
+def fetch_bom_list(db_file='little_princesses.db'):
+    return _query_rows("SELECT * FROM bom ORDER BY id DESC", db_file)
 
 
 def save_finished_stock(sku, model, size, status, price, loc, db_file='little_princesses.db'):
@@ -53,12 +56,7 @@ def save_finished_stock(sku, model, size, status, price, loc, db_file='little_pr
 
 
 def fetch_finished_stock(db_file='little_princesses.db'):
-    conn = get_db(db_file)
-    c = conn.cursor()
-    c.execute("SELECT * FROM finished_stock ORDER BY id DESC")
-    rows = [dict(r) for r in c.fetchall()]
-    conn.close()
-    return rows
+    return _query_rows("SELECT * FROM finished_stock ORDER BY id DESC", db_file)
 
 
 def convert_stock_to_immediate(s_id, sku, model, size, price, loc, db_file='little_princesses.db'):
@@ -90,12 +88,7 @@ def sync_to_gas(sku, model, size, status, price, loc):
 
 
 def fetch_pending_orders(db_file='little_princesses.db'):
-    conn = get_db(db_file)
-    c = conn.cursor()
-    c.execute("SELECT order_no, customer_name, product_name, quantity, status FROM orders WHERE status != 'جاهز للتسليم 🎁' ORDER BY id DESC")
-    rows = [dict(r) for r in c.fetchall()]
-    conn.close()
-    return rows
+    return _query_rows("SELECT order_no, customer_name, product_name, quantity, status FROM orders WHERE status != 'جاهز للتسليم 🎁' ORDER BY id DESC", db_file)
 
 
 def process_order_production_start(ord_no, prod, qty, db_file='little_princesses.db'):

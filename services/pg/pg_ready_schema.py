@@ -43,8 +43,6 @@ CREATE TABLE IF NOT EXISTS public.product_variants (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_product_variants_sku ON public.product_variants(sku);
-CREATE INDEX IF NOT EXISTS idx_product_variants_barcode ON public.product_variants(barcode);
 CREATE INDEX IF NOT EXISTS idx_product_variants_inventory_id ON public.product_variants(inventory_id);
 CREATE INDEX IF NOT EXISTS idx_product_variants_warehouse_id ON public.product_variants(warehouse_id);
 

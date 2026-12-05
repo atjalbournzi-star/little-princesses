@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Inventory & Fabric Domain Service
 Manages stock movements, BOM deductions, and emits stock events without direct coupling to accounting.

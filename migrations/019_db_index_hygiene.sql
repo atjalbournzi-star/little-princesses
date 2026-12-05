@@ -1,0 +1,81 @@
+-- migrations/019_db_index_hygiene.sql
+-- Wave 7A: Drop 15 redundant non-unique duplicate indexes & index 57 hot operational FKs
+BEGIN;
+
+-- 1. Drop 15 redundant non-unique indexes (UNIQUE / descriptive counterparts remain active)
+DROP INDEX IF EXISTS public.idx_audit_logs_created;
+DROP INDEX IF EXISTS public.idx_audit_logs_doc_no;
+DROP INDEX IF EXISTS public.idx_coa_code;
+DROP INDEX IF EXISTS public.idx_children_customer;
+DROP INDEX IF EXISTS public.idx_customers_phone;
+DROP INDEX IF EXISTS public.idx_inventory_code;
+DROP INDEX IF EXISTS public.idx_job_roles_key;
+DROP INDEX IF EXISTS public.idx_meas_child;
+DROP INDEX IF EXISTS public.idx_meas_customer;
+DROP INDEX IF EXISTS public.idx_orders_customer;
+DROP INDEX IF EXISTS public.idx_payments_customer;
+DROP INDEX IF EXISTS public.idx_product_variants_barcode;
+DROP INDEX IF EXISTS public.idx_product_variants_sku;
+DROP INDEX IF EXISTS public.idx_prod_orders_order;
+DROP INDEX IF EXISTS public.idx_products_sku;
+
+-- 2. Add B-Tree indexes on 57 hot operational foreign keys
+CREATE INDEX IF NOT EXISTS idx_fk_ade_jv_id ON public.asset_depreciation_entries (journal_entry_id);
+CREATE INDEX IF NOT EXISTS idx_fk_audit_logs_user_id ON public.audit_logs (user_id);
+CREATE INDEX IF NOT EXISTS idx_fk_bank_rec_bank_acc ON public.bank_reconciliations (bank_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_bsl_adj_jv_id ON public.bank_statement_lines (adjustment_jv_id);
+CREATE INDEX IF NOT EXISTS idx_fk_bsl_rec_id ON public.bank_statement_lines (reconciliation_id);
+CREATE INDEX IF NOT EXISTS idx_fk_cheques_bank_acc ON public.cheques (bank_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_cheques_counter_acc ON public.cheques (counter_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_cheques_customer_id ON public.cheques (customer_id);
+CREATE INDEX IF NOT EXISTS idx_fk_cheques_deposit_jv ON public.cheques (deposit_jv_id);
+CREATE INDEX IF NOT EXISTS idx_fk_cheques_final_jv ON public.cheques (final_jv_id);
+CREATE INDEX IF NOT EXISTS idx_fk_cheques_receive_jv ON public.cheques (receive_jv_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fa_accum_depr_acc ON public.fixed_assets (accum_depr_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fa_acq_jv_id ON public.fixed_assets (acquisition_jv_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fa_asset_acc ON public.fixed_assets (asset_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fa_cost_center_id ON public.fixed_assets (cost_center_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fa_depr_exp_acc ON public.fixed_assets (depr_expense_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fa_disposal_jv_id ON public.fixed_assets (disposal_jv_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fa_payment_acc ON public.fixed_assets (payment_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_inv_txns_product_id ON public.inventory_transactions (product_id);
+CREATE INDEX IF NOT EXISTS idx_fk_je_credit_acc ON public.journal_entries (credit_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_je_debit_acc ON public.journal_entries (debit_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_order_items_meas_id ON public.order_items (measurement_id);
+CREATE INDEX IF NOT EXISTS idx_fk_orders_child_id ON public.orders (child_id);
+CREATE INDEX IF NOT EXISTS idx_fk_orders_product_id ON public.orders (product_id);
+CREATE INDEX IF NOT EXISTS idx_fk_payments_invoice_id ON public.payments (invoice_id);
+CREATE INDEX IF NOT EXISTS idx_fk_payments_supplier_id ON public.payments (supplier_id);
+CREATE INDEX IF NOT EXISTS idx_fk_payments_target_acc ON public.payments (target_account_id);
+CREATE INDEX IF NOT EXISTS idx_fk_payroll_items_run_id ON public.payroll_items (payroll_run_id);
+CREATE INDEX IF NOT EXISTS idx_fk_po_designer_id ON public.production_orders (assigned_designer_id);
+CREATE INDEX IF NOT EXISTS idx_fk_po_tailor_id ON public.production_orders (assigned_tailor_id);
+CREATE INDEX IF NOT EXISTS idx_fk_po_product_id ON public.production_orders (product_id);
+CREATE INDEX IF NOT EXISTS idx_fk_products_designer_id ON public.products (designer_id);
+CREATE INDEX IF NOT EXISTS idx_fk_pur_items_inv_id ON public.purchase_items (inventory_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qa_complaint_id ON public.quality_actions (complaint_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qa_defect_id ON public.quality_actions (defect_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qa_resp_person ON public.quality_actions (responsible_person);
+CREATE INDEX IF NOT EXISTS idx_fk_qc_assigned_to ON public.quality_complaints (assigned_to);
+CREATE INDEX IF NOT EXISTS idx_fk_qc_customer_id ON public.quality_complaints (customer_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qc_order_id ON public.quality_complaints (order_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qd_assigned_to ON public.quality_defects (assigned_to);
+CREATE INDEX IF NOT EXISTS idx_fk_qd_inspection_id ON public.quality_defects (inspection_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qd_product_id ON public.quality_defects (product_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qd_prod_order_id ON public.quality_defects (production_order_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qeval_customer_id ON public.quality_evaluations (related_customer_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qeval_employee_id ON public.quality_evaluations (related_employee_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qeval_order_id ON public.quality_evaluations (related_order_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qeval_product_id ON public.quality_evaluations (related_product_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qeval_supplier_id ON public.quality_evaluations (related_supplier_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qf_customer_id ON public.quality_feedback (customer_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qf_order_id ON public.quality_feedback (order_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qf_product_id ON public.quality_feedback (product_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qi_inspector_id ON public.quality_inspections (inspector_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qi_product_id ON public.quality_inspections (product_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qr_customer_id ON public.quality_returns (customer_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qr_order_id ON public.quality_returns (order_id);
+CREATE INDEX IF NOT EXISTS idx_fk_qr_product_id ON public.quality_returns (product_id);
+CREATE INDEX IF NOT EXISTS idx_fk_wh_stock_inv_id ON public.warehouse_stock (inventory_id);
+
+COMMIT;

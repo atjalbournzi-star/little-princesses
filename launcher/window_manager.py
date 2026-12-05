@@ -1,4 +1,4 @@
-﻿# launcher/window_manager.py
+# launcher/window_manager.py
 # Native PyWebView Window Manager & Browser Fallback Coordinator
 
 import sys

@@ -1,0 +1,81 @@
+-- migrations/019_rollback.sql
+-- Rollback for Wave 7A DB index hygiene migration
+BEGIN;
+
+-- 1. Drop added hot FK indexes
+DROP INDEX IF EXISTS public.idx_fk_ade_jv_id;
+DROP INDEX IF EXISTS public.idx_fk_audit_logs_user_id;
+DROP INDEX IF EXISTS public.idx_fk_bank_rec_bank_acc;
+DROP INDEX IF EXISTS public.idx_fk_bsl_adj_jv_id;
+DROP INDEX IF EXISTS public.idx_fk_bsl_rec_id;
+DROP INDEX IF EXISTS public.idx_fk_cheques_bank_acc;
+DROP INDEX IF EXISTS public.idx_fk_cheques_counter_acc;
+DROP INDEX IF EXISTS public.idx_fk_cheques_customer_id;
+DROP INDEX IF EXISTS public.idx_fk_cheques_deposit_jv;
+DROP INDEX IF EXISTS public.idx_fk_cheques_final_jv;
+DROP INDEX IF EXISTS public.idx_fk_cheques_receive_jv;
+DROP INDEX IF EXISTS public.idx_fk_fa_accum_depr_acc;
+DROP INDEX IF EXISTS public.idx_fk_fa_acq_jv_id;
+DROP INDEX IF EXISTS public.idx_fk_fa_asset_acc;
+DROP INDEX IF EXISTS public.idx_fk_fa_cost_center_id;
+DROP INDEX IF EXISTS public.idx_fk_fa_depr_exp_acc;
+DROP INDEX IF EXISTS public.idx_fk_fa_disposal_jv_id;
+DROP INDEX IF EXISTS public.idx_fk_fa_payment_acc;
+DROP INDEX IF EXISTS public.idx_fk_inv_txns_product_id;
+DROP INDEX IF EXISTS public.idx_fk_je_credit_acc;
+DROP INDEX IF EXISTS public.idx_fk_je_debit_acc;
+DROP INDEX IF EXISTS public.idx_fk_order_items_meas_id;
+DROP INDEX IF EXISTS public.idx_fk_orders_child_id;
+DROP INDEX IF EXISTS public.idx_fk_orders_product_id;
+DROP INDEX IF EXISTS public.idx_fk_payments_invoice_id;
+DROP INDEX IF EXISTS public.idx_fk_payments_supplier_id;
+DROP INDEX IF EXISTS public.idx_fk_payments_target_acc;
+DROP INDEX IF EXISTS public.idx_fk_payroll_items_run_id;
+DROP INDEX IF EXISTS public.idx_fk_po_designer_id;
+DROP INDEX IF EXISTS public.idx_fk_po_tailor_id;
+DROP INDEX IF EXISTS public.idx_fk_po_product_id;
+DROP INDEX IF EXISTS public.idx_fk_products_designer_id;
+DROP INDEX IF EXISTS public.idx_fk_pur_items_inv_id;
+DROP INDEX IF EXISTS public.idx_fk_qa_complaint_id;
+DROP INDEX IF EXISTS public.idx_fk_qa_defect_id;
+DROP INDEX IF EXISTS public.idx_fk_qa_resp_person;
+DROP INDEX IF EXISTS public.idx_fk_qc_assigned_to;
+DROP INDEX IF EXISTS public.idx_fk_qc_customer_id;
+DROP INDEX IF EXISTS public.idx_fk_qc_order_id;
+DROP INDEX IF EXISTS public.idx_fk_qd_assigned_to;
+DROP INDEX IF EXISTS public.idx_fk_qd_inspection_id;
+DROP INDEX IF EXISTS public.idx_fk_qd_product_id;
+DROP INDEX IF EXISTS public.idx_fk_qd_prod_order_id;
+DROP INDEX IF EXISTS public.idx_fk_qeval_customer_id;
+DROP INDEX IF EXISTS public.idx_fk_qeval_employee_id;
+DROP INDEX IF EXISTS public.idx_fk_qeval_order_id;
+DROP INDEX IF EXISTS public.idx_fk_qeval_product_id;
+DROP INDEX IF EXISTS public.idx_fk_qeval_supplier_id;
+DROP INDEX IF EXISTS public.idx_fk_qf_customer_id;
+DROP INDEX IF EXISTS public.idx_fk_qf_order_id;
+DROP INDEX IF EXISTS public.idx_fk_qf_product_id;
+DROP INDEX IF EXISTS public.idx_fk_qi_inspector_id;
+DROP INDEX IF EXISTS public.idx_fk_qi_product_id;
+DROP INDEX IF EXISTS public.idx_fk_qr_customer_id;
+DROP INDEX IF EXISTS public.idx_fk_qr_order_id;
+DROP INDEX IF EXISTS public.idx_fk_qr_product_id;
+DROP INDEX IF EXISTS public.idx_fk_wh_stock_inv_id;
+
+-- 2. Restore previously dropped duplicate indexes
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON public.audit_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_doc_no ON public.audit_logs (document_no);
+CREATE INDEX IF NOT EXISTS idx_coa_code ON public.chart_of_accounts (account_code);
+CREATE INDEX IF NOT EXISTS idx_children_customer ON public.children (customer_id);
+CREATE INDEX IF NOT EXISTS idx_customers_phone ON public.customers (phone);
+CREATE INDEX IF NOT EXISTS idx_inventory_code ON public.inventory (item_code);
+CREATE INDEX IF NOT EXISTS idx_job_roles_key ON public.job_roles (role_key);
+CREATE INDEX IF NOT EXISTS idx_meas_child ON public.measurements (child_id);
+CREATE INDEX IF NOT EXISTS idx_meas_customer ON public.measurements (customer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_customer ON public.orders (customer_id);
+CREATE INDEX IF NOT EXISTS idx_payments_customer ON public.payments (customer_id);
+CREATE INDEX IF NOT EXISTS idx_product_variants_barcode ON public.product_variants (barcode);
+CREATE INDEX IF NOT EXISTS idx_product_variants_sku ON public.product_variants (sku);
+CREATE INDEX IF NOT EXISTS idx_prod_orders_order ON public.production_orders (order_id);
+CREATE INDEX IF NOT EXISTS idx_products_sku ON public.products (sku);
+
+COMMIT;

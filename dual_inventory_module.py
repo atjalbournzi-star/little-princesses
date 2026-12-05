@@ -1,4 +1,4 @@
-﻿# dual_inventory_module.py
+# dual_inventory_module.py
 # Little Princesses ERP - Dual Inventory UI Module (BOM, Finished Stock, Production)
 
 import tkinter as tk

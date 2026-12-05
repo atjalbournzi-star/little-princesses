@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Canonical Error Architecture for Little Princesses ERP
 Provides structured, typed exception classes across all domains.

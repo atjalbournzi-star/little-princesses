@@ -1,4 +1,4 @@
-﻿# desktop_gui.py
+# desktop_gui.py
 # Little Princesses ERP - Native Desktop GUI & Window Launcher
 
 import os

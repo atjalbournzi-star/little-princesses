@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Little Princesses ERP — Canonical Domain Architecture Package
 Exporting domain modules, state machine, errors, and application services.

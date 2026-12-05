@@ -4,7 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(".").resolve()
-SKIP_DIRS = {"node_modules", "dist", "__pycache__", ".git", ".venv", "venv", "archive", "backups"}
+SKIP_DIRS = {"node_modules", "dist", "__pycache__", ".git", ".venv", "venv", "archive", "backups", ".agents"}
 SKIP_FILES = {"scripts/audit_duplication_core.py", "migrate_sheets_data.py"}
 KEEP = {"True", "False", "None", "len", "str", "int", "float", "round", "Decimal", "isinstance", "dict", "list", "set"}
 
@@ -51,7 +51,7 @@ def scan_python():
     for pf, rel in iter_files({".py"}):
         meta[rel] = line_label(pf, rel)
         try:
-            tree = ast.parse(pf.read_text(encoding="utf-8", errors="replace"), filename=rel)
+            tree = ast.parse(pf.read_text(encoding="utf-8-sig", errors="replace"), filename=rel)
         except SyntaxError:
             continue
         for node in ast.walk(tree):

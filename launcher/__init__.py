@@ -1,4 +1,4 @@
-﻿# launcher/__init__.py
+# launcher/__init__.py
 # Master Application Launcher Package
 
 from launcher.server_runner import ServerRunner

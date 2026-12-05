@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Unified Database Gateway & Repository Architecture for Little Princesses ERP
 Resolves Split-Brain persistence by routing database operations through a single authoritative gateway.

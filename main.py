@@ -1,4 +1,4 @@
-﻿# main.py
+# main.py
 # Little Princesses ERP - Master Application Orchestrator & Launcher
 # Unified Desktop, Web, and Service Runner
 

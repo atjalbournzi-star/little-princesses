@@ -1,4 +1,4 @@
-﻿# launcher/server_runner.py
+# launcher/server_runner.py
 # Background Flask Server Runner & Healthcheck Watcher
 
 import os

@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Double-Entry Accounting Invariant Rules and Chart Definitions
 """

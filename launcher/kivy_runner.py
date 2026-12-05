@@ -1,4 +1,4 @@
-﻿# launcher/kivy_runner.py
+# launcher/kivy_runner.py
 # Legacy Kivy Mobile Application Launcher
 
 import os

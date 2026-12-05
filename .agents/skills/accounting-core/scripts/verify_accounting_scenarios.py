@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Test suite for Accounting Core Skill
 Verifying the 6 mandatory financial scenarios with Decimal precision

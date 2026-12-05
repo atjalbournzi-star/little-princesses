@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Accounting Application Service
 Orchestrates balanced transaction creation, atomic validation, and event emission.

@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Automated Governance Scenario Verification Test Suite
 Tests enforcement of the 10 critical governance guardrails for Little Princesses ERP.
