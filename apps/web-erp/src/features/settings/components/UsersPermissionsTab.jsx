@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import DataTable from '../../../components/ui/DataTable.jsx';
 import { ROLES, ROLE_CATALOG } from '../../../config/rbac.js';
 
@@ -127,9 +128,7 @@ export function UsersPermissionsTab({
         tdClassName="py-1 px-2.5"
       />
 
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/80 flex items-center justify-center p-4 backdrop-blur-xs select-none" dir="rtl">
-          <div className="bg-white dark:bg-slate-900 rounded-[20px] max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fadeIn">
+      <AppModal isOpen={showModal} onClose={() => setShowModal(false)} variant="card" size="sm" hideHeader backdropClassName="bg-slate-900/50 dark:bg-slate-950/80 p-4" panelClassName="shadow-2xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-gradient-to-l from-rose-50/70 via-white to-white dark:from-slate-950 dark:via-slate-950 dark:to-slate-950">
               <span className="font-bold text-xs text-slate-900 dark:text-white">{editingUser ? 'تعديل المستخدم وصلاحياته' : 'إضافة مستخدم جديد'}</span>
               <button type="button" onClick={() => setShowModal(false)} className="w-7 h-7 rounded-full bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 text-slate-500 hover:text-rose-700 dark:text-slate-300 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer transition">✕</button>
@@ -158,9 +157,7 @@ export function UsersPermissionsTab({
                 <button type="submit" className="lp-brand-cta h-8 px-5 rounded-full text-[11px] font-bold cursor-pointer">حفظ المستخدم</button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </AppModal>
     </div>
   );
 }

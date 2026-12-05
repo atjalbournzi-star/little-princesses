@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 // src/features/feedback/components/AddFeedbackModal.jsx
 // نافذة تسجيل تقييم واستبيان عميل جديد
@@ -19,8 +20,7 @@ export function AddFeedbackModal({
   const labelCls = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] overflow-y-auto text-right">
+    <AppModal isOpen={isOpen} onClose={onClose} variant="portal" size="xl" hideHeader backdropClassName="bg-slate-900/60" panelClassName="dark:border-slate-700 max-h-[90vh] overflow-y-auto">
         <div className="lp-crm-portal-header flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
           <div className="flex items-center gap-2">
             <span className="text-xl">⭐</span>
@@ -141,8 +141,7 @@ export function AddFeedbackModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { BrandService } from '../../../services/brandService.js';
 import { printWindowNow } from '../../../utils/printUtils.js';
 
@@ -30,8 +31,7 @@ export function ProductQrModal({ product, isOpen, onClose, showToast }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-xs animate-fadeIn" dir="rtl">
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-md overflow-hidden text-right">
+    <AppModal isOpen={isOpen} onClose={onClose} variant="portal" size="md" hideHeader backdropClassName="p-3 sm:p-4 bg-black/75 animate-fadeIn" panelClassName="dark:border-slate-700">
         {/* رأس النافذة */}
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -150,8 +150,7 @@ export function ProductQrModal({ product, isOpen, onClose, showToast }) {
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

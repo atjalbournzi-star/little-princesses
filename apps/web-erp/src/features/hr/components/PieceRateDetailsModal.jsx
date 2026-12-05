@@ -1,5 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 const getPieceQaStatus = (row) => String((row && row.order_stages && row.order_stages.qa_status) || (row && row.qa_status) || '').trim().toLowerCase();
 const isPieceQaApproved = (row) => ['approved', 'passed'].includes(getPieceQaStatus(row));
@@ -41,8 +42,7 @@ export function PieceRateDetailsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs overflow-hidden animate-fadeIn" dir="rtl">
-      <div className="lp-crm-portal-card w-full max-w-3xl max-h-[85vh] flex flex-col justify-between bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden">
+    <AppModal isOpen onClose={onClose} variant="portal" size="3xl" hideHeader backdropClassName="overflow-hidden animate-fadeIn" panelClassName="max-h-[85vh] flex flex-col justify-between dark:border-slate-700">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0">
@@ -140,8 +140,7 @@ export function PieceRateDetailsModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 export const PiecesModal = PieceRateDetailsModal;

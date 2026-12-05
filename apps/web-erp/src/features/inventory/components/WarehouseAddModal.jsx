@@ -1,5 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 
 // src/features/inventory/components/WarehouseAddModal.jsx
@@ -66,9 +67,7 @@ export function WarehouseAddModal({ isOpen, onClose, onWarehouseAdded, showToast
   const labelCls = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center" dir="rtl">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={handleClose} />
-      <div className="lp-crm-portal-card relative bg-white dark:bg-[#111C38] rounded-[24px] shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md mx-4 overflow-hidden">
+    <AppModal isOpen={isOpen} onClose={handleClose} variant="portal" size="md" hideHeader backdropClassName="bg-black/40 backdrop-blur-sm" panelClassName="relative dark:border-slate-700 mx-4">
         <div className="lp-crm-portal-header flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">🏢</span>
@@ -121,8 +120,7 @@ export function WarehouseAddModal({ isOpen, onClose, onWarehouseAdded, showToast
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

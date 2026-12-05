@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 // src/features/customers/components/CustomerDeleteConfirmModal.jsx
 // نافذة تأكيد حذف العميل الآمنة مع فحص سلامة القيود والطلبات المرتبطة
@@ -29,15 +30,7 @@ export function CustomerDeleteConfirmModal({
   const isBlocked = hasLinkedOrders || hasUnsettledBalance;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs select-none animate-fadeIn"
-      dir="rtl"
-      onClick={onClose}
-    >
-      <div
-        className="lp-crm-portal-card w-full max-w-md bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden my-auto flex flex-col text-slate-900 dark:text-white"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AppModal isOpen={isOpen} onClose={onClose} variant="portal" size="md" hideHeader backdropClassName="bg-slate-900/55 select-none animate-fadeIn" panelClassName="dark:border-slate-700 my-auto flex flex-col text-slate-900 dark:text-white">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0">
@@ -128,8 +121,7 @@ export function CustomerDeleteConfirmModal({
             </button>
           )}
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { ACCOUNT_TYPES } from '../../../config/constants.js';
 import { cleanCode, getSmartSuggestedAccountCode } from '../hooks/accountHelpers.js';
 
@@ -23,8 +24,7 @@ export function AccountModal({
   const lbl = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5';
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
-      <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh] animate-fadeIn">
+    <AppModal isOpen={showModal} onClose={() => setShowModal(false)} variant="portal" size="2xl" hideHeader panelClassName="dark:bg-slate-900 flex flex-col max-h-[90vh]">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <span className="lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0">
@@ -122,8 +122,7 @@ export function AccountModal({
             <button type="submit" disabled={submitting} className="lp-brand-cta no-lift h-9 px-6 rounded-full font-bold text-xs shadow-xs disabled:opacity-50 cursor-pointer">{submitting ? 'جاري الحفظ...' : (editingAccount ? 'حفظ التعديلات' : 'إضافة الحساب')}</button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 export default AccountModal;

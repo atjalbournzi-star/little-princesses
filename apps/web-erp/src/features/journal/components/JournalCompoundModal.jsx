@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
 
 // src/features/journal/components/JournalCompoundModal.jsx
@@ -20,8 +21,7 @@ export function JournalCompoundModal({
   const darkIn = "w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs font-mono font-bold outline-none";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn overflow-y-auto" dir="rtl">
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] text-slate-900 dark:text-white rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-6xl overflow-hidden my-6">
+    <AppModal isOpen={showCompoundModal} onClose={() => setShowCompoundModal(false)} variant="portal" size="max-w-6xl" hideHeader backdropClassName="bg-black/60 animate-fadeIn overflow-y-auto" panelClassName="text-slate-900 dark:text-white dark:border-slate-700 my-6">
         {/* رأس النافذة */}
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -123,8 +123,7 @@ export function JournalCompoundModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

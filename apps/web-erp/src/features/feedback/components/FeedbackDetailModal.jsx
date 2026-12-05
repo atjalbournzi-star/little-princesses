@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 // src/features/feedback/components/FeedbackDetailModal.jsx
 // نافذة عرض تفاصيل تقييم العميل الكاملة وسجل الإجراءات المتخذة
@@ -16,8 +17,7 @@ export function FeedbackDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" dir="rtl">
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3.5 max-h-[90vh] overflow-y-auto text-right">
+    <AppModal isOpen onClose={onClose} variant="portal" size="lg" hideHeader backdropClassName="bg-slate-900/60" panelClassName="dark:border-slate-700 p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <span className="text-xl">⭐</span>
@@ -109,8 +109,7 @@ export function FeedbackDetailModal({
             <span>📲 إرسال شكر وتقدير</span>
           </button>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

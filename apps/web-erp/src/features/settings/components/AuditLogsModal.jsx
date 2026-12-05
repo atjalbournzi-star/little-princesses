@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 
 // src/features/settings/components/AuditLogsModal.jsx
 // نافذة سجلات تدقيق الأمان والعمليات المتوافقة مع هوية السندات المالية
@@ -21,8 +22,7 @@ export function AuditLogsModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/80 flex items-center justify-center p-4 backdrop-blur-xs animate-fadeIn select-none" dir="rtl">
-      <div className="bg-white dark:bg-slate-900 rounded-[20px] max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl text-right">
+    <AppModal isOpen={isOpen} onClose={onClose} variant="card" size="4xl" hideHeader backdropClassName="bg-slate-900/50 dark:bg-slate-950/80 p-4" panelClassName="max-h-[90vh] overflow-hidden flex flex-col shadow-2xl text-right">
         {/* Header */}
         <div className="min-h-[48px] py-2 px-4 bg-gradient-to-l from-rose-50/70 via-white to-white dark:from-slate-950 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
@@ -136,8 +136,7 @@ export function AuditLogsModal({
             )}
           </div>
         )}
-      </div>
-    </div>
+    </AppModal>
   );
 }
 
