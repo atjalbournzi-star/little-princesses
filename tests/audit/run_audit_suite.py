@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2)
+# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (16/16: T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2 + E1..E2)
 
 import sys
 from pathlib import Path
@@ -37,6 +37,10 @@ from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
 )
+from tests.audit.test_hr_expenses_and_vouchers import (
+    run_e1_expenses_vouchers_and_reversals,
+    run_e2_advances_payroll_fifo_and_guards,
+)
 
 
 def run_reconciliation_10(cur):
@@ -69,24 +73,28 @@ def main():
         ("S2_POS_LOCK_RETURN_AND_PROD_ARCHIVE", run_s2_pos_immutability_return_and_product_archive),
         ("M1_ORDER_WIP_DELIVERY_AND_REVERSALS", run_m1_order_wip_delivery_and_reversals),
         ("M2_MFG_GUARDS_AND_TAILOR_LIQUIDATION", run_m2_mfg_guards_and_tailor_liquidation),
+        ("E1_EXPENSES_VOUCHERS_AND_REVERSALS", run_e1_expenses_vouchers_and_reversals),
+        ("E2_ADVANCES_PAYROLL_FIFO_AND_GUARDS", run_e2_advances_payroll_fifo_and_guards),
     ]
     lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {len(tests)}/{len(tests)}) ==="]
     passed = 0
     try:
-        for name, fn in tests:
+        for idx, (name, fn) in enumerate(tests, 1):
+            print(f"[{idx:02d}/{len(tests)}] Running {name}...", flush=True)
             try:
                 detail = fn()
                 passed += 1
-                lines.append(f"  [PASS] {name} | {detail}")
+                msg = f"  [PASS] {name} | {detail}"
             except Exception as exc:
-                lines.append(f"  [FAIL] {name} | {type(exc).__name__}: {exc}")
+                msg = f"  [FAIL] {name} | {type(exc).__name__}: {exc}"
+            lines.append(msg)
+            print(msg, flush=True)
     finally:
         restore_clean_state(snap)
 
     with get_db_cursor(commit=False) as cur:
         counts = assert_zero_pollution(
-            cur,
-            "Post-cleanup",
+            cur, "Post-cleanup",
             expected_idem_count=len(snap["pre_idem_keys"]),
             expected_coa_count=len(snap["pre_coa_ids"]),
             expected_periods_count=len(snap["pre_periods"]),

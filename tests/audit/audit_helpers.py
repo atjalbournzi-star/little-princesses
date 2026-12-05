@@ -22,6 +22,8 @@ CORE_FINANCIAL_TABLES = (
 
 OPERATIONAL_TABLES = (
     "journal_entry_lines", "journal_entries", "payments",
+    "expense_transactions", "expenses",
+    "payroll_items", "payroll_runs", "payroll", "employee_advances", "employees",
     "inventory_transactions", "stock_movements", "purchase_items", "purchases",
     "piece_rate_logs", "tailor_commissions", "quality_inspections",
     "order_stages", "production_orders", "order_items", "orders",

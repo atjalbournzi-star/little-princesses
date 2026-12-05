@@ -1,12 +1,15 @@
+# services/pg/pg_payroll_post.py
+# Compound payroll disbursement (ACC-203 + ACC-501 / ACC-107 + Treasury) with Double-Pay & IFRS Guards
+
 import datetime
 import logging
 import time
 import uuid
-from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_num, clean_str, generate_id, today_str
+from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .account_resolver import (
-    resolve_exchange_rate, resolve_account_id,
-    resolve_labor_liability_account, resolve_labor_expense_account
+    resolve_exchange_rate, resolve_account_id, resolve_leaf_account,
+    resolve_labor_liability_account, resolve_labor_expense_account,
 )
 from .pg_sequences import get_next_sequence_number
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -15,11 +18,11 @@ from .journal_lines_helper import insert_sorted_journal_lines
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_PayrollPost")
-Q4 = Decimal("0.0001")
 
 
-def _d(val):
-    return Decimal(str(clean_num(val or 0.0)))
+def _is_paid_status(status_val, pay_date=None):
+    st = str(status_val or '')
+    return ('تم الصرف' in st) or (st.lower() in ('paid', 'disbursed', 'posted')) or (pay_date is not None and 'معلق' not in st)
 
 
 def add_payroll_batch(payload):
@@ -32,67 +35,76 @@ def add_payroll_batch(payload):
 
     created = []
     with get_db_cursor(commit=True) as cur:
+        base_curr = resolve_base_currency(cur)
         for r in records:
-            p_id = clean_str(r.get('id'))
-            p_no = clean_str(r.get('payroll_no'))
+            p_id, p_no = clean_str(r.get('id')), clean_str(r.get('payroll_no'))
             emp_name = clean_str(r.get('empName') or r.get('employee_name') or r.get('name') or 'موظف')
             emp_id = clean_str(r.get('empId') or r.get('employee_id'))
-
+            emp_row = None
             if emp_id:
                 cur.execute("SELECT id, name FROM employees WHERE id = %s LIMIT 1;", (emp_id,))
                 emp_row = cur.fetchone()
-                if not emp_row:
-                    cur.execute("SELECT id, name FROM employees WHERE name = %s LIMIT 1;", (emp_name,))
-                    emp_row = cur.fetchone()
-            else:
+            if not emp_row:
                 cur.execute("SELECT id, name FROM employees WHERE name = %s LIMIT 1;", (emp_name,))
                 emp_row = cur.fetchone()
             if emp_row:
-                emp_id = emp_row['id']
-
+                emp_id, emp_name = emp_row['id'], emp_row['name']
             if not emp_id:
                 emp_id = get_next_sequence_number(cur, 'EMP', fallback_prefix='EMP-')
-                cur.execute("INSERT INTO employees (id, name, role, type, currency, status) VALUES (%s, %s, 'خياط', %s, 'YER', 'نشط') ON CONFLICT (id) DO NOTHING;", (emp_id, emp_name, clean_str(r.get('type') or 'راتب شهري')))
+                cur.execute("INSERT INTO employees (id, name, role, type, currency, status) VALUES (%s, %s, 'خياط', %s, %s, 'نشط') ON CONFLICT (id) DO NOTHING;", (emp_id, emp_name, clean_str(r.get('type') or 'راتب شهري'), base_curr))
 
             month = clean_str(r.get('month')) or datetime.date.today().strftime("%Y-%m")
-            basic = clean_num(r.get('totalDue') or r.get('baseValue') or r.get('basic_salary') or r.get('salary'))
-            allowances = clean_num(r.get('bonus') or r.get('allowances'))
-            deductions = clean_num(r.get('deductions') or r.get('deduction'))
-            curr, pay_date = clean_str(r.get('currency') or 'YER'), clean_str(r.get('payment_date')) or today_str()
+            basic = to_dec(r.get('totalDue') or r.get('baseValue') or r.get('basic_salary') or r.get('salary') or 0)
+            allowances = to_dec(r.get('bonus') or r.get('allowances') or 0)
+            deductions = to_dec(r.get('deductions') or r.get('deduction') or 0)
+            curr = clean_str(r.get('currency') or base_curr)
             status, emp_type = clean_str(r.get('status') or 'معلق'), clean_str(r.get('type') or 'راتب شهري')
             pieces_count, notes = int(clean_num(r.get('piecesCount') or 0)), clean_str(r.get('piecesStatement') or r.get('notes') or '')
 
-            cur.execute("SELECT id, payroll_no, status FROM payroll WHERE (employee_id = %s OR employee_name = %s) AND month = %s LIMIT 1;", (emp_id, emp_name, month))
+            cur.execute("SELECT id, payroll_no, status, payment_date FROM payroll WHERE (employee_id = %s OR employee_name = %s) AND month = %s LIMIT 1 FOR UPDATE;", (emp_id, emp_name, month))
             exist_row = cur.fetchone()
             if exist_row:
+                if _is_paid_status(exist_row.get('status'), exist_row.get('payment_date')):
+                    created.append(exist_row['id'])
+                    continue
                 p_id, p_no = exist_row['id'], exist_row.get('payroll_no') or p_no
-                if exist_row.get('status') == 'تم الصرف ✅': status = 'تم الصرف ✅'
             else:
-                if not p_id: p_id = generate_id("PAY")
-                if not p_no: p_no = f"PR-{datetime.date.today().strftime('%Y%m')}-{uuid.uuid4().hex[:4].upper()}"
+                p_id = p_id or generate_id("PAY")
+                p_no = p_no or f"PR-{month.replace('-', '')}-{uuid.uuid4().hex[:4].upper()}"
 
             cur.execute("""
                 INSERT INTO payroll (id, payroll_no, employee_id, employee_name, month, type, pieces_count, basic_salary, allowances, deductions, currency, payment_date, status, notes)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NULL, %s, %s)
                 ON CONFLICT (id) DO UPDATE SET
                     basic_salary = EXCLUDED.basic_salary, allowances = EXCLUDED.allowances, deductions = EXCLUDED.deductions,
                     type = EXCLUDED.type, pieces_count = EXCLUDED.pieces_count, status = EXCLUDED.status, notes = EXCLUDED.notes;
-            """, (p_id, p_no, emp_id, emp_name, month, emp_type, pieces_count, basic, allowances, deductions, curr, pay_date, status, notes))
+            """, (p_id, p_no, emp_id, emp_name, month, emp_type, pieces_count, basic, allowances, deductions, curr, status, notes))
             created.append(p_id)
     return {"created_count": len(created), "ids": created, "success": True}
 
 
 def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
-    """تفكيك وصرف راتب موظف بقيد محاسبي مركب (203 لأجور القطع، 501 للراتب الثابت، 107 للسلف، 101 للصافي)"""
+    """تفكيك وصرف راتب موظف بقيد محاسبي مركب (203 للقطع، 501 للراتب، 107 للسلف، 101 للصافي) مع منع الصرف المزدوج"""
     p_id = clean_str(r.get('id') or r.get('payroll_id'))
     emp_id = clean_str(r.get('empId') or r.get('employee_id'))
     emp_name = clean_str(r.get('name') or r.get('empName') or r.get('employee_name') or 'موظف')
-    deductions = _d(r.get('deduction') or r.get('deductions'))
+    deductions = to_dec(r.get('deduction') or r.get('deductions') or 0)
 
     cur.execute("SELECT id, name, type, salary FROM employees WHERE id = %s OR name = %s LIMIT 1;", (emp_id, emp_name))
     emp_db = cur.fetchone()
+    if emp_db:
+        emp_id, emp_name = emp_db['id'], emp_db['name']
     emp_type = emp_db.get('type') if emp_db else clean_str(r.get('type') or 'راتب شهري')
-    base_fixed = _d(emp_db.get('salary')) if emp_db else _d(r.get('baseSalary'))
+    base_fixed = to_dec(emp_db.get('salary') or 0) if emp_db else to_dec(r.get('baseSalary') or 0)
+
+    cur.execute("""
+        SELECT id, payroll_no, status, payment_date FROM payroll
+        WHERE (id = %s AND %s != '') OR (employee_id = %s AND month = %s)
+        LIMIT 1 FOR UPDATE;
+    """, (p_id, p_id, emp_id, month))
+    pr_row = cur.fetchone()
+    if pr_row and _is_paid_status(pr_row.get('status'), pr_row.get('payment_date')):
+        raise ValueError(f"مخالفة حوكمة (IFRS): راتب الموظف [{emp_name}] لشهر [{month}] تم صرفه مسبقاً ولا يمكن تكرار الصرف.")
 
     cur.execute("""
         SELECT id, COALESCE(piece_rate_amount, 0.0) as amount, COALESCE(pieces_count, 1) as count
@@ -104,74 +116,67 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
     """, (emp_id, emp_name))
     locked_prl = cur.fetchall()
     locked_ids = [row['id'] for row in locked_prl]
-    real_piece_wages = sum(_d(row['amount']) * int(row['count']) for row in locked_prl)
+    real_piece_wages = sum((to_dec(row['amount']) * int(row['count']) for row in locked_prl), DEC_0)
     real_piece_cnt = sum(int(row['count']) for row in locked_prl)
 
-    extra_bonus = _d(r.get('bonus'))
+    extra_bonus = to_dec(r.get('bonus') or r.get('allowances') or 0)
     if emp_type == 'بالقطعة':
-        base_val = real_piece_wages if real_piece_wages > 0 else _d(r.get('baseSalary'))
+        base_val = real_piece_wages if real_piece_wages > DEC_0 else to_dec(r.get('baseSalary') or 0)
         piece_part = real_piece_wages
-        salary_part = (base_val - real_piece_wages) + extra_bonus if real_piece_wages == 0 else extra_bonus
+        salary_part = to_dec((base_val - real_piece_wages) + extra_bonus) if real_piece_wages == DEC_0 else extra_bonus
         bonus_col = extra_bonus
     else:
-        base_val = base_fixed
-        piece_part = real_piece_wages
-        salary_part = base_fixed + extra_bonus
-        bonus_col = real_piece_wages + extra_bonus
+        base_val, piece_part = base_fixed, real_piece_wages
+        salary_part, bonus_col = to_dec(base_fixed + extra_bonus), to_dec(real_piece_wages + extra_bonus)
 
-    gross = piece_part + salary_part
-    if gross <= 0:
+    gross = to_dec(piece_part + salary_part)
+    if gross <= DEC_0:
         return None
-    eff_ded = min(deductions, gross)
-    net = max(Decimal('0'), gross - eff_ded)
-    if net <= 0:
+    if deductions > gross:
+        raise ValueError(f"مبلغ الاستقطاعات ({float(deductions):,.2f}) يتجاوز إجمالي مستحقات الموظف ({float(gross):,.2f})")
+    eff_ded, net = deductions, to_dec(gross - deductions)
+    if net <= DEC_0:
         return None
 
-    curr = clean_str(r.get('currency') or 'YER')
-    rate = _d(resolve_exchange_rate(cur, curr, 1.0))
-    base_piece = (piece_part * rate).quantize(Q4, rounding=ROUND_HALF_UP)
-    base_salary = (salary_part * rate).quantize(Q4, rounding=ROUND_HALF_UP)
-    base_gross = base_piece + base_salary
-    base_ded = (eff_ded * rate).quantize(Q4, rounding=ROUND_HALF_UP)
-    base_net = base_gross - base_ded
+    base_curr = resolve_base_currency(cur)
+    curr = clean_str(r.get('currency') or base_curr)
+    rate = to_dec(resolve_exchange_rate(cur, curr, 1.0))
+    rate = rate if rate > DEC_0 else to_dec(1)
+    base_piece, base_salary = to_dec(piece_part * rate), to_dec(salary_part * rate)
+    base_gross, base_ded = to_dec(base_piece + base_salary), to_dec(eff_ded * rate)
+    base_net = to_dec(base_gross - base_ded)
 
-    payable_acc = resolve_labor_liability_account(cur, 'ACC-203')
-    expense_acc = resolve_labor_expense_account(cur, 'ACC-501')
-    advance_acc = resolve_account_id(cur, 'ACC-107', 'ACC-107')
-    target_acc = payable_acc if (piece_part > 0 and (emp_type == 'بالقطعة' or piece_part >= salary_part)) else expense_acc
+    credit_acc = resolve_leaf_account(cur, credit_acc, curr)
+    payable_acc = resolve_leaf_account(cur, resolve_labor_liability_account(cur, 'ACC-203'), curr)
+    expense_acc = resolve_leaf_account(cur, resolve_labor_expense_account(cur, 'ACC-501'), curr)
+    advance_acc = resolve_leaf_account(cur, resolve_account_id(cur, 'ACC-107', 'ACC-107'), curr)
+    target_acc = payable_acc if (piece_part > DEC_0 and (emp_type == 'بالقطعة' or piece_part >= salary_part)) else expense_acc
 
     tag = ' [صرف مجمع]' if is_bulk else ' [تم الصرف]'
-    cur.execute("""
-        UPDATE payroll SET status = 'تم الصرف ✅', basic_salary = %s, allowances = %s, deductions = %s,
-            pieces_count = %s, payment_date = CURRENT_DATE, notes = COALESCE(notes, '') || %s
-        WHERE id = %s OR (employee_id = %s AND month = %s);
-    """, (base_val, bonus_col, eff_ded, real_piece_cnt, tag, p_id, emp_id, month))
+    if pr_row:
+        p_id = pr_row['id']
+        cur.execute("UPDATE payroll SET status = 'تم الصرف ', basic_salary = %s, allowances = %s, deductions = %s, pieces_count = %s, payment_date = CURRENT_DATE, notes = COALESCE(notes, '') || %s WHERE id = %s;", (base_val, bonus_col, eff_ded, real_piece_cnt, tag, p_id))
+    else:
+        p_id = p_id or generate_id("PAY")
+        p_no = f"PR-{month.replace('-', '')}-{uuid.uuid4().hex[:4].upper()}"
+        cur.execute("INSERT INTO payroll (id, payroll_no, employee_id, employee_name, month, type, pieces_count, basic_salary, allowances, deductions, currency, payment_date, status, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, 'تم الصرف ', %s);", (p_id, p_no, emp_id, emp_name, month, emp_type, real_piece_cnt, base_val, bonus_col, eff_ded, curr, tag.strip()))
 
-    pay_id = generate_id("PAY")
-    pay_no = f"PAY-SAL-{int(time.time())}-{uuid.uuid4().hex[:4].upper()}"
+    pay_id, pay_no = generate_id("PAY"), f"PAY-SAL-{int(time.time())}-{uuid.uuid4().hex[:4].upper()}"
     pay_desc = f"صرف {'مسير مجمع' if is_bulk else 'راتب'} شهر {month} للموظف: {emp_name}"
-    cur.execute("""
-        INSERT INTO payments (id, payment_no, payment_type, date, amount, currency, exchange_rate,
-            base_amount, party_name, payment_method, account_id, target_account_id, notes, status, created_at)
-        VALUES (%s, %s, 'Payment', CURRENT_DATE, %s, %s, %s, %s, %s, 'Cash', %s, %s, %s, 'Confirmed', CURRENT_TIMESTAMP);
-    """, (pay_id, pay_no, net, curr, rate, base_net, emp_name, credit_acc, target_acc, pay_desc))
+    cur.execute("INSERT INTO payments (id, payment_no, payment_type, date, amount, currency, exchange_rate, base_amount, party_name, payment_method, account_id, target_account_id, notes, status, created_at) VALUES (%s, %s, 'Payment', CURRENT_DATE, %s, %s, %s, %s, %s, 'Cash', %s, %s, %s, 'Confirmed', CURRENT_TIMESTAMP);", (pay_id, pay_no, net, curr, rate, base_net, emp_name, credit_acc, target_acc, pay_desc))
 
     jv_id, jv_no = generate_id("JV"), f"JV-SAL-{int(time.time())}-{uuid.uuid4().hex[:4].upper()}"
-    cur.execute("""
-        INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-            amount, total_amount, base_amount, currency, exchange_rate, ref_type, ref_id, status, notes, created_at)
-        VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, %s, %s, 'Payroll', %s, 'Posted', %s, CURRENT_TIMESTAMP);
-    """, (jv_id, jv_no, f"قيد صرف مسير رواتب شهر {month} للموظف {emp_name}", target_acc, credit_acc, gross, gross, base_gross, curr, rate, pay_id, f"مسير رواتب {month}"))
+    cur.execute("INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, currency, exchange_rate, ref_type, ref_id, status, notes, created_at) VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, %s, %s, 'Payroll', %s, 'Posted', %s, CURRENT_TIMESTAMP);", (jv_id, jv_no, f"قيد صرف مسير رواتب شهر {month} للموظف {emp_name}", target_acc, credit_acc, gross, gross, base_gross, curr, rate, pay_id, f"مسير رواتب {month}"))
 
     pay_lines = []
-    if piece_part > 0:
-        pay_lines.append((payable_acc, f"إقفال مستحقات أجور قطع شهر {month}: {emp_name}", piece_part, Decimal('0'), base_piece, Decimal('0')))
-    if salary_part > 0:
-        pay_lines.append((expense_acc, f"استحقاق راتب ومكافآت شهر {month}: {emp_name}", salary_part, Decimal('0'), base_salary, Decimal('0')))
-    if eff_ded > 0:
-        pay_lines.append((advance_acc, f"استرداد وتسوية سلف موظف: {emp_name}", Decimal('0'), eff_ded, Decimal('0'), base_ded))
+    if piece_part > DEC_0:
+        pay_lines.append((payable_acc, f"إقفال مستحقات أجور قطع شهر {month}: {emp_name}", piece_part, DEC_0, base_piece, DEC_0))
+    if salary_part > DEC_0:
+        pay_lines.append((expense_acc, f"استحقاق راتب ومكافآت شهر {month}: {emp_name}", salary_part, DEC_0, base_salary, DEC_0))
+    if eff_ded > DEC_0:
+        pay_lines.append((advance_acc, f"استرداد وتسوية سلف موظف: {emp_name}", DEC_0, eff_ded, DEC_0, base_ded))
         settle_employee_advances_fifo(cur, emp_id, emp_name, eff_ded)
-    pay_lines.append((credit_acc, f"صرف صافي راتب شهر {month}: {emp_name}", Decimal('0'), net, Decimal('0'), base_net))
+    pay_lines.append((credit_acc, f"صرف صافي راتب شهر {month}: {emp_name}", DEC_0, net, DEC_0, base_net))
     insert_sorted_journal_lines(cur, jv_id, pay_lines)
 
     if locked_ids:
@@ -184,7 +189,7 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
         "allowances": float(bonus_col), "piece_rate_part": float(piece_part), "extra_bonus": float(extra_bonus),
         "pieces_count": real_piece_cnt or int(clean_num(r.get('piecesCount') or 0)),
         "payment_id": pay_id, "payment_no": pay_no, "entry_no": jv_no,
-        "target_account_id": target_acc, "currency": curr, "date": str(datetime.date.today()), "month": month
+        "target_account_id": target_acc, "currency": curr, "date": today_str(), "month": month,
     }
 
 
@@ -198,8 +203,9 @@ def post_payroll(payload):
     processed = []
     with get_db_cursor(commit=True) as cur:
         assert_period_open(cur, month)
+        base_curr = resolve_base_currency(cur)
         for r in records:
-            curr = clean_str(r.get('currency') or 'YER')
+            curr = clean_str(r.get('currency') or base_curr)
             credit_acc = resolve_account_id(cur, data.get('account_id') or data.get('box_code') or 'ACC-101', 'ACC-101-1', currency=curr)
             res = disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False)
             if res:
@@ -209,11 +215,5 @@ def post_payroll(payload):
 
     if not processed:
         return {"success": False, "message": "لا يوجد موظفون بصافي مستحق موجب للصرف (الصافي صفر أو أقل)"}
-    logger.info(f"💸 تم صرف رواتب {len(processed)} موظف لشهر {month} بنجاح.")
-    return {
-        "success": True,
-        "message": "تم تسليم الراتب وإنشاء القيد المحاسبي المركب 💸",
-        "processed_records": processed,
-        "count": len(processed),
-        "month": month
-    }
+    logger.info(f" تم صرف رواتب {len(processed)} موظف لشهر {month} بنجاح.")
+    return {"success": True, "message": "تم تسليم الراتب وإنشاء القيد المحاسبي المركب ", "processed_records": processed, "count": len(processed), "month": month}
