@@ -1,6 +1,6 @@
 # scripts/backup_erp_daily.py
-# Off-Project Automated Daily Database Snapshot & Retention System
-# Covers all base tables across (public, studio, marketing) in a consistent read-only snapshot.
+# Tenant-Isolated Automated Database Snapshot & Signed SHA-256 + CRC32 System
+# Covers all base tables across (public, studio, marketing) in a consistent RLS snapshot.
 # Standard: Strictly <= 220 lines per file
 
 import os
@@ -9,6 +9,7 @@ import io
 import json
 import zipfile
 import hashlib
+import zlib
 import datetime
 import uuid
 from decimal import Decimal
@@ -19,6 +20,7 @@ if root_dir not in sys.path:
     sys.path.insert(0, root_dir)
 
 from db_client import get_db_cursor
+from services.security.tenant_context import apply_tenant_rls, get_current_tenant_id, is_valid_tenant_id
 
 BACKUP_DIR = (os.environ.get('BACKUP_DIR') or '').strip() or os.path.join(os.path.expanduser('~'), 'ERP_Backups_Daily')
 TARGET_SCHEMAS = ('public', 'studio', 'marketing')
@@ -35,14 +37,22 @@ def serialize_cell(val):
     return val
 
 
+def compute_tenant_payload_signature(tenant_id: str, payload_crc32: str, payload_sha256: str) -> str:
+    raw = f"LP_ERP_TENANT_BACKUP|{tenant_id}|{payload_crc32}|{payload_sha256}".encode('utf-8')
+    return hashlib.sha256(raw).hexdigest()
+
+
+def compute_tenant_envelope_signature(tenant_id: str, zip_crc32: str, zip_sha256: str) -> str:
+    raw = f"{tenant_id}:{zip_crc32}:{zip_sha256}".encode('utf-8')
+    return hashlib.sha256(raw).hexdigest()
+
+
 def discover_base_tables(cur, schemas=TARGET_SCHEMAS):
-    """Discovers every real BASE TABLE across all ERP schemas dynamically (excludes views)."""
     cur.execute(
         """
         SELECT table_schema, table_name
         FROM information_schema.tables
-        WHERE table_schema = ANY(%s)
-          AND table_type = 'BASE TABLE'
+        WHERE table_schema = ANY(%s) AND table_type = 'BASE TABLE'
         ORDER BY table_schema, table_name;
         """,
         (list(schemas),),
@@ -51,7 +61,6 @@ def discover_base_tables(cur, schemas=TARGET_SCHEMAS):
 
 
 def prune_old_backups(backup_dir, max_keep=30):
-    """Retains latest max_keep backups and prunes older archives with companion checksums."""
     if not os.path.exists(backup_dir):
         return 0
     zips = [
@@ -67,46 +76,44 @@ def prune_old_backups(backup_dir, max_keep=30):
             if os.path.exists(sha_file):
                 os.remove(sha_file)
             pruned += 1
-        except Exception as e:
-            print(f"Prune notice: {e}")
+        except Exception:
+            pass
     return pruned
 
 
-def run_erp_backup(backup_dir=None, max_keep=30):
-    """
-    Exports all live PostgreSQL base tables (public, studio, marketing) inside a single
-    REPEATABLE READ READ ONLY snapshot with per-table SAVEPOINT protection, exact Decimal
-    strings, manifest.json, SHA-256 checksum, and 30-day retention.
-    """
-    target_dir = (backup_dir or '').strip() or (os.environ.get('BACKUP_DIR') or '').strip() or BACKUP_DIR
+def run_erp_backup(backup_dir=None, max_keep=30, tenant_id=None):
+    """Exports tenant-scoped base tables in a REPEATABLE READ READ ONLY + RLS snapshot with SHA-256 + CRC32 binding."""
+    tid = get_current_tenant_id(explicit=tenant_id)
+    if not is_valid_tenant_id(tid):
+        raise ValueError("Valid tenant_id is required to create an isolated backup")
+
+    base_dir = (backup_dir or '').strip() or (os.environ.get('BACKUP_DIR') or '').strip() or BACKUP_DIR
+    base_real = os.path.realpath(base_dir)
+    target_dir = os.path.realpath(os.path.join(base_real, tid))
+    if os.path.commonpath([base_real, target_dir]) != base_real:
+        raise ValueError("Invalid tenant backup directory")
     os.makedirs(target_dir, exist_ok=True)
+
     ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    base_name = f"LP_ERP_Backup_{ts_str}"
+    base_name = f"LP_ERP_Backup_{tid}_{ts_str}"
     zip_path = os.path.join(target_dir, f"{base_name}.zip")
 
-    table_data = {}
-    table_counts = {}
-    failed_tables = []
+    table_bytes, table_counts, failed_tables = {}, {}, []
     total_records = 0
 
-    with get_db_cursor(commit=False) as cur:
+    with get_db_cursor(commit=False, system_bypass=True) as cur:
         cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;")
-        all_tables = discover_base_tables(cur)
-        for schema_name, tbl_name in all_tables:
+        apply_tenant_rls(cur, tenant_id=tid, system_bypass=False)
+        for schema_name, tbl_name in discover_base_tables(cur):
             fq_key = f"{schema_name}.{tbl_name}"
             cur.execute("SAVEPOINT sp_backup_tbl;")
             try:
-                stmt = sql.SQL("SELECT * FROM {}.{};").format(
-                    sql.Identifier(schema_name), sql.Identifier(tbl_name)
-                )
-                cur.execute(stmt)
+                cur.execute(sql.SQL("SELECT * FROM {}.{};").format(sql.Identifier(schema_name), sql.Identifier(tbl_name)))
                 rows = cur.fetchall() or []
-                serialized = [
-                    {k: serialize_cell(v) for k, v in dict(r).items()}
-                    for r in rows
-                ]
+                serialized = [{k: serialize_cell(v) for k, v in dict(r).items()} for r in rows]
                 cur.execute("RELEASE SAVEPOINT sp_backup_tbl;")
-                table_data[fq_key] = serialized
+                encoded = json.dumps(serialized, indent=2, ensure_ascii=False).encode('utf-8')
+                table_bytes[fq_key] = encoded
                 table_counts[fq_key] = len(serialized)
                 total_records += len(serialized)
             except Exception as tbl_err:
@@ -117,9 +124,22 @@ def run_erp_backup(backup_dir=None, max_keep=30):
     if failed_tables:
         raise RuntimeError(f"Backup aborted: {len(failed_tables)} table(s) failed: {failed_tables[:5]}")
 
+    crc_val, sha_hasher = 0, hashlib.sha256()
+    for fq_key in sorted(table_bytes.keys()):
+        b_key = fq_key.encode('utf-8')
+        b_val = table_bytes[fq_key]
+        crc_val = zlib.crc32(b_key, crc_val)
+        crc_val = zlib.crc32(b_val, crc_val)
+        sha_hasher.update(b_key)
+        sha_hasher.update(b_val)
+    payload_crc32 = f"{(crc_val & 0xFFFFFFFF):08x}"
+    payload_sha256 = sha_hasher.hexdigest()
+    tenant_sig = compute_tenant_payload_signature(tid, payload_crc32, payload_sha256)
+
     manifest = {
         "backup_name": base_name,
-        "format_version": "2.0",
+        "format_version": "3.0",
+        "tenant_id": tid,
         "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "database_engine": "PostgreSQL (Supabase Cloud)",
         "consistent_snapshot": True,
@@ -127,6 +147,9 @@ def run_erp_backup(backup_dir=None, max_keep=30):
         "schemas_covered": list(TARGET_SCHEMAS),
         "tables_count": len(table_counts),
         "total_records": total_records,
+        "payload_crc32": payload_crc32,
+        "payload_sha256": payload_sha256,
+        "tenant_bound_signature": tenant_sig,
         "failed_tables": failed_tables,
         "table_rows": table_counts,
     }
@@ -134,23 +157,29 @@ def run_erp_backup(backup_dir=None, max_keep=30):
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, mode='w', compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False))
-        for fq_key, rows in table_data.items():
-            zf.writestr(f"tables/{fq_key}.json", json.dumps(rows, indent=2, ensure_ascii=False))
+        for fq_key in sorted(table_bytes.keys()):
+            zf.writestr(f"tables/{fq_key}.json", table_bytes[fq_key])
 
     zip_bytes = zip_buffer.getvalue()
     sha256_hash = hashlib.sha256(zip_bytes).hexdigest()
+    zip_crc32 = f"{(zlib.crc32(zip_bytes) & 0xFFFFFFFF):08x}"
+    envelope_sig = compute_tenant_envelope_signature(tid, zip_crc32, sha256_hash)
 
     with open(zip_path, "wb") as f:
         f.write(zip_bytes)
     with open(f"{zip_path}.sha256", "w", encoding="utf-8") as f:
-        f.write(f"{sha256_hash}  {os.path.basename(zip_path)}\n")
+        f.write(f"{sha256_hash}  {os.path.basename(zip_path)}  tenant={tid}  crc32={zip_crc32}  sig={envelope_sig}\n")
 
     pruned = prune_old_backups(target_dir, max_keep)
     return {
         "success": True,
+        "tenant_id": tid,
         "backup_name": base_name,
         "zip_path": zip_path,
         "sha256": sha256_hash,
+        "crc32": zip_crc32,
+        "tenant_envelope_sha256": envelope_sig,
+        "tenant_bound_signature": tenant_sig,
         "size_bytes": len(zip_bytes),
         "size_kb": round(len(zip_bytes) / 1024, 2),
         "total_records": total_records,
@@ -158,17 +187,11 @@ def run_erp_backup(backup_dir=None, max_keep=30):
         "schemas_covered": list(TARGET_SCHEMAS),
         "consistent_snapshot": True,
         "failed_tables": failed_tables,
-        "table_counts": table_counts,
         "pruned_old_backups": pruned,
-        "message": f"تم إنشاء النسخة الاحتياطية الكاملة بنجاح  ({base_name}.zip - {len(table_counts)} جدول)",
+        "message": f"\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629 \u0627\u0644\u0645\u0639\u0632\u0648\u0644\u0629 \u0628\u0646\u062c\u0627\u062d ({base_name}.zip - {len(table_counts)} \u062c\u062f\u0648\u0644)",
     }
 
 
 if __name__ == '__main__':
-    print(" بدء النسخ الاحتياطي الشامل لقاعدة بيانات Little Princesses ERP...")
     res = run_erp_backup()
-    print(f" تم الحفظ بنجاح: {res['zip_path']}")
-    print(f" بصمة SHA-256: {res['sha256']}")
-    print(f" إجمالي السجلات: {res['total_records']} عبر {res['tables_count']} جدول ({', '.join(res['schemas_covered'])})")
-    if res['pruned_old_backups'] > 0:
-        print(f" تم حذف {res['pruned_old_backups']} نسخة قديمة وفق سياسة الاحتفاظ")
+    print(f"OK {res['tenant_id']} -> {res['zip_path']} sha256={res['sha256']} crc32={res['crc32']}")

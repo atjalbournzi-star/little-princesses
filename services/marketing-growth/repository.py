@@ -48,7 +48,7 @@ def create_platform(data: dict) -> dict:
                 platform_id, platform_name, platform_type, account_name, account_id,
                 status, permissions, webhook_status, updated_at
             ) VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, CURRENT_TIMESTAMP)
-            ON CONFLICT (platform_name) DO UPDATE SET
+            ON CONFLICT (tenant_id, platform_name) DO UPDATE SET
                 platform_type = COALESCE(NULLIF(EXCLUDED.platform_type, ''), marketing.marketing_platforms.platform_type),
                 account_name = COALESCE(NULLIF(EXCLUDED.account_name, ''), marketing.marketing_platforms.account_name),
                 account_id = COALESCE(NULLIF(EXCLUDED.account_id, ''), marketing.marketing_platforms.account_id),

@@ -130,7 +130,7 @@ def verify_webhook_hmac(raw_body: bytes, signature_header: str, secret_override:
 
 def bind_request_context():
     g.correlation_id = (request.headers.get('X-Correlation-ID') or '').strip() or uuid.uuid4().hex
-    g.tenant_id = (request.headers.get('X-Tenant-ID') or '').strip() or 'default'
+    g.tenant_id = None
     g.idempotency_key = (request.headers.get('Idempotency-Key') or request.headers.get('idempotency-key') or '').strip()
 
 
@@ -148,12 +148,16 @@ def require_marketing_roles(*allowed_roles):
             claims = verify_user_jwt(auth.split(' ', 1)[1].strip())
             if not claims:
                 return jsonify({'success': False, 'error': 'Invalid or expired RS256 JWT'}), 401
+            tid = str(claims.get('tid') or '').strip()
+            if not tid or tid.lower() == 'default':
+                return jsonify({'success': False, 'error': 'RS256 JWT missing valid tid claim'}), 401
+            g.tenant_id = tid
             role = normalize_role(claims.get('r') or '')
             g.user = {
                 'id': str(claims.get('uid') or claims.get('sub') or ''),
                 'username': str(claims.get('u') or ''),
                 'role': role,
-                'tenant_id': str(claims.get('tid') or g.tenant_id),
+                'tenant_id': tid,
             }
             if role != ROLE_ADMIN and role not in allowed:
                 return jsonify({'success': False, 'error': f'Forbidden role for marketing-growth: {role}'}), 403
@@ -177,6 +181,10 @@ def require_service_token(required_scope: str):
             scopes = claims.get('scopes') or []
             if required_scope and required_scope not in scopes:
                 return jsonify({'success': False, 'error': f'Missing required scope: {required_scope}'}), 403
+            svc_tid = str(claims.get('tid') or '').strip()
+            if not svc_tid or svc_tid.lower() == 'default':
+                return jsonify({'success': False, 'error': 'Service JWT missing valid tid claim'}), 403
+            g.tenant_id = svc_tid
             g.service_claims = claims
             return fn(*args, **kwargs)
         return wrapper

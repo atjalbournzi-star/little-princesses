@@ -9,7 +9,7 @@ from security import require_studio_roles, STUDIO_ALLOWED_ROLES, STUDIO_APPROVE_
 from repository import (
     SessionLockedError, save_studio_session, get_session_by_order, get_recent_sessions, mark_session_approved,
 )
-from storage import get_studio_media_dir
+from storage import get_studio_media_dir, resolve_safe_studio_path
 from erp_sync_client import sync_measurements_to_erp_core
 from subpixel_a4_detector import detect_a4_corners_subpixel
 
@@ -29,11 +29,18 @@ def studio_health():
 
 
 @studio_bp.route('/api/v1/studio/media/<path:storage_key>', methods=['GET'])
+@require_studio_roles(*STUDIO_ALLOWED_ROLES)
 def serve_studio_media(storage_key):
-    root = get_studio_media_dir()
-    if not os.path.isdir(root):
-        return jsonify({'success': False, 'error': 'Media not found'}), 404
-    return send_from_directory(root, storage_key)
+    try:
+        tid = getattr(g, 'tenant_id', None)
+        full_path = resolve_safe_studio_path(storage_key, expected_tenant_id=tid)
+        if not os.path.isfile(full_path):
+            return jsonify({'success': False, 'error': 'Media not found'}), 404
+        return send_from_directory(os.path.dirname(full_path), os.path.basename(full_path))
+    except PermissionError:
+        return jsonify({'success': False, 'error': 'Cross-tenant studio media access denied'}), 403
+    except ValueError:
+        return jsonify({'success': False, 'error': 'Invalid media storage key'}), 400
 
 
 @studio_bp.route('/api/v1/studio/save', methods=['POST'])
@@ -111,7 +118,7 @@ def approve_session():
             idempotency_key=getattr(g, 'idempotency_key', ''),
             correlation_id=getattr(g, 'correlation_id', ''),
             user_id=(getattr(g, 'user', None) or {}).get('id'),
-            tenant_id=getattr(g, 'tenant_id', 'default'),
+            tenant_id=getattr(g, 'tenant_id', None),
         )
         sync_ok = isinstance(sync_result, dict) and sync_result.get('success') is True
         if not sync_ok:

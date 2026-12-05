@@ -127,12 +127,10 @@ export function App() {
     authAPI.logout();
     setIsAuthenticated(false);
     setCurrentUser(null);
-    showToast('👋 تم تسجيل الخروج بنجاح');
     setLoginModalOpen(true);
-    if (navMode === 'radial') {
-      navigate('/', { replace: true });
-    }
-  }, [navMode, navigate, showToast]);
+    if (navMode === 'radial') navigate('/', { replace: true });
+    if (typeof window !== 'undefined') window.location.reload();
+  }, [navMode, navigate]);
 
   if (!authChecked) {
     return (

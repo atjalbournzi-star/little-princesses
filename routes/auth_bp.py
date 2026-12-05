@@ -17,7 +17,7 @@ from services.security import (
     get_jwks_document,
     resolve_request_user,
     require_roles,
-    ROLE_ADMIN,
+    ROLE_ADMIN, ROLE_PLATFORM_SUPER_ADMIN,
     translate_shield_error,
 )
 from services.security.rbac import get_role_permissions, invalidate_user_auth_cache
@@ -40,6 +40,7 @@ def login():
     data = request.get_json(silent=True) or {}
     username = str(data.get('username') or '').strip()
     password = str(data.get('password') or '').strip()
+    tenant_ref = str(data.get('tenant_slug') or data.get('subdomain') or data.get('tenant_code') or data.get('tenant_id') or '').strip() or None
     ip_addr = request.remote_addr or '127.0.0.1'
 
     if not username or not password:
@@ -55,7 +56,7 @@ def login():
         code, body = authenticate_user_tx(
             username, password, ip_addr,
             verify_fn=verify_password, is_legacy_fn=is_legacy_password_hash,
-            hash_fn=hash_password, enrich_fn=_enrich_user,
+            hash_fn=hash_password, enrich_fn=_enrich_user, tenant_ref=tenant_ref,
         )
         return jsonify(body), code
     except Exception as e:
@@ -104,6 +105,9 @@ def save_user():
 
     if not username:
         return jsonify({'success': False, 'message': 'اسم المستخدم مطلوب'}), 400
+    actor_role = normalize_role((getattr(request, 'active_user', {}) or {}).get('role'))
+    if role == ROLE_PLATFORM_SUPER_ADMIN and actor_role != ROLE_PLATFORM_SUPER_ADMIN:
+        return jsonify({'success': False, 'message': 'لا يمكن تعيين دور مدير المنصة إلا بواسطة platform_super_admin'}), 403
     if not user_id and not password:
         return jsonify({'success': False, 'message': 'كلمة المرور مطلوبة عند إنشاء مستخدم جديد'}), 400
 
@@ -118,8 +122,8 @@ def save_user():
         if password:
             payload['password_hash'] = hash_password(password)
         saved = pg_service.sync_user_to_pg(payload)
-        invalidate_user_auth_cache(saved.get('id') or user_id, username)
         actor = getattr(request, 'active_user', {}) or {}
+        invalidate_user_auth_cache(saved.get('id') or user_id, username, tenant_id=actor.get('tenant_id'))
         log_audit_event('USERS', saved.get('id') or username, 'UPDATE' if user_id else 'INSERT', user_id=actor.get('id'), new_values={'username': username, 'role': role, 'is_active': is_active}, details=f"حفظ بيانات المستخدم {username}")
         return jsonify({'success': True, 'message': f'تم حفظ بيانات المستخدم {full_name} بنجاح 👑', 'user_id': saved.get('id'), 'user': saved}), 200
     except Exception as e:
@@ -141,7 +145,7 @@ def delete_user(user_id=None):
         actor = getattr(request, 'active_user', {}) or {}
         code, body, deactivated = deactivate_user_tx(user_id, actor_id=actor.get('id'))
         if deactivated:
-            invalidate_user_auth_cache(deactivated['id'], deactivated['username'])
+            invalidate_user_auth_cache(deactivated['id'], deactivated['username'], tenant_id=actor.get('tenant_id'))
         return jsonify(body), code
     except Exception as e:
         return _err(e)

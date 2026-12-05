@@ -22,7 +22,7 @@ def _to_dec_str(val) -> str:
         return '0.0000'
 
 
-def _post_attribution_worker(endpoint: str, body: bytes, idem_key: str):
+def _post_attribution_worker(endpoint: str, body: bytes, idem_key: str, tenant_id: str = None):
     try:
         from services.security.token_auth import generate_service_token
         token = generate_service_token(
@@ -30,6 +30,7 @@ def _post_attribution_worker(endpoint: str, body: bytes, idem_key: str):
             scopes=['marketing:attribution:sync'],
             audience='marketing-growth',
             ttl_seconds=120,
+            tenant_id=tenant_id,
         )
         headers = {
             'Content-Type': 'application/json',
@@ -78,8 +79,10 @@ def notify_marketing_attribution_async(
         }
         body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
         digest = hashlib.sha256(body).hexdigest()[:12]
+        from services.security.tenant_context import get_current_tenant_id
+        active_tid = get_current_tenant_id()
         idem_key = f"attr-{event_type}-{oid}-{cid}-{digest}"
-        t = threading.Thread(target=_post_attribution_worker, args=(endpoint, body, idem_key), daemon=True)
+        t = threading.Thread(target=_post_attribution_worker, args=(endpoint, body, idem_key, active_tid), daemon=True)
         t.start()
     except Exception as exc:
         logger.debug("Marketing attribution bridge dispatch error (fail-open): %s", exc)

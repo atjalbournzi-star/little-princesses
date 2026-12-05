@@ -25,6 +25,8 @@ from .period_lock import (
 )
 from .rbac import (
     require_roles,
+    require_platform_super_admin,
+    ROLE_PLATFORM_SUPER_ADMIN,
     resolve_request_user,
     ROLE_ADMIN,
     ROLE_ACCOUNTANT,
@@ -59,6 +61,8 @@ __all__ = [
     "get_fiscal_periods",
     "toggle_fiscal_period",
     "require_roles",
+    "require_platform_super_admin",
+    "ROLE_PLATFORM_SUPER_ADMIN",
     "resolve_request_user",
     "ROLE_ADMIN",
     "ROLE_ACCOUNTANT",

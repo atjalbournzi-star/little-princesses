@@ -105,7 +105,7 @@ def extract_webhook_message(payload: dict) -> dict:
     return {'text': text, 'phone': phone, 'customer_name': cust_name or 'عميل منصة', 'customer_id': cust_id, 'platform_message_id': plat_msg_id}
 
 
-def process_webhook_event(event_id: str, platform: str, payload: dict):
+def process_webhook_event(event_id: str, platform: str, payload: dict, tenant_id: str = None):
     """Ingests a queued webhook into marketing.conversations/messages/ai_comment_nlp."""
     extracted = extract_webhook_message(payload or {})
     text, phone = extracted['text'], extracted['phone']
@@ -114,7 +114,7 @@ def process_webhook_event(event_id: str, platform: str, payload: dict):
     now_ms = int(time.time() * 1000)
 
     try:
-        with get_marketing_cursor(commit=True) as cur:
+        with get_marketing_cursor(commit=True, tenant_id=tenant_id) as cur:
             if text:
                 conv_id = f"CONV-{phone or now_ms}"
                 cur.execute("""
@@ -149,7 +149,7 @@ def process_webhook_event(event_id: str, platform: str, payload: dict):
                         comment_id, sentiment, sentiment_cause, intent_category,
                         extracted_product, extracted_color, dialect
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (comment_id) DO NOTHING;
+                    ON CONFLICT (tenant_id, comment_id) DO NOTHING;
                 """, (
                     comment_id, nlp['sentiment'], nlp['sentiment_cause'],
                     nlp['intent_category'], nlp['extracted_product'], nlp['extracted_color'], nlp['dialect'],
@@ -163,7 +163,7 @@ def process_webhook_event(event_id: str, platform: str, payload: dict):
     except Exception as exc:
         logger.warning('Async webhook processing error for %s: %s', event_id, exc)
         try:
-            with get_marketing_cursor(commit=True) as cur:
+            with get_marketing_cursor(commit=True, tenant_id=tenant_id) as cur:
                 cur.execute(
                     "UPDATE marketing.raw_platform_events SET status = 'failed', error = %s, retry_count = retry_count + 1 WHERE event_id = %s;",
                     (str(exc)[:500], event_id),
@@ -178,7 +178,7 @@ def _worker_loop():
         try:
             if item is None:
                 break
-            process_webhook_event(item['event_id'], item['platform'], item['payload'])
+            process_webhook_event(item['event_id'], item['platform'], item['payload'], item.get('tenant_id'))
         finally:
             _EVENT_QUEUE.task_done()
 
@@ -191,9 +191,9 @@ def start_async_worker():
             _WORKER_THREAD.start()
 
 
-def enqueue_webhook_event(event_id: str, platform: str, payload: dict) -> bool:
+def enqueue_webhook_event(event_id: str, platform: str, payload: dict, tenant_id: str = None) -> bool:
     try:
-        _EVENT_QUEUE.put_nowait({'event_id': event_id, 'platform': platform, 'payload': payload})
+        _EVENT_QUEUE.put_nowait({'event_id': event_id, 'platform': platform, 'payload': payload, 'tenant_id': tenant_id})
         return True
     except queue.Full:
         return False

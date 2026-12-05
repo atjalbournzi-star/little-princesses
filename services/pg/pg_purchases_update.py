@@ -147,7 +147,7 @@ def update_purchase(payload):
             cur.execute("""
                 INSERT INTO warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
                 VALUES (%s, %s, %s, %s, 0.0, CURRENT_TIMESTAMP)
-                ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
+                ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
             """, (f"WS-{inv_id}-{warehouse_id}", warehouse_id, inv_id, itm['quantity']))
 
             sm_id = get_next_sequence_number(cur, 'SM', fallback_prefix='SM-')
@@ -168,7 +168,7 @@ def update_purchase(payload):
         cur.execute("""
             INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by, created_at)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Purchase', %s, %s, %s, 'Posted', %s, %s, CURRENT_TIMESTAMP)
-            ON CONFLICT (entry_no) DO UPDATE SET entry_date = EXCLUDED.entry_date, debit_account_id = EXCLUDED.debit_account_id, credit_account_id = EXCLUDED.credit_account_id, amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount, currency = EXCLUDED.currency, exchange_rate = EXCLUDED.exchange_rate, notes = EXCLUDED.notes, created_by = COALESCE(journal_entries.created_by, EXCLUDED.created_by);
+            ON CONFLICT (tenant_id, entry_no) DO UPDATE SET entry_date = EXCLUDED.entry_date, debit_account_id = EXCLUDED.debit_account_id, credit_account_id = EXCLUDED.credit_account_id, amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount, currency = EXCLUDED.currency, exchange_rate = EXCLUDED.exchange_rate, notes = EXCLUDED.notes, created_by = COALESCE(journal_entries.created_by, EXCLUDED.created_by);
         """, (jv_id, jv_no, inv_date, f"فاتورة توريد مشتريات خامات {inv_no} - {supp_name}", inv_acc, supp_acc, net_paid_orig, net_paid_orig, net_paid_yer, pur_id, curr, rate, f"تعديل توريد مشتريات {inv_no}", resolved_user))
         cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (jv_id,))
         cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, 0.0, %s, 0.0);", (f"JVL-{pur_id}-D", jv_id, inv_acc, f"مخزون الأقمشة والخامات - فاتورة {inv_no}", net_paid_orig, net_paid_yer))
@@ -183,7 +183,7 @@ def update_purchase(payload):
             cur.execute("""
                 INSERT INTO payments (id, payment_no, invoice_id, supplier_id, payment_type, amount, currency, exchange_rate, base_amount, payment_method, reference_no, account_id, target_account_id, party_name, date, status, notes, created_by, created_at)
                 VALUES (%s, %s, %s, %s, 'Payment', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', %s, %s, CURRENT_TIMESTAMP)
-                ON CONFLICT (payment_no) DO UPDATE SET amount = EXCLUDED.amount, base_amount = EXCLUDED.base_amount, account_id = EXCLUDED.account_id, target_account_id = EXCLUDED.target_account_id, party_name = EXCLUDED.party_name, date = EXCLUDED.date, status = 'Confirmed';
+                ON CONFLICT (tenant_id, payment_no) DO UPDATE SET amount = EXCLUDED.amount, base_amount = EXCLUDED.base_amount, account_id = EXCLUDED.account_id, target_account_id = EXCLUDED.target_account_id, party_name = EXCLUDED.party_name, date = EXCLUDED.date, status = 'Confirmed';
             """, (pay_id, pay_no, pur_id, supp_id, net_paid_orig, curr, rate, net_paid_yer, pay_method, transfer_no, cash_acc, supp_acc, supp_name, inv_date, f"سداد فاتورة مشتريات {inv_no} - {supp_name}", resolved_user))
             cur.execute("SELECT id, entry_no FROM journal_entries WHERE id = %s OR (ref_id = %s AND ref_type = 'Payment') LIMIT 1;", (f"JV-PAY-{pur_id}", pur_id))
             ex_pjv = cur.fetchone()
@@ -192,7 +192,7 @@ def update_purchase(payload):
             cur.execute("""
                 INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by, created_at)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Payment', %s, %s, %s, 'Posted', %s, %s, CURRENT_TIMESTAMP)
-                ON CONFLICT (entry_no) DO UPDATE SET entry_date = EXCLUDED.entry_date, amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount, status = 'Posted', created_by = COALESCE(journal_entries.created_by, EXCLUDED.created_by);
+                ON CONFLICT (tenant_id, entry_no) DO UPDATE SET entry_date = EXCLUDED.entry_date, amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount, status = 'Posted', created_by = COALESCE(journal_entries.created_by, EXCLUDED.created_by);
             """, (pjv_id, pjv_no, inv_date, f"سند صرف سداد فاتورة مشتريات {inv_no}: {supp_name}", supp_acc, cash_acc, net_paid_orig, net_paid_orig, net_paid_yer, pur_id, curr, rate, f"سداد فاتورة {inv_no}", resolved_user))
             cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (pjv_id,))
             cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, 0.0, %s, 0.0);", (f"JVL-PAY-{pur_id}-D", pjv_id, supp_acc, f"مدين - سداد فاتورة {inv_no} ({supp_name})", net_paid_orig, net_paid_yer))

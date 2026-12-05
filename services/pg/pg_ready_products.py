@@ -163,7 +163,7 @@ def create_ready_product_with_variants(payload):
         cur.execute("""
             INSERT INTO public.warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
             VALUES (%s, %s, %s, %s, 0.0000, CURRENT_TIMESTAMP)
-            ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET
+            ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET
                 quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
         """, (f"WS-{inv_id}-{wh_id}", wh_id, inv_id, total_qty))
 

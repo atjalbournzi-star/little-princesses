@@ -155,7 +155,7 @@ def recalculate_advance_deposits(cur):
         cur.execute("""INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
             amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Receipt', %s, %s, %s, 'Posted', %s)
-            ON CONFLICT (entry_no) DO UPDATE SET credit_account_id = %s, base_amount = EXCLUDED.base_amount;""",
+            ON CONFLICT (tenant_id, entry_no) DO UPDATE SET credit_account_id = %s, base_amount = EXCLUDED.base_amount;""",
             (f"JV-{r['id']}", jv_no, p_date, f"سند قبض عربون {r['payment_no']}: {p_name}", cash_acc, tgt_acc, amt, amt, b_amt, r['id'], curr, rate, notes, tgt_acc))
         cur.execute("SELECT id FROM journal_entries WHERE entry_no = %s LIMIT 1;", (jv_no,))
         j_id = cur.fetchone()['id']

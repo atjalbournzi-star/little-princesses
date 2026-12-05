@@ -85,7 +85,7 @@ def toggle_fiscal_period(period_key, is_locked, user_id=None, notes=None):
         cur.execute("""
             INSERT INTO public.fiscal_periods (period_key, start_date, end_date, is_locked, locked_by, locked_at, notes)
             VALUES (%s, %s, %s, %s, %s, CASE WHEN %s THEN CURRENT_TIMESTAMP ELSE NULL END, %s)
-            ON CONFLICT (period_key) DO UPDATE SET
+            ON CONFLICT (tenant_id, period_key) DO UPDATE SET
                 is_locked = EXCLUDED.is_locked,
                 locked_by = EXCLUDED.locked_by,
                 locked_at = EXCLUDED.locked_at,

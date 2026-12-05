@@ -43,7 +43,7 @@ def _reverse_order_journal(cur, orig_jv, actual_id, order_no, user_id):
                 status, notes, created_by
             )
             VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'Order_Reversal', %s, %s, %s, 'Posted', %s, %s)
-            ON CONFLICT (entry_no) DO NOTHING;
+            ON CONFLICT (tenant_id, entry_no) DO NOTHING;
         """, (
             rev_id, rev_no, desc,
             orig_jv.get('credit_account_id'), orig_jv.get('debit_account_id'),

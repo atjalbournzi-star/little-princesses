@@ -4,8 +4,10 @@
 
 import hashlib
 import json
-from flask import Blueprint, request, jsonify
-from config import get_webhook_verify_token
+import os
+from flask import Blueprint, request, jsonify, g
+from config import get_webhook_verify_token, get_webhook_hmac_secret
+from db import resolve_webhook_tenant_config
 from security import (
     verify_webhook_hmac,
     bind_request_context,
@@ -49,14 +51,34 @@ def derive_webhook_idempotency_key(payload: dict, raw_body: bytes) -> str:
     return f"sha256-{hashlib.sha256(raw_body or b'').hexdigest()}"
 
 
+def _resolve_webhook_tenant_secrets(tenant_ref: str = None):
+    default_tid = (os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip()
+    ref = str(tenant_ref or '').strip() or default_tid
+    cfg = resolve_webhook_tenant_config(ref)
+    if not cfg or not cfg.get('is_active'):
+        return None
+    tid = str(cfg['tenant_id']).strip()
+    secret = str(cfg.get('webhook_secret') or '').strip()
+    vtok = str(cfg.get('verify_token') or '').strip()
+    if tid == default_tid:
+        secret = secret or get_webhook_hmac_secret()
+        vtok = vtok or get_webhook_verify_token()
+    return {'tenant_id': tid, 'webhook_secret': secret, 'verify_token': vtok}
+
+
 @social_bp.route('/api/v1/social/webhook', methods=['GET'])
 @social_bp.route('/api/social/webhook', methods=['GET'])
-def verify_social_webhook():
-    """Meta/WhatsApp webhook subscription challenge verification."""
+@social_bp.route('/api/v1/social/webhook/<tenant_ref>', methods=['GET'])
+@social_bp.route('/api/social/webhook/<tenant_ref>', methods=['GET'])
+def verify_social_webhook(tenant_ref=None):
+    """Per-tenant Meta/WhatsApp webhook subscription challenge verification."""
+    resolved = _resolve_webhook_tenant_secrets(tenant_ref)
+    if not resolved:
+        return jsonify({'success': False, 'error': 'Unknown or inactive webhook tenant'}), 404
     mode = request.args.get('hub.mode')
     token = request.args.get('hub.verify_token')
     challenge = request.args.get('hub.challenge')
-    expected = get_webhook_verify_token()
+    expected = resolved['verify_token']
     if mode == 'subscribe' and challenge and expected and token == expected:
         return str(challenge), 200, {'Content-Type': 'text/plain; charset=utf-8'}
     return jsonify({'success': False, 'error': 'Webhook verification failed'}), 403
@@ -64,21 +86,27 @@ def verify_social_webhook():
 
 @social_bp.route('/api/v1/social/webhook', methods=['POST'])
 @social_bp.route('/api/social/webhook', methods=['POST'])
-def ingest_social_webhook():
-    """Enforces HMAC-SHA256 verification and derives deterministic Idempotency-Key for Meta webhooks."""
+@social_bp.route('/api/v1/social/webhook/<tenant_ref>', methods=['POST'])
+@social_bp.route('/api/social/webhook/<tenant_ref>', methods=['POST'])
+def ingest_social_webhook(tenant_ref=None):
+    """Resolves per-tenant HMAC secret & verifies signature BEFORE opening write tx."""
     bind_request_context()
+    resolved = _resolve_webhook_tenant_secrets(tenant_ref)
+    if not resolved:
+        return jsonify({'success': False, 'error': 'Unknown or inactive webhook tenant'}), 404
     raw_body = request.get_data(cache=True) or b''
     signature = (
         request.headers.get('X-Hub-Signature-256')
         or request.headers.get('X-Webhook-Signature')
         or ''
     ).strip()
-    if not verify_webhook_hmac(raw_body, signature):
+    if not verify_webhook_hmac(raw_body, signature, secret_override=resolved['webhook_secret']):
         return jsonify({
             'success': False,
             'error': 'Invalid or missing HMAC-SHA256 webhook signature',
             'message': 'توقيع HMAC الرقمي مفقود أو غير صالح',
         }), 401
+    g.tenant_id = resolved['tenant_id']
 
     try:
         payload = json.loads(raw_body.decode('utf-8')) if raw_body else {}
@@ -99,7 +127,8 @@ def ingest_social_webhook():
     event_type = str(payload.get('event_type') or obj_key or 'incoming_message').strip()
 
     try:
-        rec = record_webhook_event(platform, event_type, payload, idem_key)
+        tid = resolved['tenant_id']
+        rec = record_webhook_event(platform, event_type, payload, idem_key, tenant_id=tid)
         event = rec['event']
         if rec['duplicate']:
             return jsonify({
@@ -110,7 +139,7 @@ def ingest_social_webhook():
                 'idempotency_key': idem_key,
             }), 200
 
-        queued = enqueue_webhook_event(event['event_id'], platform, payload)
+        queued = enqueue_webhook_event(event['event_id'], platform, payload, tenant_id=tid)
         return jsonify({
             'success': True,
             'duplicate': False,

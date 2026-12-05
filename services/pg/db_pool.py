@@ -82,7 +82,7 @@ def ensure_base_system_seed():
             cur.execute("""
                 INSERT INTO company_profile (id, company_name, phone, address, email, fiscal_date, theme_mode, base_currency)
                 VALUES (1, 'مؤسسة الأميرات الصغيرات للأزياء الراقية', '776773458', 'اليمن - صنعاء - شارع حدة', 'info@littleprincesses.com', '2026-01-01', 'light', 'YER')
-                ON CONFLICT (id) DO NOTHING;
+                ON CONFLICT (tenant_id, id) DO NOTHING;
             """)
             # 2. Base Currencies
             cur.execute("""
@@ -90,7 +90,7 @@ def ensure_base_system_seed():
                 ('YER', 'ريال يمني', 'ر.ي', 1.00, TRUE),
                 ('SAR', 'ريال سعودي', 'ر.س', 142.00, FALSE),
                 ('USD', 'دولار أمريكي', '$', 535.00, FALSE)
-                ON CONFLICT (code) DO NOTHING;
+                ON CONFLICT (tenant_id, code) DO NOTHING;
             """)
             # 3. Default Admin User (only if users table has no admin; never store plaintext password)
             cur.execute("SELECT 1 FROM users WHERE username = 'admin' LIMIT 1;")
@@ -100,7 +100,7 @@ def ensure_base_system_seed():
                 init_pwd = os.environ.get('INITIAL_ADMIN_PASSWORD') or ''
                 if init_pwd:
                     cur.execute(
-                        "INSERT INTO users (id, username, password_hash, full_name, role, is_active) VALUES ('USR-000001', 'admin', %s, 'المدير العام', 'admin', TRUE) ON CONFLICT (username) DO NOTHING;",
+                        "INSERT INTO users (id, username, password_hash, full_name, role, is_active) VALUES ('USR-000001', 'admin', %s, 'المدير العام', 'admin', TRUE) ON CONFLICT (tenant_id, username) DO NOTHING;",
                         (hash_password(init_pwd),)
                     )
             # 4. System Settings
@@ -110,7 +110,7 @@ def ensure_base_system_seed():
                 ('enable_cloud_sync', 'true', 'sync', 'المزامنة السحابية الفورية'),
                 ('default_tax_percent', '0', 'finance', 'نسبة الضريبة الافتراضية'),
                 ('currency_precision', '2', 'finance', 'دقة المنازل العشرية للعملة')
-                ON CONFLICT (key) DO NOTHING;
+                ON CONFLICT (tenant_id, key) DO NOTHING;
             """)
             # 5. Schema DDL is strictly managed by numbered migrations (migrations/001..003) — No Runtime DDL.
             # 6. Standard Chart of Accounts Seeder (DML idempotent check only)

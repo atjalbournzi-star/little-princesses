@@ -112,7 +112,7 @@ def reverse_voucher(voucher_id_or_no: str, reason: str, user_id: str = None) -> 
                 ) VALUES (
                     %s, %s, %s, %s, %s, %s, %s, %s, %s, 'PaymentReversal',
                     %s, %s, %s, 'Posted', %s, %s
-                ) ON CONFLICT (entry_no) DO UPDATE SET
+                ) ON CONFLICT (tenant_id, entry_no) DO UPDATE SET
                     description = EXCLUDED.description,
                     status = 'Posted';
             """, (rev_jv_id, rev_jv_no, now_str, desc, rev_deb, rev_crd, float(amt), float(amt), float(base_amt), actual_id, curr, rate, clean_reason, resolved_user))

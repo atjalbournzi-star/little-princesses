@@ -48,7 +48,7 @@ def post_warehouse_transfer_journal(
             exchange_rate, status, notes, created_by, created_at
         ) VALUES (
             %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Transfer', %s, %s, %s, 'Posted', %s, %s, CURRENT_TIMESTAMP
-        ) ON CONFLICT (entry_no) DO NOTHING;
+        ) ON CONFLICT (tenant_id, entry_no) DO NOTHING;
     """, (jv_id, jv_no, entry_date, desc, dr_acc, cr_acc, tot_amt, tot_amt, tot_amt, transfer_ref, base_curr, Decimal('1.0000'), notes, active_user))
 
     cur.execute("SELECT id FROM journal_entries WHERE entry_no = %s LIMIT 1;", (jv_no,))
@@ -130,7 +130,7 @@ def reverse_warehouse_transfer(payload):
         cur.execute("""
             INSERT INTO warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
             VALUES (%s, %s, %s, %s, 0.0000, CURRENT_TIMESTAMP)
-            ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
+            ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
         """, (f"WS-{inv_id}-{orig_from}", orig_from, inv_id, qty_dec))
 
         itxn_out = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='ITXN-')

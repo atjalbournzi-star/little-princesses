@@ -104,7 +104,7 @@ def _restore_pos_items_stock(cur, order_id, order_no, user_fk_id, return_date=No
             inv_row = cur.fetchone()
             if inv_row:
                 if u_cost <= 0: u_cost = _d(inv_row.get('unit_cost') or 0)
-                cur.execute("INSERT INTO public.warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at) VALUES (%s, %s, %s, %s, 0.0, CURRENT_TIMESTAMP) ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;", (f"WS-{inv_id}-{wh_id}", wh_id, inv_id, qty))
+                cur.execute("INSERT INTO public.warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at) VALUES (%s, %s, %s, %s, 0.0, CURRENT_TIMESTAMP) ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;", (f"WS-{inv_id}-{wh_id}", wh_id, inv_id, qty))
                 cur.execute("UPDATE public.inventory SET quantity = quantity + %s, status = 'Available', updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (qty, inv_id))
                 _sync_inventory_avg_cost(cur, inv_id, inv_row['quantity'], inv_row['unit_cost'], 0, 0)
                 tx_id = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='INV-TXN-')

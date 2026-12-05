@@ -59,7 +59,7 @@ def post_pos_journal_entries(cur, ctx):
             id, entry_no, entry_date, description, debit_account_id, credit_account_id,
             amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes
         ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'POSSale', %s, %s, %s, 'Posted', %s)
-        ON CONFLICT (entry_no) DO UPDATE SET amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount;
+        ON CONFLICT (tenant_id, entry_no) DO UPDATE SET amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount;
     """, (generate_id("JV"), jv_rev_no, order_date, f"إثبات إيراد مبيعات نقاط البيع {order_no} ({c_name})", primary_debit_acc, rev_acc, tot_amt, tot_amt, base_tot, order_id, curr, rate, notes))
 
     cur.execute("SELECT id FROM public.journal_entries WHERE entry_no = %s LIMIT 1;", (jv_rev_no,))
@@ -114,7 +114,7 @@ def post_pos_journal_entries(cur, ctx):
                 id, entry_no, entry_date, description, debit_account_id, credit_account_id,
                 amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes
             ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'POSCOGS', %s, %s, 1.0, 'Posted', %s)
-            ON CONFLICT (entry_no) DO UPDATE SET amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount;
+            ON CONFLICT (tenant_id, entry_no) DO UPDATE SET amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount;
         """, (generate_id("JV"), jv_cogs_no, order_date, f"إثبات تكلفة البضاعة المباعة COGS للطلب {order_no}", cogs_acc, wh_acc, total_cogs, total_cogs, total_cogs, order_id, base_curr, f"تكلفة مخزون مبيعات {order_no}"))
         cur.execute("SELECT id FROM public.journal_entries WHERE entry_no = %s LIMIT 1;", (jv_cogs_no,))
         jv_cogs_id = cur.fetchone()['id']

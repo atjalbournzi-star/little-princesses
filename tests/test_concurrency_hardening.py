@@ -40,7 +40,7 @@ def assert_clean_db(cur, label="Pre-check"):
 
 
 def cleanup_test_data(test_start_ts):
-    with get_db_cursor(commit=True) as cur:
+    with get_db_cursor(commit=True, system_bypass=True) as cur:
         tbls = ", ".join(f"public.{t}" for t in TRANS_TABLES)
         cur.execute(f"TRUNCATE TABLE {tbls} RESTART IDENTITY CASCADE;")
         cur.execute("DELETE FROM public.audit_logs WHERE created_at >= %s;", (test_start_ts,))

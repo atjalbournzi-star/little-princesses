@@ -130,11 +130,13 @@ def get_db_connection(mode=None):
 
 
 @contextmanager
-def get_db_cursor(commit=True, dict_cursor=True, mode=None):
+def get_db_cursor(commit=True, dict_cursor=True, mode=None, tenant_id=None, system_bypass=False):
+    from services.security.tenant_context import apply_tenant_rls
     with get_db_connection(mode=mode) as conn:
         cursor_factory = extras.RealDictCursor if dict_cursor else None
         cur = conn.cursor(cursor_factory=cursor_factory)
         try:
+            apply_tenant_rls(cur, tenant_id=tenant_id, system_bypass=system_bypass)
             yield cur
             if commit:
                 conn.commit()
@@ -151,13 +153,13 @@ def get_db_cursor(commit=True, dict_cursor=True, mode=None):
             except Exception: pass
 
 
-def execute_query(query, params=None, fetch_one=False, fetch_all=False, commit=False, dict_cursor=True, mode=None):
+def execute_query(query, params=None, fetch_one=False, fetch_all=False, commit=False, dict_cursor=True, mode=None, tenant_id=None, system_bypass=False):
     q_head = (query or '').lstrip().upper()
     is_read_only = (not commit) and (q_head.startswith('SELECT') or q_head.startswith('WITH'))
     attempts = 3 if is_read_only else 1
     for attempt in range(attempts):
         try:
-            with get_db_cursor(commit=commit, dict_cursor=dict_cursor, mode=mode) as cur:
+            with get_db_cursor(commit=commit, dict_cursor=dict_cursor, mode=mode, tenant_id=tenant_id, system_bypass=system_bypass) as cur:
                 cur.execute(query, params)
                 if fetch_one:
                     res = cur.fetchone()
@@ -173,8 +175,8 @@ def execute_query(query, params=None, fetch_one=False, fetch_all=False, commit=F
                 reset_pool()
 
 
-def execute_batch(query, param_list, commit=True, mode=None):
-    with get_db_cursor(commit=commit, dict_cursor=False, mode=mode) as cur:
+def execute_batch(query, param_list, commit=True, mode=None, tenant_id=None, system_bypass=False):
+    with get_db_cursor(commit=commit, dict_cursor=False, mode=mode, tenant_id=tenant_id, system_bypass=system_bypass) as cur:
         extras.execute_batch(cur, query, param_list)
         return cur.rowcount
 

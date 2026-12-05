@@ -24,7 +24,7 @@ def post_purchase_journal(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net
             exchange_rate, status, notes, created_by, created_at
         ) VALUES (
             %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Purchase', %s, %s, %s, 'Posted', %s, %s, CURRENT_TIMESTAMP
-        ) ON CONFLICT (entry_no) DO UPDATE SET
+        ) ON CONFLICT (tenant_id, entry_no) DO UPDATE SET
             amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount,
             base_amount = EXCLUDED.base_amount, credit_account_id = EXCLUDED.credit_account_id,
             created_by = COALESCE(journal_entries.created_by, EXCLUDED.created_by);
@@ -63,7 +63,7 @@ def post_purchase_payment(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net
             target_account_id, party_name, date, status, notes, created_by, created_at
         ) VALUES (
             %s, %s, %s, %s, 'Payment', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', %s, %s, CURRENT_TIMESTAMP
-        ) ON CONFLICT (payment_no) DO UPDATE SET
+        ) ON CONFLICT (tenant_id, payment_no) DO UPDATE SET
             amount = EXCLUDED.amount, base_amount = EXCLUDED.base_amount,
             account_id = EXCLUDED.account_id, target_account_id = EXCLUDED.target_account_id,
             party_name = EXCLUDED.party_name,
@@ -81,7 +81,7 @@ def post_purchase_payment(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net
             exchange_rate, status, notes, created_by, created_at
         ) VALUES (
             %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Payment', %s, %s, %s, 'Posted', %s, %s, CURRENT_TIMESTAMP
-        ) ON CONFLICT (entry_no) DO UPDATE SET
+        ) ON CONFLICT (tenant_id, entry_no) DO UPDATE SET
             amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount,
             base_amount = EXCLUDED.base_amount, credit_account_id = EXCLUDED.credit_account_id,
             created_by = COALESCE(journal_entries.created_by, EXCLUDED.created_by);

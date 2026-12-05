@@ -90,7 +90,7 @@ def ensure_quality_seed_data():
                 cur.execute("""
                     INSERT INTO quality_settings (id, metric_name, metric_code, formula, target, warning_threshold, critical_threshold, weight, active)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (metric_code) DO NOTHING;
+                    ON CONFLICT (tenant_id, metric_code) DO NOTHING;
                 """, (sid, name, code, formula, target, warn, crit, weight, act == 'Active'))
     except Exception as e:
         logger.warning(f"Quality seed check note: {e}")
@@ -182,7 +182,7 @@ def save_quality_settings(payload):
         cur.execute("""
             INSERT INTO quality_settings (id, metric_name, metric_code, formula, target, warning_threshold, critical_threshold, weight, active)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (metric_code) DO UPDATE SET
+            ON CONFLICT (tenant_id, metric_code) DO UPDATE SET
                 metric_name = EXCLUDED.metric_name,
                 formula = EXCLUDED.formula,
                 target = EXCLUDED.target,

@@ -72,7 +72,7 @@ def align_pipeline():
                         selected_color, color, model_image, product_image, stage, progress, status,
                         total_amount, deposit_amount, remaining_amount, fabrics_data, notes
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s, 'فستان موف', %s, 'ابيض', 'ابيض', '', '', 'القص والتحضير ✂️', 20, 'In Progress', %s, %s, %s, %s::jsonb, 'طلب تفصيل سندس')
-                    ON CONFLICT (production_order_no) DO NOTHING;
+                    ON CONFLICT (tenant_id, production_order_no) DO NOTHING;
                 """, (generate_id("PRD"), po_no, o_id, c_id, target_order.get('customer_name') or 'ام سندس', p_id, p_id, target_order.get('child_name') or 'سندس', tot, paid, rem, m_fabrics))
                 print(f"✅ Created production order {po_no} for factory floor WIP")
 
@@ -148,7 +148,7 @@ def align_pipeline():
                         selected_color, color, model_image, product_image, stage, progress, status,
                         total_amount, deposit_amount, remaining_amount, fabrics_data, notes
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '', '', 'القص والتحضير ✂️', 20, 'In Progress', %s, %s, %s, %s::jsonb, %s)
-                    ON CONFLICT (production_order_no) DO NOTHING;
+                    ON CONFLICT (tenant_id, production_order_no) DO NOTHING;
                 """, (generate_id("PRD"), po_key, ord_id, cust_id, p_id, p_id, meas_row.get('model_name') if meas_row else 'فستان أميرات', meas_row.get('child_name') if meas_row else '', ord_color, ord_color, ord_tot, ord_paid, ord_rem, dyn_fb_json or '[]', f"طلب تفصيل {ord_no}"))
 
         # ---------------------------------------------------------

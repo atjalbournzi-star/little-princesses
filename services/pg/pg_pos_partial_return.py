@@ -124,7 +124,7 @@ def return_pos_items_partial(order_ref, payload=None):
             cur.execute("""
                 INSERT INTO public.warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
                 VALUES (%s, %s, %s, %s, 0.0000, CURRENT_TIMESTAMP)
-                ON CONFLICT (warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
+                ON CONFLICT (tenant_id, warehouse_id, inventory_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity, updated_at = CURRENT_TIMESTAMP;
             """, (f"WS-{inv_id}-{wh_id}", wh_id, inv_id, ret_qty))
             cur.execute("UPDATE public.inventory SET quantity = %s, unit_cost = %s, status = 'Available', updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (new_q, new_c, inv_id))
 

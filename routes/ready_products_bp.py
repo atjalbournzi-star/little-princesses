@@ -13,9 +13,12 @@ from services.security import (
 
 ready_products_bp = Blueprint('ready_products_bp', __name__)
 
+from services.security import resolve_request_user
+from services.security.tenant_context import DEFAULT_TENANT_ID, get_current_tenant_id, is_valid_tenant_id
+
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-UPLOAD_SUBDIR = os.path.join('static', 'uploads', 'products')
-UPLOAD_ABS_DIR = os.path.join(ROOT_DIR, UPLOAD_SUBDIR)
+STORAGE_ROOT_DIR = os.path.realpath(os.path.join(ROOT_DIR, 'storage'))
+LEGACY_UPLOAD_DIR = os.path.realpath(os.path.join(ROOT_DIR, 'static', 'uploads', 'products'))
 ALLOWED_EXTENSIONS = {'.webp', '.jpg', '.jpeg', '.png'}
 MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB
 
@@ -53,13 +56,21 @@ def upload_product_image():
         if not _is_valid_image_magic(file_bytes, ext):
             return jsonify({'success': False, 'error': 'محتوى الملف لا يطابق توقيع صورة صالحة (Magic Bytes)'}), 400
 
-        os.makedirs(UPLOAD_ABS_DIR, exist_ok=True)
+        tid = get_current_tenant_id()
+        if not is_valid_tenant_id(tid):
+            return jsonify({'success': False, 'error': 'Invalid tenant context'}), 403
+        tenant_dir = os.path.realpath(os.path.join(STORAGE_ROOT_DIR, tid, 'products'))
+        if os.path.commonpath([STORAGE_ROOT_DIR, tenant_dir]) != STORAGE_ROOT_DIR:
+            return jsonify({'success': False, 'error': 'Invalid storage path'}), 400
+        os.makedirs(tenant_dir, exist_ok=True)
         fname = f"dress_{uuid.uuid4().hex[:12]}{ext}"
-        fpath = os.path.join(UPLOAD_ABS_DIR, fname)
+        fpath = os.path.realpath(os.path.join(tenant_dir, fname))
+        if os.path.commonpath([tenant_dir, fpath]) != tenant_dir:
+            return jsonify({'success': False, 'error': 'Invalid storage path'}), 400
         with open(fpath, 'wb') as f_out:
             f_out.write(file_bytes)
 
-        return jsonify({'success': True, 'url': f"/static/uploads/products/{fname}"}), 200
+        return jsonify({'success': True, 'url': f"/static/uploads/products/{tid}/{fname}", 'storage_path': f"storage/{tid}/products/{fname}"}), 200
     except Exception as e:
         code, msg = translate_shield_error(e)
         return jsonify({'success': False, 'error': msg, 'message': msg}), code
@@ -67,7 +78,25 @@ def upload_product_image():
 
 @ready_products_bp.route('/static/uploads/products/<path:filename>', methods=['GET'])
 def serve_product_upload(filename):
-    return send_from_directory(UPLOAD_ABS_DIR, filename)
+    norm = str(filename or '').replace('\\', '/').lstrip('/')
+    parts = [p for p in norm.split('/') if p]
+    if not parts or '..' in parts or '\x00' in norm:
+        return jsonify({'success': False, 'error': 'Invalid file path'}), 400
+    auth_hdr = (request.headers.get('Authorization') or '').strip()
+    auth_user = resolve_request_user(request) if auth_hdr.startswith('Bearer ') else None
+    if auth_hdr.startswith('Bearer ') and not auth_user:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+    if len(parts) == 2 and is_valid_tenant_id(parts[0]):
+        req_tid, leaf = parts[0], parts[1]
+        if auth_user and auth_user.get('tenant_id') != req_tid:
+            return jsonify({'success': False, 'error': 'Cross-tenant media access denied'}), 403
+        tdir = os.path.realpath(os.path.join(STORAGE_ROOT_DIR, req_tid, 'products'))
+        if os.path.commonpath([STORAGE_ROOT_DIR, tdir]) != STORAGE_ROOT_DIR or not os.path.isdir(tdir):
+            return jsonify({'success': False, 'error': 'Media not found'}), 404
+        return send_from_directory(tdir, leaf)
+    if auth_user and auth_user.get('tenant_id') != DEFAULT_TENANT_ID:
+        return jsonify({'success': False, 'error': 'Media not found'}), 404
+    return send_from_directory(LEGACY_UPLOAD_DIR, parts[-1])
 
 
 @ready_products_bp.route('/api/inventory/ready-products', methods=['POST'])
