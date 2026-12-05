@@ -1,3 +1,4 @@
+const _safeMediaUrl = (u, fb = '') => { const s = String(u || '').trim(); return (/^(https?:\/\/|\/|static\/|logo\.svg$|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(s) ? s : fb); };
 // dress_card.js - Little Princesses ERP Royal Garment & Sizing Card Engine Facade
 // Architecture Standard: Rule 3 & Rule 5 (Strict Backward Compatibility Facade)
 
@@ -73,7 +74,7 @@ function updateDressCardDOM(d) {
   const logoFallback = document.getElementById('brandLogoFallback');
   if (logoImg && logoFallback) {
     const lUrl = (!brand.logo_url || brand.logo_url === 'logo.png') ? 'logo.svg' : brand.logo_url;
-    logoImg.src = lUrl;
+    logoImg.src = _safeMediaUrl(lUrl, 'logo.svg');
     logoImg.style.display = 'block';
     logoFallback.style.display = 'none';
     logoImg.onerror = () => { logoImg.style.display = 'none'; logoFallback.style.display = 'block'; };
@@ -84,7 +85,8 @@ function updateDressCardDOM(d) {
   const cWrap = document.getElementById('comfortBadgesWrap');
   if (cBadges && cWrap) {
     const list = d.comfort_profile || ['بطانة قطن ناعم 100% لبشرة الأميرة', 'سحاب مخفي آمن'];
-    cBadges.innerHTML = list.map(b => `<span class="badge-pill">✨ ${b}</span>`).join('');
+    cBadges.textContent = '';
+    list.forEach(b => { const sp = document.createElement('span'); sp.className = 'badge-pill'; sp.textContent = `✨ ${String(b ?? '')}`; cBadges.appendChild(sp); });
     cWrap.style.display = list.length ? 'flex' : 'none';
   }
 
@@ -109,7 +111,8 @@ function updateDressCardDOM(d) {
       rtwCareBox.style.display = 'block';
       const rtwList = document.getElementById('rtwCareList');
       if (rtwList && d.care_instructions && d.care_instructions.length) {
-        rtwList.innerHTML = d.care_instructions.map(c => `<li>• ${c}</li>`).join('');
+        rtwList.textContent = '';
+        d.care_instructions.forEach(c => { const li = document.createElement('li'); li.textContent = `• ${String(c ?? '')}`; rtwList.appendChild(li); });
       }
     }
     if (measCardTitle) measCardTitle.textContent = 'المواصفات والضمان الملكي للفستان الجاهز ✨';
@@ -163,7 +166,7 @@ function updateDressCardDOM(d) {
   const fbEl = document.getElementById('dressPhotoFallback');
   if (imgEl && fbEl) {
     if (d.product_image && d.product_image.trim()) {
-      imgEl.src = d.product_image;
+      const safeImg = _safeMediaUrl(d.product_image, ''); if (safeImg) imgEl.src = safeImg;
       imgEl.style.display = 'block';
       fbEl.style.display = 'none';
     } else {

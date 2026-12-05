@@ -3,7 +3,7 @@
 # Architectural Standards: Strictly <= 220 lines per file
 
 from flask import Blueprint, request, jsonify, g
-from route_helpers import json_list_call, json_write_call
+from route_helpers import json_list_call, json_write_call, safe_error_response
 from security import (
     require_marketing_roles, MARKETING_READ_ROLES, MARKETING_WRITE_ROLES,
     MARKETING_WEIGHT_EDIT_ROLES, ROLE_ADMIN, ROLE_DATA_ENTRY,
@@ -32,7 +32,7 @@ def ai_analysis():
         scores = calculate_content_scores()
         return jsonify({'success': True, 'data': scores, 'count': len(scores)}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+        return safe_error_response(e, extra={'data': []})
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/insights', methods=['GET'])
@@ -44,7 +44,7 @@ def ai_insights():
         items = get_ai_insights(sample_text=text)
         return jsonify({'success': True, 'insights': items, 'count': len(items)}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'insights': []}), 400
+        return safe_error_response(e, extra={'insights': []})
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/action', methods=['POST'])
@@ -56,10 +56,9 @@ def ai_action():
         res = execute_ai_action(data)
         return jsonify({'success': True, **res}), 200
     except ValueError as e:
-        code = 404 if 'not found' in str(e).lower() else 400
-        return jsonify({'success': False, 'error': str(e)}), code
+        return safe_error_response(e)
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return safe_error_response(e)
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/weights', methods=['GET'])
@@ -70,7 +69,7 @@ def get_weights():
         res = list_weights()
         return jsonify({'success': True, 'data': res['items'], 'weights': res['map']}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'weights': {}}), 400
+        return safe_error_response(e, extra={'weights': {}})
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/weights', methods=['PUT'])
@@ -87,7 +86,7 @@ def nlp_comments():
         res = get_nlp_comments()
         return jsonify({'success': True, **res}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': [], 'summary': {}}), 400
+        return safe_error_response(e, extra={'data': [], 'summary': {}})
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/intent-conversations', methods=['GET'])
@@ -114,7 +113,7 @@ def daily_brief():
     try:
         return jsonify({'success': True, **get_daily_brief()}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'brief': {}, 'trends': {}}), 400
+        return safe_error_response(e, extra={'brief': {}, 'trends': {}})
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/recommendations', methods=['GET'])
@@ -130,7 +129,7 @@ def post_approve_rec(rec_id):
         row = approve_recommendation(rec_id)
         return jsonify({'success': True, 'data': row, 'message': 'تم اعتماد التوصية بنجاح'}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+        return safe_error_response(e)
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/chat', methods=['POST'])
@@ -147,7 +146,7 @@ def executive_kpis():
         tf = request.args.get('timeframe', '30d')
         return jsonify({'success': True, 'kpis': get_executive_kpis(tf)}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'kpis': {}}), 400
+        return safe_error_response(e, extra={'kpis': {}})
 
 
 @marketing_ai_bp.route('/api/v1/marketing/funnel', methods=['GET'])
@@ -168,7 +167,7 @@ def customer_intelligence():
     try:
         return jsonify({'success': True, 'segments': get_customer_intelligence()}), 200
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'segments': {}}), 400
+        return safe_error_response(e, extra={'segments': {}})
 
 
 @marketing_ai_bp.route('/api/v1/marketing/permissions', methods=['GET'])
@@ -186,7 +185,8 @@ def marketing_permissions():
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def export_report():
     data = request.get_json(silent=True) or {}
-    fmt = str(data.get('format') or 'excel').strip()
+    raw_fmt = str(data.get('format') or 'excel').strip().lower()
+    fmt = raw_fmt if raw_fmt in ('excel', 'csv', 'pdf', 'json') else 'excel'
     return jsonify({
         'success': True,
         'format': fmt,

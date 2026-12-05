@@ -81,6 +81,8 @@ def create_app():
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'DENY'
         response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response.headers['Permissions-Policy'] = 'geolocation=(), microphone=(), camera=()'
+        response.headers['Content-Security-Policy'] = "default-src 'none'; frame-ancestors 'none'"
         if getattr(g, 'correlation_id', None):
             response.headers['X-Correlation-ID'] = g.correlation_id
         response.headers.pop('X-Powered-By', None)
@@ -115,6 +117,11 @@ def create_app():
         code = getattr(e, 'code', 500) or 500
         desc = getattr(e, 'description', str(e))
         return jsonify({'success': False, 'error': desc, 'message': desc, 'status': code}), code
+
+    @flask_app.errorhandler(413)
+    def handle_payload_too_large(e):
+        msg = 'حجم الملف أو الطلب يتجاوز الحد الأقصى المسموح به'
+        return jsonify({'success': False, 'error': msg, 'message': msg}), 413
 
     @flask_app.errorhandler(404)
     def handle_not_found(e):

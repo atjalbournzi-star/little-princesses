@@ -58,11 +58,23 @@ def create_app() -> Flask:
 
     @flask_app.after_request
     def _headers(response):
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response.headers['Content-Security-Policy'] = "default-src 'none'; frame-ancestors 'none'"
+        response.headers.pop('X-Powered-By', None)
         if getattr(g, 'correlation_id', None):
             response.headers['X-Correlation-ID'] = g.correlation_id
         return response
+
+    @flask_app.errorhandler(413)
+    def _too_large(_e):
+        return jsonify({'success': False, 'error': '\u062d\u062c\u0645 \u0627\u0644\u0637\u0644\u0628 \u064a\u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u062d\u062f \u0627\u0644\u0645\u0633\u0645\u0648\u062d (5MB)'}), 413
+
+    @flask_app.errorhandler(500)
+    def _internal(_e):
+        return jsonify({'success': False, 'error': '\u062d\u062f\u062b \u062e\u0637\u0623 \u062f\u0627\u062e\u0644\u064a \u0641\u064a \u062e\u062f\u0645\u0629 \u0627\u0644\u062a\u0633\u0648\u064a\u0642 \u0648\u0627\u0644\u0646\u0645\u0648'}), 500
 
     @flask_app.route('/', methods=['GET'])
     def root():

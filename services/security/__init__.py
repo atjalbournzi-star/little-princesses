@@ -44,8 +44,9 @@ from .rbac import (
     ROLES_OPS,
 )
 from .idempotency import idempotent_op
-from .input_validator import validate_phone, normalize_digits
+from .input_validator import validate_phone, normalize_digits, sanitize_spreadsheet_cell, sanitize_spreadsheet_row
 from .cash_guard import assert_sufficient_cash_balance
+from .rate_limiter import check_login_rate_limit, record_login_failure, reset_login_rate_limit, clear_all_rate_limits
 
 __all__ = [
     "FiscalPeriodLockedError",
@@ -81,5 +82,11 @@ __all__ = [
     "idempotent_op",
     "validate_phone",
     "normalize_digits",
+    "sanitize_spreadsheet_cell",
+    "sanitize_spreadsheet_row",
     "assert_sufficient_cash_balance",
+    "check_login_rate_limit",
+    "record_login_failure",
+    "reset_login_rate_limit",
+    "clear_all_rate_limits",
 ]

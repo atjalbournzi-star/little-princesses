@@ -34,7 +34,7 @@ PUBLIC_API_PATHS = {
     '/api/auth/.well-known/jwks.json',
     '/api/v1/openapi.json',
 }
-PUBLIC_API_PREFIXES = ('/api/v1/media/',)
+PUBLIC_API_PREFIXES = ()  # Wave 11A: /api/v1/media/ requires authenticated tenant JWT
 LEGACY_DECOMMISSIONED_PATHS = ('/api/gas', '/save')
 
 _ALL_STAFF = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY)

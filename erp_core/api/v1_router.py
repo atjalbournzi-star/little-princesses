@@ -3,8 +3,8 @@
 # Architectural Standards: Strictly <= 220 lines per file
 
 import os
-from flask import Blueprint, jsonify, request, send_from_directory, current_app
-from erp_core.shared.object_storage import get_media_root_dir
+from flask import Blueprint, g, jsonify, request, send_from_directory, current_app
+from erp_core.shared.object_storage import get_media_root_dir, resolve_safe_local_path
 from .openapi_spec import build_openapi_31_spec
 
 BLUEPRINT_DOMAIN_MAP = {
@@ -49,10 +49,18 @@ def v1_openapi_json():
 
 @v1_meta_bp.route('/api/v1/media/<path:storage_key>', methods=['GET'])
 def serve_local_media(storage_key):
-    root = get_media_root_dir()
-    if not os.path.isdir(root):
+    tid = str(getattr(g, 'tenant_id', None) or '').strip()
+    if not tid:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+    try:
+        full_path = resolve_safe_local_path(storage_key, expected_tenant_id=tid)
+    except PermissionError:
+        return jsonify({'success': False, 'error': 'Cross-tenant media access denied'}), 403
+    except ValueError:
+        return jsonify({'success': False, 'error': 'Invalid media storage key'}), 400
+    if not os.path.isfile(full_path):
         return jsonify({'success': False, 'error': 'Media file not found'}), 404
-    return send_from_directory(root, storage_key)
+    return send_from_directory(os.path.dirname(full_path), os.path.basename(full_path))
 
 
 def _build_v1_rule_path(rule_str: str, domain: str) -> str:

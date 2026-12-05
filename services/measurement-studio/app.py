@@ -47,11 +47,23 @@ def create_app() -> Flask:
 
     @flask_app.after_request
     def _headers(response):
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response.headers['Content-Security-Policy'] = "default-src 'none'; frame-ancestors 'none'"
+        response.headers.pop('X-Powered-By', None)
         if getattr(g, 'correlation_id', None):
             response.headers['X-Correlation-ID'] = g.correlation_id
         return response
+
+    @flask_app.errorhandler(413)
+    def _too_large(_e):
+        return jsonify({'success': False, 'error': 'حجم الملف يتجاوز الحد المسموح (10MB)'}), 413
+
+    @flask_app.errorhandler(500)
+    def _internal(_e):
+        return jsonify({'success': False, 'error': 'حدث خطأ داخلي في خدمة استوديو المقاسات'}), 500
 
     @flask_app.route('/', methods=['GET'])
     def root():

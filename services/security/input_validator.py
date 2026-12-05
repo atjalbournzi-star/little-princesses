@@ -48,3 +48,23 @@ def validate_phone(val, required: bool = False) -> str:
     if not _PHONE_RE.fullmatch(cleaned):
         raise ValueError(INVALID_PHONE_MSG)
     return cleaned
+
+_FORMULA_PREFIXES = ('=', '+', '-', '@', '\t', '\r')
+
+
+def sanitize_spreadsheet_cell(val):
+    """Prevents CSV/Excel Formula Injection (CWE-1236) by neutralizing dangerous leading chars."""
+    if val is None or isinstance(val, (int, float, bool)):
+        return val
+    text = str(val)
+    stripped = text.lstrip(' ')
+    if stripped and stripped[0] in _FORMULA_PREFIXES:
+        return "'" + text
+    return text
+
+
+def sanitize_spreadsheet_row(row):
+    """Applies Formula Injection neutralization to every cell in a dict or sequence row."""
+    if isinstance(row, dict):
+        return {k: sanitize_spreadsheet_cell(v) for k, v in row.items()}
+    return [sanitize_spreadsheet_cell(v) for v in row]
