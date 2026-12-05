@@ -14,6 +14,9 @@ from .pg_sequences import get_next_sequence_number
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .pg_audit import log_audit_event, resolve_active_user_id
 from services.security import assert_period_open
+from services.contracts_loader import (
+    CHEQUE_RECEIVED, CHEQUE_DEPOSITED, CHEQUE_CLEARED, CHEQUE_BOUNCED,
+)
 
 
 def _resolve_chq_account(cur, code, category):
@@ -88,12 +91,12 @@ def receive_cheque_atomic(payload):
             "INSERT INTO public.cheques "
             "(id, cheque_no, cheque_number, drawer_name, bank_name, customer_id, counter_account_id, "
             "currency, exchange_rate, amount, base_amount, issue_date, due_date, status, receive_jv_id, notes, created_by) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Received', %s, %s, %s);",
-            (chq_no, chq_no, chq_num, drawer, bank_name, cust_id, counter_acc, curr, rate, amt, base_amt, issue_dt, due_dt, jv_id, notes, user_id),
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);",
+            (chq_no, chq_no, chq_num, drawer, bank_name, cust_id, counter_acc, curr, rate, amt, base_amt, issue_dt, due_dt, CHEQUE_RECEIVED, jv_id, notes, user_id),
         )
         refresh_chart_balances_atomic(cur)
-        log_audit_event("cheques", chq_no, "INSERT", new_values={"status": "Received", "amount": str(amt), "jv": jv_no}, user_id=user_id, document_no=chq_no, details=desc, cur=cur)
-        return {"success": True, "id": chq_no, "cheque_no": chq_no, "status": "Received", "journal_entry_no": jv_no, "base_amount": float(base_amt)}
+        log_audit_event("cheques", chq_no, "INSERT", new_values={"status": CHEQUE_RECEIVED, "amount": str(amt), "jv": jv_no}, user_id=user_id, document_no=chq_no, details=desc, cur=cur)
+        return {"success": True, "id": chq_no, "cheque_no": chq_no, "status": CHEQUE_RECEIVED, "journal_entry_no": jv_no, "base_amount": float(base_amt)}
 
 
 def deposit_cheque_atomic(payload):
@@ -111,8 +114,8 @@ def deposit_cheque_atomic(payload):
         chq = cur.fetchone()
         if not chq:
             raise ValueError(f"الشيك ({ref}) غير موجود")
-        if chq["status"] != "Received":
-            raise ValueError(f"لا يمكن إيداع الشيك ({chq['cheque_no']}) لأن حالته الحالية ({chq['status']}) وليست Received")
+        if chq["status"] != CHEQUE_RECEIVED:
+            raise ValueError(f"لا يمكن إيداع الشيك ({chq['cheque_no']}) لأن حالته الحالية ({chq['status']}) وليست {CHEQUE_RECEIVED}")
 
         bank_acc = resolve_leaf_account(cur, resolve_account_id(cur, raw_bank, currency=chq["currency"]) if raw_bank else resolve_bank_account_by_currency(cur, chq["currency"]), chq["currency"])
         hand_acc = _resolve_chq_account(cur, "103.01", "Cheques_On_Hand")
@@ -121,10 +124,10 @@ def deposit_cheque_atomic(payload):
         desc = f"إيداع شيك برسم التحصيل {chq['cheque_no']} (ورقي {chq['cheque_number']})"
         jv_id, jv_no = _post_cheque_jv(cur, dep_dt, desc, coll_acc, hand_acc, amt, base_amt, chq["currency"], rate, chq["id"], desc, user_id)
 
-        cur.execute("UPDATE public.cheques SET status = 'Deposited', bank_account_id = %s, deposit_date = %s, deposit_jv_id = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (bank_acc, dep_dt, jv_id, chq["id"]))
+        cur.execute("UPDATE public.cheques SET status = %s, bank_account_id = %s, deposit_date = %s, deposit_jv_id = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (CHEQUE_DEPOSITED, bank_acc, dep_dt, jv_id, chq["id"]))
         refresh_chart_balances_atomic(cur)
-        log_audit_event("cheques", chq["id"], "DEPOSIT", old_values={"status": "Received"}, new_values={"status": "Deposited", "bank_account_id": bank_acc, "jv": jv_no}, user_id=user_id, document_no=chq["cheque_no"], details=desc, cur=cur)
-        return {"success": True, "id": chq["id"], "cheque_no": chq["cheque_no"], "status": "Deposited", "bank_account_id": bank_acc, "journal_entry_no": jv_no}
+        log_audit_event("cheques", chq["id"], "DEPOSIT", old_values={"status": CHEQUE_RECEIVED}, new_values={"status": CHEQUE_DEPOSITED, "bank_account_id": bank_acc, "jv": jv_no}, user_id=user_id, document_no=chq["cheque_no"], details=desc, cur=cur)
+        return {"success": True, "id": chq["id"], "cheque_no": chq["cheque_no"], "status": CHEQUE_DEPOSITED, "bank_account_id": bank_acc, "journal_entry_no": jv_no}
 
 
 def clear_cheque_atomic(payload):
@@ -141,7 +144,7 @@ def clear_cheque_atomic(payload):
         chq = cur.fetchone()
         if not chq:
             raise ValueError(f"الشيك ({ref}) غير موجود")
-        if chq["status"] != "Deposited":
+        if chq["status"] != CHEQUE_DEPOSITED:
             raise ValueError(f"لا يمكن تحصيل الشيك ({chq['cheque_no']}) قبل إيداعه بالبنك (الحالة الحالية: {chq['status']})")
 
         bank_acc = chq.get("bank_account_id") or resolve_bank_account_by_currency(cur, chq["currency"])
@@ -150,10 +153,10 @@ def clear_cheque_atomic(payload):
         desc = f"تحصيل شيك {chq['cheque_no']} (ورقي {chq['cheque_number']}) بحساب البنك"
         jv_id, jv_no = _post_cheque_jv(cur, clr_dt, desc, bank_acc, coll_acc, amt, base_amt, chq["currency"], rate, chq["id"], desc, user_id)
 
-        cur.execute("UPDATE public.cheques SET status = 'Cleared', cleared_date = %s, final_jv_id = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (clr_dt, jv_id, chq["id"]))
+        cur.execute("UPDATE public.cheques SET status = %s, cleared_date = %s, final_jv_id = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (CHEQUE_CLEARED, clr_dt, jv_id, chq["id"]))
         refresh_chart_balances_atomic(cur)
-        log_audit_event("cheques", chq["id"], "CLEAR", old_values={"status": "Deposited"}, new_values={"status": "Cleared", "jv": jv_no}, user_id=user_id, document_no=chq["cheque_no"], details=desc, cur=cur)
-        return {"success": True, "id": chq["id"], "cheque_no": chq["cheque_no"], "status": "Cleared", "journal_entry_id": jv_id, "journal_entry_no": jv_no}
+        log_audit_event("cheques", chq["id"], "CLEAR", old_values={"status": CHEQUE_DEPOSITED}, new_values={"status": CHEQUE_CLEARED, "jv": jv_no}, user_id=user_id, document_no=chq["cheque_no"], details=desc, cur=cur)
+        return {"success": True, "id": chq["id"], "cheque_no": chq["cheque_no"], "status": CHEQUE_CLEARED, "journal_entry_id": jv_id, "journal_entry_no": jv_no}
 
 
 def bounce_cheque_atomic(payload):
@@ -171,10 +174,10 @@ def bounce_cheque_atomic(payload):
         chq = cur.fetchone()
         if not chq:
             raise ValueError(f"الشيك ({ref}) غير موجود")
-        if chq["status"] not in ("Received", "Deposited"):
+        if chq["status"] not in (CHEQUE_RECEIVED, CHEQUE_DEPOSITED):
             raise ValueError(f"لا يمكن تسجيل ارتداد للشيك ({chq['cheque_no']}) لأن حالته نهائية ({chq['status']})")
 
-        src_acc = _resolve_chq_account(cur, "103.02", "Cheques_Under_Collection") if chq["status"] == "Deposited" else _resolve_chq_account(cur, "103.01", "Cheques_On_Hand")
+        src_acc = _resolve_chq_account(cur, "103.02", "Cheques_Under_Collection") if chq["status"] == CHEQUE_DEPOSITED else _resolve_chq_account(cur, "103.01", "Cheques_On_Hand")
         counter_acc = chq["counter_account_id"]
         amt, base_amt, rate = to_dec(chq["amount"]), to_dec(chq["base_amount"]), to_dec(chq["exchange_rate"], DEC_6)
         desc = f"ارتداد شيك مرفوض {chq['cheque_no']} (ورقي {chq['cheque_number']}): {reason}"
@@ -184,7 +187,7 @@ def bounce_cheque_atomic(payload):
         if chq.get("customer_id") and counter_acc == ar_acc:
             cur.execute("UPDATE public.customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_amt, chq["customer_id"]))
 
-        cur.execute("UPDATE public.cheques SET status = 'Bounced', bounced_date = %s, bounce_reason = %s, final_jv_id = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (bnc_dt, reason, jv_id, chq["id"]))
+        cur.execute("UPDATE public.cheques SET status = %s, bounced_date = %s, bounce_reason = %s, final_jv_id = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (CHEQUE_BOUNCED, bnc_dt, reason, jv_id, chq["id"]))
         refresh_chart_balances_atomic(cur)
-        log_audit_event("cheques", chq["id"], "BOUNCE", old_values={"status": chq["status"]}, new_values={"status": "Bounced", "reason": reason, "jv": jv_no}, user_id=user_id, document_no=chq["cheque_no"], details=desc, cur=cur)
-        return {"success": True, "id": chq["id"], "cheque_no": chq["cheque_no"], "status": "Bounced", "journal_entry_no": jv_no}
+        log_audit_event("cheques", chq["id"], "BOUNCE", old_values={"status": chq["status"]}, new_values={"status": CHEQUE_BOUNCED, "reason": reason, "jv": jv_no}, user_id=user_id, document_no=chq["cheque_no"], details=desc, cur=cur)
+        return {"success": True, "id": chq["id"], "cheque_no": chq["cheque_no"], "status": CHEQUE_BOUNCED, "journal_entry_no": jv_no}

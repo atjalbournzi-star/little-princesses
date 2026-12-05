@@ -8,7 +8,7 @@ from .decimal_math import DEC_0, to_dec, allocate_exact
 from .account_resolver import resolve_leaf_account
 from .pg_financial_reports import get_trial_balance_pg
 
-from services.contracts_loader import get_erp_contracts
+from services.contracts_loader import get_erp_contracts, VAT_CATEGORIES, VAT_STANDARD, VAT_EXEMPT
 
 _VAT_CONTRACT = get_erp_contracts()["vat"]
 STANDARD_VAT_RATE = Decimal(str(_VAT_CONTRACT["standard_rate"]))
@@ -21,23 +21,23 @@ def normalize_vat_spec(raw_cat=None, raw_rate=None):
     if cat_key:
         cat = _CAT_ALIASES.get(cat_key)
         if not cat:
-            raise ValueError(f"فئة ضريبة القيمة المضافة غير صالحة: {raw_cat} (المقبول: STANDARD, EXEMPT, ZERO_RATED)")
-        if cat == "STANDARD":
+            raise ValueError(f"فئة ضريبة القيمة المضافة غير صالحة: {raw_cat} (المقبول: {', '.join(VAT_CATEGORIES)})")
+        if cat == VAT_STANDARD:
             if raw_rate not in (None, ""):
                 r = to_dec(raw_rate)
                 r = to_dec(r / Decimal("100")) if r > Decimal("1.0000") else r
                 if r <= DEC_0 or r > Decimal("1.0000"):
                     raise ValueError(f"نسبة الضريبة القياسية غير صالحة: {raw_rate}")
-                return "STANDARD", r
-            return "STANDARD", STANDARD_VAT_RATE
+                return VAT_STANDARD, r
+            return VAT_STANDARD, STANDARD_VAT_RATE
         return cat, DEC_0
     if raw_rate not in (None, ""):
         r = to_dec(raw_rate)
         r = to_dec(r / Decimal("100")) if r > Decimal("1.0000") else r
         if r < DEC_0 or r > Decimal("1.0000"):
             raise ValueError(f"نسبة الضريبة غير صالحة: {raw_rate}")
-        return ("STANDARD", r) if r > DEC_0 else ("EXEMPT", DEC_0)
-    return "EXEMPT", DEC_0
+        return (VAT_STANDARD, r) if r > DEC_0 else (VAT_EXEMPT, DEC_0)
+    return VAT_EXEMPT, DEC_0
 
 
 def apply_vat_to_lines(items, invoice_discount=DEC_0, price_key="total_price", out_prefix=""):
@@ -97,8 +97,8 @@ def get_vat_return_report_pg(params=None):
     p = params or {}
     start_date = clean_str(p.get("start_date")) or "2026-01-01"
     end_date = clean_str(p.get("end_date")) or "2026-12-31"
-    sales_boxes = {k: {"taxable_base": DEC_0, "vat_amount": DEC_0} for k in ("STANDARD", "ZERO_RATED", "EXEMPT")}
-    pur_boxes = {k: {"taxable_base": DEC_0, "vat_amount": DEC_0} for k in ("STANDARD", "ZERO_RATED", "EXEMPT")}
+    sales_boxes = {k: {"taxable_base": DEC_0, "vat_amount": DEC_0} for k in VAT_CATEGORIES}
+    pur_boxes = {k: {"taxable_base": DEC_0, "vat_amount": DEC_0} for k in VAT_CATEGORIES}
 
     with get_db_cursor(commit=False) as cur:
         cur.execute(
@@ -115,7 +115,7 @@ def get_vat_return_report_pg(params=None):
             (start_date, end_date),
         )
         for r in cur.fetchall():
-            cat = r["tax_category"] if r["tax_category"] in sales_boxes else "EXEMPT"
+            cat = r["tax_category"] if r["tax_category"] in sales_boxes else VAT_EXEMPT
             sales_boxes[cat]["taxable_base"] = to_dec(sales_boxes[cat]["taxable_base"] + to_dec(r["base_amt"]))
             sales_boxes[cat]["vat_amount"] = to_dec(sales_boxes[cat]["vat_amount"] + to_dec(r["vat_amt"]))
 
@@ -134,7 +134,7 @@ def get_vat_return_report_pg(params=None):
         )
         sales_ret_vat = DEC_0
         for r in cur.fetchall():
-            cat = r["tax_category"] if r["tax_category"] in sales_boxes else "EXEMPT"
+            cat = r["tax_category"] if r["tax_category"] in sales_boxes else VAT_EXEMPT
             sales_boxes[cat]["taxable_base"] = to_dec(sales_boxes[cat]["taxable_base"] - to_dec(r["ret_base"]))
             sales_boxes[cat]["vat_amount"] = to_dec(sales_boxes[cat]["vat_amount"] - to_dec(r["ret_vat"]))
             sales_ret_vat = to_dec(sales_ret_vat + to_dec(r["ret_vat"]))
@@ -153,7 +153,7 @@ def get_vat_return_report_pg(params=None):
             (start_date, end_date),
         )
         for r in cur.fetchall():
-            cat = r["tax_category"] if r["tax_category"] in pur_boxes else "EXEMPT"
+            cat = r["tax_category"] if r["tax_category"] in pur_boxes else VAT_EXEMPT
             pur_boxes[cat]["taxable_base"] = to_dec(pur_boxes[cat]["taxable_base"] + to_dec(r["base_amt"]))
             pur_boxes[cat]["vat_amount"] = to_dec(pur_boxes[cat]["vat_amount"] + to_dec(r["vat_amt"]))
 

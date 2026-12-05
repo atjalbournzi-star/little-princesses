@@ -4,6 +4,10 @@ import sqlite3
 import threading
 from werkzeug.security import generate_password_hash, check_password_hash
 from domains.system.db_connection import get_db
+from services.contracts_loader import (
+    ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY,
+)
+from services.security.rbac import normalize_role
 import pg_service
 
 _LEGACY_SALT = "little_princesses_erp_salt_2026"
@@ -37,20 +41,20 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return hmac.compare_digest(_legacy_sha256(str(password)), h.lower())
     return False
 
+
 ROLE_MAP = {
-    'admin': 'المدير العام',
-    'accountant': 'محاسب',
-    'workshop_manager': 'مدير ورشة',
-    'data_entry': 'مدخل بيانات',
-    'المدير العام': 'admin',
-    'محاسب': 'accountant',
-    'مديرة الورشة': 'workshop_manager',
-    'مدير ورشة': 'workshop_manager',
-    'كاشير ومبيعات': 'data_entry',
-    'مدخل بيانات': 'data_entry'
+    ROLE_ADMIN: 'المدير العام',
+    ROLE_ACCOUNTANT: 'محاسب',
+    ROLE_WORKSHOP_MANAGER: 'مدير ورشة',
+    ROLE_DATA_ENTRY: 'مدخل بيانات',
+    'المدير العام': ROLE_ADMIN,
+    'محاسب': ROLE_ACCOUNTANT,
+    'مديرة الورشة': ROLE_WORKSHOP_MANAGER,
+    'مدير ورشة': ROLE_WORKSHOP_MANAGER,
+    'كاشير ومبيعات': ROLE_DATA_ENTRY,
+    'مدخل بيانات': ROLE_DATA_ENTRY,
 }
 
-from services.security.rbac import normalize_role
 
 def init_users_db(conn=None):
     close_at_end = False
@@ -59,12 +63,12 @@ def init_users_db(conn=None):
         conn.row_factory = sqlite3.Row
         close_at_end = True
     c = conn.cursor()
-    c.execute('''
+    c.execute(f'''
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT 'data_entry',
+            role TEXT NOT NULL DEFAULT '{ROLE_DATA_ENTRY}',
             full_name TEXT DEFAULT '',
             is_active INTEGER DEFAULT 1,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -89,15 +93,16 @@ def init_users_db(conn=None):
     c.execute("SELECT COUNT(*) FROM users")
     if c.fetchone()[0] == 0:
         initial_users = [
-            ('admin', hash_password('admin'), 'admin', 'المدير العام 👑', 1),
-            ('accountant', hash_password('1234'), 'accountant', 'أحمد المحاسب 💼', 1),
-            ('workshop', hash_password('1234'), 'workshop_manager', 'سارة مديرة الورشة ✂️', 1),
-            ('cashier', hash_password('1234'), 'data_entry', 'فاطمة مدخلة البيانات 📝', 1)
+            ('admin', hash_password('admin'), ROLE_ADMIN, 'المدير العام 👑', 1),
+            ('accountant', hash_password('1234'), ROLE_ACCOUNTANT, 'أحمد المحاسب 💼', 1),
+            ('workshop', hash_password('1234'), ROLE_WORKSHOP_MANAGER, 'سارة مديرة الورشة ✂️', 1),
+            ('cashier', hash_password('1234'), ROLE_DATA_ENTRY, 'فاطمة مدخلة البيانات 📝', 1),
         ]
         c.executemany("INSERT OR IGNORE INTO users (username, password_hash, role, full_name, is_active) VALUES (?, ?, ?, ?, ?)", initial_users)
     conn.commit()
     if close_at_end:
         conn.close()
+
 
 def sync_users_to_gas_async():
     """مزامنة المستخدمين مباشرة مع PostgreSQL بدلاً من Google Sheets"""

@@ -31,3 +31,25 @@ def get_vat_category_values():
 
 def get_cheque_statuses():
     return tuple(get_erp_contracts().get("cheque_statuses") or ())
+
+
+_ROLES = get_contract_roles()
+ROLE_ADMIN = _ROLES["ADMIN"]
+ROLE_ACCOUNTANT = _ROLES["ACCOUNTANT"]
+ROLE_WORKSHOP_MANAGER = _ROLES["WORKSHOP_MANAGER"]
+ROLE_DATA_ENTRY = _ROLES["DATA_ENTRY"]
+ROLE_SALES_REP = _ROLES["SALES_REP"]
+ROLE_TAILOR = _ROLES["TAILOR"]
+
+VAT_CATEGORIES = get_vat_category_values()
+_VAT_MAP = {c: c for c in VAT_CATEGORIES}
+VAT_EXEMPT = _VAT_MAP["EXEMPT"]
+VAT_STANDARD = _VAT_MAP["STANDARD"]
+VAT_ZERO_RATED = _VAT_MAP["ZERO_RATED"]
+
+CHEQUE_STATUSES = get_cheque_statuses()
+_CHQ_MAP = {s: s for s in CHEQUE_STATUSES}
+CHEQUE_RECEIVED = _CHQ_MAP["Received"]
+CHEQUE_DEPOSITED = _CHQ_MAP["Deposited"]
+CHEQUE_CLEARED = _CHQ_MAP["Cleared"]
+CHEQUE_BOUNCED = _CHQ_MAP["Bounced"]

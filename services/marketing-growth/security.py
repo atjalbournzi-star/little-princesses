@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+from pathlib import Path
 import threading
 import time
 import urllib.request
@@ -20,27 +21,37 @@ _JWKS_LOCK = threading.RLock()
 _JWKS_CACHE = {'keys': {}, 'fetched_at': 0.0}
 _JWKS_TTL_SECONDS = 300.0
 
+_CONTRACTS_FILE = Path(os.environ.get('ERP_CONTRACTS_PATH') or (Path(__file__).resolve().parents[2] / 'shared' / 'contracts' / 'erp_contracts.json'))
+_CONTRACT_ROLES = json.loads(_CONTRACTS_FILE.read_text(encoding='utf-8'))['roles']
+ROLE_ADMIN = _CONTRACT_ROLES['ADMIN']
+ROLE_ACCOUNTANT = _CONTRACT_ROLES['ACCOUNTANT']
+ROLE_WORKSHOP_MANAGER = _CONTRACT_ROLES['WORKSHOP_MANAGER']
+ROLE_DATA_ENTRY = _CONTRACT_ROLES['DATA_ENTRY']
+ROLE_SALES_REP = _CONTRACT_ROLES['SALES_REP']
+ROLE_TAILOR = _CONTRACT_ROLES['TAILOR']
+
 ROLE_ALIASES = {
-    'admin': 'admin',
-    'المدير العام': 'admin',
-    'accountant': 'accountant',
-    'محاسب': 'accountant',
-    'workshop_manager': 'workshop_manager',
-    'مدير ورشة': 'workshop_manager',
-    'data_entry': 'data_entry',
-    'مدخل بيانات': 'data_entry',
-    'sales_rep': 'sales_rep',
-    'مندوب مبيعات': 'sales_rep',
-    'tailor': 'tailor',
-    'خياط': 'tailor',
+    ROLE_ADMIN: ROLE_ADMIN,
+    'المدير العام': ROLE_ADMIN,
+    ROLE_ACCOUNTANT: ROLE_ACCOUNTANT,
+    'محاسب': ROLE_ACCOUNTANT,
+    ROLE_WORKSHOP_MANAGER: ROLE_WORKSHOP_MANAGER,
+    'مدير ورشة': ROLE_WORKSHOP_MANAGER,
+    ROLE_DATA_ENTRY: ROLE_DATA_ENTRY,
+    'مدخل بيانات': ROLE_DATA_ENTRY,
+    ROLE_SALES_REP: ROLE_SALES_REP,
+    'مندوب مبيعات': ROLE_SALES_REP,
+    ROLE_TAILOR: ROLE_TAILOR,
+    'خياط': ROLE_TAILOR,
 }
 
-MARKETING_READ_ROLES = ('admin', 'accountant', 'workshop_manager', 'data_entry', 'sales_rep')
-MARKETING_WRITE_ROLES = ('admin', 'accountant', 'workshop_manager', 'data_entry', 'sales_rep')
+MARKETING_READ_ROLES = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP)
+MARKETING_WRITE_ROLES = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP)
+MARKETING_WEIGHT_EDIT_ROLES = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 
 
 def normalize_role(role_str: str) -> str:
-    return ROLE_ALIASES.get(str(role_str or '').strip(), 'data_entry')
+    return ROLE_ALIASES.get(str(role_str or '').strip(), ROLE_DATA_ENTRY)
 
 
 def _parse_jwks_keys(jwks_doc: dict) -> dict:
@@ -156,7 +167,7 @@ def require_marketing_roles(*allowed_roles):
                 'role': role,
                 'tenant_id': str(claims.get('tid') or g.tenant_id),
             }
-            if role != 'admin' and role not in allowed:
+            if role != ROLE_ADMIN and role not in allowed:
                 return jsonify({'success': False, 'error': f'Forbidden role for marketing-growth: {role}'}), 403
             return fn(*args, **kwargs)
         return wrapper

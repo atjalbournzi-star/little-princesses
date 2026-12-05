@@ -4,7 +4,10 @@
 
 from flask import Blueprint, request, jsonify
 from route_helpers import json_list_call, json_write_call, g
-from security import require_marketing_roles, MARKETING_READ_ROLES, MARKETING_WRITE_ROLES
+from security import (
+    require_marketing_roles, MARKETING_READ_ROLES, MARKETING_WRITE_ROLES,
+    MARKETING_WEIGHT_EDIT_ROLES, ROLE_ADMIN, ROLE_DATA_ENTRY,
+)
 from nlp_worker import calculate_content_scores, analyze_arabic_nlp_text
 from repository_analytics import (
     list_weights, update_weights, get_nlp_comments,
@@ -160,11 +163,11 @@ def customer_intelligence():
 @marketing_ai_bp.route('/api/v1/marketing/permissions', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def marketing_permissions():
-    role = (getattr(g, 'user', None) or {}).get('role', 'data_entry')
-    can_write = role in MARKETING_WRITE_ROLES or role == 'admin'
+    role = (getattr(g, 'user', None) or {}).get('role', ROLE_DATA_ENTRY)
+    can_write = role in MARKETING_WRITE_ROLES or role == ROLE_ADMIN
     return jsonify({
         'success': True,
-        'permissions': {'role': role, 'can_change_budget': can_write, 'can_edit_weights': role in ('admin', 'accountant', 'workshop_manager')},
+        'permissions': {'role': role, 'can_change_budget': can_write, 'can_edit_weights': role in MARKETING_WEIGHT_EDIT_ROLES},
     }), 200
 
 
