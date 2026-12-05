@@ -1,0 +1,78 @@
+# tests/audit/run_audit_suite.py
+# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (T1..T5 + 10 Recon + Radar)
+
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from services.pg.db_pool import get_db_cursor
+from services.pg.pg_integrity_radar import check_accounting_integrity
+from tests.audit.audit_helpers import snapshot_clean_state, restore_clean_state, assert_zero_pollution
+from tests.audit.test_precision_and_constraints import (
+    run_t1_precision_and_repeating_decimals,
+    run_t2_orphans_and_hard_delete_block,
+    run_t3_db_and_api_imbalance_break,
+)
+from tests.audit.test_acid_and_concurrency import (
+    run_t4_mid_posting_failure_rollback,
+    run_t5_concurrent_double_post_race,
+)
+
+
+def run_reconciliation_10(cur):
+    sql_text = (BASE_DIR / "sql" / "audit" / "reconciliation_queries.sql").read_text(encoding="utf-8")
+    blocks = [b.strip() for b in sql_text.split("-- === ") if b.strip() and not b.strip().startswith("-- sql/audit")]
+    assert len(blocks) == 10, f"Expected 10 reconciliation queries, got {len(blocks)}"
+    for blk in blocks:
+        cur.execute("\n".join(blk.splitlines()[1:]).strip())
+        row = dict(cur.fetchone())
+        for k, v in row.items():
+            if k in ("diff_yer", "diff_val", "violation_count") and float(v or 0) != 0.0:
+                raise AssertionError(f"Reconciliation mismatch in {blk.splitlines()[0]}: {row}")
+    return len(blocks)
+
+
+def main():
+    snap = snapshot_clean_state()
+    tests = [
+        ("T1_PRECISION_AND_REPEATING_DECIMALS", run_t1_precision_and_repeating_decimals),
+        ("T2_ORPHANS_AND_HARD_DELETE_BLOCK", run_t2_orphans_and_hard_delete_block),
+        ("T3_DB_AND_API_IMBALANCE_BREAK", run_t3_db_and_api_imbalance_break),
+        ("T4_MID_POSTING_FAILURE_ROLLBACK", run_t4_mid_posting_failure_rollback),
+        ("T5_CONCURRENT_DOUBLE_POST_RACE", run_t5_concurrent_double_post_race),
+    ]
+    lines = ["=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/) ==="]
+    passed = 0
+    try:
+        for name, fn in tests:
+            try:
+                detail = fn()
+                passed += 1
+                lines.append(f"  [PASS] {name} | {detail}")
+            except Exception as exc:
+                lines.append(f"  [FAIL] {name} | {type(exc).__name__}: {exc}")
+    finally:
+        restore_clean_state(snap)
+
+    with get_db_cursor(commit=False) as cur:
+        counts = assert_zero_pollution(cur, "Post-cleanup", expected_idem_count=len(snap["pre_idem_keys"]))
+        q_cnt = run_reconciliation_10(cur)
+    radar = check_accounting_integrity()
+    radar_ok = radar.get("overall_status") == "HEALTHY" and all(eq["diff"] == 0.0 for eq in radar.get("equations", []))
+    assert radar_ok, f"Integrity radar unhealthy: {radar}"
+
+    lines.append(f"  [PASS] RECONCILIATION_QUERIES | {q_cnt}/10 queries = 0.0 diff")
+    lines.append(f"  [PASS] INTEGRITY_RADAR | status={radar.get('overall_status')}, all_diffs=0.0")
+    lines.append(f"  [PASS] ZERO_POLLUTION_PROOF | ZERO_POLLUTION=True, counts_sum={sum(counts.values())}")
+    lines.append(f"\n=== AUDIT SUITE SUMMARY: {passed}/{len(tests)} PASS | ZERO_POLLUTION=True ===")
+    report = "\n".join(lines)
+    print(report)
+    if passed != len(tests):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

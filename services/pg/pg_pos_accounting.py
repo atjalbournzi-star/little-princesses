@@ -11,6 +11,7 @@ from .account_resolver import (
 from .pg_wip_accounting import resolve_cogs_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
+from .decimal_math import resolve_base_currency
 
 DEC_4 = Decimal('0.0001')
 
@@ -45,10 +46,11 @@ def post_pos_journal_entries(cur, ctx):
     base_bank = (paid_bank * rate).quantize(DEC_4, rounding=ROUND_HALF_UP)
     base_rem = (base_tot - base_cash - base_bank).quantize(DEC_4, rounding=ROUND_HALF_UP)
 
-    rev_acc = resolve_leaf_account(cur, resolve_sales_revenue_account(cur, 'ACC-401'), 'YER')
-    cash_acc = resolve_leaf_account(cur, ctx.get('cash_account_id') or resolve_cash_account_by_currency(cur, curr), 'YER')
-    bank_acc = resolve_leaf_account(cur, ctx.get('bank_account_id') or resolve_bank_account_by_currency(cur, curr), 'YER')
-    ar_acc = resolve_leaf_account(cur, resolve_receivables_account(cur, 'ACC-104'), 'YER')
+    base_curr = resolve_base_currency(cur)
+    rev_acc = resolve_leaf_account(cur, resolve_sales_revenue_account(cur), base_curr)
+    cash_acc = resolve_leaf_account(cur, ctx.get('cash_account_id') or resolve_cash_account_by_currency(cur, curr), curr)
+    bank_acc = resolve_leaf_account(cur, ctx.get('bank_account_id') or resolve_bank_account_by_currency(cur, curr), curr)
+    ar_acc = resolve_leaf_account(cur, resolve_receivables_account(cur), base_curr)
 
     primary_debit_acc = ar_acc if (paid_amt == 0 and rem_amt > 0) else (cash_acc if paid_cash >= paid_bank else bank_acc)
     jv_rev_no = f"JV-POS-{order_no}"
@@ -98,15 +100,15 @@ def post_pos_journal_entries(cur, ctx):
 
     jv_cogs_no = None
     if total_cogs > 0:
-        cogs_acc = resolve_leaf_account(cur, resolve_cogs_account(cur, 'ACC-504'), 'YER')
+        cogs_acc = resolve_leaf_account(cur, resolve_cogs_account(cur), base_curr)
         jv_cogs_no = f"JV-POS-COGS-{order_no}"
         cur.execute("""
             INSERT INTO public.journal_entries (
                 id, entry_no, entry_date, description, debit_account_id, credit_account_id,
                 amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'POSCOGS', %s, 'YER', 1.0, 'Posted', %s)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'POSCOGS', %s, %s, 1.0, 'Posted', %s)
             ON CONFLICT (entry_no) DO UPDATE SET amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount;
-        """, (generate_id("JV"), jv_cogs_no, order_date, f"إثبات تكلفة البضاعة المباعة COGS للطلب {order_no}", cogs_acc, wh_acc, total_cogs, total_cogs, total_cogs, order_id, f"تكلفة مخزون مبيعات {order_no}"))
+        """, (generate_id("JV"), jv_cogs_no, order_date, f"إثبات تكلفة البضاعة المباعة COGS للطلب {order_no}", cogs_acc, wh_acc, total_cogs, total_cogs, total_cogs, order_id, base_curr, f"تكلفة مخزون مبيعات {order_no}"))
         cur.execute("SELECT id FROM public.journal_entries WHERE entry_no = %s LIMIT 1;", (jv_cogs_no,))
         jv_cogs_id = cur.fetchone()['id']
         cur.execute("DELETE FROM public.journal_entry_lines WHERE entry_id = %s;", (jv_cogs_id,))

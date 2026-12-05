@@ -2,6 +2,7 @@
 # Double-entry posting and payments documentation for purchase invoices
 
 from .pg_sequences import get_next_sequence_number
+from .decimal_math import DEC_0, to_dec
 from .db_pool import clean_str, clean_num
 from .pg_audit import resolve_active_user_id
 from .journal_lines_helper import insert_sorted_journal_lines
@@ -36,8 +37,8 @@ def post_purchase_journal(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net
     entry_id = entry_row['id'] if entry_row else f"JV-{pur_id}"
     cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (entry_id,))
     insert_sorted_journal_lines(cur, entry_id, [
-        (inv_acc, f"مخزون الأقمشة والخامات - فاتورة {inv_no}", net_paid_orig, 0.0, net_paid_yer, 0.0),
-        (supp_acc, f"استحقاق فاتورة {inv_no} - {supp_name}", 0.0, net_paid_orig, 0.0, net_paid_yer),
+        (inv_acc, f"مخزون الأقمشة والخامات - فاتورة {inv_no}", to_dec(net_paid_orig), DEC_0, to_dec(net_paid_yer), DEC_0),
+        (supp_acc, f"استحقاق فاتورة {inv_no} - {supp_name}", DEC_0, to_dec(net_paid_orig), DEC_0, to_dec(net_paid_yer)),
     ])
     return jv_no
 
@@ -89,7 +90,7 @@ def post_purchase_payment(cur, pur_id, inv_no, inv_date, supp_id, supp_name, net
     pay_entry_id = pay_jv_row['id'] if pay_jv_row else f"JV-PAY-{pur_id}"
     cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (pay_entry_id,))
     insert_sorted_journal_lines(cur, pay_entry_id, [
-        (supp_acc, f"مدين - سداد فاتورة {inv_no} ({supp_name})", net_paid_orig, 0.0, net_paid_yer, 0.0),
-        (cash_acc, f"دائن - سداد فاتورة {inv_no} ({supp_name})", 0.0, net_paid_orig, 0.0, net_paid_yer),
+        (supp_acc, f"مدين - سداد فاتورة {inv_no} ({supp_name})", to_dec(net_paid_orig), DEC_0, to_dec(net_paid_yer), DEC_0),
+        (cash_acc, f"دائن - سداد فاتورة {inv_no} ({supp_name})", DEC_0, to_dec(net_paid_orig), DEC_0, to_dec(net_paid_yer)),
     ])
     return pay_no

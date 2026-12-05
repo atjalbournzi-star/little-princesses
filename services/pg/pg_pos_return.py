@@ -12,6 +12,8 @@ from .journal_lines_helper import insert_sorted_journal_lines
 from .pg_pos import _sync_inventory_avg_cost
 from .pg_audit import log_audit_event, resolve_active_user_id
 from services.security import assert_period_open
+from .account_resolver import resolve_inventory_account
+from .decimal_math import resolve_base_currency
 
 logger = logging.getLogger("LittlePrincesses_PG_POSReturn")
 DEC_4 = Decimal('0.0001')
@@ -32,7 +34,7 @@ def _resolve_account_dynamic(cur, kind):
     row = cur.fetchone()
     if not row:
         raise ValueError(f"لا يوجد حساب فعال في دليل الحسابات ({kind})")
-    return resolve_leaf_account(cur, row['id'], 'YER')
+    return resolve_leaf_account(cur, row['id'], resolve_base_currency(cur))
 
 
 def _resolve_refund_splits(cur, order, paid_amt, pay_method, curr):
@@ -40,7 +42,7 @@ def _resolve_refund_splits(cur, order, paid_amt, pay_method, curr):
     if paid_amt <= 0:
         return []
     cur.execute("SELECT account_id, COALESCE(SUM(amount), 0) AS amt FROM public.payments WHERE order_id = %s AND payment_type IN ('Receipt', 'سند_قبض') AND status = 'Confirmed' GROUP BY account_id ORDER BY amt DESC;", (order['id'],))
-    splits = [(resolve_leaf_account(cur, r['account_id'], 'YER'), _d(r['amt'])) for r in cur.fetchall() if _d(r['amt']) > 0]
+    splits = [(resolve_leaf_account(cur, r['account_id'], curr), _d(r['amt'])) for r in cur.fetchall() if _d(r['amt']) > 0]
     if not splits:
         raw_split = order.get('split_payment_details') or {}
         if isinstance(raw_split, str):
@@ -48,9 +50,9 @@ def _resolve_refund_splits(cur, order, paid_amt, pay_method, curr):
             except Exception: raw_split = {}
         if isinstance(raw_split, dict) and (raw_split.get('cash') or raw_split.get('bank')):
             c_amt, b_amt = _d(raw_split.get('cash') or 0), _d(raw_split.get('bank') or 0)
-            if c_amt > 0: splits.append((resolve_leaf_account(cur, resolve_cash_account_by_currency(cur, curr), 'YER'), c_amt))
-            if b_amt > 0: splits.append((resolve_leaf_account(cur, raw_split.get('bank_account_id') or resolve_bank_account_by_currency(cur, curr), 'YER'), b_amt))
-    prim_acc = resolve_leaf_account(cur, resolve_receiving_account(cur, pay_method, curr), 'YER')
+            if c_amt > 0: splits.append((resolve_leaf_account(cur, resolve_cash_account_by_currency(cur, curr), curr), c_amt))
+            if b_amt > 0: splits.append((resolve_leaf_account(cur, raw_split.get('bank_account_id') or resolve_bank_account_by_currency(cur, curr), curr), b_amt))
+    prim_acc = resolve_leaf_account(cur, resolve_receiving_account(cur, pay_method, curr), curr)
     if not splits:
         return [(prim_acc, paid_amt)]
     diff = (paid_amt - sum((a for _, a in splits), Decimal('0.0000'))).quantize(DEC_4, rounding=ROUND_HALF_UP)
@@ -94,7 +96,7 @@ def _restore_pos_items_stock(cur, order_id, order_no, user_fk_id):
         wh_id = wh_id or 'WH-SHOWROOM'
         cur.execute("SELECT id, account_id FROM public.warehouses WHERE id = %s OR code = %s LIMIT 1;", (wh_id, wh_id))
         wh_row = cur.fetchone()
-        wh_acc = resolve_leaf_account(cur, (wh_row.get('account_id') if wh_row else None) or 'ACC-105-03', 'YER')
+        wh_acc = resolve_leaf_account(cur, (wh_row.get('account_id') if wh_row else None) or resolve_inventory_account(cur, wh_id), resolve_base_currency(cur))
 
         if inv_id:
             cur.execute("SELECT id, quantity, unit_cost FROM public.inventory WHERE id = %s LIMIT 1 FOR UPDATE;", (inv_id,))

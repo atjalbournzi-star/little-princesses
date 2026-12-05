@@ -13,6 +13,7 @@ from .journal_lines_helper import insert_sorted_journal_lines
 from .pg_tailoring_engine import close_cmt_custody_on_delivery
 from .pg_marketing_bridge import notify_marketing_attribution_async
 from services.security import assert_period_open
+from .decimal_math import resolve_base_currency
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryDelivery")
 
@@ -24,7 +25,7 @@ def deliver_and_settle_order(payload):
     collected_amt = clean_num(data.get('amount_collected') if data.get('amount_collected') is not None else data.get('amount'))
     discount_amt = clean_num(data.get('discount') or 0.0)
     if collected_amt < 0 or discount_amt < 0: return {"success": False, "error": "لا يمكن أن تكون قيمة التحصيل أو الخصم سالبة"}
-    account_id = clean_str(data.get('account_id') or 'ACC-101-1')
+    account_id = clean_str(data.get('account_id') or '')
     payment_method = clean_str(data.get('payment_method') or 'نقد (كاش)')
     delivery_notes = clean_str(data.get('notes') or 'تسليم الفستان واستلام المتبقي')
 
@@ -103,12 +104,12 @@ def deliver_and_settle_order(payload):
             auto_credit_all_stages_commissions(cur, real_order_id, order_no, child_name)
 
             # 4. Atomic Double-Entry Financial Settlement at Delivery
-            pay_id, jv_id = None, None
-            raw_target = resolve_account_id(cur, account_id, resolve_receiving_account(cur, payment_method, 'YER'), currency='YER')
-            target_treasury_acc = resolve_leaf_account(cur, raw_target, 'YER')
-            revenue_acc = resolve_leaf_account(cur, resolve_sales_revenue_account(cur, "ACC-401"))
-            advance_acc = resolve_leaf_account(cur, resolve_customer_advance_account(cur, "ACC-202"))
-            ar_acc = resolve_leaf_account(cur, resolve_receivables_account(cur, "ACC-104"))
+            pay_id, jv_id, base_curr = None, None, resolve_base_currency(cur)
+            raw_target = resolve_account_id(cur, account_id, resolve_receiving_account(cur, payment_method, base_curr), currency=base_curr)
+            target_treasury_acc = resolve_leaf_account(cur, raw_target, base_curr)
+            revenue_acc = resolve_leaf_account(cur, resolve_sales_revenue_account(cur), base_curr)
+            advance_acc = resolve_leaf_account(cur, resolve_customer_advance_account(cur), base_curr)
+            ar_acc = resolve_leaf_account(cur, resolve_receivables_account(cur), base_curr)
 
             if collected_amt > 0:
                 pay_no = get_next_sequence_number(cur, 'RV', fallback_prefix='RV-')

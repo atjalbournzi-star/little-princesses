@@ -12,6 +12,8 @@ from .pg_pos_pricing import resolve_pos_pricing
 from .pg_ready_schema import ensure_ready_products_schema
 from .pg_audit import log_audit_event, resolve_active_user_id
 from services.security import assert_period_open
+from .account_resolver import resolve_inventory_account
+from .decimal_math import resolve_base_currency
 
 logger = logging.getLogger("LittlePrincesses_PG_POS")
 DEC_4 = Decimal('0.0001')
@@ -96,7 +98,7 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
 
     cust_id = clean_str(data.get('customer_id') or 'CUST-GENERAL')
     c_name = clean_str(data.get('customer_name') or 'عميل عام (POS)')
-    curr = clean_str(data.get('currency') or 'YER')
+    base_curr = resolve_base_currency(cur); curr = clean_str(data.get('currency') or base_curr)
     rate = _d(resolve_exchange_rate(cur, curr, data.get('exchange_rate') or 1.0))
     pay_method = clean_str(data.get('payment_method') or 'نقد (كاش)')
 
@@ -119,7 +121,7 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
     cur.execute("SELECT id, account_id FROM public.warehouses WHERE id = %s OR code = %s LIMIT 1;", (wh_ref, wh_ref))
     wh_row = cur.fetchone() or (cur.execute("SELECT id, account_id FROM public.warehouses WHERE id IN ('WH-SHOWROOM','WH-MAIN') OR code = 'WH-SHOWROOM' LIMIT 1;") or cur.fetchone())
     wh_id = wh_row['id'] if wh_row else 'WH-SHOWROOM'
-    wh_acc = resolve_leaf_account(cur, wh_row.get('account_id') if wh_row else 'ACC-105-03', 'YER')
+    wh_acc = resolve_leaf_account(cur, (wh_row.get('account_id') if wh_row else None) or resolve_inventory_account(cur, wh_id), base_curr)
 
     first_var = next((itm.get('variant_id') for itm in items if itm.get('variant_id')), None)
     camp_id = clean_str(data.get('campaign_id')) or None
@@ -159,7 +161,7 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
             cur.execute("SELECT id, account_id FROM public.warehouses WHERE id = %s LIMIT 1;", (wh_id,))
             w_override = cur.fetchone()
             if w_override and w_override.get('account_id'):
-                wh_acc = resolve_leaf_account(cur, w_override['account_id'], 'YER')
+                wh_acc = resolve_leaf_account(cur, w_override['account_id'], base_curr)
 
         cur.execute("SELECT id, item_code, name, unit_cost, quantity FROM public.inventory WHERE id = %s OR item_code = %s OR name = %s LIMIT 1 FOR UPDATE;", (p_id, p_id, p_name))
         inv_row = cur.fetchone()

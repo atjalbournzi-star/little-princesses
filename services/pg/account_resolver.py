@@ -3,7 +3,7 @@
 
 import re
 from .db_pool import clean_str, clean_num
-
+from .decimal_math import resolve_base_currency, require_account
 
 def normalize_currency_code(currency_code):
     if not currency_code: return 'YER'
@@ -14,10 +14,10 @@ def normalize_currency_code(currency_code):
     clean = re.sub(r'[^A-Z]', '', c)
     return clean[:3] if clean else 'YER'
 
-
 def resolve_exchange_rate(cur, currency_code, provided_rate=1.0):
-    curr = normalize_currency_code(currency_code)
-    if curr == 'YER': return 1.0
+    base_curr = resolve_base_currency(cur) if cur else 'YER'
+    curr = normalize_currency_code(currency_code) if currency_code else base_curr
+    if curr == base_curr: return 1.0
     rate = clean_num(provided_rate or 0.0)
     allow_override = False
     try:
@@ -32,7 +32,8 @@ def resolve_exchange_rate(cur, currency_code, provided_rate=1.0):
         row = cur.fetchone()
         if row and clean_num(row['exchange_rate']) > 0: return clean_num(row['exchange_rate'])
     except Exception: pass
-    return 142.0 if curr == 'SAR' else (535.0 if curr == 'USD' else 1.0)
+    if rate > 0 and rate != 1.0: return rate
+    raise ValueError(f"سعر الصرف غير معرف في جدول العملات للعملة ({curr})")
 
 def resolve_cash_account_by_currency(cur, currency_code=None, default_id=None):
     curr = normalize_currency_code(currency_code)
@@ -67,7 +68,6 @@ def resolve_receiving_account(cur, payment_method, currency_code):
         if b_acc: return b_acc
     return resolve_cash_account_by_currency(cur, currency_code)
 
-
 def resolve_customer_advance_account(cur, default_id=None):
     if cur:
         try:
@@ -87,7 +87,7 @@ def resolve_receivables_account(cur, default_id=None):
             row = cur.fetchone()
             if row: return row['id']
         except Exception: pass
-    return default_id or 'ACC-104'
+    return require_account(default_id, 'ذمم العملاء')
 
 def resolve_payables_account(cur, default_id=None):
     if cur:
@@ -96,7 +96,7 @@ def resolve_payables_account(cur, default_id=None):
             row = cur.fetchone()
             if row: return row['id']
         except Exception: pass
-    return default_id or 'ACC-201'
+    return require_account(default_id, 'ذمم الموردين')
 
 def resolve_inventory_account(cur, warehouse_id=None, default_id=None):
     if cur:
@@ -114,7 +114,7 @@ def resolve_inventory_account(cur, warehouse_id=None, default_id=None):
         except Exception: pass
     return default_id
 
-def resolve_wip_account(cur, default_id='ACC-105-05'):
+def resolve_wip_account(cur, default_id=None):
     """جلب حساب إنتاج تحت التشغيل (105.05) ديناميكياً وفق معيار IAS 2"""
     if cur:
         try:
@@ -140,7 +140,7 @@ def resolve_labor_expense_account(cur, default_id=None):
             row = cur.fetchone()
             if row: return row['id']
         except Exception: pass
-    return default_id or 'ACC-501'
+    return require_account(default_id, 'مصروفات الأجور')
 
 def resolve_labor_liability_account(cur, default_id=None):
     if cur:
@@ -149,8 +149,7 @@ def resolve_labor_liability_account(cur, default_id=None):
             row = cur.fetchone()
             if row: return row['id']
         except Exception: pass
-    return default_id or 'ACC-203'
-
+    return require_account(default_id, 'الأجور المستحقة')
 
 def resolve_leaf_account(cur, acc_id, currency=None):
     if not cur or not acc_id: return acc_id
@@ -166,7 +165,6 @@ def resolve_leaf_account(cur, acc_id, currency=None):
     cur.execute("SELECT id FROM chart_of_accounts WHERE (parent_account_id = %s OR parent_account_code = %s) AND is_postable = TRUE AND is_active = TRUE ORDER BY level DESC, account_code ASC LIMIT 1;", (p_id, p_code))
     child = cur.fetchone()
     return child['id'] if child else p_id
-
 
 def resolve_account_id(cur, acc_input, default_id=None, currency=None):
     if not acc_input:

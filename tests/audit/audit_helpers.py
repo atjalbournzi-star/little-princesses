@@ -1,0 +1,118 @@
+# tests/audit/audit_helpers.py
+# Dynamic fixture resolution, pre-flight zero-pollution guard, and deterministic cleanup
+
+from decimal import Decimal
+from services.pg.db_pool import get_db_cursor
+from services.pg.decimal_math import resolve_base_currency
+from services.pg.account_resolver import (
+    resolve_cash_account_by_currency,
+    resolve_sales_revenue_account,
+    resolve_receivables_account,
+    resolve_payables_account,
+    resolve_inventory_account,
+)
+
+CORE_FINANCIAL_TABLES = (
+    "journal_entries", "journal_entry_lines", "chart_of_accounts",
+    "orders", "order_items", "purchases", "purchase_items",
+    "payments", "inventory", "warehouse_stock", "inventory_transactions",
+    "customers", "suppliers", "expenses", "expense_transactions", "employee_advances",
+)
+
+OPERATIONAL_TABLES = (
+    "journal_entry_lines", "journal_entries", "payments",
+    "inventory_transactions", "stock_movements", "purchase_items", "purchases",
+    "order_stages", "production_orders", "order_items", "orders",
+    "warehouse_stock", "product_variants", "inventory",
+    "customers", "suppliers",
+)
+
+
+def existing_operational_tables(cur):
+    cur.execute(
+        "SELECT table_name FROM information_schema.tables "
+        "WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name = ANY(%s);",
+        (list(OPERATIONAL_TABLES),),
+    )
+    found = {r["table_name"] for r in cur.fetchall()}
+    return [t for t in OPERATIONAL_TABLES if t in found]
+
+
+def assert_zero_pollution(cur, label="Check", expected_idem_count=None):
+    counts = {}
+    for tbl in existing_operational_tables(cur):
+        cur.execute(f"SELECT COUNT(*) AS c FROM public.{tbl};")
+        counts[tbl] = int(cur.fetchone()["c"])
+    dirty = {k: v for k, v in counts.items() if v != 0}
+    assert not dirty, f"[{label}] Operational tables not clean: {dirty}"
+    cur.execute("SELECT COALESCE(SUM(current_balance), 0) AS s FROM public.chart_of_accounts;")
+    bal = Decimal(str(cur.fetchone()["s"]))
+    assert bal == Decimal("0.0000"), f"[{label}] Expected SUM(current_balance)=0.0000, got {bal}"
+    cur.execute("SELECT COALESCE(MAX(current_number), 0) AS m FROM public.number_sequences;")
+    max_seq = int(cur.fetchone()["m"])
+    assert max_seq == 0, f"[{label}] Expected MAX(current_number)=0, got {max_seq}"
+    if expected_idem_count is not None:
+        cur.execute("SELECT COUNT(*) AS c FROM public.idempotency_keys;")
+        idem_cnt = int(cur.fetchone()["c"])
+        assert idem_cnt == expected_idem_count, f"[{label}] idempotency_keys changed: {idem_cnt} != {expected_idem_count}"
+    return counts
+
+
+def snapshot_clean_state():
+    with get_db_cursor(commit=False) as cur:
+        assert_zero_pollution(cur, "Pre-flight")
+        cur.execute("SELECT CURRENT_TIMESTAMP AS ts;")
+        start_ts = cur.fetchone()["ts"]
+        cur.execute("SELECT id, current_number, updated_at FROM public.number_sequences;")
+        seq_rows = [dict(r) for r in cur.fetchall()]
+        cur.execute("SELECT last_value, is_called FROM public.audit_logs_id_seq;")
+        al_seq = dict(cur.fetchone())
+        cur.execute("SELECT idempotency_key FROM public.idempotency_keys;")
+        pre_idem_keys = [r["idempotency_key"] for r in cur.fetchall()]
+    return {
+        "start_ts": start_ts,
+        "seq_rows": seq_rows,
+        "audit_seq": al_seq,
+        "pre_idem_keys": pre_idem_keys,
+    }
+
+
+def restore_clean_state(snap):
+    with get_db_cursor(commit=True) as cur:
+        tbls = existing_operational_tables(cur)
+        if tbls:
+            joined = ", ".join(f"public.{t}" for t in tbls)
+            cur.execute(f"TRUNCATE TABLE {joined} RESTART IDENTITY CASCADE;")
+        pre_keys = snap.get("pre_idem_keys") or []
+        if pre_keys:
+            cur.execute("DELETE FROM public.idempotency_keys WHERE NOT (idempotency_key = ANY(%s));", (pre_keys,))
+        else:
+            cur.execute("DELETE FROM public.idempotency_keys;")
+        cur.execute("DELETE FROM public.audit_logs WHERE created_at >= %s;", (snap["start_ts"],))
+        al = snap["audit_seq"]
+        cur.execute("SELECT setval('public.audit_logs_id_seq', %s, %s);", (al["last_value"], al["is_called"]))
+        cur.execute("UPDATE public.chart_of_accounts SET opening_balance = 0.0000, current_balance = 0.0000;")
+        for r in snap["seq_rows"]:
+            cur.execute(
+                "UPDATE public.number_sequences SET current_number = %s, updated_at = %s WHERE id = %s;",
+                (r["current_number"], r["updated_at"], r["id"]),
+            )
+
+
+def get_live_fixtures(cur):
+    cur.execute("SELECT id, username, role FROM public.users ORDER BY id ASC LIMIT 1;")
+    user = dict(cur.fetchone())
+    cur.execute("SELECT id, account_id FROM public.warehouses WHERE is_active = TRUE ORDER BY id ASC LIMIT 1;")
+    wh = dict(cur.fetchone())
+    base_curr = resolve_base_currency(cur)
+    return {
+        "user": user,
+        "user_id": user["id"],
+        "warehouse_id": wh["id"],
+        "warehouse_acc": wh.get("account_id") or resolve_inventory_account(cur, wh["id"]),
+        "base_curr": base_curr,
+        "cash_acc": resolve_cash_account_by_currency(cur, base_curr),
+        "rev_acc": resolve_sales_revenue_account(cur),
+        "ar_acc": resolve_receivables_account(cur),
+        "ap_acc": resolve_payables_account(cur),
+    }

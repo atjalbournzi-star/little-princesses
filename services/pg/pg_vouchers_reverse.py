@@ -6,6 +6,8 @@ from .pg_financial_sync import sync_customer_order_from_voucher
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
+from .account_resolver import resolve_cash_account_by_currency, resolve_receivables_account
+from .decimal_math import resolve_base_currency
 from services.security import assert_period_open
 
 
@@ -35,7 +37,7 @@ def reverse_voucher(payload):
             return {"success": False, "error": "هذا السند تم إلغاؤه مسبقاً بقيد عكسي"}
 
         amt = clean_num((p_row.get('amount') if p_row else j_row.get('amount')) or 0.0)
-        curr = clean_str((p_row.get('currency') if p_row else j_row.get('currency')) or 'YER')
+        curr = clean_str((p_row.get('currency') if p_row else j_row.get('currency')) or resolve_base_currency(cur))
         rate = clean_num((p_row.get('exchange_rate') if p_row else j_row.get('exchange_rate')) or 1.0)
         base_amt = clean_num((p_row.get('base_amount') if p_row else j_row.get('base_amount')) or (amt * rate))
         v_no = clean_str((p_row.get('payment_no') if p_row else j_row.get('entry_no')).replace('AUTO-VCH-', ''))
@@ -64,8 +66,8 @@ def reverse_voucher(payload):
             cur.execute("UPDATE journal_entries SET status = 'Reversed', notes = COALESCE(notes, '') || %s WHERE id = %s;",
                         (f" | [ملغى بقيد عكسي {rev_entry_no}: {reason}]", j_row['id']))
 
-        deb_acc = (p_row.get('account_id') if p_row and p_row.get('payment_type') == 'Receipt' else (p_row.get('target_account_id') if p_row else j_row.get('debit_account_id'))) or 'ACC-101-1'
-        crd_acc = (p_row.get('target_account_id') if p_row and p_row.get('payment_type') == 'Receipt' else (p_row.get('account_id') if p_row else j_row.get('credit_account_id'))) or 'ACC-104'
+        deb_acc = (p_row.get('account_id') if p_row and p_row.get('payment_type') == 'Receipt' else (p_row.get('target_account_id') if p_row else j_row.get('debit_account_id'))) or resolve_cash_account_by_currency(cur, curr)
+        crd_acc = (p_row.get('target_account_id') if p_row and p_row.get('payment_type') == 'Receipt' else (p_row.get('account_id') if p_row else j_row.get('credit_account_id'))) or resolve_receivables_account(cur)
 
         rev_id = generate_id("JV")
         cur.execute("""
