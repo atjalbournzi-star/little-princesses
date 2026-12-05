@@ -29,7 +29,7 @@ def get_tailor_commissions(params=None):
                    ELSE 'Pending QA' 
                END as status,
                prl.qa_status, prl.completed_at, prl.created_at, prl.paid_at,
-               prl.voucher_no as payout_voucher_no, true as is_on_time, 5.0 as quality_score
+               prl.voucher_no as payout_voucher_no, COALESCE(po.is_on_time, true) as is_on_time, COALESCE(po.quality_score, 5.0) as quality_score
         FROM piece_rate_logs prl
         LEFT JOIN production_orders po ON (po.id = prl.production_order_id OR po.production_order_no = prl.production_order_id)
         LEFT JOIN employees e ON (e.id = prl.worker_id OR e.name = prl.worker_name)
@@ -56,7 +56,7 @@ def get_tailor_commissions(params=None):
         d['wage_amount'] = float(d.get('wage_amount') or 0.0)
         d['quality_score'] = float(d['quality_score']) if d.get('quality_score') is not None else 5.0
         d['pieces_count'] = int(d.get('pieces_count') or 1)
-        d['is_on_time'] = True
+        d['is_on_time'] = bool(d.get('is_on_time', True))
         res.append(d)
     return res
 
@@ -68,17 +68,18 @@ def get_tailor_payout_summary(params=None):
                 COALESCE(prl.worker_name, 'الخياط') as employee_name,
                 MAX(prl.worker_id) as employee_id,
                 COALESCE(MAX(e.role), 'فني تشغيل وتفصيل') as role,
-                COUNT(*) FILTER (WHERE prl.paid_at IS NULL AND (prl.payment_status IN ('Accrued', 'pending', 'معلق') OR prl.payment_status IS NULL) AND (prl.qa_status ILIKE '%pass%' OR prl.qa_status ILIKE '%approv%')) as unpaid_tasks_count,
-                COALESCE(SUM(COALESCE(prl.pieces_count, 1)) FILTER (WHERE prl.paid_at IS NULL AND (prl.payment_status IN ('Accrued', 'pending', 'معلق') OR prl.payment_status IS NULL) AND (prl.qa_status ILIKE '%pass%' OR prl.qa_status ILIKE '%approv%')), 0) as unpaid_pieces_count,
-                COALESCE(SUM(prl.piece_rate_amount * COALESCE(prl.pieces_count, 1)) FILTER (WHERE prl.paid_at IS NULL AND (prl.payment_status IN ('Accrued', 'pending', 'معلق') OR prl.payment_status IS NULL) AND (prl.qa_status ILIKE '%pass%' OR prl.qa_status ILIKE '%approv%')), 0.0) as unpaid_total_amount,
+                COUNT(*) FILTER (WHERE prl.paid_at IS NULL AND (prl.payment_status IN ('Accrued', 'pending', 'Pending', 'معلق') OR prl.payment_status IS NULL) AND (prl.qa_status ILIKE '%pass%' OR prl.qa_status ILIKE '%approv%')) as unpaid_tasks_count,
+                COALESCE(SUM(COALESCE(prl.pieces_count, 1)) FILTER (WHERE prl.paid_at IS NULL AND (prl.payment_status IN ('Accrued', 'pending', 'Pending', 'معلق') OR prl.payment_status IS NULL) AND (prl.qa_status ILIKE '%pass%' OR prl.qa_status ILIKE '%approv%')), 0) as unpaid_pieces_count,
+                COALESCE(SUM(prl.piece_rate_amount * COALESCE(prl.pieces_count, 1)) FILTER (WHERE prl.paid_at IS NULL AND (prl.payment_status IN ('Accrued', 'pending', 'Pending', 'معلق') OR prl.payment_status IS NULL) AND (prl.qa_status ILIKE '%pass%' OR prl.qa_status ILIKE '%approv%')), 0.0) as unpaid_total_amount,
                 COUNT(*) FILTER (WHERE prl.payment_status = 'paid' OR prl.paid_at IS NOT NULL) as paid_tasks_count,
                 COALESCE(SUM(COALESCE(prl.pieces_count, 1)) FILTER (WHERE prl.payment_status = 'paid' OR prl.paid_at IS NOT NULL), 0) as paid_pieces_count,
                 COALESCE(SUM(prl.piece_rate_amount * COALESCE(prl.pieces_count, 1)) FILTER (WHERE prl.payment_status = 'paid' OR prl.paid_at IS NOT NULL), 0.0) as paid_total_amount,
-                5.0 as avg_quality,
-                100.0 as on_time_rate,
+                ROUND(COALESCE(AVG(po.quality_score), 5.0)::numeric, 2) as avg_quality,
+                ROUND(COALESCE(AVG(CASE WHEN COALESCE(po.is_on_time, true) THEN 100.0 ELSE 0.0 END), 100.0)::numeric, 1) as on_time_rate,
                 MAX(prl.completed_at) as latest_completion
             FROM piece_rate_logs prl
-            LEFT JOIN employees e ON (e.id = prl.worker_id OR e.name = prl.worker_name)
+            LEFT JOIN production_orders po ON (po.id = prl.production_order_id OR po.production_order_no = prl.production_order_id)
+            LEFT JOIN LATERAL (SELECT role FROM employees emp WHERE emp.id = prl.worker_id OR emp.name = prl.worker_name LIMIT 1) e ON TRUE
             GROUP BY COALESCE(prl.worker_name, 'الخياط')
             ORDER BY unpaid_total_amount DESC, latest_completion DESC;
         """)
@@ -114,11 +115,12 @@ def get_tailor_unpaid_pieces(params=None):
                    COALESCE(po.product_name, 'فستان ملكي') as product_name,
                    COALESCE(po.child_name, 'الأميرة') as child_name,
                    prl.stage_id as stage,
-                   prl.piece_rate_amount as wage_amount,
+                   prl.piece_rate_amount,
+                   (prl.piece_rate_amount * COALESCE(prl.pieces_count, 1)) as wage_amount,
                    COALESCE(prl.pieces_count, 1) as pieces_count,
                    'custom' as production_type,
                    po.start_date as order_date,
-                   prl.completed_at, true as is_on_time, 5.0 as quality_score, '' as quality_notes,
+                   prl.completed_at, COALESCE(po.is_on_time, true) as is_on_time, COALESCE(po.quality_score, 5.0) as quality_score, COALESCE(po.quality_notes, '') as quality_notes,
                    CASE WHEN prl.payment_status = 'paid' THEN 'Paid' ELSE 'Approved' END as status,
                    'مدير الجودة' as approved_by, prl.completed_at as approved_at,
                    prl.voucher_no as payout_voucher_no, prl.paid_at
@@ -136,7 +138,8 @@ def get_tailor_unpaid_pieces(params=None):
             args.extend([emp_id, emp_id])
 
         if status_filter == 'unpaid':
-            query += " AND prl.paid_at IS NULL AND (prl.payment_status IN ('Accrued', 'pending', 'معلق') OR prl.payment_status IS NULL) AND (prl.qa_status ILIKE '%pass%' OR prl.qa_status ILIKE '%approv%')"
+            query += " AND prl.paid_at IS NULL AND (prl.payment_status IN ('Accrued', 'pending', 'Pending', 'معلق') OR prl.payment_status IS NULL) AND (prl.qa_status ILIKE %s OR prl.qa_status ILIKE %s)"
+            args.extend(['%pass%', '%approv%'])
         elif status_filter == 'paid':
             query += " AND (prl.payment_status = 'paid' OR prl.paid_at IS NOT NULL)"
 
@@ -148,10 +151,11 @@ def get_tailor_unpaid_pieces(params=None):
             d = dict(r)
             for fld in ['completed_at', 'approved_at', 'paid_at', 'order_date']:
                 if d.get(fld): d[fld] = str(d[fld])
+            d['piece_rate_amount'] = float(d.get('piece_rate_amount') or 0.0)
             d['wage_amount'] = float(d.get('wage_amount') or 0.0)
             d['quality_score'] = float(d.get('quality_score') or 5.0)
             d['pieces_count'] = int(d.get('pieces_count') or 1)
-            d['is_on_time'] = True
+            d['is_on_time'] = bool(d.get('is_on_time', True))
             res.append(d)
         return res
 
@@ -162,7 +166,7 @@ def get_tailor_payout_vouchers(params=None):
             SELECT p.*, coa.account_name
             FROM payments p
             LEFT JOIN chart_of_accounts coa ON p.account_id = coa.id
-            WHERE STARTS_WITH(p.payment_no, 'PAY-VCH-') OR POSITION('صرف مستحقات' IN p.notes) > 0
+            WHERE STARTS_WITH(p.payment_no, 'PAY-VCH-') OR STARTS_WITH(p.payment_no, 'PV-') OR POSITION('صرف مستحقات' IN p.notes) > 0
             ORDER BY p.date DESC, p.created_at DESC
             LIMIT 50;
         """)

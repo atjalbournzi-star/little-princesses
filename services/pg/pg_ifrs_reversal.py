@@ -171,5 +171,9 @@ def assert_employee_deletable(cur, emp_id):
     paid_pr = (cur.fetchone() or {}).get('c', 0)
     cur.execute("SELECT COUNT(*) AS c FROM employee_advances WHERE employee_id = %s;", (emp_id,))
     adv_cnt = (cur.fetchone() or {}).get('c', 0)
-    if paid_pr > 0 or adv_cnt > 0:
-        raise ValueError("حظر حوكمة (IFRS): لا يمكن حذف موظف مرتبط برواتب مصروفة أو سلف مالية؛ يرجى إيقاف الموظف مؤقتاً بدلاً من حذفه.")
+    cur.execute("SELECT COUNT(*) AS c FROM piece_rate_logs WHERE worker_id = %s;", (emp_id,))
+    prl_cnt = (cur.fetchone() or {}).get('c', 0)
+    cur.execute("SELECT COUNT(*) AS c FROM tailor_commissions WHERE employee_id = %s;", (emp_id,))
+    comm_cnt = (cur.fetchone() or {}).get('c', 0)
+    if paid_pr > 0 or adv_cnt > 0 or prl_cnt > 0 or comm_cnt > 0:
+        raise ValueError("حظر حوكمة (IFRS): لا يمكن حذف موظف مرتبط برواتب مصروفة أو سلف أو سجلات أجور قطع؛ يرجى إيقاف الموظف مؤقتاً بدلاً من حذفه.")

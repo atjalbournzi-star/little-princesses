@@ -36,11 +36,7 @@ export function useHRActions({
     if (id) empData.id = id;
     try {
       let res;
-      if (hrAPI && typeof hrAPI.addEmployee === 'function') {
-        res = await hrAPI.addEmployee(empData);
-      } else if (typeof window.callGAS === 'function') {
-        res = await Promise.resolve({ success: false });
-      }
+      if (hrAPI && typeof hrAPI.addEmployee === 'function') res = await hrAPI.addEmployee(empData);
       if (res && res.success === false) throw new Error(res.error || res.message || 'تعذر حفظ بيانات الموظف');
       const saved = (res && res.data) ? res.data : res;
       const record = (saved && saved.id) ? { ...empData, ...saved } : empData;
@@ -57,23 +53,22 @@ export function useHRActions({
     if (!emp) return;
     const updated = { ...emp, status: emp.status === 'نشط' ? 'موقوف' : 'نشط' };
     try {
-      if (hrAPI?.addEmployee) await hrAPI.addEmployee(updated);
-      else if (typeof window.callGAS === 'function') await Promise.resolve({ success: false });
-      showToast("تم تحديث حالة الموظف 🔄");
-    } catch (err) { showToast("تم التحديث محلياً ⚡"); }
-    setEmployees(employees.map(e => e.id === id ? updated : e));
+      const res = hrAPI?.addEmployee ? await hrAPI.addEmployee(updated) : { success: false };
+      if (!res?.success) throw new Error(res?.error || res?.message || 'تعذر تحديث حالة الموظف');
+      setEmployees(employees.map(e => e.id === id ? updated : e));
+      showToast('تم تحديث حالة الموظف');
+    } catch (err) { showToast(formatApiError ? formatApiError(err) : (err?.message || 'تعذر تحديث الحالة'), 'error'); }
   };
 
   const deleteEmp = async (id) => {
-    if (!confirm("هل أنت متأكد من حذف الموظف نهائياً؟ 🗑️")) return;
+    if (!confirm('هل أنت متأكد من حذف الموظف نهائياً؟')) return;
     try {
-      if (hrAPI?.deleteEmployee) await hrAPI.deleteEmployee(id);
-      else if (typeof window.callGAS === 'function') await Promise.resolve({ success: false });
-      showToast("تم حذف الموظف 🗑️");
-    } catch (err) { showToast("تم الحذف محلياً ⚡"); }
-    setEmployees(employees.filter(e => e.id !== id));
+      const res = hrAPI?.deleteEmployee ? await hrAPI.deleteEmployee(id) : { success: false };
+      if (!res?.success && !res?.deleted) throw new Error(res?.error || res?.message || 'تعذر حذف الموظف');
+      setEmployees(employees.filter(e => e.id !== id));
+      showToast('تم حذف الموظف');
+    } catch (err) { showToast(formatApiError ? formatApiError(err) : (err?.message || 'تعذر حذف الموظف'), 'error'); }
   };
-
   const handleGeneratePayroll = async () => {
     if (activeEmployees.length === 0) return showToast("لا يوجد موظفين نشطين لإصدار رواتبهم ⚠️", "error");
     try {
@@ -144,39 +139,31 @@ export function useHRActions({
   const handlePaySalary = async (record, accountId) => {
     if (!currentPayroll) return;
     const b = bonus[record.empId] ? parseFloat(bonus[record.empId]) : 0;
-    const finalBonus = record.bonus + b, finalNet = record.netSalary + b;
-    if (finalNet <= 0) {
-      showToast("لا يمكن صرف راتب لموظف بصافي مستحق صفر أو أقل ⚠️", "error");
-      return;
-    }
+    const finalBonus = Number(record.extraBonus ?? record.bonus ?? 0) + b, finalNet = record.netSalary + b;
+    if (finalNet <= 0) return showToast('لا يمكن صرف راتب لموظف بصافي مستحق صفر أو أقل', 'error');
     try {
-      if (hrAPI?.postPayroll) {
-        const updatedRecord = { ...record, bonus: finalBonus, netSalary: finalNet, status: 'تم الصرف ✅' };
-        const res = await hrAPI.postPayroll({ month: currentPayroll.month, account_id: accountId || undefined, records: [updatedRecord] });
-        setPayroll(payroll.map(p => p.id === record.id ? { ...p, status: 'تم الصرف ✅', bonus: finalBonus, netSalary: finalNet } : p));
-        const newBonus = { ...bonus }; delete newBonus[record.empId]; setBonus(newBonus);
-        showToast(res.message || "تم تسليم الراتب وإنشاء القيد المحاسبي المركب 💸", "success");
-        if (res.processed_records?.[0]) {
-          const proc = res.processed_records[0];
-          setActiveVoucherForPrint({ voucher_no: proc.payment_no, date: proc.date, employee_name: proc.emp_name, payment_method: 'نقدي (كاش)', account_id: proc.account_id || accountId || 'ACC-101-1', pieces_count: record.piecesCount || 0, entry_no: proc.entry_no, net_amount: proc.net, currency: proc.currency || 'YER', title: `سند صرف راتب ومستحقات شهر ${currentPayroll.month}`, created_by: 'المحاسب المالي' });
-        }
-      } else {
-        const res = await apiFetch('/api/hr/payroll/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: currentPayroll.month, account_id: accountId || undefined, records: [{ ...record, bonus: finalBonus, netSalary: finalNet }] }) }).then(r => r.json());
-        if (res?.success) {
-          setPayroll(payroll.map(p => p.id === record.id ? { ...p, status: 'تم الصرف ✅', bonus: finalBonus, netSalary: finalNet } : p));
-          const newBonus = { ...bonus }; delete newBonus[record.empId]; setBonus(newBonus);
-          showToast(res.message || "تم تسليم الراتب بنجاح 💸", "success");
-        }
+      const updatedRecord = { ...record, extraBonus: finalBonus, extra_bonus: finalBonus, bonus: finalBonus, netSalary: finalNet, status: 'تم الصرف' };
+      const res = hrAPI?.postPayroll
+        ? await hrAPI.postPayroll({ month: currentPayroll.month, account_id: accountId || undefined, records: [updatedRecord] })
+        : await apiFetch('/api/hr/payroll/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: currentPayroll.month, account_id: accountId || undefined, records: [updatedRecord] }) }).then(r => r.json());
+      if (!res?.success) throw new Error(res?.error || res?.message || 'فشل صرف الراتب');
+      setPayroll(payroll.map(p => p.id === record.id ? { ...p, status: 'تم الصرف', extraBonus: finalBonus, bonus: finalBonus, netSalary: finalNet } : p));
+      const newBonus = { ...bonus }; delete newBonus[record.empId]; setBonus(newBonus);
+      loadTailorSummaries?.(); loadCommissions?.();
+      showToast(res.message || 'تم تسليم الراتب وإنشاء القيد المحاسبي المركب', 'success');
+      if (res.processed_records?.[0]) {
+        const proc = res.processed_records[0];
+        setActiveVoucherForPrint({ voucher_no: proc.payment_no, date: proc.date, employee_name: proc.emp_name, payment_method: 'نقدي (كاش)', account_id: proc.account_id || accountId || 'ACC-101-1', pieces_count: proc.pieces_count || record.piecesCount || 0, entry_no: proc.entry_no, net_amount: proc.net, currency: proc.currency || 'YER', title: `سند صرف راتب ومستحقات شهر ${currentPayroll.month}`, created_by: 'المحاسب المالي' });
       }
-    } catch (e) { showToast(e.message || "حدث خطأ أثناء صرف الراتب", "error"); }
+    } catch (e) { showToast(e.message || 'حدث خطأ أثناء صرف الراتب', 'error'); }
   };
-
   const handleConsolidatedPayrollPay = async (pendingRecords, accountId) => {
     if (!currentPayroll || !pendingRecords || pendingRecords.length === 0) return false;
     try {
       const recordsToPay = pendingRecords.map(r => {
         const b = bonus[r.empId] ? parseFloat(bonus[r.empId]) : 0;
-        return { ...r, bonus: (r.bonus || 0) + b, netSalary: (r.netSalary || 0) + b };
+        const eb = Number(r.extraBonus ?? r.bonus ?? 0) + b;
+        return { ...r, extraBonus: eb, extra_bonus: eb, bonus: eb, netSalary: (r.netSalary || 0) + b };
       }).filter(r => (Number(r.netSalary) || 0) > 0);
       if (recordsToPay.length === 0) {
         showToast("لا توجد سجلات برصيد صافي موجب للصرف ⚠️", "error");

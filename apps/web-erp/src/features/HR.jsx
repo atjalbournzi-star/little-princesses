@@ -56,12 +56,14 @@ export function HR({
       const tSum = (tailorSummaries || []).find(t => t.employee_name === r.empName || t.employee_id === (r.empId || r.employee_id));
       const isPaid = Boolean(r.status && r.status.includes('تم الصرف'));
       const lCnt = (!isPaid && tSum && tSum.unpaid_pieces_count !== undefined) ? tSum.unpaid_pieces_count : (r.piecesCount || 0);
-      const lWg = (!isPaid && tSum && tSum.unpaid_total_amount !== undefined) ? Number(tSum.unpaid_total_amount) : Number(r.totalDue || 0);
-      const lBase = r.type === 'بالقطعة' ? lWg : Number(r.baseValue || 0), lBon = r.type === 'بالقطعة' ? Number(r.bonus || 0) : (lWg || Number(r.bonus || 0));
-      const lNet = isPaid ? Number(r.netSalary || 0) : Math.max(0, (lBase + lBon) - Number(r.deductions || 0));
+      const lPiece = (!isPaid && tSum && tSum.unpaid_total_amount !== undefined) ? Number(tSum.unpaid_total_amount) : Number(r.pieceWages ?? (r.type === 'بالقطعة' ? (r.totalDue || 0) : 0));
+      const lBase = r.type === 'بالقطعة' ? lPiece : Number(r.baseValue || 0);
+      const lExtraBon = Number(r.extraBonus ?? r.extra_bonus ?? (r.type === 'بالقطعة' ? (r.bonus || 0) : 0));
+      const lGross = r.type === 'بالقطعة' ? lPiece : (lBase + lPiece);
+      const lNet = isPaid ? Number(r.netSalary || 0) : Math.max(0, (lGross + lExtraBon) - Number(r.deductions || 0));
       return {
         id: r.id, empId: r.empId || r.employee_id || r.id, name: r.empName, role: emp.role || 'غير محدد',
-        type: r.type, baseSalary: lBase, piecesCount: lCnt, totalDue: lWg, pieceWages: lWg, bonus: lBon, deduction: r.deductions,
+        type: r.type, baseSalary: lBase, piecesCount: lCnt, totalDue: lGross, pieceWages: lPiece, extraBonus: lExtraBon, bonus: lExtraBon, deduction: r.deductions,
         netSalary: lNet, status: r.status, piecesStatement: r.piecesStatement || ""
       };
     });
@@ -166,7 +168,7 @@ export function HR({
             onOpenPiecesModal={(rec) => handleOpenPiecesModal({
               employee_name: rec.name, employee_id: rec.empId,
               unpaid_pieces_count: rec.piecesCount,
-              unpaid_total_amount: (rec.type === 'بالقطعة' ? rec.pieceWages : rec.baseSalary),
+              unpaid_total_amount: rec.pieceWages,
               statusFilter: rec.status?.includes('تم الصرف') ? 'all' : 'unpaid'
             }, showToast)}
           />

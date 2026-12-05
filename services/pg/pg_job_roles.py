@@ -53,8 +53,9 @@ def get_job_roles(params=None):
     from .ref_cache import get_cached_ref
     params = params or {}
     is_prod = params.get('is_production')
-    active_only = params.get('active_only', True)
-    cache_key = f"job_roles:{bool(active_only)}:{is_prod}"
+    raw_active = params.get('active_only', True)
+    active_only = raw_active if isinstance(raw_active, bool) else str(raw_active).strip().lower() not in ('false', '0', 'no')
+    cache_key = f"job_roles:{active_only}:{is_prod}"
 
     def _load():
         with get_db_cursor() as cur:

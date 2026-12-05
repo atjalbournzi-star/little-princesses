@@ -187,11 +187,10 @@ import { BrandService } from '../brandService.js';
       return await Promise.resolve({ success: false });
     },
     deleteEmployee: async (id) => {
-      try {
-        const res = await fetch('/api/hr/employees/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).then(r => r.json());
-        if (res && (res.success || res.deleted)) return res;
-      } catch (e) {}
-      return await Promise.resolve({ success: false });
+      const resp = await fetch('/api/hr/employees/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.ok && res && (res.success || res.deleted)) return res;
+      throw new Error(res?.error || res?.message || 'تعذر حذف الموظف من الخادم');
     }
   };
 

@@ -32,7 +32,7 @@ def post_tailor_payout_voucher(payload):
         assert_period_open(cur, payout_date)
         if commission_ids:
             cur.execute("""
-                SELECT prl.id, prl.worker_id as employee_id, prl.worker_name as employee_name,
+                SELECT prl.id, prl.production_order_id, prl.worker_id as employee_id, prl.worker_name as employee_name,
                        prl.stage_id as stage, (prl.piece_rate_amount * COALESCE(prl.pieces_count, 1)) as wage_amount,
                        COALESCE(prl.pieces_count, 1) as pieces_count,
                        COALESCE(po.production_order_no, prl.production_order_id, '-') as order_no,
@@ -42,13 +42,13 @@ def post_tailor_payout_voucher(payload):
                 LEFT JOIN production_orders po ON (po.id = prl.production_order_id OR po.production_order_no = prl.production_order_id)
                 WHERE prl.id = ANY(%s)
                   AND prl.paid_at IS NULL
-                  AND (prl.payment_status IN ('Accrued', 'pending', 'معلق') OR prl.payment_status IS NULL)
+                  AND (prl.payment_status IN ('Accrued', 'pending', 'Pending', 'معلق') OR prl.payment_status IS NULL)
                   AND (prl.qa_status ILIKE '%%pass%%' OR prl.qa_status ILIKE '%%approv%%')
                 FOR UPDATE OF prl;
             """, (commission_ids,))
         else:
             cur.execute("""
-                SELECT prl.id, prl.worker_id as employee_id, prl.worker_name as employee_name,
+                SELECT prl.id, prl.production_order_id, prl.worker_id as employee_id, prl.worker_name as employee_name,
                        prl.stage_id as stage, (prl.piece_rate_amount * COALESCE(prl.pieces_count, 1)) as wage_amount,
                        COALESCE(prl.pieces_count, 1) as pieces_count,
                        COALESCE(po.production_order_no, prl.production_order_id, '-') as order_no,
@@ -58,7 +58,7 @@ def post_tailor_payout_voucher(payload):
                 LEFT JOIN production_orders po ON (po.id = prl.production_order_id OR po.production_order_no = prl.production_order_id)
                 WHERE (prl.worker_name = %s OR prl.worker_id = %s)
                   AND prl.paid_at IS NULL
-                  AND (prl.payment_status IN ('Accrued', 'pending', 'معلق') OR prl.payment_status IS NULL)
+                  AND (prl.payment_status IN ('Accrued', 'pending', 'Pending', 'معلق') OR prl.payment_status IS NULL)
                   AND (prl.qa_status ILIKE '%%pass%%' OR prl.qa_status ILIKE '%%approv%%')
                 FOR UPDATE OF prl;
             """, (emp_name, emp_id))
@@ -78,7 +78,11 @@ def post_tailor_payout_voucher(payload):
             raise ValueError(
                 f"المبلغ المحدد ({float(custom_amount):,.2f}) يتجاوز إجمالي القطع المقفلة المعتمدة ({float(gross_wage):,.2f})"
             )
-        gross = custom_amount if custom_amount > DEC_0 else gross_wage
+        if DEC_0 < custom_amount < gross_wage:
+            raise ValueError(
+                f"مبلغ الصرف ({float(custom_amount):,.2f}) أقل من إجمالي القطع المحددة ({float(gross_wage):,.2f})؛ حدد القطع المطلوبة عبر commission_ids بدلاً من الصرف الجزئي"
+            )
+        gross = gross_wage
         net = to_dec(gross - deductions)
         if net < DEC_0:
             return {"success": False, "message": "صافي المبلغ المصروف لا يمكن أن يكون سالباً"}
@@ -135,11 +139,13 @@ def post_tailor_payout_voucher(payload):
             WHERE id = ANY(%s);
         """, (pay_no, target_ids))
 
-        cur.execute("""
-            UPDATE tailor_commissions
-            SET status = 'Paid', payout_voucher_no = %s, paid_at = CURRENT_TIMESTAMP
-            WHERE (employee_id = %s OR employee_name = %s) AND status = 'Approved' AND paid_at IS NULL;
-        """, (pay_no, actual_emp_id, actual_emp_name))
+        target_pos = [r['production_order_id'] for r in unpaid_pieces if r.get('production_order_id')]
+        if target_pos:
+            cur.execute("""
+                UPDATE tailor_commissions
+                SET status = 'Paid', payout_voucher_no = %s, paid_at = CURRENT_TIMESTAMP
+                WHERE (employee_id = %s OR employee_name = %s) AND production_order_id = ANY(%s) AND status = 'Approved' AND paid_at IS NULL;
+            """, (pay_no, actual_emp_id, actual_emp_name, target_pos))
 
         return {
             "success": True,

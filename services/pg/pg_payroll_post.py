@@ -54,8 +54,8 @@ def add_payroll_batch(payload):
                 cur.execute("INSERT INTO employees (id, name, role, type, currency, status) VALUES (%s, %s, 'خياط', %s, %s, 'نشط') ON CONFLICT (id) DO NOTHING;", (emp_id, emp_name, clean_str(r.get('type') or 'راتب شهري'), base_curr))
 
             month = clean_str(r.get('month')) or datetime.date.today().strftime("%Y-%m")
-            basic = to_dec(r.get('totalDue') or r.get('baseValue') or r.get('basic_salary') or r.get('salary') or 0)
-            allowances = to_dec(r.get('bonus') or r.get('allowances') or 0)
+            basic = to_dec(r.get('baseValue') if r.get('baseValue') is not None else (r.get('basic_salary') or r.get('totalDue') or r.get('salary') or 0))
+            allowances = to_dec(r.get('allowances') if r.get('allowances') is not None else (r.get('bonus') or 0))
             deductions = to_dec(r.get('deductions') or r.get('deduction') or 0)
             curr = clean_str(r.get('currency') or base_curr)
             status, emp_type = clean_str(r.get('status') or 'معلق'), clean_str(r.get('type') or 'راتب شهري')
@@ -107,7 +107,7 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
         raise ValueError(f"مخالفة حوكمة (IFRS): راتب الموظف [{emp_name}] لشهر [{month}] تم صرفه مسبقاً ولا يمكن تكرار الصرف.")
 
     cur.execute("""
-        SELECT id, COALESCE(piece_rate_amount, 0.0) as amount, COALESCE(pieces_count, 1) as count
+        SELECT id, production_order_id, COALESCE(piece_rate_amount, 0.0) as amount, COALESCE(pieces_count, 1) as count
         FROM piece_rate_logs
         WHERE (worker_id = %s OR worker_name = %s) AND paid_at IS NULL
           AND (payment_status IN ('Accrued', 'pending', 'معلق', 'Pending') OR payment_status IS NULL)
@@ -119,7 +119,7 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
     real_piece_wages = sum((to_dec(row['amount']) * int(row['count']) for row in locked_prl), DEC_0)
     real_piece_cnt = sum(int(row['count']) for row in locked_prl)
 
-    extra_bonus = to_dec(r.get('bonus') or r.get('allowances') or 0)
+    extra_bonus = to_dec(next((r[k] for k in ('extra_bonus', 'extraBonus', 'bonus', 'allowances') if r.get(k) is not None), 0))
     if emp_type == 'بالقطعة':
         base_val = real_piece_wages if real_piece_wages > DEC_0 else to_dec(r.get('baseSalary') or 0)
         piece_part = real_piece_wages
@@ -180,7 +180,8 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
 
     if locked_ids:
         cur.execute("UPDATE piece_rate_logs SET payment_status = 'paid', paid_at = CURRENT_TIMESTAMP, voucher_no = %s WHERE id = ANY(%s) AND paid_at IS NULL;", (pay_no, locked_ids))
-    cur.execute("UPDATE tailor_commissions SET status = 'Paid', paid_at = CURRENT_TIMESTAMP, payout_voucher_no = %s WHERE (employee_id = %s OR employee_name = %s) AND status = 'Approved' AND paid_at IS NULL AND (completed_at IS NULL OR to_char(completed_at, 'YYYY-MM') <= %s);", (pay_no, emp_id, emp_name, month))
+        locked_pos = [row['production_order_id'] for row in locked_prl if row.get('production_order_id')]
+        if locked_pos: cur.execute("UPDATE tailor_commissions SET status = 'Paid', paid_at = CURRENT_TIMESTAMP, payout_voucher_no = %s WHERE (employee_id = %s OR employee_name = %s) AND production_order_id = ANY(%s) AND status = 'Approved' AND paid_at IS NULL;", (pay_no, emp_id, emp_name, locked_pos))
 
     return {
         "id": p_id, "emp_name": emp_name, "emp_id": emp_id, "net": float(net), "gross": float(gross),

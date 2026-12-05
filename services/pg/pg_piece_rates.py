@@ -4,11 +4,12 @@
 
 import logging
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, today_str
+from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .pg_sequences import get_next_sequence_number
-from .account_resolver import resolve_account_id, resolve_labor_liability_account
-from .pg_delivery_cogs import refresh_chart_balances_atomic, cascade_account_balances
-from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
-from services.security import assert_period_open
+from .account_resolver import resolve_account_id, resolve_leaf_account, resolve_labor_liability_account
+from .pg_delivery_cogs import refresh_chart_balances_atomic
+from .journal_lines_helper import post_journal_entry_atomic
+from services.security import assert_period_open, assert_sufficient_cash_balance
 
 logger = logging.getLogger("LittlePrincesses_PG_PieceRates")
 
@@ -28,7 +29,7 @@ def get_worker_piece_rate_logs(params=None):
             COALESCE(prl.piece_rate_amount, 0.0) AS piece_rate_amount,
             COALESCE(prl.pieces_count, 1) AS pieces_count, prl.payment_status,
             COALESCE(prl.qa_status, 'pending_qa') AS qa_status,
-            5.0 AS qa_score, '' AS qa_notes,
+            COALESCE(po.quality_score, 5.0) AS qa_score, COALESCE(po.quality_notes, '') AS qa_notes,
             prl.completed_at, prl.voucher_no, prl.paid_at
         FROM piece_rate_logs prl
         LEFT JOIN production_orders po ON (po.id = prl.production_order_id OR po.production_order_no = prl.production_order_id)
@@ -92,24 +93,24 @@ def liquidate_worker_pieces_atomic(payload):
         log_rows = []
         if clean_ids:
             cur.execute("""
-                SELECT id, worker_id, worker_name, piece_rate_amount, pieces_count 
-                FROM piece_rate_logs 
-                WHERE id = ANY(%s) 
+                SELECT id, worker_id, worker_name, production_order_id, piece_rate_amount, pieces_count
+                FROM piece_rate_logs
+                WHERE id = ANY(%s)
                   AND (qa_status ILIKE '%%pass%%' OR qa_status ILIKE '%%approv%%')
                   AND paid_at IS NULL
-                  AND (payment_status IN ('Accrued', 'pending', 'معلق') OR payment_status IS NULL)
+                  AND (payment_status IN ('Accrued', 'pending', 'Pending', 'معلق') OR payment_status IS NULL)
                 FOR UPDATE;
             """, (clean_ids,))
             log_rows = cur.fetchall()
 
         if not log_rows and worker_id:
             cur.execute("""
-                SELECT id, worker_id, worker_name, piece_rate_amount, pieces_count 
-                FROM piece_rate_logs 
+                SELECT id, worker_id, worker_name, production_order_id, piece_rate_amount, pieces_count
+                FROM piece_rate_logs
                 WHERE (worker_id = %s OR worker_name = %s)
                   AND (qa_status ILIKE '%%pass%%' OR qa_status ILIKE '%%approv%%')
                   AND paid_at IS NULL
-                  AND (payment_status IN ('Accrued', 'pending', 'معلق') OR payment_status IS NULL)
+                  AND (payment_status IN ('Accrued', 'pending', 'Pending', 'معلق') OR payment_status IS NULL)
                 FOR UPDATE;
             """, (worker_id, worker_id))
             log_rows = cur.fetchall()
@@ -117,17 +118,19 @@ def liquidate_worker_pieces_atomic(payload):
         if not log_rows:
             return {"success": False, "message": "لا توجد قطع مطابقة للجودة ومعلقة جاهزة للصرف"}
 
-        total_amount = sum(clean_num(r.get('piece_rate_amount') or 0.0) * int(r.get('pieces_count') or 1) for r in log_rows)
+        total_amount = sum((to_dec(r.get('piece_rate_amount') or 0) * int(r.get('pieces_count') or 1) for r in log_rows), DEC_0)
         total_pieces = sum(int(r.get('pieces_count') or 1) for r in log_rows)
         worker_name = log_rows[0].get('worker_name') or worker_id
         actual_worker_id = log_rows[0].get('worker_id') or worker_id
 
-        if total_amount <= 0:
+        if total_amount <= DEC_0:
             return {"success": False, "message": "مبلغ الاستحقاق غير صالح للصرف"}
 
+        base_curr = resolve_base_currency(cur)
+        credit_acc = resolve_leaf_account(cur, resolve_account_id(cur, account_id, 'ACC-101-1', currency=base_curr), base_curr)
+        payable_acc = resolve_leaf_account(cur, resolve_labor_liability_account(cur, 'ACC-203'), base_curr)
+        assert_sufficient_cash_balance(cur, credit_acc, total_amount)
         pay_no = get_next_sequence_number(cur, 'PV', fallback_prefix='PV-')
-        credit_acc = resolve_account_id(cur, account_id, 'ACC-101-1')
-        payable_acc = resolve_labor_liability_account(cur, 'ACC-203')
 
         pay_id = pay_no
         pay_notes = f"صرف مستحقات عدد ({total_pieces}) قطعة منجزة ومعتمدة للخياط: {worker_name}"
@@ -135,8 +138,8 @@ def liquidate_worker_pieces_atomic(payload):
             INSERT INTO payments (
                 id, payment_no, payment_type, date, amount, currency, exchange_rate,
                 base_amount, party_name, payment_method, account_id, notes, status, created_at, target_account_id
-            ) VALUES (%s, %s, 'Payment', CURRENT_DATE, %s, 'YER', 1.0, %s, %s, 'Cash', %s, %s, 'Confirmed', CURRENT_TIMESTAMP, %s);
-        """, (pay_id, pay_no, total_amount, total_amount, worker_name, credit_acc, pay_notes, payable_acc))
+            ) VALUES (%s, %s, 'Payment', CURRENT_DATE, %s, %s, 1.0, %s, %s, 'Cash', %s, %s, 'Confirmed', CURRENT_TIMESTAMP, %s);
+        """, (pay_id, pay_no, total_amount, base_curr, total_amount, worker_name, credit_acc, pay_notes, payable_acc))
 
         jv_id = generate_id("JV")
         jv_no = f"JV-PAYOUT-{pay_no}"
@@ -155,7 +158,9 @@ def liquidate_worker_pieces_atomic(payload):
         refresh_chart_balances_atomic(cur)
 
         cur.execute("UPDATE piece_rate_logs SET payment_status = 'paid', voucher_no = %s, paid_at = CURRENT_TIMESTAMP WHERE id = ANY(%s) AND paid_at IS NULL;", (pay_no, [r['id'] for r in log_rows]))
-        cur.execute("UPDATE tailor_commissions SET status = 'Paid', payout_voucher_no = %s, paid_at = CURRENT_TIMESTAMP WHERE (employee_id = %s OR employee_name = %s) AND status = 'Approved' AND paid_at IS NULL;", (pay_no, actual_worker_id, worker_name))
+        liq_pos = [r['production_order_id'] for r in log_rows if r.get('production_order_id')]
+        if liq_pos:
+            cur.execute("UPDATE tailor_commissions SET status = 'Paid', payout_voucher_no = %s, paid_at = CURRENT_TIMESTAMP WHERE (employee_id = %s OR employee_name = %s) AND production_order_id = ANY(%s) AND status = 'Approved' AND paid_at IS NULL;", (pay_no, actual_worker_id, worker_name, liq_pos))
 
         return {
             "success": True,
