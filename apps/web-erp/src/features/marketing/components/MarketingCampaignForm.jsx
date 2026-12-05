@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { fmtNum, fmtDec } from '../utils/marketingFormatters.js';
 
 export function MarketingCampaignForm({
@@ -107,57 +108,28 @@ export function MarketingCampaignForm({
           <div className="flex items-center gap-2"><input value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] w-52 outline-none focus:border-rose-400" placeholder="بحث باسم الحملة أو المنصة..." />
           <button type="button" onClick={() => setShowCreateForm((v) => !v)} className="lp-brand-cta h-8 px-3.5 rounded-full text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0">{showCreateForm ? "إخفاء النموذج" : "+ حملة جديدة"}</button></div>
         </div>
-        <div className="overflow-x-auto custom-scrollbar">
-          {filteredCampaigns.length === 0 ? (
-            <div className="text-center py-6 text-slate-500 dark:text-slate-400 text-[11px] font-bold">لا توجد حملات مسجلة بعد 🚀</div>
-          ) : (
-            <table className="w-full text-[11px] text-right">
-              <thead>
-                <tr className="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                  {['معرف الحملة', 'اسم الحملة', 'المنصة', 'المنتج', 'الميزانية / الإنفاق', 'الطلبات / ROAS', 'الحالة', 'إجراء'].map((h) => (
-                    <th key={h} className="px-2.5 py-1 whitespace-nowrap">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-                {filteredCampaigns.map((c, i) => {
-                  const isEd = editingId === c.campaign_id;
-                  const nextSt = c.status === 'نشط' ? 'متوقف' : 'نشط';
-                  return (
-                    <tr key={c.campaign_id || i} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                      <td className="px-2.5 py-1 font-mono text-[10.5px] text-slate-500">{c.campaign_id}</td>
-                      <td className="px-2.5 py-1 font-bold text-slate-800 dark:text-white whitespace-nowrap">{c.campaign_name}</td>
-                      <td className="px-2.5 py-1 text-slate-700 dark:text-slate-300">{c.platform}</td>
-                      <td className="px-2.5 py-1 text-slate-700 dark:text-slate-300">{c.product_name || 'عام'}</td>
-                      <td className="px-2.5 py-1 font-mono whitespace-nowrap tabular-nums">
-                        {isEd ? (
-                          <div className="flex gap-1">
-                            <input type="number" value={editBudget} onChange={(e) => setEditBudget(e.target.value)} className="w-16 h-6 px-1 rounded border text-[10px]" placeholder="الميزانية" />
-                            <input type="number" value={editSpend} onChange={(e) => setEditSpend(e.target.value)} className="w-16 h-6 px-1 rounded border text-[10px]" placeholder="الإنفاق" />
-                          </div>
-                        ) : (
-                          <span><strong className="text-pink-600">{fmtNum(c.budget)}</strong> / <span className="text-slate-500">{fmtNum(c.actual_spend)}</span></span>
-                        )}
-                      </td>
-                      <td className="px-2.5 py-1 font-mono whitespace-nowrap">{fmtNum(c.sales_count)} / <strong className="text-sky-600">{fmtDec(c.roas)}x</strong></td>
-                      <td className="px-2.5 py-1"><span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-md border ${statusColor(c.status)}`}>{c.status || 'نشط'}</span></td>
-                      <td className="px-2.5 py-1 whitespace-nowrap flex gap-1">
-                        {isEd ? (
-                          <button type="button" onClick={async () => { await handleUpdateCampaign?.(c.campaign_id, { budget: editBudget, actual_spend: editSpend }); setEditingId(null); }} className="h-5.5 px-2 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">حفظ</button>
-                        ) : (
-                          <button type="button" onClick={() => { setEditingId(c.campaign_id); setEditBudget(String(c.budget || 0)); setEditSpend(String(c.actual_spend || 0)); }} className="h-5.5 px-2 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold cursor-pointer">تعديل</button>
-                        )}
-                        <button type="button" onClick={() => handleUpdateCampaign?.(c.campaign_id, { status: nextSt })} className="h-5.5 px-2 rounded bg-amber-500/10 text-amber-600 text-[10px] font-bold cursor-pointer">
-                          {c.status === 'نشط' ? 'إيقاف' : 'تفعيل'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+        <DataTable
+          variant="compact"
+          emptyMode="block"
+          emptyMessage="لا توجد حملات مسجلة بعد 🚀"
+          emptyClassName="text-center py-6 text-slate-500 dark:text-slate-400 text-[11px] font-bold"
+          wrapperClassName="overflow-x-auto custom-scrollbar"
+          theadRowClassName="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+          thClassName="px-2.5 py-1 whitespace-nowrap"
+          rowClassName="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+          rows={filteredCampaigns}
+          rowKey={(c, i) => c.campaign_id || i}
+          columns={[
+            { key: 'id', header: 'معرف الحملة', mono: true, cellClassName: 'text-[10.5px] text-slate-500', render: (c) => c.campaign_id },
+            { key: 'name', header: 'اسم الحملة', nowrap: true, cellClassName: 'font-bold text-slate-800 dark:text-white', render: (c) => c.campaign_name },
+            { key: 'platform', header: 'المنصة', cellClassName: 'text-slate-700 dark:text-slate-300', render: (c) => c.platform },
+            { key: 'product', header: 'المنتج', cellClassName: 'text-slate-700 dark:text-slate-300', render: (c) => c.product_name || 'عام' },
+            { key: 'budget', header: 'الميزانية / الإنفاق', mono: true, tabular: true, nowrap: true, render: (c) => (editingId === c.campaign_id ? (<div className="flex gap-1"><input type="number" value={editBudget} onChange={(e) => setEditBudget(e.target.value)} className="w-16 h-6 px-1 rounded border text-[10px]" placeholder="الميزانية" /><input type="number" value={editSpend} onChange={(e) => setEditSpend(e.target.value)} className="w-16 h-6 px-1 rounded border text-[10px]" placeholder="الإنفاق" /></div>) : <span><strong className="text-pink-600">{fmtNum(c.budget)}</strong> / <span className="text-slate-500">{fmtNum(c.actual_spend)}</span></span>) },
+            { key: 'roas', header: 'الطلبات / ROAS', mono: true, nowrap: true, render: (c) => <>{fmtNum(c.sales_count)} / <strong className="text-sky-600">{fmtDec(c.roas)}x</strong></> },
+            { key: 'status', header: 'الحالة', render: (c) => <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-md border ${statusColor(c.status)}`}>{c.status || 'نشط'}</span> },
+            { key: 'actions', header: 'إجراء', nowrap: true, render: (c) => { const isEd = editingId === c.campaign_id; const nextSt = c.status === 'نشط' ? 'متوقف' : 'نشط'; return (<div className="flex gap-1">{isEd ? <button type="button" onClick={async () => { await handleUpdateCampaign?.(c.campaign_id, { budget: editBudget, actual_spend: editSpend }); setEditingId(null); }} className="h-5.5 px-2 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">حفظ</button> : <button type="button" onClick={() => { setEditingId(c.campaign_id); setEditBudget(String(c.budget || 0)); setEditSpend(String(c.actual_spend || 0)); }} className="h-5.5 px-2 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold cursor-pointer">تعديل</button>}<button type="button" onClick={() => handleUpdateCampaign?.(c.campaign_id, { status: nextSt })} className="h-5.5 px-2 rounded bg-amber-500/10 text-amber-600 text-[10px] font-bold cursor-pointer">{c.status === 'نشط' ? 'إيقاف' : 'تفعيل'}</button></div>); } },
+          ]}
+        />
       </div>
     </div>
   );

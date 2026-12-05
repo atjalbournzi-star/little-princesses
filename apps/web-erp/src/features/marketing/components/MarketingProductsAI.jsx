@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { fmtNum, fmtDec } from '../utils/marketingFormatters.js';
 
 // src/features/marketing/components/MarketingProductsAI.jsx
@@ -17,44 +18,29 @@ export function MarketingProductsAI({ productsAIData, campaignAttrData, currLabe
             <span>تحليلات المنتجات والـ ROAS والأرباح الفعلية</span>
           </h3>
         </div>
-        <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-[11px] text-right whitespace-nowrap">
-            <thead>
-              <tr className="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                {[
-                  'المنتج / الموديل', 'الوصول', 'حفظ / مشاركة', 'الطلبات',
-                  'الإيرادات', 'التكلفة COGS', 'الإنفاق الإعلاني', 'الربح الصافي',
-                  'عائد الإعلان ROAS', 'CAC', 'النتيجة'
-                ].map(h => (
-                  <th key={h} className="px-2.5 py-1">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {(productsAIData || []).length === 0 ? (
-                <tr><td colSpan="11" className="px-3 py-6 text-center text-slate-500 dark:text-slate-400 font-medium">لا توجد منتجات أو بيانات تسويقية مسجلة بعد</td></tr>
-              ) : (
-                (productsAIData || []).map((p, idx) => (
-                  <tr key={p.id || idx} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                    <td className="px-2.5 py-1 font-bold text-slate-800 dark:text-white">{p.model_name}</td>
-                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{fmtNum(p.reach)}</td>
-                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{fmtNum(p.saves)} / {fmtNum(p.shares)}</td>
-                    <td className="px-2.5 py-1 text-center font-bold text-indigo-600 dark:text-indigo-400 font-mono tabular-nums">{fmtNum(p.orders)}</td>
-                    <td className="px-2.5 py-1 font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{fmtNum(p.revenue)} {currLabel}</td>
-                    <td className="px-2.5 py-1 text-slate-600 dark:text-slate-400 font-mono tabular-nums">{fmtNum(p.cogs)} {currLabel}</td>
-                    <td className="px-2.5 py-1 text-rose-600 dark:text-rose-400 font-mono tabular-nums">{fmtNum(p.ad_spend)} {currLabel}</td>
-                    <td className="px-2.5 py-1 font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{fmtNum(p.profit)} {currLabel}</td>
-                    <td className="px-2.5 py-1 text-center font-bold text-sky-600 dark:text-sky-400 font-mono tabular-nums">{fmtDec(p.roas)}x</td>
-                    <td className="px-2.5 py-1 text-center font-mono text-slate-600 dark:text-slate-300 tabular-nums">{fmtNum(p.cac)} {currLabel}</td>
-                    <td className="px-2.5 py-1 text-center">
-                      <span className="bg-pink-500/10 text-pink-600 dark:text-pink-300 px-1.5 py-0.2 rounded border border-pink-200 dark:border-pink-800 font-mono text-[10px] font-bold">{fmtNum(p.overall_score)}</span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          variant="compact"
+          wrapperClassName="overflow-x-auto custom-scrollbar"
+          tableClassName="w-full text-[11px] text-right whitespace-nowrap"
+          theadRowClassName="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+          rowClassName="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition"
+          emptyMessage="لا توجد منتجات أو بيانات تسويقية مسجلة بعد"
+          rows={productsAIData || []}
+          rowKey={(p, idx) => p.id || idx}
+          columns={[
+            { key: 'model_name', header: 'المنتج / الموديل', cellClassName: 'font-bold text-slate-800 dark:text-white' },
+            { key: 'reach', header: 'الوصول', align: 'center', mono: true, tabular: true, cellClassName: 'text-slate-600 dark:text-slate-300', render: (p) => fmtNum(p.reach) },
+            { key: 'saves', header: 'حفظ / مشاركة', align: 'center', mono: true, tabular: true, cellClassName: 'text-slate-600 dark:text-slate-300', render: (p) => `${fmtNum(p.saves)} / ${fmtNum(p.shares)}` },
+            { key: 'orders', header: 'الطلبات', align: 'center', mono: true, tabular: true, cellClassName: 'font-bold text-indigo-600 dark:text-indigo-400', render: (p) => fmtNum(p.orders) },
+            { key: 'revenue', header: 'الإيرادات', mono: true, tabular: true, cellClassName: 'font-bold text-emerald-600 dark:text-emerald-400', render: (p) => `${fmtNum(p.revenue)} ${currLabel}` },
+            { key: 'cogs', header: 'التكلفة COGS', mono: true, tabular: true, cellClassName: 'text-slate-600 dark:text-slate-400', render: (p) => `${fmtNum(p.cogs)} ${currLabel}` },
+            { key: 'ad_spend', header: 'الإنفاق الإعلاني', mono: true, tabular: true, cellClassName: 'text-rose-600 dark:text-rose-400', render: (p) => `${fmtNum(p.ad_spend)} ${currLabel}` },
+            { key: 'profit', header: 'الربح الصافي', mono: true, tabular: true, cellClassName: 'font-bold text-emerald-600 dark:text-emerald-400', render: (p) => `${fmtNum(p.profit)} ${currLabel}` },
+            { key: 'roas', header: 'عائد الإعلان ROAS', align: 'center', mono: true, tabular: true, cellClassName: 'font-bold text-sky-600 dark:text-sky-400', render: (p) => `${fmtDec(p.roas)}x` },
+            { key: 'cac', header: 'CAC', align: 'center', mono: true, tabular: true, cellClassName: 'text-slate-600 dark:text-slate-300', render: (p) => `${fmtNum(p.cac)} ${currLabel}` },
+            { key: 'score', header: 'النتيجة', align: 'center', render: (p) => <span className="bg-pink-500/10 text-pink-600 dark:text-pink-300 px-1.5 py-0.2 rounded border border-pink-200 dark:border-pink-800 font-mono text-[10px] font-bold">{fmtNum(p.overall_score)}</span> },
+          ]}
+        />
       </div>
 
       {/* نماذج الإسناد متعدد الممسات */}

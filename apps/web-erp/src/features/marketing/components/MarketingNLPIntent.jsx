@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { fmtNum, toNum } from '../utils/marketingFormatters.js';
 
 // src/features/marketing/components/MarketingNLPIntent.jsx
@@ -40,44 +41,23 @@ export function MarketingNLPIntent({ nlpCommentsData, intentConvsData = [], conv
             <span>تحليل المشاعر ونية الشراء (Arabic NLP Engine)</span>
           </h3>
         </div>
-        <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-[11px] text-right">
-            <thead>
-              <tr className="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-                {['العميل / التعليق', 'اللهجة', 'المشاعر والسبب', 'تصنيف النية', 'المنتج والمقاس', 'المحافظة'].map(h => (
-                  <th key={h} className="px-2.5 py-1">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]">
-              {(!data || data.length === 0) ? (
-                <tr><td colSpan="6" className="px-3 py-6 text-center text-slate-500 dark:text-slate-400 font-medium">لا توجد تعليقات مسجلة بعد</td></tr>
-              ) : (
-                data.map((c, idx) => (
-                  <tr key={c.comment_id || idx} className="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                    <td className="px-2.5 py-1">
-                      <span className="font-bold text-slate-800 dark:text-white">{c.text}</span>
-                      <span className="text-[10px] text-slate-400 mr-1.5 font-mono">({c.customer_name || 'عميل'})</span>
-                    </td>
-                    <td className="px-2.5 py-1 whitespace-nowrap">
-                      <span className="bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-200 dark:border-purple-800 px-1.5 py-0.2 rounded text-[10px] font-bold">{c.dialect}</span>
-                    </td>
-                    <td className="px-2.5 py-1 whitespace-nowrap">
-                      <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${c.sentiment === 'Positive' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : (c.sentiment === 'Negative' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300')}`}>
-                        {c.sentiment}
-                      </span>
-                    </td>
-                    <td className="px-2.5 py-1 whitespace-nowrap text-indigo-600 dark:text-indigo-400 font-bold">{c.intent_category}</td>
-                    <td className="px-2.5 py-1 whitespace-nowrap text-slate-700 dark:text-slate-300 text-[10.5px]">
-                      {c.extracted_product || '—'} {c.extracted_color ? `• ${c.extracted_color}` : ''}
-                    </td>
-                    <td className="px-2.5 py-1 whitespace-nowrap font-bold text-amber-600 dark:text-amber-400">{c.extracted_location || '—'}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          variant="compact"
+          wrapperClassName="overflow-x-auto custom-scrollbar"
+          theadRowClassName="h-7.5 bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+          rowClassName="h-7.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition"
+          emptyMessage="لا توجد تعليقات مسجلة بعد"
+          rows={data || []}
+          rowKey={(c, idx) => c.comment_id || idx}
+          columns={[
+            { key: 'comment', header: 'العميل / التعليق', render: (c) => (<><span className="font-bold text-slate-800 dark:text-white">{c.text}</span><span className="text-[10px] text-slate-400 mr-1.5 font-mono">({c.customer_name || 'عميل'})</span></>) },
+            { key: 'dialect', header: 'اللهجة', nowrap: true, render: (c) => <span className="bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-200 dark:border-purple-800 px-1.5 py-0.2 rounded text-[10px] font-bold">{c.dialect}</span> },
+            { key: 'sentiment', header: 'المشاعر والسبب', nowrap: true, render: (c) => <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${c.sentiment === 'Positive' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : (c.sentiment === 'Negative' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300')}`}>{c.sentiment}</span> },
+            { key: 'intent', header: 'تصنيف النية', nowrap: true, cellClassName: 'text-indigo-600 dark:text-indigo-400 font-bold', render: (c) => c.intent_category },
+            { key: 'product', header: 'المنتج والمقاس', nowrap: true, cellClassName: 'text-slate-700 dark:text-slate-300 text-[10.5px]', render: (c) => `${c.extracted_product || '—'}${c.extracted_color ? ` • ${c.extracted_color}` : ''}` },
+            { key: 'location', header: 'المحافظة', nowrap: true, cellClassName: 'font-bold text-amber-600 dark:text-amber-400', render: (c) => c.extracted_location || '—' },
+          ]}
+        />
       </div>
 
       {/* نية الشراء للمحادثات */}
