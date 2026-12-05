@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (34/34: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF2)
+# Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (35/35: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF3)
 
 import sys
 from pathlib import Path
@@ -75,6 +75,7 @@ from tests.audit.test_performance_audit import (
     run_perf1_composite_rls_indexes_and_explain_plans,
     run_perf2_concurrent_api_sla_pool_and_memory_guard,
 )
+from tests.audit.test_modules_performance_audit import run_perf3_all_modules_indexes_and_single_trip
 
 
 def run_reconciliation_10(cur):
@@ -127,6 +128,7 @@ def main():
         ("SEC4_XSS_SINKS_AND_FORMULA_INJECTION", run_sec4_xss_sinks_and_formula_injection),
         ("PERF1_COMPOSITE_RLS_INDEXES_AND_EXPLAIN", run_perf1_composite_rls_indexes_and_explain_plans),
         ("PERF2_CONCURRENT_API_SLA_POOL_AND_RAM", run_perf2_concurrent_api_sla_pool_and_memory_guard),
+        ("PERF3_ALL_MODULES_INDEXES_AND_SINGLE_TRIP", run_perf3_all_modules_indexes_and_single_trip),
     ]
     lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {len(tests)}/{len(tests)}) ==="]
     passed = 0
