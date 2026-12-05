@@ -17,7 +17,7 @@ from services.security import (
     get_jwks_document,
     resolve_request_user,
     require_roles,
-    ROLE_ADMIN,
+    ROLE_ADMIN, ROLE_PLATFORM_SUPER_ADMIN,
     translate_shield_error,
 )
 from services.security.rbac import get_role_permissions, invalidate_user_auth_cache
@@ -105,6 +105,9 @@ def save_user():
 
     if not username:
         return jsonify({'success': False, 'message': 'اسم المستخدم مطلوب'}), 400
+    actor_role = normalize_role((getattr(request, 'active_user', {}) or {}).get('role'))
+    if role == ROLE_PLATFORM_SUPER_ADMIN and actor_role != ROLE_PLATFORM_SUPER_ADMIN:
+        return jsonify({'success': False, 'message': 'لا يمكن تعيين دور مدير المنصة إلا بواسطة platform_super_admin'}), 403
     if not user_id and not password:
         return jsonify({'success': False, 'message': 'كلمة المرور مطلوبة عند إنشاء مستخدم جديد'}), 400
 

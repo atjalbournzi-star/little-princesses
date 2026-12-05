@@ -49,7 +49,7 @@ export function Header({
   const [activeTenant, setActiveTenantState] = useState(() => {
     const t = getActiveTenantInfo ? getActiveTenantInfo() : null;
     if (t && t.name && !t.name.includes('Little Princesses') && !t.name.includes('الأميرات')) return t;
-    return { id: t?.id || 'main_tenant', name: defaultBrand.shortName || defaultBrand.name, plan: 'Enterprise' };
+    return { id: t?.id || 'TENANT-01', name: defaultBrand.shortName || defaultBrand.name, plan: 'Enterprise' };
   });
 
   const [tenants, setTenants] = useState([]);
@@ -111,14 +111,17 @@ export function Header({
     window.addEventListener('lp:themeChanged', handleThemeChanged);
 
     const loadTenants = async () => {
-      if (tenantAPI && tenantAPI.getTenants) {
-        try {
+      if (!tenantAPI) return;
+      try {
+        const curr = tenantAPI.getCurrentTenant ? await tenantAPI.getCurrentTenant() : null;
+        if (isMounted && curr) setActiveTenantState(curr);
+        if (userRole === 'platform_super_admin' && tenantAPI.getTenants) {
           const list = await tenantAPI.getTenants();
           if (isMounted && Array.isArray(list)) setTenants(list);
-          const curr = await tenantAPI.getCurrentTenant();
-          if (isMounted && curr) setActiveTenantState(curr);
-        } catch(e) {}
-      }
+        } else if (isMounted && curr) {
+          setTenants([curr]);
+        }
+      } catch(e) {}
     };
     loadTenants();
 

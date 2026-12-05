@@ -6,6 +6,8 @@ export const ROLES = Object.freeze({ ...contracts.roles });
 
 const VALID_ROLES = new Set(Object.values(ROLES));
 const ROLE_ALIASES = Object.freeze({
+  platform_super_admin: ROLES.PLATFORM_SUPER_ADMIN,
+  'مدير المنصة': ROLES.PLATFORM_SUPER_ADMIN,
   owner: ROLES.ADMIN,
   'المدير العام': ROLES.ADMIN,
   'محاسب': ROLES.ACCOUNTANT,
@@ -19,6 +21,14 @@ const ROLE_ALIASES = Object.freeze({
 });
 
 export const ROLE_CATALOG = Object.freeze([
+  {
+    value: ROLES.PLATFORM_SUPER_ADMIN,
+    label: 'مدير المنصة السيادي (Platform Super Admin)',
+    shortLabel: 'مدير المنصة',
+    desc: 'إدارة وتأسيس المستأجرين على مستوى المنصة',
+    badge: 'bg-[#1E1B4B] text-[#E0E7FF] border-[#4338CA]',
+    compactBadge: 'منصة',
+  },
   {
     value: ROLES.ADMIN,
     label: 'المدير العام (وصول كامل) ',
@@ -100,19 +110,20 @@ export function getRoleShortBadge(role) {
 
 export function resolveRoleFlags(rawRole) {
   const r = normalizeRole(rawRole);
-  const isAdmin = r === ROLES.ADMIN;
+  const isPlatformSuperAdmin = r === ROLES.PLATFORM_SUPER_ADMIN;
+  const isAdmin = isPlatformSuperAdmin || r === ROLES.ADMIN;
   const isWorkshopMgr = isAdmin || r === ROLES.WORKSHOP_MANAGER;
   const isAccountant = isAdmin || r === ROLES.ACCOUNTANT;
   const isDataEntry = isAdmin || r === ROLES.DATA_ENTRY || r === ROLES.SALES_REP;
   const isSalesRep = isAdmin || r === ROLES.SALES_REP;
   const isTailor = isAdmin || r === ROLES.TAILOR;
-  return { isAdmin, isWorkshopMgr, isAccountant, isDataEntry, isSalesRep, isTailor };
+  return { isPlatformSuperAdmin, isAdmin, isWorkshopMgr, isAccountant, isDataEntry, isSalesRep, isTailor };
 }
 
 export function canAccessTab(user, tabId) {
   const role = normalizeRole(user?.role);
   if (!role) return false;
-  if (role === ROLES.ADMIN) return true;
+  if (role === ROLES.ADMIN || role === ROLES.PLATFORM_SUPER_ADMIN) return true;
   if (Array.isArray(user?.permissions) && user.permissions.includes(tabId)) return true;
   const allowed = MODULE_PERMISSIONS[tabId];
   return Array.isArray(allowed) ? allowed.includes(role) : false;

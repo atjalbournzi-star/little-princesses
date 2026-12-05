@@ -5,7 +5,7 @@
 import os
 import uuid
 from flask import request, jsonify, g
-from .rbac import resolve_request_user, normalize_role, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY
+from .rbac import resolve_request_user, normalize_role, ROLE_ADMIN, ROLE_PLATFORM_SUPER_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY
 from .token_auth import verify_service_token
 from .tenant_context import is_valid_tenant_id
 from .error_translator import ForbiddenRoleError, UnauthorizedError
@@ -169,6 +169,6 @@ def authorize_gas_action(action: str, req=None):
     if not allowed_roles:
         raise ForbiddenRoleError("هذا الإجراء غير مسموح عبر البوابة التوافقية (/api/gas) لأسباب أمنية")
     role = normalize_role(user.get('role'))
-    if role == ROLE_ADMIN or role in allowed_roles:
+    if role in (ROLE_ADMIN, ROLE_PLATFORM_SUPER_ADMIN) or role in allowed_roles:
         return user
     raise ForbiddenRoleError("عفواً، لا تملك صلاحية تنفيذ هذا الإجراء")

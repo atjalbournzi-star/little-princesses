@@ -30,7 +30,7 @@ export function resolveApiUrl(url) {
 }
 
 export function getActiveTenantId() {
-  try { return localStorage.getItem('lp_active_tenant_id') || 'lp_main'; } catch (e) { return 'lp_main'; }
+  try { return localStorage.getItem('lp_active_tenant_id') || 'TENANT-01'; } catch (e) { return 'TENANT-01'; }
 }
 
 export function getActiveTenantInfo() {
@@ -42,16 +42,33 @@ export function getActiveTenantInfo() {
     }
   } catch (e) {}
   const b = BrandService.getProfile();
-  return { id: 'main_tenant', name: (b ? b.shortName || b.name : 'ERP Master'), plan: 'Enterprise', currency: 'YER' };
+  return { id: 'TENANT-01', name: (b ? b.shortName || b.name : 'ERP Master'), plan: 'Enterprise', currency: 'YER' };
 }
 
 export function setActiveTenant(tenant) {
   if (!tenant) return;
-  const tid = typeof tenant === 'string' ? tenant : (tenant.id || 'lp_main');
+  const tid = typeof tenant === 'string' ? tenant : (tenant.id || 'TENANT-01');
   localStorage.setItem('lp_active_tenant_id', tid);
   if (typeof tenant === 'object') localStorage.setItem('lp_active_tenant_info', JSON.stringify(tenant));
   window.dispatchEvent(new CustomEvent('lp_tenant_changed', { detail: { tenantId: tid, tenant } }));
 }
+const _PRESERVE_PREF_KEYS = new Set([
+  'lp_theme', 'theme', 'lp_nav_mode', 'erp_sidebar_collapsed',
+  'RESET_V1', 'lp_zero_state_purged_v1', 'lp_last_tenant_slug',
+]);
+
+export function clearTenantAndSessionCache() {
+  try {
+    Object.keys(localStorage).forEach((k) => { if (!_PRESERVE_PREF_KEYS.has(k)) localStorage.removeItem(k); });
+    sessionStorage.clear();
+    if (typeof window !== 'undefined') {
+      window.currentUser = null;
+      window.activeUser = null;
+      window.dispatchEvent(new CustomEvent('lp:sessionCleared'));
+    }
+  } catch (e) {}
+}
+
 
 export function generateUUIDv7() {
   try {
@@ -140,7 +157,7 @@ export function installApiFetchInterceptor() {
       const reqUrl = String(targetUrl || '');
       if (res.status === 401 && !reqUrl.includes('/api/auth/login') && !reqUrl.includes('/api/login')) {
         try {
-          ['erp_auth_token', 'lp_erp_token', 'erp_token', 'erp_active_user'].forEach((k) => localStorage.removeItem(k));
+          clearTenantAndSessionCache();
         } catch (e) {}
         window.dispatchEvent(new CustomEvent('erp:unauthorized', { detail: { url: reqUrl } }));
       }
@@ -174,7 +191,7 @@ export async function getNextSequenceNumber(k) {
 }
 
 export const ApiCore = {
-  API_GATEWAY_URL, resolveApiUrl, getActiveTenantId, getActiveTenantInfo, setActiveTenant,
+  API_GATEWAY_URL, resolveApiUrl, getActiveTenantId, getActiveTenantInfo, setActiveTenant, clearTenantAndSessionCache,
   generateUUIDv7, generateIdempotencyKey, escapeHtml, formatApiError,
   previewNextSequenceNumber, getNextSequenceNumber,
 };

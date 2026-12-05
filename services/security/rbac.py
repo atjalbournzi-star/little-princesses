@@ -38,6 +38,7 @@ def invalidate_user_auth_cache(user_id=None, username=None, tenant_id=None):
 
 # Standard Sovereign Roles (SSOT from shared/contracts/erp_contracts.json)
 _CONTRACT_ROLES = get_contract_roles()
+ROLE_PLATFORM_SUPER_ADMIN = _CONTRACT_ROLES['PLATFORM_SUPER_ADMIN']
 ROLE_ADMIN = _CONTRACT_ROLES['ADMIN']
 ROLE_ACCOUNTANT = _CONTRACT_ROLES['ACCOUNTANT']
 ROLE_WORKSHOP_MANAGER = _CONTRACT_ROLES['WORKSHOP_MANAGER']
@@ -57,6 +58,8 @@ ROLES_WORKSHOP_TAILOR = (ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_TAILOR)
 ROLES_OPS = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 
 ROLE_MAP = {
+    ROLE_PLATFORM_SUPER_ADMIN: 'مدير المنصة',
+    'مدير المنصة': ROLE_PLATFORM_SUPER_ADMIN,
     ROLE_ADMIN: 'المدير العام',
     ROLE_ACCOUNTANT: 'محاسب',
     ROLE_WORKSHOP_MANAGER: 'مدير ورشة',
@@ -173,6 +176,7 @@ def require_roles(*allowed_roles):
     Admin / Owner role always retains full access to sovereign operations.
     """
     normalized_allowed = [normalize_role(r) for r in allowed_roles]
+    strict_super = len(normalized_allowed) == 1 and normalized_allowed[0] == ROLE_PLATFORM_SUPER_ADMIN
 
     def decorator(fn):
         @wraps(fn)
@@ -187,7 +191,7 @@ def require_roles(*allowed_roles):
             g.user_id = user.get('id')
             g.tenant_id = user.get('tenant_id')
 
-            if user_role == ROLE_ADMIN or user_role in normalized_allowed:
+            if user_role == ROLE_PLATFORM_SUPER_ADMIN or user_role in normalized_allowed or (user_role == ROLE_ADMIN and not strict_super):
                 return fn(*args, **kwargs)
 
             label = user.get('role_label') or user_role
@@ -195,3 +199,6 @@ def require_roles(*allowed_roles):
 
         return wrapper
     return decorator
+
+
+require_platform_super_admin = require_roles(ROLE_PLATFORM_SUPER_ADMIN)
