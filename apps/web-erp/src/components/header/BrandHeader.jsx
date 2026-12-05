@@ -2,6 +2,7 @@ import React from 'react';
 import { Icons } from '../Icons.jsx';
 import { tenantAPI } from '../../services/api/authApi.js';
 import AppModal from '../ui/AppModal';
+import { resolveRoleFlags } from '../../config/rbac.js';
 
 export function BrandHeader({
   onToggleSidebar,
@@ -10,7 +11,7 @@ export function BrandHeader({
   activeTenant,
   tenants,
 }) {
-  const isPlatformAdmin = userRole === 'platform_super_admin';
+  const isPlatformAdmin = resolveRoleFlags(userRole).isPlatformSuperAdmin;
   const [tenantDropdown, setTenantDropdown] = React.useState(false);
   const [showAddTenantModal, setShowAddTenantModal] = React.useState(false);
   const [newTenantName, setNewTenantName] = React.useState('');
