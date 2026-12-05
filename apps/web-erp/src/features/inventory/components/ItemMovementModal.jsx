@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 
 // src/features/inventory/components/ItemMovementModal.jsx
@@ -34,8 +35,7 @@ export function ItemMovementModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fadeIn" dir="rtl">
-      <div className="lp-crm-portal-card relative w-full max-w-3xl bg-white dark:bg-[#111C38] rounded-[24px] shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <AppModal isOpen onClose={onClose} variant="portal" size="3xl" hideHeader backdropClassName="bg-slate-950/70 backdrop-blur-md animate-fadeIn" panelClassName="relative dark:border-slate-700">
         
         {/* رأس النافذة */}
         <div className="lp-crm-portal-header px-5 py-3.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
@@ -139,8 +139,7 @@ export function ItemMovementModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

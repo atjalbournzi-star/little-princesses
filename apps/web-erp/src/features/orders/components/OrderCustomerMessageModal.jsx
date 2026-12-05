@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
 
 // src/features/orders/components/OrderCustomerMessageModal.jsx
@@ -23,8 +24,7 @@ export function OrderCustomerMessageModal({ data, onClose, showToast }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-xs animate-fadeIn select-none" dir="rtl">
-      <div className="bg-white dark:bg-[#111C38] rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3.5 text-right max-h-[94vh] overflow-y-auto custom-scrollbar transition-colors">
+    <AppModal isOpen onClose={onClose} variant="bare" size="lg" hideHeader backdropClassName="p-3 sm:p-4 bg-black/75 backdrop-blur-xs animate-fadeIn select-none" panelClassName="bg-white dark:bg-[#111C38] rounded-2xl w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3.5 text-right max-h-[94vh] overflow-y-auto custom-scrollbar transition-colors">
         
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-slate-800">
@@ -173,8 +173,7 @@ export function OrderCustomerMessageModal({ data, onClose, showToast }) {
             إغلاق النافذة
           </button>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
 // src/features/orders/components/OrderScanDeliverModal.jsx
@@ -53,8 +54,7 @@ export function OrderScanDeliverModal({
   const rem = scannedOrder ? Math.max(0, (parseFloat(scannedOrder.total ?? scannedOrder.total_amount) || 0) - (parseFloat(scannedOrder.paid ?? scannedOrder.paid_amount) || 0)) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn" dir="rtl">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 text-right">
+    <AppModal isOpen={isOpen} onClose={onClose} variant="bare" size="lg" hideHeader backdropClassName="p-4 bg-black/60 backdrop-blur-xs animate-fadeIn" panelClassName="bg-white dark:bg-slate-900 rounded-3xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 text-right">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -146,8 +146,7 @@ export function OrderScanDeliverModal({
             وجه ماسح الباركود لملصق الكيس أو بطاقة الفستان للتعرف التلقائي
           </div>
         )}
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

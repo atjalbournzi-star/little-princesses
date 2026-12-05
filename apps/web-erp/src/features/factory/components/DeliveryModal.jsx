@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
 import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
@@ -53,8 +54,7 @@ export function DeliveryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn" dir="rtl">
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 text-right">
+    <AppModal isOpen onClose={closeModal} variant="portal" size="lg" hideHeader backdropClassName="bg-black/50 animate-fadeIn" panelClassName="dark:border-slate-700">
         {/* Header */}
         <div className="lp-crm-portal-header flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -170,8 +170,7 @@ export function DeliveryModal({
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

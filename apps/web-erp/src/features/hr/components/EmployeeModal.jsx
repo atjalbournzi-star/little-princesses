@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { AddRoleModal } from './AddRoleModal.jsx';
 import { JobRolesService } from '../../../services/api/jobRolesApi.js';
 
@@ -77,8 +78,8 @@ export function EmployeeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs select-none" dir="rtl">
-      <div className="lp-crm-portal-card w-full max-w-xl bg-white dark:bg-[#111C38] border border-slate-200 dark:border-slate-700 rounded-[24px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-right animate-fadeIn">
+    <>
+      <AppModal isOpen={isOpen} onClose={onClose} closeOnEscape={!showAddRoleModal} variant="portal" size="xl" hideHeader backdropClassName="select-none" panelClassName="dark:border-slate-700 flex flex-col max-h-[90vh]">
         <div className="lp-crm-portal-header px-5 py-3.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="lp-mini-medallion w-7 h-7 rounded-full flex items-center justify-center shrink-0">
@@ -167,10 +168,9 @@ export function EmployeeModal({
             </button>
           </div>
         </form>
-      </div>
-
+      </AppModal>
       <AddRoleModal isOpen={showAddRoleModal} onClose={() => setShowAddRoleModal(false)} onRoleAdded={handleRoleAdded} showToast={showToast} />
-    </div>
+    </>
   );
 }
 export default EmployeeModal;

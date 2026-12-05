@@ -1,5 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
 import { CurrencyService } from '../../../services/currencyService.js';
@@ -91,10 +92,8 @@ export function JournalVoucherModal({
   const suppliers = useMemo(() => [...new Set((purchases || []).map((p) => p.supplier || p.vendor_name).filter(Boolean))], [purchases]);
   if (!isOpen) return null;
   const inp = 'w-full h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs outline-none';
-  const createPortal = (typeof window !== 'undefined' && window.ReactDOM?.createPortal) ? window.ReactDOM.createPortal : null;
-  const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs animate-fadeIn" dir="rtl" onClick={onClose}>
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] text-slate-900 dark:text-white rounded-[24px] border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+  return (
+    <AppModal isOpen={isOpen} onClose={onClose} portal zIndexClass="z-[9999]" variant="portal" size="4xl" hideHeader backdropClassName="animate-fadeIn" panelClassName="text-slate-900 dark:text-white dark:border-slate-700 max-h-[90vh] flex flex-col">
         <div className="lp-crm-portal-header px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="lp-mini-medallion w-8 h-8 rounded-full flex items-center justify-center shrink-0">
@@ -153,9 +152,7 @@ export function JournalVoucherModal({
             <button type="button" onClick={handleSubmit} disabled={!totals.isBalanced || isSubmitting} className="lp-brand-cta no-lift h-9 px-6 rounded-full font-bold disabled:opacity-40 cursor-pointer">{isSubmitting ? 'جاري الاعتماد...' : 'اعتماد وترحيل القيد'}</button>
           </div>
         </div>
-      </div>
-    </div>
+    </AppModal>
   );
-  return (typeof document !== 'undefined' && createPortal) ? createPortal(content, document.body) : content;
 }
 export default JournalVoucherModal;

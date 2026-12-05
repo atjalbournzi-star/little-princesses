@@ -1,4 +1,5 @@
 import React from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
 
@@ -19,8 +20,7 @@ export function ScanProgressModal({
   const labelCls = "block text-xs font-semibold text-[#25232A] mb-1.5";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn" dir="rtl">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E8E5EA] dark:border-slate-800 space-y-4 text-right">
+    <AppModal isOpen={scanProgressModalOpen} onClose={() => setScanProgressModalOpen(false)} variant="bare" size="lg" hideHeader backdropClassName="p-4 bg-black/60 backdrop-blur-xs animate-fadeIn" panelClassName="bg-white dark:bg-slate-900 rounded-3xl w-full p-6 shadow-2xl border border-[#E8E5EA] dark:border-slate-800 space-y-4 text-right">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-[#E8E5EA] dark:border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -146,8 +146,7 @@ export function ScanProgressModal({
             وجه ماسح الباركود لبطاقة تعليقة الفستان للتعرف اللحظي والترقية التلقائية
           </div>
         )}
-      </div>
-    </div>
+    </AppModal>
   );
 }
 

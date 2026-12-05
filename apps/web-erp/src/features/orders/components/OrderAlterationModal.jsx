@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 
@@ -42,8 +43,7 @@ export function OrderAlterationModal({
   const labelCls = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn" dir="rtl">
-      <div className="lp-crm-portal-card bg-white dark:bg-[#111C38] rounded-[24px] max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 text-right">
+    <AppModal isOpen onClose={onClose} variant="portal" size="lg" hideHeader backdropClassName="bg-black/60 animate-fadeIn" panelClassName="dark:border-slate-700">
         {/* Header */}
         <div className="lp-crm-portal-header flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -128,8 +128,7 @@ export function OrderAlterationModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AppModal>
   );
 }
 
