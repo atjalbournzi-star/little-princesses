@@ -1,6 +1,7 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useCallback } from 'react';
 import { YearEndCloseModal } from './YearEndCloseModal.jsx';
+import DataTable from '../../../components/ui/DataTable';
 
 // src/features/settings/components/IntegrityRadarTab.jsx
 // رادار السلامة والمطابقة المحاسبية الحي ولوحة إدارة قفل الفترات المالية
@@ -152,45 +153,24 @@ export function IntegrityRadarTab({ showToast }) {
         </div>
 
         <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
-          <table className="w-full text-[11px] text-right">
-            <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="p-1.5">الفترة (شهر/سنة)</th>
-                <th className="p-1.5">نطاق التاريخ</th>
-                <th className="p-1.5">الحالة</th>
-                <th className="p-1.5">أُقفل بواسطة</th>
-                <th className="p-1.5 text-center">الإجراء</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
-              {periods.map((p) => {
-                const isLocked = Boolean(p.is_locked);
-                const isProcessing = togglingKey === p.period_key;
-                return (
-                  <tr key={p.period_key} className="h-9 hover:bg-rose-50/35 dark:hover:bg-slate-800/30 transition">
-                    <td className="p-1.5 font-bold text-slate-800 dark:text-slate-200">{p.period_key}</td>
-                    <td className="p-1.5 text-slate-600 dark:text-slate-400">{p.start_date} إلى {p.end_date}</td>
-                    <td className="p-1.5">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLocked ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50'}`}>
-                        {isLocked ? '🔒 مقفلة' : '🔓 مفتوحة للترحيل'}
-                      </span>
-                    </td>
-                    <td className="p-1.5 text-slate-500 text-[10px]">{isLocked ? (p.locked_by || 'المدير') : '—'}</td>
-                    <td className="p-1.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleLock(p)}
-                        disabled={isProcessing}
-                        className={`h-7 px-3 text-[10.5px] font-sans font-bold rounded-full transition cursor-pointer ${isLocked ? 'bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'}`}
-                      >
-                        {isProcessing ? 'جارِ...' : (isLocked ? 'فتح الفترة 🔓' : 'إقفال الفترة 🔒')}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <DataTable
+            variant="compact"
+            theadClassName="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800"
+            theadRowClassName=""
+            thClassName="p-1.5"
+            tdClassName="p-1.5"
+            tbodyClassName="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono"
+            rowClassName="h-9 hover:bg-rose-50/35 dark:hover:bg-slate-800/30 transition"
+            rows={periods}
+            rowKey="period_key"
+            columns={[
+              { key: 'period_key', header: 'الفترة (شهر/سنة)', cellClassName: 'font-bold text-slate-800 dark:text-slate-200' },
+              { key: 'range', header: 'نطاق التاريخ', cellClassName: 'text-slate-600 dark:text-slate-400', render: (p) => `${p.start_date} إلى ${p.end_date}` },
+              { key: 'status', header: 'الحالة', render: (p) => { const isLocked = Boolean(p.is_locked); return <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLocked ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50'}`}>{isLocked ? '🔒 مقفلة' : '🔓 مفتوحة للترحيل'}</span>; } },
+              { key: 'locked_by', header: 'أُقفل بواسطة', cellClassName: 'text-slate-500 text-[10px]', render: (p) => (p.is_locked ? (p.locked_by || 'المدير') : '—') },
+              { key: 'action', header: 'الإجراء', align: 'center', render: (p) => { const isLocked = Boolean(p.is_locked), isProcessing = togglingKey === p.period_key; return <button type="button" onClick={() => handleToggleLock(p)} disabled={isProcessing} className={`h-7 px-3 text-[10.5px] font-sans font-bold rounded-full transition cursor-pointer ${isLocked ? 'bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'}`}>{isProcessing ? 'جارِ...' : (isLocked ? 'فتح الفترة 🔓' : 'إقفال الفترة 🔒')}</button>; } },
+            ]}
+          />
         </div>
       </div>
       <YearEndCloseModal isOpen={showYearClose} onClose={() => setShowYearClose(false)} showToast={showToast} onClosed={() => { fetchRadar(); fetchPeriods(); }} />

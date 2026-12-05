@@ -3,6 +3,7 @@ import React from 'react';
 const VARIANTS = {
   financial: {
     table: 'w-full text-[11.5px] text-right border-collapse',
+    thead: '',
     theadRow: 'h-9 bg-slate-50/80 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800',
     th: 'px-3 py-2',
     tbody: 'divide-y divide-slate-200/70 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]',
@@ -13,6 +14,7 @@ const VARIANTS = {
   },
   compact: {
     table: 'w-full text-[11px] text-right',
+    thead: '',
     theadRow: 'h-9 bg-slate-50/90 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold',
     th: 'px-2.5 py-1',
     tbody: 'divide-y divide-slate-200 dark:divide-slate-800/80 bg-white dark:bg-[#111C38]',
@@ -23,13 +25,25 @@ const VARIANTS = {
   },
   comfortable: {
     table: 'w-full text-right text-xs',
+    thead: '',
     theadRow: 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-800',
     th: 'p-3',
     tbody: 'divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900',
     tr: 'hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors',
     td: 'p-3',
     emptyRow: 'p-10 text-center text-slate-500 dark:text-slate-400',
-    emptyBlock: 'p-10 text-center text-slate-500 dark:text-slate-400 text-xs',
+    emptyBlock: 'text-center py-12 text-slate-500 dark:text-slate-400 text-xs font-medium',
+  },
+  dense: {
+    table: 'w-full table-fixed text-right border-collapse',
+    thead: 'sticky top-0 z-10 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 shadow-xs',
+    theadRow: 'h-7.5',
+    th: 'h-7.5 py-1.5 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap overflow-hidden',
+    tbody: 'divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent',
+    tr: 'h-8 border-b border-slate-200 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors',
+    td: 'py-1.5 px-2',
+    emptyRow: 'text-center py-8 text-slate-500',
+    emptyBlock: 'text-center py-10 text-slate-500 dark:text-slate-400 text-xs font-medium',
   },
 };
 
@@ -39,7 +53,7 @@ const mergeCls = (base, override) => {
   if (!override) return base;
   let b = base;
   if (/\btext-(?:left|right|center)\b/.test(override)) b = b.replace(/\btext-(?:left|right|center)\b/g, '');
-  if (/\btext-(?:xs|sm|base|\[[^\]]+\])/.test(override)) b = b.replace(/\btext-(?:xs|sm|base|\[[^\]]+\])/g, '');
+  if (/\btext-(?:xs|sm|base|\[\d[^\]]*\])/.test(override)) b = b.replace(/\btext-(?:xs|sm|base|\[\d[^\]]*\])/g, '');
   if (/\bh-\S+/.test(override)) b = b.replace(/\bh-\S+/g, '');
   if (/\bp-\S+/.test(override)) b = b.replace(/\bp[xy]?-\S+/g, '');
   else {
@@ -54,6 +68,7 @@ export default function DataTable({
   rows = [],
   rowKey,
   variant = 'financial',
+  dir,
   hideHeader = false,
   footer = null,
   emptyMessage = '',
@@ -61,9 +76,14 @@ export default function DataTable({
   isLoading = false,
   wrapperClassName = '',
   tableClassName = '',
-  theadRowClassName = '',
-  tbodyClassName = '',
-  rowClassName = '',
+  theadClassName,
+  theadRowClassName,
+  thClassName,
+  tbodyClassName,
+  rowClassName,
+  tdClassName,
+  onRowClick,
+  rowTitle,
   emptyClassName = '',
 }) {
   const v = VARIANTS[variant] || VARIANTS.financial;
@@ -79,25 +99,31 @@ export default function DataTable({
     return wrap(<div className={emptyClassName || v.emptyBlock}>{emptyMessage}</div>);
   }
 
+  const resolvedThead = theadClassName !== undefined ? theadClassName : v.thead;
+  const resolvedTheadRow = theadRowClassName !== undefined ? theadRowClassName : v.theadRow;
+  const baseTh = thClassName !== undefined ? thClassName : v.th;
+  const resolvedTbody = tbodyClassName !== undefined ? tbodyClassName : v.tbody;
+  const baseTd = tdClassName !== undefined ? tdClassName : v.td;
+
   const tableNode = (
-    <table className={mergeCls(v.table, tableClassName)}>
+    <table dir={dir} className={mergeCls(v.table, tableClassName)}>
       {!hideHeader && (
-        <thead>
-          <tr className={theadRowClassName || v.theadRow}>
+        <thead className={resolvedThead || undefined}>
+          <tr className={resolvedTheadRow || undefined}>
             {columns.map((col, ci) => {
               const align = col.align || (col.numeric ? 'left' : '');
               const cls = [
-                mergeCls(v.th, col.headerClassName || ''),
+                mergeCls(baseTh, col.headerClassName || ''),
                 ALIGN_CLS[align] || '',
                 (col.mono || col.numeric) ? 'font-mono' : '',
                 col.nowrap ? 'whitespace-nowrap' : '',
               ].filter(Boolean).join(' ');
-              return <th key={col.key ?? ci} className={cls}>{col.header}</th>;
+              return <th key={col.key ?? ci} className={cls}>{col.header ?? col.label}</th>;
             })}
           </tr>
         </thead>
       )}
-      <tbody className={tbodyClassName || v.tbody}>
+      <tbody className={resolvedTbody || undefined}>
         {safeRows.length === 0 && emptyMessage ? (
           <tr>
             <td colSpan={Math.max(1, columns.length)} className={emptyClassName || v.emptyRow}>
@@ -106,23 +132,31 @@ export default function DataTable({
           </tr>
         ) : (
           safeRows.map((row, idx) => {
-            const trCls = (typeof rowClassName === 'function' ? rowClassName(row, idx) : rowClassName) || v.tr;
+            const trCls = (typeof rowClassName === 'function' ? rowClassName(row, idx) : rowClassName) ?? v.tr;
+            const trTitle = typeof rowTitle === 'function' ? rowTitle(row, idx) : rowTitle;
+            const handleTrClick = typeof onRowClick === 'function' ? (e) => onRowClick(row, idx, e) : undefined;
             return (
-              <tr key={getKey(row, idx)} className={trCls}>
+              <tr key={getKey(row, idx)} onClick={handleTrClick} title={trTitle} className={trCls || undefined}>
                 {columns.map((col, ci) => {
                   const align = col.align || (col.numeric ? 'left' : '');
                   const dynCls = typeof col.cellClassName === 'function' ? col.cellClassName(row, idx) : (col.cellClassName || '');
                   const dynStyle = typeof col.cellStyle === 'function' ? col.cellStyle(row, idx) : col.cellStyle;
+                  const tdTitle = typeof col.cellTitle === 'function' ? col.cellTitle(row, idx) : col.cellTitle;
+                  const handleTdClick = typeof col.onCellClick === 'function' ? (e) => col.onCellClick(row, idx, e) : undefined;
                   const cls = [
-                    mergeCls(v.td, dynCls),
+                    mergeCls(baseTd, dynCls),
                     ALIGN_CLS[align] || '',
                     (col.mono || col.numeric) ? 'font-mono' : '',
                     (col.numeric || col.tabular) ? 'tabular-nums' : '',
                     col.nowrap ? 'whitespace-nowrap' : '',
                   ].filter(Boolean).join(' ');
-                  const dir = col.dir !== undefined ? col.dir : (col.numeric ? 'ltr' : undefined);
+                  const cellDir = col.dir !== undefined ? col.dir : (col.numeric ? 'ltr' : undefined);
                   const content = typeof col.render === 'function' ? col.render(row, idx) : row?.[col.key];
-                  return <td key={col.key ?? ci} dir={dir} className={cls} style={dynStyle}>{content}</td>;
+                  return (
+                    <td key={col.key ?? ci} dir={cellDir} title={tdTitle} onClick={handleTdClick} className={cls} style={dynStyle}>
+                      {content}
+                    </td>
+                  );
                 })}
               </tr>
             );
