@@ -13,6 +13,7 @@ from security import (
 )
 from repository import record_webhook_event, get_dashboard_stats
 from nlp_worker import enqueue_webhook_event
+from route_helpers import json_data_call
 
 social_bp = Blueprint('social_growth_bp', __name__)
 
@@ -102,7 +103,4 @@ def ingest_social_webhook():
 @social_bp.route('/api/social/dashboard', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def social_dashboard():
-    try:
-        return jsonify({'success': True, 'data': get_dashboard_stats()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    return json_data_call(get_dashboard_stats)

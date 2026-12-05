@@ -54,3 +54,10 @@ def run_report_route(fetcher, error_extra=None, spread_data=False):
         code, msg = translate_shield_error(exc)
         body = {"success": False, "error": msg, **(error_extra or {"data": {}})}
         return jsonify(body), code
+
+def json_counted_list(fetcher):
+    try:
+        rows = fetcher()
+        return jsonify({'success': True, 'data': rows, 'count': len(rows)}), 200
+    except Exception as e:
+        return api_error(e, {'data': []})

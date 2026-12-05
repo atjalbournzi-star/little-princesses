@@ -4,37 +4,33 @@
 
 import json
 import time
-from db import get_marketing_cursor
+from db import get_marketing_cursor, fetch_marketing_rows, fetch_marketing_with_children
+
+
+_SQL_LIST_COMMENTS = """
+    SELECT cm.*, COALESCE(cm.customer_name_snapshot, '') AS customer_name, cnt.caption AS content_caption
+    FROM marketing.comments cm
+    LEFT JOIN marketing.content cnt ON cm.content_id = cnt.content_id
+    ORDER BY cm.created_at DESC;
+"""
 
 
 def list_comments() -> list:
-    with get_marketing_cursor(commit=False) as cur:
-        cur.execute("""
-            SELECT cm.*, COALESCE(cm.customer_name_snapshot, '') AS customer_name, cnt.caption AS content_caption
-            FROM marketing.comments cm
-            LEFT JOIN marketing.content cnt ON cm.content_id = cnt.content_id
-            ORDER BY cm.created_at DESC;
-        """)
-        return [dict(r) for r in (cur.fetchall() or [])]
+    return fetch_marketing_rows(_SQL_LIST_COMMENTS)
+
+
+_SQL_LIST_CONVERSATIONS = """
+    SELECT conv.*,
+           COALESCE(conv.customer_name_snapshot, '') AS customer_name,
+           COALESCE(conv.customer_phone_snapshot, '') AS customer_phone
+    FROM marketing.conversations conv
+    ORDER BY conv.last_message_at DESC;
+"""
+_SQL_CONV_MESSAGES = "SELECT * FROM marketing.messages WHERE conversation_id = %s ORDER BY timestamp ASC;"
 
 
 def list_conversations() -> list:
-    with get_marketing_cursor(commit=False) as cur:
-        cur.execute("""
-            SELECT conv.*,
-                   COALESCE(conv.customer_name_snapshot, '') AS customer_name,
-                   COALESCE(conv.customer_phone_snapshot, '') AS customer_phone
-            FROM marketing.conversations conv
-            ORDER BY conv.last_message_at DESC;
-        """)
-        convs = [dict(r) for r in (cur.fetchall() or [])]
-        for conv in convs:
-            cur.execute(
-                "SELECT * FROM marketing.messages WHERE conversation_id = %s ORDER BY timestamp ASC;",
-                (conv['conversation_id'],),
-            )
-            conv['messages'] = [dict(m) for m in (cur.fetchall() or [])]
-        return convs
+    return fetch_marketing_with_children(_SQL_LIST_CONVERSATIONS, _SQL_CONV_MESSAGES, 'conversation_id', 'messages')
 
 
 def list_webhooks(limit: int = 100) -> list:

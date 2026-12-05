@@ -12,7 +12,7 @@ from services.security import (
 inventory_bp = Blueprint('inventory_bp', __name__)
 
 
-from routes.http_utils import api_error as _err
+from routes.http_utils import api_error as _err, json_counted_list
 
 
 @inventory_bp.route('/api/inventory', methods=['GET'])
@@ -80,10 +80,7 @@ def delete_inventory():
 @inventory_bp.route('/api/inventory/transactions', methods=['GET'])
 @require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 def inventory_transactions():
-    try:
-        txns = get_inventory_transactions_pg()
-        return jsonify({'success': True, 'data': txns, 'count': len(txns)}), 200
-    except Exception as e: return _err(e, {'data': []})
+    return json_counted_list(get_inventory_transactions_pg)
 
 
 @inventory_bp.route('/api/inventory/issue', methods=['POST'])

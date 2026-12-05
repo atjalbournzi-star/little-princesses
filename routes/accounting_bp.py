@@ -15,7 +15,7 @@ from services.security import (
 accounting_bp = Blueprint('accounting_bp', __name__)
 
 
-from routes.http_utils import api_error as _err
+from routes.http_utils import api_error as _err, json_counted_list
 
 
 @accounting_bp.route('/api/accounts', methods=['GET'])
@@ -41,10 +41,7 @@ def suggest_code():
 @accounting_bp.route('/api/accounts/audit-log', methods=['GET'])
 @require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 def accounts_audit_log():
-    try:
-        rows = fetch_accounts_audit_logs()
-        return jsonify({'success': True, 'data': rows, 'count': len(rows)}), 200
-    except Exception as e: return _err(e, {'data': []})
+    return json_counted_list(fetch_accounts_audit_logs)
 
 
 @accounting_bp.route('/api/accounts/save', methods=['POST'])

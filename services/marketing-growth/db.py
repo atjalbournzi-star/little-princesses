@@ -94,3 +94,18 @@ def get_marketing_cursor(commit: bool = False):
             pool.putconn(conn)
         except Exception:
             pass
+
+def fetch_marketing_rows(sql: str, params=None) -> list:
+    with get_marketing_cursor(commit=False) as cur:
+        cur.execute(sql, params) if params is not None else cur.execute(sql)
+        return [dict(r) for r in (cur.fetchall() or [])]
+
+
+def fetch_marketing_with_children(parent_sql: str, child_sql: str, id_key: str, child_key: str) -> list:
+    with get_marketing_cursor(commit=False) as cur:
+        cur.execute(parent_sql)
+        rows = [dict(r) for r in (cur.fetchall() or [])]
+        for row in rows:
+            cur.execute(child_sql, (row[id_key],))
+            row[child_key] = [dict(m) for m in (cur.fetchall() or [])]
+        return rows

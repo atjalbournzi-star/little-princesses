@@ -3,7 +3,7 @@
 # Architectural Standards: Strictly <= 220 lines per file
 
 from decimal import Decimal, ROUND_HALF_UP
-from db import get_marketing_cursor
+from db import get_marketing_cursor, fetch_marketing_rows
 from repository import _to_decimal
 
 from decimal_utils import DEC_4, DEC_2, quantize_4 as _q4, quantize_2 as _q2
@@ -104,21 +104,22 @@ def get_nlp_comments() -> dict:
     return {'data': rows, 'summary': summary}
 
 
+_SQL_INTENT_CONVERSATIONS = """
+    SELECT conv.conversation_id, conv.platform, conv.status, conv.last_message_at,
+           COALESCE(conv.customer_name_snapshot, 'عميل منصة') AS customer_name,
+           COALESCE(ci.intent_score, 0.00) AS intent_score,
+           COALESCE(ci.intent_bracket, 'General Interaction') AS intent_bracket,
+           COALESCE(ci.silent_high_intent, FALSE) AS silent_high_intent,
+           NULLIF(ci.lost_opportunity_reason, 'None') AS lost_opportunity_reason
+    FROM marketing.conversations conv
+    LEFT JOIN marketing.ai_conversation_intent ci ON conv.conversation_id = ci.conversation_id
+    ORDER BY conv.last_message_at DESC
+    LIMIT 100;
+"""
+
+
 def get_intent_conversations() -> list:
-    with get_marketing_cursor(commit=False) as cur:
-        cur.execute("""
-            SELECT conv.conversation_id, conv.platform, conv.status, conv.last_message_at,
-                   COALESCE(conv.customer_name_snapshot, 'عميل منصة') AS customer_name,
-                   COALESCE(ci.intent_score, 0.00) AS intent_score,
-                   COALESCE(ci.intent_bracket, 'General Interaction') AS intent_bracket,
-                   COALESCE(ci.silent_high_intent, FALSE) AS silent_high_intent,
-                   NULLIF(ci.lost_opportunity_reason, 'None') AS lost_opportunity_reason
-            FROM marketing.conversations conv
-            LEFT JOIN marketing.ai_conversation_intent ci ON conv.conversation_id = ci.conversation_id
-            ORDER BY conv.last_message_at DESC
-            LIMIT 100;
-        """)
-        return [dict(r) for r in (cur.fetchall() or [])]
+    return fetch_marketing_rows(_SQL_INTENT_CONVERSATIONS)
 
 
 def get_products_intelligence() -> list:

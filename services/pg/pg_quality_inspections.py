@@ -5,22 +5,20 @@ from .db_pool import (
     clean_str, generate_id, today_str
 )
 from .pg_user_lookup import lookup_user_id
+from .pg_quality_helpers import fetch_quality_rows
 
 logger = logging.getLogger("LittlePrincesses_PG_QualityInspections")
 
 
+_SQL_QUALITY_INSPECTIONS = """SELECT id, inspection_date, product_id, product_name, sku, model_id, color, size,
+           production_order_id, production_stage, batch_id, quantity_checked, quantity_passed,
+           quantity_failed, inspection_result, inspector_id, inspector_name, notes,
+           CASE WHEN attachment_url LIKE 'data:%%' OR LENGTH(COALESCE(attachment_url, '')) > 500 THEN '' ELSE attachment_url END AS attachment_url,
+           created_at, updated_at FROM quality_inspections ORDER BY created_at DESC;"""
+
+
 def get_quality_inspections(params=None):
-    query = """SELECT id, inspection_date, product_id, product_name, sku, model_id, color, size,
-               production_order_id, production_stage, batch_id, quantity_checked, quantity_passed,
-               quantity_failed, inspection_result, inspector_id, inspector_name, notes,
-               CASE WHEN attachment_url LIKE 'data:%%' OR LENGTH(COALESCE(attachment_url, '')) > 500 THEN '' ELSE attachment_url END AS attachment_url,
-               created_at, updated_at FROM quality_inspections ORDER BY created_at DESC;"""
-    rows = execute_query(query, fetch_all=True)
-    for r in rows:
-        for k in ('created_at', 'updated_at', 'inspection_date'):
-            if r.get(k):
-                r[k] = str(r[k])
-    return rows
+    return fetch_quality_rows(_SQL_QUALITY_INSPECTIONS, ('created_at', 'updated_at', 'inspection_date'))
 
 
 def add_quality_inspection(payload):

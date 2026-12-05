@@ -4,18 +4,16 @@ from .db_pool import (
     clean_str, generate_id
 )
 from .pg_user_lookup import lookup_user_id
+from .pg_quality_helpers import fetch_quality_rows
 
 logger = logging.getLogger("LittlePrincesses_PG_QualityActions")
 
 
+_SQL_QUALITY_ACTIONS = "SELECT * FROM quality_actions ORDER BY created_at DESC;"
+
+
 def get_quality_actions(params=None):
-    query = "SELECT * FROM quality_actions ORDER BY created_at DESC;"
-    rows = execute_query(query, fetch_all=True)
-    for r in rows:
-        for k in ('created_at', 'due_date', 'completion_date'):
-            if r.get(k):
-                r[k] = str(r[k])
-    return rows
+    return fetch_quality_rows(_SQL_QUALITY_ACTIONS, ('created_at', 'due_date', 'completion_date'))
 
 
 def add_quality_action(payload):

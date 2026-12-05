@@ -5,6 +5,12 @@ import uuid
 from .db_pool import get_db_cursor
 
 
+def _fetch_all_rows(sql):
+    with get_db_cursor(commit=False) as cur:
+        cur.execute(sql)
+        return cur.fetchall()
+
+
 def get_marketing_platforms_pg():
     with get_db_cursor(commit=False) as cur:
         cur.execute("SELECT * FROM marketing_platforms ORDER BY platform_name ASC")
@@ -17,17 +23,16 @@ def get_capability_matrix_pg():
         return cur.fetchall()
 
 
+_SQL_LIST_CAMPAIGNS = """
+    SELECT c.*, p.model_name as product_name
+    FROM campaigns c
+    LEFT JOIN products p ON c.product_id = p.id
+    ORDER BY c.created_at DESC
+"""
+
+
 def list_campaigns_pg():
-    with get_db_cursor(commit=False) as cur:
-        cur.execute(
-            """
-            SELECT c.*, p.model_name as product_name
-            FROM campaigns c
-            LEFT JOIN products p ON c.product_id = p.id
-            ORDER BY c.created_at DESC
-            """
-        )
-        return cur.fetchall()
+    return _fetch_all_rows(_SQL_LIST_CAMPAIGNS)
 
 
 def save_campaign_pg(data):
@@ -57,18 +62,17 @@ def save_campaign_pg(data):
         return cur.fetchone()
 
 
+_SQL_LIST_CONTENT = """
+    SELECT c.*, p.model_name as product_name, cmp.campaign_name
+    FROM content c
+    LEFT JOIN products p ON c.product_id = p.id
+    LEFT JOIN campaigns cmp ON (c.campaign_id = cmp.campaign_id)
+    ORDER BY c.created_at DESC
+"""
+
+
 def list_content_pg():
-    with get_db_cursor(commit=False) as cur:
-        cur.execute(
-            """
-            SELECT c.*, p.model_name as product_name, cmp.campaign_name
-            FROM content c
-            LEFT JOIN products p ON c.product_id = p.id
-            LEFT JOIN campaigns cmp ON (c.campaign_id = cmp.campaign_id)
-            ORDER BY c.created_at DESC
-            """
-        )
-        return cur.fetchall()
+    return _fetch_all_rows(_SQL_LIST_CONTENT)
 
 
 def get_marketing_dashboard_pg():

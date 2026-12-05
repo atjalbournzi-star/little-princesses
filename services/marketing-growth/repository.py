@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 import json
 import time
 import uuid
-from db import get_marketing_cursor
+from db import get_marketing_cursor, fetch_marketing_rows, fetch_marketing_with_children
 
 
 def _to_decimal(val, default='0') -> Decimal:
@@ -90,14 +90,15 @@ def list_capability_matrix() -> list:
         return [dict(r) for r in (cur.fetchall() or [])]
 
 
+_SQL_LIST_CAMPAIGNS = """
+    SELECT c.*, COALESCE(c.product_name_snapshot, '') AS product_name
+    FROM marketing.campaigns c
+    ORDER BY c.created_at DESC;
+"""
+
+
 def list_campaigns() -> list:
-    with get_marketing_cursor(commit=False) as cur:
-        cur.execute("""
-            SELECT c.*, COALESCE(c.product_name_snapshot, '') AS product_name
-            FROM marketing.campaigns c
-            ORDER BY c.created_at DESC;
-        """)
-        return [dict(r) for r in (cur.fetchall() or [])]
+    return fetch_marketing_rows(_SQL_LIST_CAMPAIGNS)
 
 
 def upsert_campaign(data: dict) -> dict:
@@ -164,19 +165,17 @@ def update_campaign(campaign_id: str, data: dict) -> dict:
         return dict(row)
 
 
+_SQL_LIST_CONTENT = """
+    SELECT c.*, COALESCE(c.product_name_snapshot, '') AS product_name, cmp.campaign_name
+    FROM marketing.content c
+    LEFT JOIN marketing.campaigns cmp ON c.campaign_id = cmp.campaign_id
+    ORDER BY c.created_at DESC;
+"""
+_SQL_CONTENT_METRICS = "SELECT * FROM marketing.content_metrics WHERE content_id = %s ORDER BY metric_date DESC;"
+
+
 def list_content() -> list:
-    with get_marketing_cursor(commit=False) as cur:
-        cur.execute("""
-            SELECT c.*, COALESCE(c.product_name_snapshot, '') AS product_name, cmp.campaign_name
-            FROM marketing.content c
-            LEFT JOIN marketing.campaigns cmp ON c.campaign_id = cmp.campaign_id
-            ORDER BY c.created_at DESC;
-        """)
-        rows = [dict(r) for r in (cur.fetchall() or [])]
-        for row in rows:
-            cur.execute("SELECT * FROM marketing.content_metrics WHERE content_id = %s ORDER BY metric_date DESC;", (row['content_id'],))
-            row['metrics_history'] = [dict(m) for m in (cur.fetchall() or [])]
-        return rows
+    return fetch_marketing_with_children(_SQL_LIST_CONTENT, _SQL_CONTENT_METRICS, 'content_id', 'metrics_history')
 
 
 def create_content(data: dict) -> dict:

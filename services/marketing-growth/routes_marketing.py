@@ -12,7 +12,7 @@ from repository_social import list_comments, list_conversations, list_webhooks
 from repository_analytics import get_dashboard_stats
 from repository_ai import trigger_manual_sync
 from nlp_worker import get_worker_status
-from route_helpers import json_list_call, json_write_call
+from route_helpers import json_list_call, json_write_call, json_data_call, json_update_call
 
 marketing_bp = Blueprint('marketing_growth_bp', __name__)
 
@@ -48,12 +48,7 @@ def post_platform():
 @marketing_bp.route('/api/marketing/platforms/<platform_id>', methods=['PUT'])
 @require_marketing_roles(*MARKETING_WRITE_ROLES)
 def put_platform(platform_id):
-    try:
-        data = request.get_json(silent=True) or {}
-        row = update_platform(platform_id, data)
-        return jsonify({'success': True, 'data': row, 'message': 'تم تحديث حالة المنصة وحسابها بنجاح'}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    return json_update_call(update_platform, platform_id, 'تم تحديث حالة المنصة وحسابها بنجاح')
 
 
 @marketing_bp.route('/api/v1/marketing/capability-matrix', methods=['GET'])
@@ -81,12 +76,7 @@ def save_campaign():
 @marketing_bp.route('/api/marketing/campaigns/<campaign_id>', methods=['PUT'])
 @require_marketing_roles(*MARKETING_WRITE_ROLES)
 def edit_campaign(campaign_id):
-    try:
-        data = request.get_json(silent=True) or {}
-        row = update_campaign(campaign_id, data)
-        return jsonify({'success': True, 'data': row, 'message': 'تم تحديث بيانات الحملة بنجاح'}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    return json_update_call(update_campaign, campaign_id, 'تم تحديث بيانات الحملة بنجاح')
 
 
 @marketing_bp.route('/api/v1/marketing/content', methods=['GET'])
@@ -128,10 +118,7 @@ def get_webhooks():
 @marketing_bp.route('/api/marketing/dashboard', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def marketing_dashboard():
-    try:
-        return jsonify({'success': True, 'data': get_dashboard_stats()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    return json_data_call(get_dashboard_stats)
 
 
 @marketing_bp.route('/api/v1/marketing/sync', methods=['POST'])
