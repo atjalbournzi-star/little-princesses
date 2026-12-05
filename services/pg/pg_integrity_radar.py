@@ -14,7 +14,16 @@ def check_accounting_integrity():
     """
     with get_db_cursor(commit=False) as cur:
         # ── Equation 1: Balance Sheet (Assets = Liabilities + Equity + Net Profit) ──
-        cur.execute("SELECT account_type, COALESCE(SUM(current_balance), 0) as total FROM public.accounts WHERE is_group = false GROUP BY account_type;")
+        cur.execute("""
+            SELECT account_type, COALESCE(SUM(
+                CASE
+                    WHEN TRIM(account_type) IN ('أصول', 'مصروفات', 'تكلفة المبيعات') AND LOWER(COALESCE(normal_balance, 'Debit')) IN ('credit', 'دائن') THEN -current_balance
+                    WHEN TRIM(account_type) IN ('خصوم', 'حقوق ملكية', 'إيرادات') AND LOWER(COALESCE(normal_balance, 'Credit')) IN ('debit', 'مدين') THEN -current_balance
+                    ELSE current_balance
+                END
+            ), 0) as total
+            FROM public.accounts WHERE is_group = false GROUP BY account_type;
+        """)
         bal_map = {str(r['account_type']).strip(): Decimal(str(r['total'])) for r in cur.fetchall()}
         assets = bal_map.get('أصول', Decimal('0'))
         liabilities = bal_map.get('خصوم', Decimal('0'))

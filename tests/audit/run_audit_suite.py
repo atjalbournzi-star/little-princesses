@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (24/24: T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2 + E1..E2 + I1..I3 + R1..R2 + C1..C3)
+# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (26/26: T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2 + E1..E2 + I1..I3 + C1..C3 + FA1..FA2 + R1..R2)
 
 import sys
 from pathlib import Path
@@ -57,6 +57,10 @@ from tests.audit.test_internal_controls_and_pentest import (
     run_c2_sod_rbac_api_bypass_penetration,
     run_c3_boundaries_concurrent_sequences_and_overflow,
 )
+from tests.audit.test_fixed_assets import (
+    run_fa1_acquisition_straight_line_depreciation_and_cap,
+    run_fa2_disposal_gain_loss_and_statement_reconciliation,
+)
 
 
 def run_reconciliation_10(cur):
@@ -97,6 +101,8 @@ def main():
         ("C1_AUDIT_TRAIL_LIFECYCLE_AND_IMMUTABILITY", run_c1_audit_trail_lifecycle_and_immutability),
         ("C2_SOD_RBAC_API_BYPASS_PENETRATION", run_c2_sod_rbac_api_bypass_penetration),
         ("C3_BOUNDARIES_CONCURRENT_SEQ_AND_OVERFLOW", run_c3_boundaries_concurrent_sequences_and_overflow),
+        ("FA1_FIXED_ASSET_ACQ_DEPR_AND_SALVAGE_CAP", run_fa1_acquisition_straight_line_depreciation_and_cap),
+        ("FA2_FIXED_ASSET_DISPOSAL_GAIN_AND_LOSS", run_fa2_disposal_gain_loss_and_statement_reconciliation),
         ("R1_ADJUSTING_COST_CENTERS_AND_REVERSAL", run_r1_adjusting_entries_cost_centers_and_reversal),
         ("R2_FINANCIAL_STATEMENTS_CF_AND_CLOSING", run_r2_financial_statements_cashflow_and_year_end_closing),
     ]

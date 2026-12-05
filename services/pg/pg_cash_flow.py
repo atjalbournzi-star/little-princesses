@@ -10,7 +10,7 @@ def _classify_counterpart(row):
     atype = str(row.get('account_type') or '').lower()
     name = str(row.get('account_name') or '').lower()
     code = str(row.get('account_code') or '')
-    if 'fixed' in cat or 'أصول ثابتة' in name or 'ثابت' in name or code.startswith('106') or code.startswith('12'):
+    if 'fixed' in cat or 'depreciat' in cat or 'أصول ثابتة' in name or 'ثابت' in name or code.startswith('106') or code == '108' or code.startswith('12'):
         return 'investing'
     if 'ملكية' in atype or 'equity' in atype or 'capital' in cat or 'retained' in cat or code.startswith('3'):
         return 'financing'
@@ -113,6 +113,10 @@ def get_cash_flow_statement_pg(params=None):
             internal_transfers.append({'entry_no': head['entry_no'], 'date': str(head['entry_date']), 'description': head['description']})
             continue
 
+        if head.get('ref_type') in ('FixedAssetPurchase', 'FixedAssetDisposal'):
+            totals['investing'] = to_dec(totals['investing'] + cash_delta)
+            sections['investing'].append({'entry_no': head['entry_no'], 'date': str(head['entry_date']), 'description': head['description'], 'amount': float(cash_delta)})
+            continue
         non_cash = [ln for ln in lines if ln['account_id'] not in cash_ids]
         cats = {_classify_counterpart(ln) for ln in non_cash} or {'operating'}
         if len(cats) == 1:

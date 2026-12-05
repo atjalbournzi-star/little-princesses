@@ -19,6 +19,7 @@ from routes.material_custody_bp import material_custody_bp
 from routes.bto_bp import bto_bp
 from routes.tailoring_bp import tailoring_bp
 from routes.internal_bp import internal_bp
+from routes.fixed_assets_bp import fixed_assets_bp
 
 ALL_BLUEPRINTS = [
     auth_bp,
@@ -39,6 +40,7 @@ ALL_BLUEPRINTS = [
     bto_bp,
     tailoring_bp,
     internal_bp,
+    fixed_assets_bp,
 ]
 
 

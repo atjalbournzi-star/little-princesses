@@ -17,11 +17,11 @@ CORE_FINANCIAL_TABLES = (
     "journal_entries", "journal_entry_lines", "chart_of_accounts",
     "orders", "order_items", "purchases", "purchase_items",
     "payments", "inventory", "warehouse_stock", "inventory_transactions",
-    "customers", "suppliers", "expenses", "expense_transactions", "employee_advances",
+    "customers", "suppliers", "expenses", "expense_transactions", "employee_advances", "fixed_assets", "asset_depreciation_entries",
 )
 
 OPERATIONAL_TABLES = (
-    "journal_entry_lines", "journal_entries", "payments",
+    "asset_depreciation_entries", "fixed_assets", "journal_entry_lines", "journal_entries", "payments",
     "expense_transactions", "expenses",
     "payroll_items", "payroll_runs", "payroll", "employee_advances", "employees",
     "inventory_transactions", "stock_movements", "purchase_items", "purchases",

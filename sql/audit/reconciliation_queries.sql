@@ -17,11 +17,11 @@ WHERE j.status IN ('Posted', 'Reversed');
 -- === Q2: Balance Sheet Equation (Assets = Liabilities + Equity + Net Profit) ===
 WITH sums AS (
     SELECT
-        COALESCE(SUM(CASE WHEN TRIM(account_type) = 'أصول' THEN current_balance ELSE 0 END), 0) AS assets,
-        COALESCE(SUM(CASE WHEN TRIM(account_type) = 'خصوم' THEN current_balance ELSE 0 END), 0) AS liabilities,
-        COALESCE(SUM(CASE WHEN TRIM(account_type) = 'حقوق ملكية' THEN current_balance ELSE 0 END), 0) AS equity,
-        COALESCE(SUM(CASE WHEN TRIM(account_type) = 'إيرادات' THEN current_balance ELSE 0 END), 0) AS revenue,
-        COALESCE(SUM(CASE WHEN TRIM(account_type) IN ('مصروفات', 'تكلفة المبيعات') THEN current_balance ELSE 0 END), 0) AS expenses
+        COALESCE(SUM(CASE WHEN TRIM(account_type) = 'أصول' THEN (CASE WHEN LOWER(COALESCE(normal_balance, 'Debit')) IN ('credit', 'دائن') THEN -current_balance ELSE current_balance END) ELSE 0 END), 0) AS assets,
+        COALESCE(SUM(CASE WHEN TRIM(account_type) = 'خصوم' THEN (CASE WHEN LOWER(COALESCE(normal_balance, 'Credit')) IN ('debit', 'مدين') THEN -current_balance ELSE current_balance END) ELSE 0 END), 0) AS liabilities,
+        COALESCE(SUM(CASE WHEN TRIM(account_type) = 'حقوق ملكية' THEN (CASE WHEN LOWER(COALESCE(normal_balance, 'Credit')) IN ('debit', 'مدين') THEN -current_balance ELSE current_balance END) ELSE 0 END), 0) AS equity,
+        COALESCE(SUM(CASE WHEN TRIM(account_type) = 'إيرادات' THEN (CASE WHEN LOWER(COALESCE(normal_balance, 'Credit')) IN ('debit', 'مدين') THEN -current_balance ELSE current_balance END) ELSE 0 END), 0) AS revenue,
+        COALESCE(SUM(CASE WHEN TRIM(account_type) IN ('مصروفات', 'تكلفة المبيعات') THEN (CASE WHEN LOWER(COALESCE(normal_balance, 'Debit')) IN ('credit', 'دائن') THEN -current_balance ELSE current_balance END) ELSE 0 END), 0) AS expenses
     FROM public.accounts
     WHERE is_group = FALSE
 )

@@ -18,6 +18,7 @@ DEFAULT_CHART_OF_ACCOUNTS = [
     ('ACC-105', '105', 'مخزون الأقمشة والخامات ومستلزمات الخياطة', 'Fabric & Raw Materials Inventory', 'أصول', 'Inventory', 'ACC-1', '1', 2, False, True, 'Debit', 'YER'),
     ('ACC-106', '106', 'الأصول الثابتة (ماكينات وتجهيزات المعمل)', 'Fixed Assets (Machinery)', 'أصول', 'Fixed_Assets', 'ACC-1', '1', 2, False, True, 'Debit', 'YER'),
     ('ACC-107', '107', 'سلف الخياطين والعاملين', 'Tailor & Staff Advances', 'أصول', 'Advances', 'ACC-1', '1', 2, False, True, 'Debit', 'YER'),
+    ('ACC-108', '108', 'مجمع إهلاك الأصول الثابتة', 'Accumulated Depreciation - Fixed Assets', 'أصول', 'Accumulated_Depreciation', 'ACC-1', '1', 2, False, True, 'Credit', 'YER'),
 
     # ── 2. الخصوم والالتزامات (Liabilities) ──
     ('ACC-2', '2', 'الخصوم والالتزامات', 'Liabilities', 'خصوم', 'Liabilities', None, None, 1, True, False, 'Credit', 'YER'),
@@ -34,6 +35,7 @@ DEFAULT_CHART_OF_ACCOUNTS = [
     ('ACC-4', '4', 'الإيرادات والمبيعات', 'Revenue & Sales', 'إيرادات', 'Revenue', None, None, 1, True, False, 'Credit', 'YER'),
     ('ACC-401', '401', 'إيرادات تفصيل وتصميم الفساتين والزي المدرسي', 'Tailoring & Dress Sales Revenue', 'إيرادات', 'Sales', 'ACC-4', '4', 2, False, True, 'Credit', 'YER'),
     ('ACC-402', '402', 'أرباح فروق أسعار الصرف', 'Foreign Exchange Gains', 'إيرادات', 'Exchange_Gain', 'ACC-4', '4', 2, False, True, 'Credit', 'YER'),
+    ('ACC-403', '403', 'أرباح استبعاد وبيع الأصول الثابتة', 'Gain on Disposal of Fixed Assets', 'إيرادات', 'Asset_Disposal_Gain', 'ACC-4', '4', 2, False, True, 'Credit', 'YER'),
 
     # ── 5. المصروفات وتكاليف الإنتاج (Expenses) ──
     ('ACC-5', '5', 'المصروفات والتكاليف التشغيلية', 'Operating Expenses & Costs', 'مصروفات', 'Expenses', None, None, 1, True, False, 'Debit', 'YER'),
@@ -42,7 +44,9 @@ DEFAULT_CHART_OF_ACCOUNTS = [
     ('ACC-503', '503', 'مصاريف الكهرباء والماء وخدمات الطاقة', 'Utilities', 'مصروفات', 'Utilities', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
     ('ACC-504', '504', 'تكلفة الأقمشة والخامات ومستلزمات الإنتاج', 'Fabric & Raw Materials Consumed (COGS)', 'تكلفة المبيعات', 'COGS', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
     ('ACC-505', '505', 'مصاريف الصيانة وقطع الغيار والتسويق والإدارة', 'Maintenance, Marketing & Admin', 'مصروفات', 'General_Expenses', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
-    ('ACC-506', '506', 'خسائر فروق أسعار الصرف', 'Foreign Exchange Losses', 'مصروفات', 'Exchange_Loss', 'ACC-5', '5', 2, False, True, 'Debit', 'YER')
+    ('ACC-506', '506', 'خسائر فروق أسعار الصرف', 'Foreign Exchange Losses', 'مصروفات', 'Exchange_Loss', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
+    ('ACC-507', '507', 'مصروف إهلاك الأصول الثابتة', 'Depreciation Expense', 'مصروفات', 'Depreciation_Expense', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
+    ('ACC-508', '508', 'خسائر استبعاد وبيع الأصول الثابتة', 'Loss on Disposal of Fixed Assets', 'مصروفات', 'Asset_Disposal_Loss', 'ACC-5', '5', 2, False, True, 'Debit', 'YER')
 ]
 
 

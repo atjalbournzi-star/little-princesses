@@ -50,7 +50,7 @@ def get_balance_sheet_pg(params=None):
         if 'أصول' in atype or 'asset' in atype or code.startswith('1'):
             bal = to_dec(op + deb - crd)
             item = {'id': r['id'], 'code': code, 'name': r['name'], 'amount': float(bal)}
-            if 'fixed' in cat or code.startswith('12') or code == '106' or 'ثابت' in str(r.get('name') or ''):
+            if 'fixed' in cat or 'depreciat' in cat or code.startswith('12') or code in ('106', '108') or 'ثابت' in str(r.get('name') or ''):
                 fix_assets.append(item)
                 tot_fix_assets = to_dec(tot_fix_assets + bal)
             else:
