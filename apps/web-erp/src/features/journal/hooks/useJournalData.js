@@ -1,5 +1,6 @@
 // useJournalData.js — Server-sourced General Ledger & Trial Balance hook (Single Source of Truth)
 
+import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useEffect, useMemo } from 'react';
 
 export function useJournalData({ accounts }) {
@@ -29,7 +30,7 @@ export function useJournalData({ accounts }) {
         const qAcc = ledgerAccount && ledgerAccount !== 'ALL' ? encodeURIComponent(ledgerAccount) : '';
         const qStart = ledgerDateRange.start ? `&start_date=${encodeURIComponent(ledgerDateRange.start)}` : '';
         const qEnd = ledgerDateRange.end ? `&end_date=${encodeURIComponent(ledgerDateRange.end)}` : '';
-        const res = await fetch(`/api/reports/general-ledger?account=${qAcc}${qStart}${qEnd}`, {
+        const res = await apiFetch(`/api/reports/general-ledger?account=${qAcc}${qStart}${qEnd}`, {
           signal: controller.signal,
         }).then((r) => r.json());
         if (active && res?.success && res.data) {
@@ -60,7 +61,7 @@ export function useJournalData({ accounts }) {
       try {
         const qStart = ledgerDateRange.start ? `?start_date=${encodeURIComponent(ledgerDateRange.start)}` : '';
         const qEnd = ledgerDateRange.end ? `${qStart ? '&' : '?'}end_date=${encodeURIComponent(ledgerDateRange.end)}` : '';
-        const res = await fetch(`/api/reports/trial-balance${qStart}${qEnd}`, {
+        const res = await apiFetch(`/api/reports/trial-balance${qStart}${qEnd}`, {
           signal: controller.signal,
         }).then((r) => r.json());
         if (active && res?.success && res.data) {

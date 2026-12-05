@@ -15,12 +15,7 @@ from services.pg.pg_audit import resolve_active_user_id
 from services.security.period_lock import get_fiscal_periods, toggle_fiscal_period
 
 
-def _send_json_ok(handler, data, status=200):
-    handler.send_response(status)
-    handler._send_cors_headers()
-    handler.send_header('Content-Type', 'application/json; charset=utf-8')
-    handler.end_headers()
-    handler.wfile.write(json.dumps(data, ensure_ascii=False).encode('utf-8'))
+from erp_core.shared.http_handler_utils import send_handler_json as _send_json_ok
 
 
 def handle_get(handler, path, parsed_url) -> bool:

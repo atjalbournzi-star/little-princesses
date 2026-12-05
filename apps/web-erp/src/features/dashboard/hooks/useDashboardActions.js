@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useCallback } from 'react';
 import { BrandService } from '../../../services/brandService.js';
 
@@ -17,7 +18,7 @@ export function useDashboardActions({ setActiveTab } = {}) {
     };
     const fetchWatchdog = async () => {
       try {
-        const res = await fetch('/api/atelier/watchdog');
+        const res = await apiFetch('/api/atelier/watchdog');
         if (res.ok) {
           const data = await res.json();
           if (data && data.success && isMounted) {

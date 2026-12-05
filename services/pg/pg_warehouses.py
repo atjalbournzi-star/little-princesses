@@ -3,6 +3,7 @@
 
 import logging
 from .db_pool import get_db_cursor, clean_str, execute_query, today_str
+from .pg_inventory_tx_helper import record_inventory_tx
 from .decimal_math import DEC_0, to_dec
 from .pg_sequences import get_next_sequence_number
 from services.security import assert_period_open
@@ -169,10 +170,11 @@ def transfer_warehouse_stock(payload):
         cur.execute("UPDATE warehouse_stock SET quantity = quantity - %s, updated_at = CURRENT_TIMESTAMP WHERE warehouse_id = %s AND inventory_id = %s;", (qty_dec, from_wh, inv_id))
 
         itxn_out = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='ITXN-')
-        cur.execute("""
-            INSERT INTO inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_type, reference_id, notes, created_by, transaction_date, created_at)
-            VALUES (%s, %s, %s, 'TRANSFER_OUT', %s, %s, 'TRANSFER', %s, %s, %s, %s, CURRENT_TIMESTAMP);
-        """, (itxn_out, inv_id, from_wh, -qty_dec, u_cost_dec, transfer_ref, f"مناقلة مخزنية صادرة إلى [{to_name}] | {notes}".strip(" |"), active_user, transfer_date))
+        record_inventory_tx(
+            cur, tx_id=itxn_out, inventory_id=inv_id, warehouse_id=from_wh, transaction_type='TRANSFER_OUT',
+            quantity=-qty_dec, unit_cost=u_cost_dec, reference_type='TRANSFER', reference_id=transfer_ref,
+            notes=f"مناقلة مخزنية صادرة إلى [{to_name}] | {notes}".strip(" |"), created_by=active_user, transaction_date=transfer_date,
+        )
 
         cur.execute("""
             INSERT INTO warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, updated_at)
@@ -181,10 +183,11 @@ def transfer_warehouse_stock(payload):
         """, (f"WS-{inv_id}-{to_wh}", to_wh, inv_id, qty_dec))
 
         itxn_in = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='ITXN-')
-        cur.execute("""
-            INSERT INTO inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_type, reference_id, notes, created_by, transaction_date, created_at)
-            VALUES (%s, %s, %s, 'TRANSFER_IN', %s, %s, 'TRANSFER', %s, %s, %s, %s, CURRENT_TIMESTAMP);
-        """, (itxn_in, inv_id, to_wh, qty_dec, u_cost_dec, transfer_ref, f"مناقلة مخزنية واردة من [{from_name}] | {notes}".strip(" |"), active_user, transfer_date))
+        record_inventory_tx(
+            cur, tx_id=itxn_in, inventory_id=inv_id, warehouse_id=to_wh, transaction_type='TRANSFER_IN',
+            quantity=qty_dec, unit_cost=u_cost_dec, reference_type='TRANSFER', reference_id=transfer_ref,
+            notes=f"مناقلة مخزنية واردة من [{from_name}] | {notes}".strip(" |"), created_by=active_user, transaction_date=transfer_date,
+        )
 
         from .pg_warehouse_transfer_post import post_warehouse_transfer_journal
         jv_no = post_warehouse_transfer_journal(cur, transfer_ref, from_name, to_name, from_acc, to_acc, qty_dec, u_cost_dec, notes, active_user, transfer_date=transfer_date)

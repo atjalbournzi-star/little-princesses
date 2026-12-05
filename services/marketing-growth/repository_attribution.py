@@ -8,12 +8,7 @@ import json
 from db import get_marketing_cursor
 from repository import _to_decimal
 
-DEC_4 = Decimal('0.0001')
-DEC_2 = Decimal('0.01')
-
-
-def _q4(val) -> Decimal:
-    return _to_decimal(val, '0').quantize(DEC_4, rounding=ROUND_HALF_UP)
+from decimal_utils import DEC_4, DEC_2, quantize_4 as _q4
 
 
 def sync_attribution_event(payload: dict, idempotency_key: str) -> dict:

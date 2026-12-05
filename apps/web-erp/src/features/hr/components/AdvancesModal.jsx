@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
 
@@ -29,7 +30,7 @@ export function AdvancesModal({
       if (typeof onSubmitAdvance === 'function') {
         ok = await onSubmitAdvance(e);
       } else {
-        const res = await fetch('/api/hr/employees/advance', {
+        const res = await apiFetch('/api/hr/employees/advance', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ emp_id: selectedEmployeeId, emp_name: employeeName, amount: amt, currency: 'YER', account_id: advanceBox || 'ACC-101-1', notes })
         }).then((r) => r.json());

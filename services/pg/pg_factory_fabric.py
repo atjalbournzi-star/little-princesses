@@ -4,6 +4,7 @@ Little Princesses ERP - Production Fabric Deduction & Product Resolver Helpers
 
 import logging
 from .db_pool import clean_num, clean_str, generate_id
+from .pg_user_lookup import lookup_user_id
 from .pg_sequences import get_next_sequence_number
 from .uom_service import convert_uom, normalize_uom
 
@@ -104,10 +105,7 @@ def deduct_fabric(cur, fabric_id, fabric_name, cut_qty, cut_unit, order_label, c
 
     # الترقيم المتسلسل لحركات المخزون وقيد اليومية المزدوج
     tot_cost = round(deduct_stock_qty * u_cost, 4)
-    creator = clean_str(created_by) or 'admin'
-    cur.execute("SELECT id FROM users WHERE id = %s OR username = %s LIMIT 1;", (creator, creator))
-    u_row = cur.fetchone()
-    creator = u_row['id'] if u_row else None
+    creator = lookup_user_id(cur, clean_str(created_by) or 'admin')
     tx_id = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='ITXN-')
     cur.execute("""
         INSERT INTO inventory_transactions (

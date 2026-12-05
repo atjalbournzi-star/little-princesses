@@ -3,6 +3,7 @@
 
 from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
+from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .account_resolver import resolve_account_id, resolve_leaf_account
 from .journal_lines_helper import insert_sorted_journal_lines
@@ -13,27 +14,19 @@ from services.security import assert_period_open, assert_sufficient_cash_balance
 
 
 def _resolve_bank_fee_account(cur):
-    cur.execute(
-        "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
-        "AND (account_category = 'Bank_Charges' OR account_code = '509' OR account_name ILIKE '%%عمولات%%بنك%%') "
-        "ORDER BY CASE WHEN account_category = 'Bank_Charges' THEN 0 ELSE 1 END, account_code ASC LIMIT 1;"
+    return find_active_postable_account(
+        cur, "account_category = 'Bank_Charges' OR account_code = '509' OR account_name ILIKE '%%عمولات%%بنك%%'",
+        "CASE WHEN account_category = 'Bank_Charges' THEN 0 ELSE 1 END, account_code ASC",
+        error_msg="لم يتم العثور على حساب عمولات ومصاريف بنكية (509) في شجرة الحسابات؛ طبّق Migration 016.",
     )
-    row = cur.fetchone()
-    if not row:
-        raise ValueError("لم يتم العثور على حساب عمولات ومصاريف بنكية (509) في شجرة الحسابات؛ طبّق Migration 016.")
-    return row["id"]
 
 
 def _resolve_bank_interest_account(cur):
-    cur.execute(
-        "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
-        "AND (account_code LIKE '4%%' OR account_type IN ('إيرادات', 'Revenue')) "
-        "ORDER BY CASE WHEN account_code = '402' THEN 0 ELSE 1 END, account_code ASC LIMIT 1;"
+    return find_active_postable_account(
+        cur, "account_code LIKE '4%%' OR account_type IN ('إيرادات', 'Revenue')",
+        "CASE WHEN account_code = '402' THEN 0 ELSE 1 END, account_code ASC",
+        error_msg="لم يتم العثور على حساب إيرادات بنكية في شجرة الحسابات",
     )
-    row = cur.fetchone()
-    if not row:
-        raise ValueError("لم يتم العثور على حساب إيرادات بنكية في شجرة الحسابات")
-    return row["id"]
 
 
 def import_bank_statement_atomic(payload):

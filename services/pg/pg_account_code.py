@@ -2,12 +2,13 @@
 # Automatic chart of accounts hierarchical numbering and code suggestions
 
 from .db_pool import get_db_cursor
+from .coa_guards import normalize_nullable_ref
 
 
 def suggest_account_code(parent_id=None):
     """اقتراح رقم كود حساب جديد تلقائياً بناءً على شجرة الحسابات والتسلسل الهرمي"""
     with get_db_cursor(commit=False) as cur:
-        if not parent_id or str(parent_id).strip() in ('0', '', 'None', 'null'):
+        if not normalize_nullable_ref(parent_id):
             cur.execute("SELECT account_code FROM chart_of_accounts WHERE level = 1 AND account_code ~ '^[0-9]+$' AND LENGTH(account_code) = 1;")
             root_codes = [int(r['account_code']) for r in cur.fetchall() if r.get('account_code', '').isdigit()]
             return str(max(root_codes) + 1 if root_codes else 6)

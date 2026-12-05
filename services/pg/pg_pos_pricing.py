@@ -9,8 +9,7 @@ from .pg_vat import apply_vat_to_lines
 DEC_4 = Decimal('0.0001')
 
 
-def _d(val):
-    return Decimal(str(val if val not in (None, '') else 0)).quantize(DEC_4, rounding=ROUND_HALF_UP)
+from .decimal_math import to_dec as _d
 
 
 def resolve_pos_pricing(cur, items, data):

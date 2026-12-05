@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
 import { formatApiError } from '../../../services/api/apiCore.js';
 import { salesAPI } from '../../../services/api/ordersApi.js';
@@ -32,7 +33,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
       setOrders && setOrders(orders.map(o => o.id === editingOrderId ? { ...o, ...updatedOrd } : o));
       try {
         if (salesAPI?.updateOrder) await salesAPI.updateOrder(editingOrderId, updatedOrd);
-        else await fetch('/api/sales/orders/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedOrd) });
+        else await apiFetch('/api/sales/orders/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedOrd) });
         showToast("تم تحديث الفاتورة في سوبابيز بنجاح 💾", "success");
       } catch { showToast("تم الحفظ محلياً ☁️"); }
       resetForm && resetForm();
@@ -89,7 +90,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
       let resData = null;
       if (salesAPI?.updateOrder) resData = await salesAPI.updateOrder(orderId, { status: newStatus, production_status: newStatus });
       else {
-        const res = await fetch('/api/sales/orders/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: orderId, status: newStatus, production_status: newStatus }) });
+        const res = await apiFetch('/api/sales/orders/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: orderId, status: newStatus, production_status: newStatus }) });
         resData = await res.json();
       }
       if (resData && resData.success === false) {
@@ -123,7 +124,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
     const disc = parseFloat(deliveryForm.discount || 0);
 
     try {
-      const res = await fetch('/api/sales/orders/deliver-and-settle', {
+      const res = await apiFetch('/api/sales/orders/deliver-and-settle', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           order_id: orderNo, amount_collected: amt, discount: disc,
@@ -158,7 +159,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
       const rem = Math.max(0, (parseFloat(scannedOrder.total ?? scannedOrder.total_amount) || 0) - (parseFloat(scannedOrder.paid ?? scannedOrder.paid_amount) || 0));
       const collectAmt = scanCollectRemaining ? rem : 0;
 
-      const res = await fetch('/api/sales/scan-to-deliver', {
+      const res = await apiFetch('/api/sales/scan-to-deliver', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           scan_code: orderNo, order_id: scannedOrder.id, amount_collected: collectAmt,
@@ -188,7 +189,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
   const handleSaveAlteration = async ({ payload, onSuccess }) => {
     setSubmittingAlteration(true);
     try {
-      const res = await fetch('/api/alterations', {
+      const res = await apiFetch('/api/alterations', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       }).then(r => r.json());

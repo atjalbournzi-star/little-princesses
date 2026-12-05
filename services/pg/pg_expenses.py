@@ -2,6 +2,7 @@
 # Operating expenses, dual-state approvals (draft/posted), immutability guard & Decimal precision
 
 from .db_pool import get_db_cursor, clean_str, today_str, execute_query
+from .pg_user_lookup import lookup_user_id
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .account_resolver import resolve_exchange_rate, resolve_account_id, resolve_cash_account_by_currency, normalize_currency_code
 from .pg_sequences import get_next_sequence_number
@@ -84,10 +85,7 @@ def add_expense(payload):
         assert_period_open(cur, exp_date)
         base_curr = resolve_base_currency(cur)
         curr = normalize_currency_code(clean_str(data.get('currency') or base_curr)) or base_curr
-        if resolved_user:
-            cur.execute("SELECT id FROM users WHERE id = %s OR username = %s LIMIT 1;", (resolved_user, resolved_user))
-            u_row = cur.fetchone()
-            resolved_user = u_row['id'] if u_row else None
+        resolved_user = lookup_user_id(cur, resolved_user)
         raw_rate = to_dec(data.get('exchange_rate') or 1)
         rate = to_dec(resolve_exchange_rate(cur, curr, float(raw_rate)))
         if rate <= DEC_0:

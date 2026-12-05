@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 import { CurrencyService } from '../../../services/currencyService.js';
@@ -51,7 +52,7 @@ export function useInventoryData({ inventory = [], setInventory, purchases = [],
   const fetchTransactions = useCallback(async () => {
     setIsLoadingTxns(true);
     try {
-      const res = await fetch('/api/inventory/transactions');
+      const res = await apiFetch('/api/inventory/transactions');
       const data = await res.json();
       const list = (data && Array.isArray(data.data)) ? data.data : (Array.isArray(data) ? data : []);
       setTransactions(list);

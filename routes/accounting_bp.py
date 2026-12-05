@@ -15,12 +15,7 @@ from services.security import (
 accounting_bp = Blueprint('accounting_bp', __name__)
 
 
-def _err(e, extra=None):
-    code, msg = translate_shield_error(e)
-    body = {'success': False, 'error': msg, 'message': msg}
-    if extra:
-        body.update(extra)
-    return jsonify(body), code
+from routes.http_utils import api_error as _err
 
 
 @accounting_bp.route('/api/accounts', methods=['GET'])

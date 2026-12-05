@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
 
@@ -27,7 +28,7 @@ export function CustomerFinancialLedgerBar({
       setDbAccounts(portalMeta.accounts);
       return;
     }
-    fetch('/api/accounts?is_postable=true&is_active=true').then(r => r.json()).then(d => {
+    apiFetch('/api/accounts?is_postable=true&is_active=true').then(r => r.json()).then(d => {
       const list = Array.isArray(d?.data) ? d.data : (Array.isArray(d) ? d : []);
       if (list.length) setDbAccounts(list);
     }).catch(() => {});

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { CustomerMeasurementsForm } from './CustomerMeasurementsForm.jsx';
@@ -18,7 +19,7 @@ export function CustomerMeasurementsModal({
   const getEmpty = (mode = 'kids', idx = 0) => (emptyMeasurement ? emptyMeasurement(mode) : { id: Date.now() + idx, child_name: mode === 'women_adults' ? custNameStr : (idx === 0 && derivedChild !== custNameStr ? derivedChild : ''), unit: 'سم', target_mode: mode }), calcAge = calculateAge || (() => '');
   const [measurements, setMeasurements] = useState([]), [activeChildIdx, setActiveChildIdx] = useState(0), [targetMode, setTargetMode] = useState('kids'), [prods, setProds] = useState(products || []), [fieldErrors, setFieldErrors] = useState({});
   const childNameRef = useRef(null), modelSelectRef = useRef(null);
-  useEffect(() => { if (products?.length) setProds(products); else fetch('/api/products').then(r => r.json()).then(d => { const l = d?.data || d || []; if (l.length) setProds(l); }).catch(() => {}); }, [products]);
+  useEffect(() => { if (products?.length) setProds(products); else apiFetch('/api/products').then(r => r.json()).then(d => { const l = d?.data || d || []; if (l.length) setProds(l); }).catch(() => {}); }, [products]);
   const activeProds = (prods?.length) ? prods : (products || []);
   useEffect(() => {
     if ((!isOpen && !embedded) || !customer) return;
@@ -43,7 +44,7 @@ export function CustomerMeasurementsModal({
     else {
       const cid = customer.customer_id || customer.id;
       if (!cid || cid.startsWith('CUST-NEW')) return setMeasurements([getEmpty('kids', 0)]);
-      fetch('/api/crm/customers').then(r => r.json()).then(d => { const l = d?.data || d || [], m = l.find(c => (c.customer_id || c.id) === cid || (customer.phone && c.phone === customer.phone)); hydrateList(m?.measurements?.length ? m.measurements : m?.children); }).catch(() => setMeasurements([getEmpty('kids', 0)]));
+      apiFetch('/api/crm/customers').then(r => r.json()).then(d => { const l = d?.data || d || [], m = l.find(c => (c.customer_id || c.id) === cid || (customer.phone && c.phone === customer.phone)); hydrateList(m?.measurements?.length ? m.measurements : m?.children); }).catch(() => setMeasurements([getEmpty('kids', 0)]));
     }
   }, [customer, isOpen, embedded]);
   const currM = measurements[activeChildIdx] || measurements[0] || getEmpty(targetMode, 0);

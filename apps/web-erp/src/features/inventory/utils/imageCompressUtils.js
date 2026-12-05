@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 // src/features/inventory/utils/imageCompressUtils.js
 // ضغط صور المنتجات في المتصفح (بحد أقصى 600px بصيغة WebP/JPEG) ورفعها محلياً دون Base64
 
@@ -49,7 +50,7 @@
     const formData = new FormData();
     formData.append('image', blob, `dress_${Date.now()}.${ext}`);
 
-    const res = await fetch('/api/uploads/product-image', {
+    const res = await apiFetch('/api/uploads/product-image', {
       method: 'POST',
       body: formData
     });
@@ -63,7 +64,7 @@
   const READY_PRODUCT_AGE_PRESETS = ['1-2 سنة', '3-4 سنوات', '5-6 سنوات', '7-8 سنوات', '9-10 سنوات', '11-12 سنة'];
 
   async function submitReadyProduct(payload) {
-    const res = await fetch('/api/inventory/ready-products', {
+    const res = await apiFetch('/api/inventory/ready-products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)

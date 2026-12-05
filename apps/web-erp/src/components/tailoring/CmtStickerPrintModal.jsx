@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrandService } from '../../services/brandService.js';
+import { printElementInPopup } from '../../utils/printUtils.js';
 
 // src/components/tailoring/CmtStickerPrintModal.jsx
 // ملصق وسند استلام عهدة قماش العميل (CMT-XXXX) لتثبيته على لفة القماش داخل الورشة
@@ -16,16 +17,11 @@ export function CmtStickerPrintModal({ isOpen, onClose, custody, job }) {
   const unit = custody.unit || 'meter';
   const notes = custody.condition_notes || 'سليم عند الاستلام';
 
-  const handlePrint = () => {
-    const el = document.getElementById('cmt-sticker-printable');
-    if (!el) return window.print();
-    const w = window.open('', '_blank', 'width=420,height=520');
-    if (!w) return window.print();
-    w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar-u-nu-latn"><head><meta charset="utf-8"><title>${custodyNo}</title><link rel="stylesheet" href="${window.location.origin}/static/vendor/fonts/fonts.css" /><script src="${window.location.origin}/static/vendor/tailwindcss.js"></script><style>@page{margin:4mm;size:90mm 70mm;}body{font-family:'Inter','Cairo',sans-serif;direction:rtl;background:#fff;color:#111;}</style></head><body>${el.innerHTML}</body></html>`);
-    w.document.close();
-    w.focus();
-    setTimeout(() => w.print(), 450);
-  };
+  const onPrintSticker = () => printElementInPopup(
+    'cmt-sticker-printable',
+    custodyNo,
+    "@page{margin:4mm;size:90mm 70mm;}body{font-family:'Inter','Cairo',sans-serif;direction:rtl;background:#fff;color:#111;}"
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs" dir="rtl" onClick={onClose}>
@@ -56,7 +52,7 @@ export function CmtStickerPrintModal({ isOpen, onClose, custody, job }) {
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer">إغلاق</button>
-          <button type="button" onClick={handlePrint} className="px-4 py-1.5 rounded-lg bg-[#B0005A] hover:bg-[#8E0049] text-white text-xs font-bold cursor-pointer">طباعة الملصق</button>
+          <button type="button" onClick={onPrintSticker} className="px-4 py-1.5 rounded-lg bg-[#B0005A] hover:bg-[#8E0049] text-white text-xs font-bold cursor-pointer">طباعة الملصق</button>
         </div>
       </div>
     </div>

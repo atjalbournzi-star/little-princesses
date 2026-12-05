@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 
@@ -104,7 +105,7 @@ export function useQualityStationData(props = {}) {
   const fetchDashboardStats = useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch('/api/quality/dashboard');
+      const res = await apiFetch('/api/quality/dashboard');
       if (res.ok) {
         const json = await res.json();
         if (json && json.data) setApiMetrics(json.data);

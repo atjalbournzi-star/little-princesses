@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 
@@ -13,7 +14,7 @@ export function usePurchasesData({ purchases, setPurchases, headerData, setHeade
   const fetchSuppliers = useCallback(async () => {
     setIsLoadingSuppliers(true);
     try {
-      const res = await fetch('/api/suppliers');
+      const res = await apiFetch('/api/suppliers');
       const data = await res.json();
       const list = (data && Array.isArray(data.data)) ? data.data : (Array.isArray(data) ? data : []);
       setSuppliers(list);
@@ -75,7 +76,7 @@ export function usePurchasesData({ purchases, setPurchases, headerData, setHeade
   useEffect(() => {
     if (!didFetchPurchasesRef.current && (!purchases || purchases.length === 0) && typeof setPurchases === 'function') {
       didFetchPurchasesRef.current = true;
-      fetch('/api/purchases')
+      apiFetch('/api/purchases')
         .then(r => r.json())
         .then(d => {
           const list = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []);

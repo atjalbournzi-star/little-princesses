@@ -4,7 +4,7 @@
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .account_resolver import resolve_account_id, resolve_cash_account_by_currency, resolve_leaf_account
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -64,12 +64,12 @@ def dispose_fixed_asset(payload):
         hdr_dr = next(ln[0] for ln in lines if ln[4] > DEC_0)
         desc = f"استبعاد/بيع أصل ثابت {fa['asset_code']} - {fa['name']}"
 
-        cur.execute("""
-            INSERT INTO public.journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'FixedAssetDisposal', %s, %s, 1.000000, 'Posted', %s, %s);
-        """, (jv_id, jv_no, disp_date, desc, hdr_dr, fa['asset_account_id'], tot_dr, tot_dr, tot_dr, fa['id'], base_curr, notes or desc, active_user))
-        insert_sorted_journal_lines(cur, jv_id, lines)
+        post_journal_entry_atomic(
+            cur, entry_id=jv_id, entry_no=jv_no, entry_date=disp_date, description=desc,
+            debit_account_id=hdr_dr, credit_account_id=fa['asset_account_id'], amount=tot_dr, base_amount=tot_dr,
+            ref_type='FixedAssetDisposal', ref_id=fa['id'], currency=base_curr, notes=notes or desc,
+            created_by=active_user, lines=lines,
+        )
         cur.execute("""
             UPDATE public.fixed_assets
             SET status = 'Disposed', disposal_date = %s, disposal_proceeds = %s, disposal_gain_loss = %s,

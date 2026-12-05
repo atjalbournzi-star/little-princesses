@@ -5,7 +5,7 @@ from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .account_resolver import resolve_leaf_account
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -148,16 +148,12 @@ def adjust_inventory(payload):
                 jv_desc = f"تسوية فائض جردي: {actual_name} ({var_dec}) - {reason}"
                 l1_desc, l2_desc = f"إضافة فائض لمخزون [{wh_row['name']}]: {actual_name}", f"أرباح تسوية جردية: {actual_name}"
 
-            cur.execute("""
-                INSERT INTO journal_entries (
-                    id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                    amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Inventory_Adjustment', %s, %s, %s, 'Posted', %s, %s);
-            """, (jv_id, entry_no, adj_date, jv_desc, debit_acc, credit_acc, adj_amt_dec, adj_amt_dec, adj_amt_dec, tx_id, base_curr, Decimal("1.0000"), reason, resolved_user))
-            insert_sorted_journal_lines(cur, jv_id, [
-                (debit_acc, l1_desc, adj_amt_dec, DEC_0, adj_amt_dec, DEC_0),
-                (credit_acc, l2_desc, DEC_0, adj_amt_dec, DEC_0, adj_amt_dec),
-            ])
+            post_journal_entry_atomic(
+                cur, entry_id=jv_id, entry_no=entry_no, entry_date=adj_date, description=jv_desc,
+                debit_account_id=debit_acc, credit_account_id=credit_acc, amount=adj_amt_dec, base_amount=adj_amt_dec,
+                ref_type='Inventory_Adjustment', ref_id=tx_id, currency=base_curr, notes=reason, created_by=resolved_user,
+                lines=[(debit_acc, l1_desc, adj_amt_dec, DEC_0, adj_amt_dec, DEC_0), (credit_acc, l2_desc, DEC_0, adj_amt_dec, DEC_0, adj_amt_dec)],
+            )
             refresh_chart_balances_atomic(cur)
 
         log_audit_event("inventory_transactions", tx_id, "ADJUST", new_values={"tx_id": tx_id, "item": actual_name, "warehouse_id": warehouse_id, "type": adj_type, "qty": str(change_qty), "new_qty": str(new_q_dec), "entry_no": entry_no}, user_id=resolved_user, document_no=tx_id, details=f"تسوية مخزون {actual_name} في [{wh_row['name']}] ({tx_type})", cur=cur)

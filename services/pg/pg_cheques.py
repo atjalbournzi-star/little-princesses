@@ -3,12 +3,13 @@
 
 from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
+from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, DEC_6, to_dec, resolve_base_currency
 from .account_resolver import (
     resolve_exchange_rate, resolve_leaf_account, resolve_account_id,
     resolve_receivables_account, resolve_bank_account_by_currency, normalize_currency_code,
 )
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .pg_sequences import get_next_sequence_number
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .pg_audit import log_audit_event, resolve_active_user_id
@@ -16,32 +17,21 @@ from services.security import assert_period_open
 
 
 def _resolve_chq_account(cur, code, category):
-    cur.execute(
-        "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
-        "AND (account_code = %s OR account_category = %s) "
-        "ORDER BY CASE WHEN account_code = %s THEN 0 ELSE 1 END LIMIT 1;",
-        (code, category, code),
+    return find_active_postable_account(
+        cur, "account_code = %s OR account_category = %s",
+        "CASE WHEN account_code = %s THEN 0 ELSE 1 END", (code, category, code),
+        error_msg=f"لم يتم العثور على حساب الشيكات ({code}) في شجرة الحسابات؛ طبّق Migration 016.",
     )
-    row = cur.fetchone()
-    if not row:
-        raise ValueError(f"لم يتم العثور على حساب الشيكات ({code}) في شجرة الحسابات؛ طبّق Migration 016.")
-    return row["id"]
 
 
 def _post_cheque_jv(cur, dt, desc, dr_acc, cr_acc, amt, base_amt, curr, rate, ref_id, notes, user_id):
-    jv_id = generate_id("JV")
     jv_no = get_next_sequence_number(cur, "JV", fallback_prefix="JV-")
-    cur.execute(
-        "INSERT INTO public.journal_entries "
-        "(id, entry_no, entry_date, description, debit_account_id, credit_account_id, "
-        "amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by) "
-        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Cheque', %s, %s, %s, 'Posted', %s, %s);",
-        (jv_id, jv_no, dt, desc, dr_acc, cr_acc, amt, amt, base_amt, ref_id, curr, rate, notes, user_id),
+    jv_id = post_journal_entry_atomic(
+        cur, entry_no=jv_no, entry_date=dt, description=desc, debit_account_id=dr_acc, credit_account_id=cr_acc,
+        amount=amt, base_amount=base_amt, ref_type="Cheque", ref_id=ref_id, currency=curr, exchange_rate=rate,
+        notes=notes, created_by=user_id,
+        lines=[(dr_acc, f"مدين - {desc}", amt, DEC_0, base_amt, DEC_0), (cr_acc, f"دائن - {desc}", DEC_0, amt, DEC_0, base_amt)],
     )
-    insert_sorted_journal_lines(cur, jv_id, [
-        (dr_acc, f"مدين - {desc}", amt, DEC_0, base_amt, DEC_0),
-        (cr_acc, f"دائن - {desc}", DEC_0, amt, DEC_0, base_amt),
-    ])
     return jv_id, jv_no
 
 

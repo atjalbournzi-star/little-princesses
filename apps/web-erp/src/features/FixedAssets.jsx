@@ -1,3 +1,4 @@
+import { apiFetch } from '../services/api/apiClient.js';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { fixedAssetsAPI } from '../services/api/fixedAssetsApi.js';
 import { FixedAssetModals } from './fixedAssets/components/FixedAssetModals.jsx';
@@ -36,10 +37,10 @@ export function FixedAssets({ accounts = [], setAccounts, setJournal, showToast,
   const handleCompleted = useCallback(async () => {
     await loadAssets();
     if (setAccounts) {
-      fetch('/api/accounts/list').then((r) => r.json()).then((j) => { if (j?.success && Array.isArray(j.data)) setAccounts(j.data); }).catch(() => {});
+      apiFetch('/api/accounts/list').then((r) => r.json()).then((j) => { if (j?.success && Array.isArray(j.data)) setAccounts(j.data); }).catch(() => {});
     }
     if (setJournal) {
-      fetch('/api/journal').then((r) => r.json()).then((j) => { if (j?.success && Array.isArray(j.data)) setJournal(j.data); }).catch(() => {});
+      apiFetch('/api/journal').then((r) => r.json()).then((j) => { if (j?.success && Array.isArray(j.data)) setJournal(j.data); }).catch(() => {});
     }
   }, [loadAssets, setAccounts, setJournal]);
 

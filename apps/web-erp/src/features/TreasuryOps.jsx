@@ -3,6 +3,7 @@ import { chequesAPI, bankReconAPI } from '../services/api/treasuryOpsApi.js';
 import { API } from '../services/api.js';
 import { ChequesPanel } from './treasury/components/ChequesPanel.jsx';
 import { BankReconPanel } from './treasury/components/BankReconPanel.jsx';
+import { CHEQUE_STATUS, BANK_RECON_STATUS } from '../utils/chequeHelper.js';
 
 export function TreasuryOps({ accounts = [], setAccounts, setJournal, customers = [], showToast }) {
   const [subTab, setSubTab] = useState('cheques');
@@ -39,11 +40,12 @@ export function TreasuryOps({ accounts = [], setAccounts, setJournal, customers 
   useEffect(() => { loadAll(false); }, [loadAll]);
 
   const stats = useMemo(() => {
-    const onHand = cheques.filter((c) => c.status === 'Received').reduce((s, c) => s + Number(c.base_amount || 0), 0);
-    const underColl = cheques.filter((c) => c.status === 'Deposited').reduce((s, c) => s + Number(c.base_amount || 0), 0);
-    const clearedCnt = cheques.filter((c) => c.status === 'Cleared').length;
-    const reconCnt = recons.filter((r) => r.status === 'Reconciled').length;
-    return { onHand, underColl, clearedCnt, reconCnt };
+    const onHand = cheques.filter((c) => c.status === CHEQUE_STATUS.RECEIVED).reduce((s, c) => s + Number(c.base_amount || 0), 0);
+    const underColl = cheques.filter((c) => c.status === CHEQUE_STATUS.DEPOSITED).reduce((s, c) => s + Number(c.base_amount || 0), 0);
+    const clearedCnt = cheques.filter((c) => c.status === CHEQUE_STATUS.CLEARED).length;
+    const bouncedCnt = cheques.filter((c) => c.status === CHEQUE_STATUS.BOUNCED).length;
+    const reconCnt = recons.filter((r) => r.status === BANK_RECON_STATUS.RECONCILED).length;
+    return { onHand, underColl, clearedCnt, bouncedCnt, reconCnt };
   }, [cheques, recons]);
 
   const cardCls = 'lp-crm-kpi-card rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C38] px-4 py-3 flex items-center justify-between gap-2';

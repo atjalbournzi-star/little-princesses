@@ -12,6 +12,7 @@ from repository_social import list_comments, list_conversations, list_webhooks
 from repository_analytics import get_dashboard_stats
 from repository_ai import trigger_manual_sync
 from nlp_worker import get_worker_status
+from route_helpers import json_list_call, json_write_call
 
 marketing_bp = Blueprint('marketing_growth_bp', __name__)
 
@@ -33,22 +34,14 @@ def marketing_health():
 @marketing_bp.route('/api/marketing/platforms', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def get_platforms():
-    try:
-        return jsonify({'success': True, 'data': list_platforms()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(list_platforms)
 
 
 @marketing_bp.route('/api/v1/marketing/platforms', methods=['POST'])
 @marketing_bp.route('/api/marketing/platforms', methods=['POST'])
 @require_marketing_roles(*MARKETING_WRITE_ROLES)
 def post_platform():
-    try:
-        data = request.get_json(silent=True) or {}
-        row = create_platform(data)
-        return jsonify({'success': True, 'data': row, 'message': 'تم حفظ بيانات المنصة بنجاح'}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    return json_write_call(create_platform, 'تم حفظ بيانات المنصة بنجاح')
 
 
 @marketing_bp.route('/api/v1/marketing/platforms/<platform_id>', methods=['PUT'])
@@ -67,32 +60,21 @@ def put_platform(platform_id):
 @marketing_bp.route('/api/marketing/capability-matrix', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def get_capability_matrix():
-    try:
-        return jsonify({'success': True, 'data': list_capability_matrix()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(list_capability_matrix)
 
 
 @marketing_bp.route('/api/v1/marketing/campaigns', methods=['GET'])
 @marketing_bp.route('/api/marketing/campaigns', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def get_campaigns():
-    try:
-        return jsonify({'success': True, 'data': list_campaigns()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(list_campaigns)
 
 
 @marketing_bp.route('/api/v1/marketing/campaigns', methods=['POST'])
 @marketing_bp.route('/api/marketing/campaigns', methods=['POST'])
 @require_marketing_roles(*MARKETING_WRITE_ROLES)
 def save_campaign():
-    try:
-        data = request.get_json(silent=True) or {}
-        row = upsert_campaign(data)
-        return jsonify({'success': True, 'data': row, 'message': 'تم حفظ الحملة الإعلانية بنجاح'}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    return json_write_call(upsert_campaign, 'تم حفظ الحملة الإعلانية بنجاح')
 
 
 @marketing_bp.route('/api/v1/marketing/campaigns/<campaign_id>', methods=['PUT'])
@@ -111,52 +93,35 @@ def edit_campaign(campaign_id):
 @marketing_bp.route('/api/marketing/content', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def get_content():
-    try:
-        return jsonify({'success': True, 'data': list_content()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(list_content)
 
 
 @marketing_bp.route('/api/v1/marketing/content', methods=['POST'])
 @marketing_bp.route('/api/marketing/content', methods=['POST'])
 @require_marketing_roles(*MARKETING_WRITE_ROLES)
 def post_content():
-    try:
-        data = request.get_json(silent=True) or {}
-        row = create_content(data)
-        return jsonify({'success': True, 'data': row, 'message': 'تم تسجيل المحتوى ومؤشرات التفاعل بنجاح'}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    return json_write_call(create_content, 'تم تسجيل المحتوى ومؤشرات التفاعل بنجاح')
 
 
 @marketing_bp.route('/api/v1/marketing/comments', methods=['GET'])
 @marketing_bp.route('/api/marketing/comments', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def get_comments():
-    try:
-        return jsonify({'success': True, 'data': list_comments()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(list_comments)
 
 
 @marketing_bp.route('/api/v1/marketing/conversations', methods=['GET'])
 @marketing_bp.route('/api/marketing/conversations', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def get_conversations():
-    try:
-        return jsonify({'success': True, 'data': list_conversations()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(list_conversations)
 
 
 @marketing_bp.route('/api/v1/marketing/webhooks', methods=['GET'])
 @marketing_bp.route('/api/marketing/webhooks', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def get_webhooks():
-    try:
-        return jsonify({'success': True, 'data': list_webhooks()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(list_webhooks)
 
 
 @marketing_bp.route('/api/v1/marketing/dashboard', methods=['GET'])

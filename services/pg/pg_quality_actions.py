@@ -3,6 +3,7 @@ from .db_pool import (
     get_db_cursor, execute_query, clean_num,
     clean_str, generate_id
 )
+from .pg_user_lookup import lookup_user_id
 
 logger = logging.getLogger("LittlePrincesses_PG_QualityActions")
 
@@ -45,12 +46,7 @@ def add_quality_action(payload):
             if cur.fetchone():
                 valid_cmp_id = complaint_id
 
-        valid_resp = None
-        if resp:
-            cur.execute("SELECT id FROM users WHERE id = %s OR username = %s LIMIT 1;", (resp, resp))
-            u_row = cur.fetchone()
-            if u_row:
-                valid_resp = u_row['id']
+        valid_resp = lookup_user_id(cur, resp)
 
         cur.execute("""
             INSERT INTO quality_actions (

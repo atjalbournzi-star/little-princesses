@@ -3,6 +3,7 @@
 
 from decimal import Decimal
 from .db_pool import clean_str
+from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, DEC_4, DEC_6, to_dec, resolve_base_currency
 from .account_resolver import resolve_leaf_account
 from .journal_lines_helper import insert_sorted_journal_lines
@@ -128,22 +129,11 @@ def assert_purchase_payment_within_due(cur, purchase_id, pay_base_amt, exclude_p
 
 
 def _resolve_fx_account(cur, is_loss, base_curr):
-    if is_loss:
-        cur.execute(
-            "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
-            "AND (account_category = 'Exchange_Loss' OR account_code = '506' OR account_name ILIKE '%%خسائر فروق%%') "
-            "ORDER BY CASE WHEN account_category = 'Exchange_Loss' THEN 0 ELSE 1 END, account_code ASC LIMIT 1;"
-        )
-    else:
-        cur.execute(
-            "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
-            "AND (account_category = 'Exchange_Gain' OR account_code = '402' OR account_name ILIKE '%%أرباح فروق%%') "
-            "ORDER BY CASE WHEN account_category = 'Exchange_Gain' THEN 0 ELSE 1 END, account_code ASC LIMIT 1;"
-        )
-    row = cur.fetchone()
-    if not row:
-        raise ValueError("لم يتم العثور على حساب أرباح/خسائر فروق أسعار الصرف (402/506) في شجرة الحسابات")
-    return resolve_leaf_account(cur, row["id"], base_curr)
+    where = ("account_category = 'Exchange_Loss' OR account_code = '506' OR account_name ILIKE '%%خسائر فروق%%'"
+             if is_loss else "account_category = 'Exchange_Gain' OR account_code = '402' OR account_name ILIKE '%%أرباح فروق%%'")
+    order = "CASE WHEN account_category = 'Exchange_Loss' THEN 0 ELSE 1 END, account_code ASC" if is_loss else "CASE WHEN account_category = 'Exchange_Gain' THEN 0 ELSE 1 END, account_code ASC"
+    acc_id = find_active_postable_account(cur, where, order, error_msg="لم يتم العثور على حساب أرباح/خسائر فروق أسعار الصرف (402/506) في شجرة الحسابات")
+    return resolve_leaf_account(cur, acc_id, base_curr)
 
 
 def compute_purchase_fx_settlement(cur, linked_pur, pay_orig_amt, pay_curr, pay_base_amt, base_curr, summary):

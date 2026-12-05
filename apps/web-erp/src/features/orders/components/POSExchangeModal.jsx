@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { TreasuryAccountSelect } from '../../../components/shared/TreasuryAccountSelect.jsx';
@@ -28,7 +29,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
   useEffect(() => {
     if (!isOpen || !selectedOrderNo) return;
     setLoadingItems(true);
-    fetch(`/api/pos/orders/${encodeURIComponent(selectedOrderNo)}/items`)
+    apiFetch(`/api/pos/orders/${encodeURIComponent(selectedOrderNo)}/items`)
       .then(r => r.json())
       .then(d => {
         const list = (d?.success && Array.isArray(d.data)) ? d.data.filter(i => i.variant_id) : [];
@@ -60,7 +61,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
     if (!selectedOrderNo || !oldVariantId || !newVariantId) return showToast?.('يرجى تحديد الفاتورة والمقاس القديم والجديد ⚠️', 'error');
     setSubmitting(true);
     try {
-      const res = await fetch('/api/pos/exchange-size', {
+      const res = await apiFetch('/api/pos/exchange-size', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,12 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { reportsAPI } from '../../../services/api/accountingApi.js';
 import { CurrencyService } from '../../../services/currencyService.js';
-
-const BOX_LABELS = {
-  STANDARD: 'خاضع للنسبة القياسية (15%)',
-  ZERO_RATED: 'خاضع للنسبة الصفرية (0% - Zero-Rated)',
-  EXEMPT: 'معفى من الضريبة (0% - Exempt)',
-};
+import { VAT_REPORT_ORDER, VAT_BOX_LABELS } from '../../../utils/vatHelper.js';
 
 export function FinancialVatReturnView({ dateRange = {}, reportCurrency, fmtMoney, targetCode }) {
   const [data, setData] = useState(null);
@@ -45,9 +40,9 @@ export function FinancialVatReturnView({ dateRange = {}, reportCurrency, fmtMone
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
-          {['STANDARD', 'ZERO_RATED', 'EXEMPT'].map((k) => (
+          {VAT_REPORT_ORDER.map((k) => (
             <tr key={k} className="h-9 hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40">
-              <td className="px-3 py-1.5 font-bold text-slate-800 dark:text-slate-200">{BOX_LABELS[k]}</td>
+              <td className="px-3 py-1.5 font-bold text-slate-800 dark:text-slate-200">{VAT_BOX_LABELS[k]}</td>
               <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-bold tabular-nums">{fmtMoney(conv(boxes[k]?.taxable_base))} {targetCode}</td>
               <td dir="ltr" className="px-3 py-1.5 text-left font-mono font-extrabold text-pink-600 dark:text-pink-400 tabular-nums">{fmtMoney(conv(boxes[k]?.vat_amount))} {targetCode}</td>
             </tr>

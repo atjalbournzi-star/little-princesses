@@ -11,14 +11,13 @@ from .account_resolver import (
 from .pg_wip_accounting import resolve_cogs_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
-from .decimal_math import resolve_base_currency
+from .decimal_math import resolve_base_currency, to_dec as _d
 from .pg_vat import resolve_output_vat_account
 
 DEC_4 = Decimal('0.0001')
 
 
-def _d(val):
-    return Decimal(str(val if val not in (None, '') else 0)).quantize(DEC_4, rounding=ROUND_HALF_UP)
+# _d imported from .decimal_math (to_dec)
 
 
 def post_pos_journal_entries(cur, ctx):

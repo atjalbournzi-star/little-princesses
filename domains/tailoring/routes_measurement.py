@@ -7,12 +7,7 @@ import urllib.parse
 import pg_service
 
 
-def _send_json(handler, status_code: int, data: dict):
-    handler.send_response(status_code)
-    handler._send_cors_headers()
-    handler.send_header('Content-Type', 'application/json; charset=utf-8')
-    handler.end_headers()
-    handler.wfile.write(json.dumps(data, ensure_ascii=False, default=str).encode('utf-8'))
+from erp_core.shared.http_handler_utils import send_handler_status_json as _send_json
 
 
 def handle_get(handler, path: str, parsed_url) -> bool:

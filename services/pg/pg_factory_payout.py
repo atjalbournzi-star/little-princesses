@@ -6,7 +6,7 @@ from .db_pool import get_db_cursor, clean_num, clean_str, generate_id, today_str
 from .account_resolver import resolve_exchange_rate, resolve_account_id, resolve_labor_liability_account
 from .pg_sequences import get_next_sequence_number
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryPayout")
 
@@ -95,21 +95,18 @@ def post_tailor_payout_voucher(payload):
 
         jv_id = generate_id("JV")
         jv_no = f"JV-PAYOUT-{pay_no}"
-        cur.execute("""
-            INSERT INTO journal_entries (
-                id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                amount, total_amount, base_amount, currency, exchange_rate, ref_type, ref_id,
-                status, notes, created_at
-            ) VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, %s, %s, 'TailorPayout', %s, 'Posted', %s, CURRENT_TIMESTAMP);
-        """, (jv_id, jv_no, f"قيد صرف وإقفال مستحقات الخياط: {actual_emp_name} بموجب سند {pay_no}", payable_acc, credit_acc, gross, gross, base_gross, currency, rate, pay_id, pay_notes))
-
         jv_lines = [
             (payable_acc, f"إقفال مستحقات ({total_pieces}) قطعة للخياط {actual_emp_name}", gross, 0.0, base_gross, 0.0),
             (credit_acc, f"صرف نقدي للخياط {actual_emp_name} سند {pay_no}", 0.0, net, 0.0, base_net),
         ]
         if deductions > 0:
             jv_lines.append((advance_acc, f"خصم سلفة/جزاءات للخياط {actual_emp_name}", 0.0, deductions, 0.0, base_deductions))
-        insert_sorted_journal_lines(cur, jv_id, jv_lines)
+        post_journal_entry_atomic(
+            cur, entry_id=jv_id, entry_no=jv_no,
+            description=f"قيد صرف وإقفال مستحقات الخياط: {actual_emp_name} بموجب سند {pay_no}",
+            debit_account_id=payable_acc, credit_account_id=credit_acc, amount=gross, base_amount=base_gross,
+            ref_type='TailorPayout', ref_id=pay_id, currency=currency, exchange_rate=rate, notes=pay_notes, lines=jv_lines,
+        )
         refresh_chart_balances_atomic(cur)
 
         cur.execute("""

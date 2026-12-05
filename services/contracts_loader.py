@@ -14,3 +14,20 @@ def get_erp_contracts():
     if not _CONTRACT_PATH.exists():
         raise FileNotFoundError(f"SSOT contract file missing: {_CONTRACT_PATH}")
     return json.loads(_CONTRACT_PATH.read_text(encoding="utf-8"))
+
+
+def get_contract_roles():
+    return dict(get_erp_contracts().get("roles") or {})
+
+
+def get_role_values():
+    return tuple(get_contract_roles().values())
+
+
+def get_vat_category_values():
+    cats = (get_erp_contracts().get("vat") or {}).get("categories") or []
+    return tuple(c["value"] for c in cats if isinstance(c, dict) and c.get("value"))
+
+
+def get_cheque_statuses():
+    return tuple(get_erp_contracts().get("cheque_statuses") or ())

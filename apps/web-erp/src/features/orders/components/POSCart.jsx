@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { POSCartPayment } from './POSCartPayment.jsx';
 import { getCustomerName } from '../utils/orderUtils.js';
@@ -20,7 +21,7 @@ export function POSCart({
   const [fetchedCusts, setFetchedCusts] = React.useState([]);
   React.useEffect(() => {
     if ((!customers || customers.length === 0) && (!window.customers || window.customers.length === 0)) {
-      fetch('/api/customers').then(r => r.json()).then(d => {
+      apiFetch('/api/customers').then(r => r.json()).then(d => {
         const list = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []);
         if (list.length) setFetchedCusts(list);
       }).catch(() => {});

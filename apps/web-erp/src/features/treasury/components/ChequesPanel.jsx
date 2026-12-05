@@ -1,13 +1,7 @@
 import React, { useState } from 'react';
 import { chequesAPI } from '../../../services/api/treasuryOpsApi.js';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
-
-const STATUS_META = {
-  Received: { label: 'بالخزينة (103.01)', cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-800' },
-  Deposited: { label: 'برسم التحصيل (103.02)', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-800' },
-  Cleared: { label: 'محصّل بالبنك', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-800' },
-  Bounced: { label: 'مرتد / مرفوض', cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-800' },
-};
+import { CHEQUE_STATUS, CHEQUE_STATUS_META } from '../../../utils/chequeHelper.js';
 
 const inp = 'w-full h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white text-xs outline-none focus:border-pink-500';
 const lbl = 'block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1';
@@ -65,7 +59,7 @@ export function ChequesPanel({ cheques = [], customers = [], bankAccounts = [], 
     <div className="space-y-3 animate-fadeIn">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {[['all', 'الكل'], ['Received', 'بالخزينة'], ['Deposited', 'برسم التحصيل'], ['Cleared', 'محصّلة'], ['Bounced', 'مرتدة']].map(([k, txt]) => (
+          {[['all', 'الكل'], [CHEQUE_STATUS.RECEIVED, 'بالخزينة'], [CHEQUE_STATUS.DEPOSITED, 'برسم التحصيل'], [CHEQUE_STATUS.CLEARED, 'محصّلة'], [CHEQUE_STATUS.BOUNCED, 'مرتدة']].map(([k, txt]) => (
             <button key={k} type="button" onClick={() => setFilterSt(k)} className={`h-7 px-3 rounded-full text-[11px] font-bold border cursor-pointer transition ${filterSt === k ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-600 dark:text-white dark:border-pink-500' : 'bg-white dark:bg-[#111C38] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`}>{txt}</button>
           ))}
         </div>
@@ -119,7 +113,7 @@ export function ChequesPanel({ cheques = [], customers = [], bankAccounts = [], 
             {rows.length === 0 ? (
               <tr><td colSpan="8" className="text-center py-8 text-slate-400 font-bold">لا توجد شيكات مسجلة ضمن هذا التصنيف</td></tr>
             ) : rows.map((c) => {
-              const meta = STATUS_META[c.status] || STATUS_META.Received;
+              const meta = CHEQUE_STATUS_META[c.status] || CHEQUE_STATUS_META[CHEQUE_STATUS.RECEIVED];
               return (
                 <tr key={c.id} className="h-10 hover:bg-fuchsia-50/30 dark:hover:bg-slate-800/40">
                   <td className="px-3 py-1.5 font-mono font-bold text-pink-600 dark:text-pink-400">{c.cheque_no}</td>
@@ -130,7 +124,7 @@ export function ChequesPanel({ cheques = [], customers = [], bankAccounts = [], 
                   <td className="px-3 py-1.5 text-center font-mono text-slate-500">{c.due_date}</td>
                   <td className="px-3 py-1.5 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.cls}`}>{meta.label}</span></td>
                   <td className="px-3 py-1.5 text-center whitespace-nowrap">
-                    {c.status === 'Received' && (
+                    {c.status === CHEQUE_STATUS.RECEIVED && (
                       <div className="inline-flex items-center gap-1">
                         <select className="h-7 px-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10.5px]" value={depBankMap[c.id] || bankAccounts[0]?.id || ''} onChange={(e) => setDepBankMap((p) => ({ ...p, [c.id]: e.target.value }))}>
                           {bankAccounts.map((b) => <option key={b.id} value={b.id}>{b.account_name || b.name}</option>)}
@@ -139,14 +133,14 @@ export function ChequesPanel({ cheques = [], customers = [], bankAccounts = [], 
                         <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'bounce')} className="h-7 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-bold cursor-pointer">ارتداد</button>
                       </div>
                     )}
-                    {c.status === 'Deposited' && (
+                    {c.status === CHEQUE_STATUS.DEPOSITED && (
                       <div className="inline-flex items-center gap-1">
                         <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'clear')} className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer">تحصيل</button>
                         <button type="button" disabled={busyId === c.id} onClick={() => runAction(c, 'bounce')} className="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-bold cursor-pointer">ارتداد</button>
                       </div>
                     )}
-                    {(c.status === 'Cleared' || c.status === 'Bounced') && (
-                      <span className="text-[10px] font-bold text-slate-400">{c.status === 'Bounced' && c.bounce_reason ? c.bounce_reason : 'مقفل نهائياً'}</span>
+                    {(c.status === CHEQUE_STATUS.CLEARED || c.status === CHEQUE_STATUS.BOUNCED) && (
+                      <span className="text-[10px] font-bold text-slate-400">{c.status === CHEQUE_STATUS.BOUNCED && c.bounce_reason ? c.bounce_reason : 'مقفل نهائياً'}</span>
                     )}
                   </td>
                 </tr>

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useCallback } from 'react';
 import { cleanCode, getSmartSuggestedAccountCode } from './accountHelpers.js';
 import { deleteAccount, getAccountAuditLogs, saveAccount, suggestAccountCode } from '../../../services/api/accountingApi.js';
@@ -13,7 +14,7 @@ export function useAccountActions({
   const fetchFreshAccounts = useCallback(async () => {
     setIsSyncing(true);
     try {
-      const res = await fetch('/api/accounts/list').then(r => r.json());
+      const res = await apiFetch('/api/accounts/list').then(r => r.json());
       const list = (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
       if (list.length > 0 && setAccounts) {
         setAccounts(prev => {
@@ -24,7 +25,7 @@ export function useAccountActions({
         });
       }
       try {
-        const jRes = await fetch('/api/journal').then(r => r.json());
+        const jRes = await apiFetch('/api/journal').then(r => r.json());
         const jList = (jRes && Array.isArray(jRes.data)) ? jRes.data : (Array.isArray(jRes) ? jRes : []);
         if (setJournal) setJournal(jList);
       } catch (jErr) { console.warn("Journal fetch warning:", jErr); }
@@ -35,10 +36,10 @@ export function useAccountActions({
   const handleSyncCloudAccounts = async () => {
     setIsSyncing(true);
     try {
-      const beRes = await fetch('/api/accounts/list').then(r => r.json());
+      const beRes = await apiFetch('/api/accounts/list').then(r => r.json());
       const list = (beRes && Array.isArray(beRes.data)) ? beRes.data : (Array.isArray(beRes) ? beRes : []);
       let jList = [];
-      try { const jRes = await fetch('/api/journal').then(r => r.json()); jList = (jRes && Array.isArray(jRes.data)) ? jRes.data : (Array.isArray(jRes) ? jRes : []); } catch (jErr) {}
+      try { const jRes = await apiFetch('/api/journal').then(r => r.json()); jList = (jRes && Array.isArray(jRes.data)) ? jRes.data : (Array.isArray(jRes) ? jRes : []); } catch (jErr) {}
       if (list.length > 0) {
         if (setAccounts) setAccounts(list);
         if (setJournal) setJournal(jList);
@@ -56,7 +57,7 @@ export function useAccountActions({
     if (!window.confirm('⚠️ هل أنت متأكد من رغبتك في تصفير شجرة الحسابات وتصفير الأرصدة إلى 0.00 في قاعدة البيانات؟')) return;
     setIsResetting(true);
     try {
-      const res = await fetch('/api/accounts/clean-reset', { method: 'POST' }).then(r => r.json());
+      const res = await apiFetch('/api/accounts/clean-reset', { method: 'POST' }).then(r => r.json());
       if (res && res.success) {
         if (Array.isArray(res.data)) setAccounts(res.data);
         if (setJournal) setJournal([]);
@@ -157,7 +158,7 @@ export function useAccountActions({
     else { finalType = 'أصول'; finalNature = 'debit'; }
     const payload = { ...formData, account_type: finalType, nature: finalNature, balance: editingAccount ? (parseFloat(editingAccount.balance) || 0.0) : 0.0, opening_balance: 0.0, current_balance: editingAccount ? (parseFloat(editingAccount.balance) || 0.0) : 0.0, is_group: Number(formData.is_group), is_active: Number(formData.is_active) };
     try {
-      const res = await fetch('/api/accounts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(r => r.json());
+      const res = await apiFetch('/api/accounts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(r => r.json());
       if (res && res.success !== false) {
         showToast(res.message || 'تم حفظ الحساب بنجاح ⚡', 'success');
         if (payload.parent_id) { const pClean = cleanCode(payload.parent_id); setExpandedNodes(prev => ({ ...prev, [payload.parent_id]: true, [pClean]: true, [`ACC-${pClean}`]: true })); }
@@ -189,7 +190,7 @@ export function useAccountActions({
     if (!confirm(`هل أنت متأكد من حذف الحساب (${acc.code} - ${acc.name}) نهائياً؟`)) return;
     try {
       const payload = { id: acc.id, code: acc.code, account_code: acc.code, name: acc.name, account_name: acc.name };
-      const res = deleteAccount ? await deleteAccount(payload) : await fetch('/api/accounts/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(r => r.json());
+      const res = deleteAccount ? await deleteAccount(payload) : await apiFetch('/api/accounts/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(r => r.json());
       if (res && res.success !== false) {
         showToast(`تم حذف الحساب (${acc.code} - ${acc.name}) بنجاح من النظام 🗑️`, 'success');
         setAccounts(prev => (prev || []).filter(a => cleanCode(a.code) !== cleanCode(acc.code) && String(a.id) !== String(acc.id)));

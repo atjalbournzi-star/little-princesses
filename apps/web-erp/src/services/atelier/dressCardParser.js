@@ -1,3 +1,4 @@
+import { apiFetch } from '../api/apiClient.js';
 import { BrandService } from '../brandService.js';
 
 /**
@@ -35,7 +36,7 @@ import { BrandService } from '../brandService.js';
     let data = {};
     if (orderId) {
       try {
-        const res = await fetch(`/api/orders/dress-card?id=${encodeURIComponent(orderId)}`);
+        const res = await apiFetch(`/api/orders/dress-card?id=${encodeURIComponent(orderId)}`);
         if (res.ok) {
           const json = await res.json();
           if (json.success) data = json;

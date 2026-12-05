@@ -13,14 +13,13 @@ from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
 from .pg_pos import _sync_inventory_avg_cost
 from .pg_audit import log_audit_event, resolve_active_user_id
-from .decimal_math import resolve_base_currency
+from .decimal_math import resolve_base_currency, to_dec as _d
 from services.security import assert_period_open
 
 DEC_4 = Decimal('0.0001')
 
 
-def _d(val):
-    return Decimal(str(val if val not in (None, '') else 0)).quantize(DEC_4, rounding=ROUND_HALF_UP)
+# _d imported from .decimal_math (to_dec)
 
 
 def _post_exchange_lines(cur, jv_no, ex_date, desc, dr_main, cr_main, amount, ref_type, ref_id, base_curr, lines):

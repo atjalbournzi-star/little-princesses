@@ -3,6 +3,7 @@
 
 from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
+from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, DEC_6, to_dec, resolve_base_currency
 from .account_resolver import resolve_payables_account, resolve_inventory_account, resolve_leaf_account
 from .journal_lines_helper import insert_sorted_journal_lines
@@ -40,15 +41,12 @@ def _parse_return_items(data):
 
 
 def _resolve_return_variance_account(cur, base_curr):
-    cur.execute(
-        "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
-        "AND (account_code LIKE '5%%' OR account_type IN ('تكلفة المبيعات', 'مصروفات', 'COGS', 'Expenses')) "
-        "ORDER BY CASE WHEN account_category = 'COGS' OR account_code LIKE '501%%' THEN 0 ELSE 1 END, account_code ASC LIMIT 1;"
+    acc_id = find_active_postable_account(
+        cur, "account_code LIKE '5%%' OR account_type IN ('تكلفة المبيعات', 'مصروفات', 'COGS', 'Expenses')",
+        "CASE WHEN account_category = 'COGS' OR account_code LIKE '501%%' THEN 0 ELSE 1 END, account_code ASC",
+        error_msg="لا يوجد حساب فروقات تكلفة/مبيعات فعال في دليل الحسابات",
     )
-    row = cur.fetchone()
-    if not row:
-        raise ValueError("لا يوجد حساب فروقات تكلفة/مبيعات فعال في دليل الحسابات")
-    return resolve_leaf_account(cur, row["id"], base_curr)
+    return resolve_leaf_account(cur, acc_id, base_curr)
 
 
 def return_purchase_items(payload):

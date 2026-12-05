@@ -1,5 +1,6 @@
 // src/features/customers/hooks/useCustomerPortalMeta.js
 // Dynamic reference metadata loader from PostgreSQL for the Central Customer Portal (Zero Hardcode)
+import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useEffect } from 'react';
 
 const EMPTY_META = {
@@ -24,7 +25,7 @@ export function useCustomerPortalMeta() {
   useEffect(() => {
     let active = true;
     const load = () => {
-      fetch('/api/crm/customers/metadata')
+      apiFetch('/api/crm/customers/metadata')
         .then((r) => r.json())
         .then((res) => {
           if (!active) return;

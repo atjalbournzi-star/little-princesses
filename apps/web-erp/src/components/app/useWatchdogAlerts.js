@@ -1,5 +1,6 @@
 // useWatchdogAlerts.js — Atelier Watchdog Radar Polling Hook for Contextual Topbar
 
+import { apiFetch } from '../../services/api/apiClient.js';
 import { useState, useEffect } from 'react';
 
 export function useWatchdogAlerts(enabled = true) {
@@ -12,7 +13,7 @@ export function useWatchdogAlerts(enabled = true) {
     const fetchWatchdog = async () => {
       if (typeof document !== 'undefined' && document.hidden) return;
       try {
-        const res = await fetch('/api/atelier/watchdog');
+        const res = await apiFetch('/api/atelier/watchdog');
         if (res.ok) {
           const data = await res.json();
           if (data && data.success && isMounted) {

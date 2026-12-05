@@ -1,3 +1,4 @@
+import { apiFetch } from '../services/api/apiClient.js';
 import { applyThemeMode } from '../utils/themeBootstrap.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Icons } from './Icons.jsx';
@@ -11,6 +12,7 @@ import { tenantAPI } from '../services/api/authApi.js';
 import { fetchSyncStatus, settingsAPI } from '../services/api/systemApi.js';
 import { BrandService } from '../services/brandService.js';
 import { CurrencyService } from '../services/currencyService.js';
+import { ROLES } from '../config/rbac.js';
 
 /**
  * ============================================================================
@@ -123,7 +125,7 @@ export function Header({
     const fetchWatchdog = async () => {
       if (typeof document !== 'undefined' && document.hidden) return;
       try {
-        const res = await fetch('/api/atelier/watchdog');
+        const res = await apiFetch('/api/atelier/watchdog');
         if (res.ok) {
           const data = await res.json();
           if (data && data.success && isMounted) {
@@ -154,7 +156,7 @@ export function Header({
   const tabMetadata = useMemo(() => utils.getTabMetadata(activeTab), [activeTab]);
   const totalAlerts = (watchdogData?.urgent_count || 0) + (watchdogData?.fittings_today_count || 0) + (watchdogData?.alterations_pending_count || 0);
 
-  const canCreateOrder = ['admin', 'data_entry', 'sales_rep', 'cashier'].includes(userRole);
+  const canCreateOrder = [ROLES.ADMIN, ROLES.DATA_ENTRY, ROLES.SALES_REP, 'cashier'].includes(userRole);
 
   return (
     <header className="lp-top-header h-16 shrink-0 z-20 bg-gradient-to-r from-pink-600 to-fuchsia-700 border-b border-white/15 px-4 md:px-6 flex items-center justify-between shadow-[0_1px_4px_rgba(0,0,0,0.02)] transition-colors" dir="rtl">

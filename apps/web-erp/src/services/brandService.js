@@ -1,3 +1,4 @@
+import { apiFetch } from './api/apiClient.js';
 // brandService.js — Dynamic White-Label Branding Engine (ES Module)
 
 const STORAGE_KEY_PROFILE = 'erp_company_profile_v1';
@@ -76,7 +77,7 @@ export function saveProfile(newProfile) {
     updateDocumentTitle(currentProfile);
     const token = typeof localStorage !== 'undefined' ? localStorage.getItem('erp_auth_token') : null;
     if (typeof fetch === 'function' && token) {
-      fetch('/api/system/settings', {
+      apiFetch('/api/system/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -99,7 +100,7 @@ export async function syncFromBackend() {
   try {
     const token = typeof localStorage !== 'undefined' ? localStorage.getItem('erp_auth_token') : null;
     if (!token) return;
-    const res = await fetch('/api/settings', { headers: { Authorization: `Bearer ${token}` } });
+    const res = await apiFetch('/api/settings', { headers: { Authorization: `Bearer ${token}` } });
     if (res.ok) {
       const d = await res.json();
       const comp = d.company || d.company_profile;

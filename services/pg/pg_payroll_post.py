@@ -14,7 +14,7 @@ from .account_resolver import (
 from .pg_sequences import get_next_sequence_number
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .pg_advances import settle_employee_advances_fifo
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import post_journal_entry_atomic
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_PayrollPost")
@@ -166,8 +166,6 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
     cur.execute("INSERT INTO payments (id, payment_no, payment_type, date, amount, currency, exchange_rate, base_amount, party_name, payment_method, account_id, target_account_id, notes, status, created_at) VALUES (%s, %s, 'Payment', CURRENT_DATE, %s, %s, %s, %s, %s, 'Cash', %s, %s, %s, 'Confirmed', CURRENT_TIMESTAMP);", (pay_id, pay_no, net, curr, rate, base_net, emp_name, credit_acc, target_acc, pay_desc))
 
     jv_id, jv_no = generate_id("JV"), f"JV-SAL-{int(time.time())}-{uuid.uuid4().hex[:4].upper()}"
-    cur.execute("INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, currency, exchange_rate, ref_type, ref_id, status, notes, created_at) VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, %s, %s, 'Payroll', %s, 'Posted', %s, CURRENT_TIMESTAMP);", (jv_id, jv_no, f"قيد صرف مسير رواتب شهر {month} للموظف {emp_name}", target_acc, credit_acc, gross, gross, base_gross, curr, rate, pay_id, f"مسير رواتب {month}"))
-
     pay_lines = []
     if piece_part > DEC_0:
         pay_lines.append((payable_acc, f"إقفال مستحقات أجور قطع شهر {month}: {emp_name}", piece_part, DEC_0, base_piece, DEC_0))
@@ -177,7 +175,8 @@ def disburse_employee_payroll_entry(cur, r, month, credit_acc, is_bulk=False):
         pay_lines.append((advance_acc, f"استرداد وتسوية سلف موظف: {emp_name}", DEC_0, eff_ded, DEC_0, base_ded))
         settle_employee_advances_fifo(cur, emp_id, emp_name, eff_ded)
     pay_lines.append((credit_acc, f"صرف صافي راتب شهر {month}: {emp_name}", DEC_0, net, DEC_0, base_net))
-    insert_sorted_journal_lines(cur, jv_id, pay_lines)
+    post_journal_entry_atomic(cur, entry_id=jv_id, entry_no=jv_no, description=f"قيد صرف مسير رواتب شهر {month} للموظف {emp_name}", debit_account_id=target_acc, credit_account_id=credit_acc,
+        amount=gross, base_amount=base_gross, ref_type='Payroll', ref_id=pay_id, currency=curr, exchange_rate=rate, notes=f"مسير رواتب {month}", lines=pay_lines)
 
     if locked_ids:
         cur.execute("UPDATE piece_rate_logs SET payment_status = 'paid', paid_at = CURRENT_TIMESTAMP, voucher_no = %s WHERE id = ANY(%s) AND paid_at IS NULL;", (pay_no, locked_ids))

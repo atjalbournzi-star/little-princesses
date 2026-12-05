@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 
@@ -97,7 +98,7 @@ export function useVouchersData({ vouchers = [], setVouchers, accounts = [], set
 
   const loadLiveAccounts = useCallback(async () => {
     try {
-      const res = await fetch('/api/accounts/list').then(r => r.json());
+      const res = await apiFetch('/api/accounts/list').then(r => r.json());
       const list = (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
       if (list.length > 0 && typeof setAccounts === 'function') setAccounts(list);
     } catch (e) { console.warn("Vouchers accounts sync warning:", e); }
@@ -107,7 +108,7 @@ export function useVouchersData({ vouchers = [], setVouchers, accounts = [], set
     setIsRefreshing(true);
     setFetchError(null);
     try {
-      const res = await fetch('/api/vouchers').then(r => r.json());
+      const res = await apiFetch('/api/vouchers').then(r => r.json());
       if (res && res.success === false) {
         throw new Error(res.error || 'تعذر جلب السندات والمعاملات المالية');
       }

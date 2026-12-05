@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { expenseAccountUtils } from '../utils/expenseAccountUtils.js';
@@ -42,7 +43,7 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
     const fullLabel = `${newAcc.code} - ${newAcc.name}`;
     setFormData(prev => ({ ...prev, exp_category: fullLabel }));
     try {
-      fetch('/api/accounts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newAcc) }).catch(() => {});
+      apiFetch('/api/accounts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newAcc) }).catch(() => {});
       if (typeof window.callGAS === 'function') await Promise.resolve({ success: false });
       showToast(`تمت إضافة بند المصروف (${fullLabel}) بنجاح 💸`);
     } catch { showToast('تمت إضافة البند محلياً ⚡'); }
@@ -73,7 +74,7 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
       if (expenseAPI && expenseAPI.createExpense) {
         resData = await expenseAPI.createExpense(subData);
       } else {
-        const res = await fetch('/api/finance/expenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(subData) });
+        const res = await apiFetch('/api/finance/expenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(subData) });
         resData = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(res.extractedError || resData?.error || resData?.message || `خطأ (${res.status})`);
       }
@@ -115,7 +116,7 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
       if (expenseAPI && expenseAPI.approveExpense) {
         sRes = await expenseAPI.approveExpense({ id: targetId, ...eItem });
       } else {
-        const res = await fetch('/api/finance/expenses/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: targetId, ...eItem }) });
+        const res = await apiFetch('/api/finance/expenses/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: targetId, ...eItem }) });
         sRes = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(res.extractedError || sRes?.error || sRes?.message || `خطأ (${res.status})`);
       }
@@ -153,7 +154,7 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
       if (expenseAPI && expenseAPI.deleteExpense) {
         await expenseAPI.deleteExpense(targetId);
       } else {
-        await fetch('/api/finance/expenses/delete', {
+        await apiFetch('/api/finance/expenses/delete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: targetId, expense_no: eItem.expense_no })

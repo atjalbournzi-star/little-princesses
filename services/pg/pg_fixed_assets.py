@@ -6,7 +6,7 @@ from decimal import Decimal
 from .db_pool import get_db_cursor, execute_query, clean_str, generate_id, today_str
 from .decimal_math import DEC_0, DEC_6, to_dec, resolve_base_currency
 from .account_resolver import resolve_account_id, resolve_cash_account_by_currency, resolve_exchange_rate, resolve_leaf_account
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -87,15 +87,16 @@ def acquire_fixed_asset(payload):
         jv_no, jv_id = get_next_sequence_number(cur, 'JV', fallback_prefix='JV-'), generate_id("JV")
         desc = f"شراء واقتناء أصل ثابت {asset_code}: {name}"
 
-        cur.execute("""
-            INSERT INTO public.journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'FixedAssetPurchase', %s, %s, %s, 'Posted', %s, %s);
-        """, (jv_id, jv_no, acq_date, desc, asset_acc, pay_acc, cost, cost, base_cost, asset_code, curr, rate, notes or desc, active_user))
-        insert_sorted_journal_lines(cur, jv_id, [
-            (asset_acc, f"رسملة أصل ثابت - {name} ({asset_code})", cost, DEC_0, base_cost, DEC_0, cc_id),
-            (pay_acc, f"سداد/التزام شراء أصل ثابت - {asset_code}", DEC_0, cost, DEC_0, base_cost, cc_id),
-        ])
+        post_journal_entry_atomic(
+            cur, entry_id=jv_id, entry_no=jv_no, entry_date=acq_date, description=desc,
+            debit_account_id=asset_acc, credit_account_id=pay_acc, amount=cost, base_amount=base_cost,
+            ref_type='FixedAssetPurchase', ref_id=asset_code, currency=curr, exchange_rate=rate,
+            notes=notes or desc, created_by=active_user,
+            lines=[
+                (asset_acc, f"رسملة أصل ثابت - {name} ({asset_code})", cost, DEC_0, base_cost, DEC_0, cc_id),
+                (pay_acc, f"سداد/التزام شراء أصل ثابت - {asset_code}", DEC_0, cost, DEC_0, base_cost, cc_id),
+            ],
+        )
         cur.execute("""
             INSERT INTO public.fixed_assets (id, asset_code, name, category, acquisition_date, depreciation_start_date,
                 acquisition_cost, salvage_value, useful_life_months, depreciation_method, currency, exchange_rate,
@@ -162,15 +163,16 @@ def run_monthly_depreciation(payload):
             jv_no = get_next_sequence_number(cur, 'JV', fallback_prefix='JV-')
             desc = f"قيد إهلاك شهري ({period_key}) للأصل {fa['asset_code']} - {fa['name']}"
 
-            cur.execute("""
-                INSERT INTO public.journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                    amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'AssetDepreciation', %s, %s, 1.000000, 'Posted', %s, %s);
-            """, (jv_id, jv_no, dep_date, desc, fa['depr_expense_account_id'], fa['accum_depr_account_id'], dep_amt, dep_amt, dep_amt, dep_id, base_curr, desc, active_user))
-            insert_sorted_journal_lines(cur, jv_id, [
-                (fa['depr_expense_account_id'], f"مصروف إهلاك {fa['asset_code']} ({period_key})", dep_amt, DEC_0, dep_amt, DEC_0, fa.get('cost_center_id')),
-                (fa['accum_depr_account_id'], f"مجمع إهلاك {fa['asset_code']} ({period_key})", DEC_0, dep_amt, DEC_0, dep_amt, fa.get('cost_center_id')),
-            ])
+            post_journal_entry_atomic(
+                cur, entry_id=jv_id, entry_no=jv_no, entry_date=dep_date, description=desc,
+                debit_account_id=fa['depr_expense_account_id'], credit_account_id=fa['accum_depr_account_id'],
+                amount=dep_amt, base_amount=dep_amt, ref_type='AssetDepreciation', ref_id=dep_id,
+                currency=base_curr, notes=desc, created_by=active_user,
+                lines=[
+                    (fa['depr_expense_account_id'], f"مصروف إهلاك {fa['asset_code']} ({period_key})", dep_amt, DEC_0, dep_amt, DEC_0, fa.get('cost_center_id')),
+                    (fa['accum_depr_account_id'], f"مجمع إهلاك {fa['asset_code']} ({period_key})", DEC_0, dep_amt, DEC_0, dep_amt, fa.get('cost_center_id')),
+                ],
+            )
             cur.execute("""
                 INSERT INTO public.asset_depreciation_entries (id, asset_id, period_key, depreciation_date, amount,
                     accumulated_after, net_book_value_after, journal_entry_id, status, created_by)

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { TODAY_STR_DISPLAY as _ext_TODAY_STR_DISPLAY } from '../../../config/constants.js';
 import { dashboardChartUtils } from '../utils/chartUtils.js';
@@ -33,7 +34,7 @@ export function useDashboardData({
     if (timeHorizon === 'today') { const t = ymd(now); qs = `?start_date=${t}&end_date=${t}`; }
     else if (timeHorizon === 'week') { const s = new Date(now.getTime() - 7 * 86400000); qs = `?start_date=${ymd(s)}&end_date=${ymd(now)}`; }
     else if (timeHorizon === 'month') { qs = `?start_date=${ymd(new Date(now.getFullYear(), now.getMonth(), 1))}&end_date=${ymd(new Date(now.getFullYear(), now.getMonth() + 1, 0))}`; }
-    fetch(`/api/reports/income-statement${qs}`).then(r => r.json()).then(res => { if (active && res?.success && res.data) setServerIS(res.data); }).catch(() => {});
+    apiFetch(`/api/reports/income-statement${qs}`).then(r => r.json()).then(res => { if (active && res?.success && res.data) setServerIS(res.data); }).catch(() => {});
     return () => { active = false; };
   }, [timeHorizon, journal.length]);
 

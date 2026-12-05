@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { customerUtils } from '../utils/customerUtils.js';
@@ -20,7 +21,7 @@ export function useCustomersData({ customers = [], setCustomers, orders = [], cu
   const refreshKpiStats = useCallback((overrideCurr) => {
     const cCode = overrideCurr || currCode;
     const q = cCode ? `?currency=${encodeURIComponent(cCode)}` : '';
-    fetch(`/api/crm/customers/stats${q}`)
+    apiFetch(`/api/crm/customers/stats${q}`)
       .then(r => r.json())
       .then(res => {
         if (res && res.success && res.data) setKpiStats(res.data);
@@ -29,7 +30,7 @@ export function useCustomersData({ customers = [], setCustomers, orders = [], cu
   }, [currCode]);
 
   const refreshOrders = useCallback(() => {
-    fetch('/api/sales/orders').then(r => r.json()).then(d => {
+    apiFetch('/api/sales/orders').then(r => r.json()).then(d => {
       const l = Array.isArray(d?.data) ? d.data : (Array.isArray(d) ? d : []);
       if (l.length) setLiveOrders(l);
     }).catch(() => {});
@@ -76,7 +77,7 @@ export function useCustomersData({ customers = [], setCustomers, orders = [], cu
   useEffect(() => {
     if (!didFetchCustomersRef.current && (!customers || customers.length === 0) && typeof setCustomers === 'function') {
       didFetchCustomersRef.current = true;
-      fetch('/api/customers')
+      apiFetch('/api/customers')
         .then(r => r.json())
         .then(d => {
           const list = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : (d?.customers || []));

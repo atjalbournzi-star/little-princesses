@@ -3,6 +3,7 @@
 import json
 import datetime
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, execute_query
+from .pg_user_lookup import lookup_user_id
 from .pg_sequences import get_next_sequence_number, preview_next_sequence_number, ensure_number_sequences_schema
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_products_query import get_products, get_product_by_id, get_bom_models, get_product_categories
@@ -138,11 +139,7 @@ def add_product(payload):
                 fabric_cost = EXCLUDED.fabric_cost, bom = EXCLUDED.bom, price_matrix = EXCLUDED.price_matrix, age_chart = EXCLUDED.age_chart, target_segment = EXCLUDED.target_segment,
                 barcode = EXCLUDED.barcode, created_by = COALESCE(products.created_by, EXCLUDED.created_by), updated_at = CURRENT_TIMESTAMP
             RETURNING *, model_name as name, base_price as price, cost_price as cost;"""
-        user_uuid = None
-        if resolved_user:
-            cur.execute("SELECT id FROM users WHERE id = %s OR username = %s LIMIT 1;", (resolved_user, resolved_user))
-            u_row = cur.fetchone()
-            if u_row: user_uuid = u_row['id']
+        user_uuid = lookup_user_id(cur, resolved_user)
 
         params = (
             prod_id, sku, name, model_no, category, subcategory, collection, design_code, sell_price, total_cost, currency, image_url,

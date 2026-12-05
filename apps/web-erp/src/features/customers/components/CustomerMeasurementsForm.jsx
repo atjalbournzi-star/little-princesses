@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { SmartSizingMatcher } from '../../factory/utils/smartSizingMatcher.js';
 import { TailoringAPI } from '../../../services/api/tailoringApi.js';
@@ -18,7 +19,7 @@ export function CustomerMeasurementsForm({
   useEffect(() => {
     if (Array.isArray(portalMeta?.size_matrices) && portalMeta.size_matrices.length > 0) { setSizeMatrices(portalMeta.size_matrices); return; }
     let active = true;
-    const load = TailoringAPI?.getSizeMatrices ? TailoringAPI.getSizeMatrices('', false) : fetch('/api/size-matrices').then(r => r.json());
+    const load = TailoringAPI?.getSizeMatrices ? TailoringAPI.getSizeMatrices('', false) : apiFetch('/api/size-matrices').then(r => r.json());
     Promise.resolve(load).then(res => { if (active) setSizeMatrices(Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])); }).catch(() => {});
     return () => { active = false; };
   }, [portalMeta?.size_matrices]);

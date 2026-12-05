@@ -37,7 +37,7 @@ def post_journal_entry(
     lines,
     ref_type,
     ref_id,
-    currency='YER',
+    currency=None,
     exchange_rate=Decimal('1.0000'),
     notes='',
     created_by='system',
@@ -62,22 +62,12 @@ def post_journal_entry(
     hdr_rate = _q(exchange_rate) if exchange_rate else Decimal('1.0000')
     jv_id = entry_id or generate_id('JV')
 
-    cur.execute(
-        """
-        INSERT INTO public.journal_entries (
-            id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-            amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate,
-            status, notes, created_by
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
-        """,
-        (
-            jv_id, entry_no, entry_date, description, hdr_debit, hdr_credit,
-            hdr_amount, hdr_amount, hdr_base, ref_type, ref_id, currency, hdr_rate,
-            status, notes, created_by,
-        ),
+    return post_journal_entry_atomic(
+        cur, entry_id=jv_id, entry_no=entry_no, entry_date=entry_date, description=description,
+        debit_account_id=hdr_debit, credit_account_id=hdr_credit, amount=hdr_amount, base_amount=hdr_base,
+        ref_type=ref_type, ref_id=ref_id, currency=currency, exchange_rate=hdr_rate,
+        status=status, notes=notes, created_by=created_by, lines=lines,
     )
-    insert_sorted_journal_lines(cur, jv_id, lines)
-    return jv_id
 
 
 def recalculate_group_balances(cur):
@@ -116,4 +106,4 @@ def get_accounts_summary_pg():
 
 from services.pg.db_pool import get_db_cursor, generate_id, to_decimal
 from services.pg.account_resolver import resolve_account_id, resolve_exchange_rate
-from services.pg.journal_lines_helper import insert_sorted_journal_lines
+from services.pg.journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic

@@ -3,6 +3,7 @@
 
 from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, to_decimal, generate_id, logger
+from .pg_inventory_tx_helper import record_inventory_tx
 from .pg_audit import log_audit_event
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
@@ -111,8 +112,11 @@ def cancel_purchase(payload):
             if inv_id and it_qty > 0:
                 cur.execute("UPDATE inventory SET quantity = GREATEST(0, quantity - %s), status = CASE WHEN (quantity - %s) <= 0 THEN 'OutOfStock' ELSE status END, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (it_qty, it_qty, inv_id))
                 cur.execute("UPDATE warehouse_stock SET quantity = GREATEST(0, quantity - %s), updated_at = CURRENT_TIMESTAMP WHERE warehouse_id = %s AND inventory_id = %s;", (it_qty, wh_id, inv_id))
-                cur.execute("INSERT INTO inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_type, reference_id, notes) VALUES (%s, %s, %s, 'PURCHASE_CANCEL', %s, %s, 'purchases', %s, %s);",
-                            (generate_id("ITXN"), inv_id, wh_id, -it_qty, it_price, actual_id, f"إلغاء توريد فاتورة {actual_inv}"))
+                record_inventory_tx(
+                    cur, inventory_id=inv_id, warehouse_id=wh_id, transaction_type='PURCHASE_CANCEL',
+                    quantity=-it_qty, unit_cost=it_price, reference_type='purchases', reference_id=actual_id,
+                    notes=f"إلغاء توريد فاتورة {actual_inv}",
+                )
 
         cur.execute("SELECT * FROM journal_entries WHERE id = %s OR entry_no = %s OR (ref_id IN (%s, %s) AND ref_type = 'Purchase') LIMIT 1;", (f"JV-{actual_id}", jv_no, actual_id, actual_inv))
         _reverse_journal_entry(cur, cur.fetchone(), auto_rev_no, actual_id, f"قيد عكسي لإلغاء فاتورة المشتريات {actual_inv}")

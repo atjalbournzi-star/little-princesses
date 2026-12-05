@@ -1,18 +1,19 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import { productionAPI } from '../../../services/api/atelierApi.js';
 
 export const FactoryService = {
   async fetchAnalytics() {
-    const res = await fetch('/api/factory/analytics');
+    const res = await apiFetch('/api/factory/analytics');
     return res.json();
   },
 
   async fetchAlterations() {
-    const res = await fetch('/api/alterations');
+    const res = await apiFetch('/api/alterations');
     return res.json();
   },
 
   async updateAlterationStatus(altId, newStatus) {
-    const res = await fetch('/api/alterations/update-status', {
+    const res = await apiFetch('/api/alterations/update-status', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -29,7 +30,7 @@ export const FactoryService = {
       if (productionAPI && typeof productionAPI.updateStage === 'function') {
         return await productionAPI.updateStage(updatedF);
       }
-      const res = await fetch('/api/factory/update', {
+      const res = await apiFetch('/api/factory/update', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedF)
@@ -43,7 +44,7 @@ export const FactoryService = {
 
   async deleteOrder(id, orderNo) {
     try {
-      const response = await fetch('/api/factory/delete', {
+      const response = await apiFetch('/api/factory/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, order_no: orderNo })
@@ -58,7 +59,7 @@ export const FactoryService = {
   },
 
   async stockInflow(id, poNo, productName, quantity) {
-    const res = await fetch('/api/factory/stock-inflow', {
+    const res = await apiFetch('/api/factory/stock-inflow', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -72,7 +73,7 @@ export const FactoryService = {
   },
 
   async reverseStockInflow(id, poNo) {
-    const res = await fetch('/api/factory/stock-inflow/reverse', {
+    const res = await apiFetch('/api/factory/stock-inflow/reverse', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -84,7 +85,7 @@ export const FactoryService = {
   },
 
   async deliverAndSettle(payload) {
-    const res = await fetch('/api/sales/orders/deliver-and-settle', {
+    const res = await apiFetch('/api/sales/orders/deliver-and-settle', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -93,7 +94,7 @@ export const FactoryService = {
   },
 
   async reverseDelivery(orderId) {
-    const res = await fetch('/api/sales/orders/reverse-delivery', {
+    const res = await apiFetch('/api/sales/orders/reverse-delivery', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ order_id: orderId })
@@ -103,7 +104,7 @@ export const FactoryService = {
 
   async approveQc(payload) {
     try {
-      const res = await fetch('/api/factory/job-card/approve', {
+      const res = await apiFetch('/api/factory/job-card/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -121,7 +122,7 @@ export const FactoryService = {
 
   async reworkQc(payload) {
     try {
-      const res = await fetch('/api/factory/job-card/rework', {
+      const res = await apiFetch('/api/factory/job-card/rework', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

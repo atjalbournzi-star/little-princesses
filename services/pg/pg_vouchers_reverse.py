@@ -7,7 +7,7 @@ from .pg_financial_sync import sync_customer_order_from_voucher
 from .pg_purchase_settlement import sync_purchase_payment_status
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .account_resolver import resolve_cash_account_by_currency, resolve_receivables_account
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from services.security import assert_period_open
@@ -78,17 +78,16 @@ def reverse_voucher(payload):
         deb_acc = (p_row.get('account_id') if p_row and p_row.get('payment_type') == 'Receipt' else (p_row.get('target_account_id') if p_row else j_row.get('debit_account_id'))) or resolve_cash_account_by_currency(cur, curr)
         crd_acc = (p_row.get('target_account_id') if p_row and p_row.get('payment_type') == 'Receipt' else (p_row.get('account_id') if p_row else j_row.get('credit_account_id'))) or resolve_receivables_account(cur)
 
-        rev_id = generate_id("JV")
-        cur.execute("""
-            INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                                        amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-            VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'Reversal', %s, %s, %s, 'Posted', %s, %s);
-        """, (rev_id, rev_entry_no, f"قيد عكسي لإلغاء السند {v_no}: {reason}", crd_acc, deb_acc, amt_dec, amt_dec, base_dec, p_id_ref, curr, rate_dec, f"إلغاء سند {v_no} - {reason}", resolved_user))
-
-        insert_sorted_journal_lines(cur, rev_id, [
-            (crd_acc, f"مدين - قيد عكسي لسند {v_no} ({reason})", amt_dec, DEC_0, base_dec, DEC_0),
-            (deb_acc, f"دائن - قيد عكسي لسند {v_no} ({reason})", DEC_0, amt_dec, DEC_0, base_dec),
-        ])
+        post_journal_entry_atomic(
+            cur, entry_no=rev_entry_no, description=f"قيد عكسي لإلغاء السند {v_no}: {reason}",
+            debit_account_id=crd_acc, credit_account_id=deb_acc, amount=amt_dec, base_amount=base_dec,
+            ref_type='Reversal', ref_id=p_id_ref, currency=curr, exchange_rate=rate_dec,
+            notes=f"إلغاء سند {v_no} - {reason}", created_by=resolved_user,
+            lines=[
+                (crd_acc, f"مدين - قيد عكسي لسند {v_no} ({reason})", amt_dec, DEC_0, base_dec, DEC_0),
+                (deb_acc, f"دائن - قيد عكسي لسند {v_no} ({reason})", DEC_0, amt_dec, DEC_0, base_dec),
+            ],
+        )
         refresh_chart_balances_atomic(cur)
 
         log_audit_event(entity_type='payments', entity_id=v_no, action='REVERSE',

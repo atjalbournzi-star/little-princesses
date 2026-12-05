@@ -3,6 +3,12 @@
 import contracts from '@contracts/erp_contracts.json';
 
 export const VAT_OPTIONS = contracts.vat.categories;
+export const VAT_REPORT_ORDER = Object.freeze(['STANDARD', 'ZERO_RATED', 'EXEMPT']);
+export const VAT_BOX_LABELS = Object.freeze({
+  STANDARD: 'خاضع للنسبة القياسية (15%)',
+  ZERO_RATED: 'خاضع للنسبة الصفرية (0% - Zero-Rated)',
+  EXEMPT: 'معفى من الضريبة (0% - Exempt)',
+});
 const STANDARD_RATE = Number(contracts.vat.standard_rate_num ?? 0.15);
 
 export function normalizeVatCategory(cat) {
@@ -37,4 +43,4 @@ export function calcLinesVat(items = [], invoiceDiscount = 0, getLineTotal = (i)
   return { totalVat: Number(totalVat.toFixed(4)), lineVats };
 }
 
-export default { VAT_OPTIONS, normalizeVatCategory, vatRateFor, vatShortLabel, calcLinesVat };
+export default { VAT_OPTIONS, VAT_REPORT_ORDER, VAT_BOX_LABELS, normalizeVatCategory, vatRateFor, vatShortLabel, calcLinesVat };

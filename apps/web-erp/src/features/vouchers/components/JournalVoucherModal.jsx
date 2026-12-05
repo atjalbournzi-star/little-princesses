@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
@@ -72,7 +73,7 @@ export function JournalVoucherModal({
         const subPartyNote = l.party_id ? ` [الجهة: ${l.party_id}]` : '';
         return { account_id: l.account_code, account_code: l.account_code, debit: dAmt, credit: cAmt, debit_base: dAmt * rate, credit_base: cAmt * rate, line_description: `${form.general_notes ? form.general_notes + ' | ' : ''}${l.notes || (dAmt > 0 ? 'طرف مدين' : 'طرف دائن')}${subPartyNote}` };
       });
-      const res = await fetch('/api/journal/create', {
+      const res = await apiFetch('/api/journal/create', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ date: form.date, currency: currCode, exchange_rate: rate, ref_type: form.ref_type || 'قيد مركب', description: form.general_notes || 'قيد يومية مركب متوازن', notes: form.general_notes || '', amount: totals.totalDebit, base_amount: totals.totalDebit * rate, lines: payloadLines })
       });
@@ -80,7 +81,7 @@ export function JournalVoucherModal({
       if (!res.ok || resData.success === false) { showToast?.(resData.error || resData.message || 'تعذر ترحيل القيد المركب', 'error'); return; }
       const savedEntry = resData.data || {};
       if (setJournal && savedEntry.id) setJournal((prev) => [{ ...savedEntry, date: savedEntry.entry_date || form.date, lines: payloadLines }, ...(prev || []).filter((j) => j.id !== savedEntry.id)]);
-      if (typeof setAccounts === 'function') fetch('/api/accounts/list').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setAccounts(d.data); }).catch(() => {});
+      if (typeof setAccounts === 'function') apiFetch('/api/accounts/list').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setAccounts(d.data); }).catch(() => {});
       showToast?.(`تم ترحيل واعتماد القيد المركب (${savedEntry.entry_no || savedEntry.id || form.entry_no}) بنجاح`);
       onClose();
     } catch (err) { showToast?.(err?.message || 'حدث خطأ أثناء اعتماد القيد المركب', 'error'); }

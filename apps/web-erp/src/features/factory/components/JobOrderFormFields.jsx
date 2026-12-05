@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { WageMatrixService } from '../hooks/useWageMatrix.js';
 import { FactorySizeChart } from '../utils/factorySizeChart.js';
@@ -61,7 +62,7 @@ export function JobOrderFormFields({
     const val = e.target.value, selected = (products || []).find(p => String(p.id) === String(val) || String(p.product_id) === String(val));
     if (selected) {
       applyProductDetails(selected, Number(form.quantity) || 1);
-      if (val && (!selected.cutter_wage || !selected.stage_wages)) fetch(`/api/products/${encodeURIComponent(val)}`).then(r => r.json()).then(res => { if (res?.success && res?.data) applyProductDetails(res.data, Number(form.quantity) || 1); }).catch(() => {});
+      if (val && (!selected.cutter_wage || !selected.stage_wages)) apiFetch(`/api/products/${encodeURIComponent(val)}`).then(r => r.json()).then(res => { if (res?.success && res?.data) applyProductDetails(res.data, Number(form.quantity) || 1); }).catch(() => {});
       if (handleProductChange) handleProductChange(val);
     } else { setForm(prev => ({ ...prev, product_id: '', product: val })); }
   };

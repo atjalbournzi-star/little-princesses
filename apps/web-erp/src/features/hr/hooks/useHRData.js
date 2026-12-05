@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect } from 'react';
 import { useTailorPieceLogs } from './useTailorPieceLogs.js';
 import { hrAPI } from '../../../services/api/systemApi.js';
@@ -28,7 +29,7 @@ export function useHRData({ activeTab, payrollMonth }) {
 
   const loadCommissions = async () => {
     try {
-      const res = await fetch('/api/hr/commissions').then(r => r.json());
+      const res = await apiFetch('/api/hr/commissions').then(r => r.json());
       if (res && res.success) {
         setCommissions(res.data || []);
       }
@@ -37,7 +38,7 @@ export function useHRData({ activeTab, payrollMonth }) {
 
   const loadTailorSummaries = async () => {
     try {
-      const res = await fetch('/api/hr/tailors-summary').then(r => r.json());
+      const res = await apiFetch('/api/hr/tailors-summary').then(r => r.json());
       if (res && res.success) {
         setTailorSummaries(res.data || []);
       }
@@ -56,7 +57,7 @@ export function useHRData({ activeTab, payrollMonth }) {
   const handleOpenPiecesModal = (tailor, showToast) => pieceLogs.openForWorker(tailor, showToast);
 
   const handleLiquidatePieces = async (workerId, itemIds) => {
-    const res = await fetch('/api/hr/liquidate-pieces', {
+    const res = await apiFetch('/api/hr/liquidate-pieces', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ worker_id: workerId, item_ids: itemIds })

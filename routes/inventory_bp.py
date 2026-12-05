@@ -4,6 +4,7 @@
 
 from flask import Blueprint, request, jsonify
 import pg_service
+from services.pg.pg_inventory_queries import get_inventory_transactions_pg
 from services.security import (
     idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, translate_shield_error
 )
@@ -11,12 +12,7 @@ from services.security import (
 inventory_bp = Blueprint('inventory_bp', __name__)
 
 
-def _err(e, extra=None):
-    code, msg = translate_shield_error(e)
-    body = {'success': False, 'error': msg, 'message': msg}
-    if extra:
-        body.update(extra)
-    return jsonify(body), code
+from routes.http_utils import api_error as _err
 
 
 @inventory_bp.route('/api/inventory', methods=['GET'])
@@ -85,20 +81,7 @@ def delete_inventory():
 @require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 def inventory_transactions():
     try:
-        from services.pg.db_pool import execute_query
-        q = """
-            SELECT t.*, COALESCE(i.name, i.item_code, t.inventory_id) as item_name,
-                   COALESCE(w.name, t.warehouse_id, 'المستودع الرئيسي') as warehouse_name,
-                   COALESCE(u.username, u.full_name, t.created_by, 'النظام') as user_name
-            FROM inventory_transactions t
-            LEFT JOIN inventory i ON t.inventory_id = i.id
-            LEFT JOIN warehouses w ON t.warehouse_id = w.id
-            LEFT JOIN users u ON (t.created_by = u.id OR t.created_by = u.username)
-            ORDER BY t.created_at DESC;
-        """
-        txns = execute_query(q, fetch_all=True) or []
-        for tx in txns:
-            if tx.get('created_at'): tx['created_at'] = str(tx['created_at'])
+        txns = get_inventory_transactions_pg()
         return jsonify({'success': True, 'data': txns, 'count': len(txns)}), 200
     except Exception as e: return _err(e, {'data': []})
 

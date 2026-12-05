@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useCallback } from 'react';
 import { YearEndCloseModal } from './YearEndCloseModal.jsx';
 
@@ -15,7 +16,7 @@ export function IntegrityRadarTab({ showToast }) {
   const fetchRadar = useCallback(async () => {
     setLoadingRadar(true);
     try {
-      const res = await fetch('/api/audit/integrity').then(r => r.json());
+      const res = await apiFetch('/api/audit/integrity').then(r => r.json());
       if (res && res.success) setRadar(res);
       else if (res && res.error) showToast && showToast(res.error, 'error');
     } catch (e) {
@@ -28,7 +29,7 @@ export function IntegrityRadarTab({ showToast }) {
   const fetchPeriods = useCallback(async () => {
     setLoadingPeriods(true);
     try {
-      const res = await fetch('/api/accounting/periods').then(r => r.json());
+      const res = await apiFetch('/api/accounting/periods').then(r => r.json());
       if (res && res.success && Array.isArray(res.data)) {
         setPeriods(res.data);
       }
@@ -48,7 +49,7 @@ export function IntegrityRadarTab({ showToast }) {
     const nextLocked = !p.is_locked;
     setTogglingKey(p.period_key);
     try {
-      const res = await fetch('/api/accounting/periods', {
+      const res = await apiFetch('/api/accounting/periods', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ period_key: p.period_key, is_locked: nextLocked })

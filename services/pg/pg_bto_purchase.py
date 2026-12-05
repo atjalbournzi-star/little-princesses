@@ -7,7 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, to_decimal, generate_id
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .pg_wip_accounting import resolve_wip_account
 from .account_resolver import resolve_leaf_account
@@ -19,8 +19,7 @@ from services.security import assert_period_open, WorkflowGuardError
 DEC_4 = Decimal('0.0001')
 
 
-def _q4(val):
-    return to_decimal(val).quantize(DEC_4, rounding=ROUND_HALF_UP)
+from .decimal_math import DEC_0, to_dec as _q4
 
 
 def _lock_po(cur, po_id):
@@ -161,14 +160,15 @@ def return_bto_leftover(po_id, payload):
 
         jv_id, jv_no = generate_id('JV'), get_next_sequence_number(cur, 'JV', fallback_prefix='JV-')
         val_f = float(val)
-        cur.execute("""
-            INSERT INTO public.journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-            VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'BTO_LEFTOVER', %s, 'YER', 1.0, 'Posted', %s, %s);
-        """, (jv_id, jv_no, f"ترجيع فائض قماش BTO ({inv['name']}) إلى {wh_name}", wh_acc, wip_acc, val_f, val_f, val_f, po['id'], f"إرجاع فائض {po['production_order_no']}", uid))
-        insert_sorted_journal_lines(cur, jv_id, [
-            (wh_acc, f"مدين - إضافة فائض {inv['name']} لمستودع {wh_name}", val_f, 0.0, val_f, 0.0),
-            (wip_acc, f"دائن - تخفيض WIP بقيمة الفائض المرتجع ({po['production_order_no']})", 0.0, val_f, 0.0, val_f),
-        ])
+        post_journal_entry_atomic(
+            cur, entry_id=jv_id, entry_no=jv_no, description=f"ترجيع فائض قماش BTO ({inv['name']}) إلى {wh_name}",
+            debit_account_id=wh_acc, credit_account_id=wip_acc, amount=val, base_amount=val,
+            ref_type='BTO_LEFTOVER', ref_id=po['id'], notes=f"إرجاع فائض {po['production_order_no']}", created_by=uid,
+            lines=[
+                (wh_acc, f"مدين - إضافة فائض {inv['name']} لمستودع {wh_name}", val, DEC_0, val, DEC_0),
+                (wip_acc, f"دائن - تخفيض WIP بقيمة الفائض المرتجع ({po['production_order_no']})", DEC_0, val, DEC_0, val),
+            ],
+        )
         refresh_chart_balances_atomic(cur)
 
         cur.execute("UPDATE public.production_orders SET wip_material_cost = wip_material_cost - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s RETURNING wip_material_cost;", (val_f, po['id']))

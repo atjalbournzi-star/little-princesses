@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 import { inventoryAPI } from '../../../services/api/inventoryApi.js';
@@ -7,7 +8,6 @@ export function useInventoryActions({ inventory = [], setInventory, showToast, r
   const u = inventoryUtils || {};
   const getItemName = u.getItemName || (i => i?.item_name || i?.name || '');
   const getItemQty = u.getItemQty || (i => parseFloat(i?.qty || i?.quantity || 0) || 0);
-
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [formData, setFormData] = useState(() => u.getInitialInventoryForm ? u.getInitialInventoryForm(currency) : {
     item_name: '', category: 'أقمشة', qty: '', cost: '', total_value: '',
@@ -172,7 +172,7 @@ export function useInventoryActions({ inventory = [], setInventory, showToast, r
     try {
       const fromName = u.getWarehouseName ? u.getWarehouseName(transferFrom) : transferFrom;
       const toName = u.getWarehouseName ? u.getWarehouseName(transferTo) : transferTo;
-      const res = await fetch('/api/inventory/transfer', {
+      const res = await apiFetch('/api/inventory/transfer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -198,7 +198,7 @@ export function useInventoryActions({ inventory = [], setInventory, showToast, r
 
   const handleReconcileGovernance = async () => {
     try {
-      const res = await fetch('/api/inventory/reconcile', { method: 'POST' }).then(r => r.json());
+      const res = await apiFetch('/api/inventory/reconcile', { method: 'POST' }).then(r => r.json());
       if (res?.success) { await refreshInventory?.(false); fetchTransactions?.(); showToast?.(res.message || 'تمت تسوية ومطابقة أرصدة المخزون ⚖️✨'); }
       else showToast?.(res?.error || 'فشلت تسوية المخزون', 'error');
     } catch (e) { showToast?.('خطأ أثناء مطابقة المخزون ⚠️', 'error'); }

@@ -1,5 +1,6 @@
 // useJournalActions.js — Journal entry mutations (simple, edit, delete, compound)
 
+import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useEffect, useMemo } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { formatApiError } from '../../../services/api/apiCore.js';
@@ -88,7 +89,7 @@ export function useJournalActions({ journal, setJournal, accounts, vouchers, set
     const newJ = buildEntryObject(formData, currencyCode, accounts);
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/journal/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newJ) });
+      const res = await apiFetch('/api/journal/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newJ) });
       const apiData = await res.json().catch(() => ({}));
       if (!res.ok || apiData?.success === false) throw new Error(res.extractedError || apiData?.error || apiData?.message || `فشل حفظ القيد (${res.status})`);
       const savedJ = apiData?.data || apiData?.entry || {};
@@ -125,7 +126,7 @@ export function useJournalActions({ journal, setJournal, accounts, vouchers, set
     setIsSubmittingEdit(true);
     try {
       const updatedJ = buildUpdatedEntry(editingEntry, editFormData, accounts);
-      const res = await fetch('/api/journal/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedJ) });
+      const res = await apiFetch('/api/journal/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedJ) });
       const apiData = await res.json().catch(() => ({}));
       if (!res.ok || apiData?.success === false) throw new Error(res.extractedError || apiData?.error || 'فشل تعديل القيد');
       if (setJournal) setJournal((p) => (p || []).map((j) => (j.id === editingEntry.id || j.entry_no === editingEntry.entry_no ? updatedJ : j)));
@@ -143,7 +144,7 @@ export function useJournalActions({ journal, setJournal, accounts, vouchers, set
     if (!entry || !window.confirm(`⚠️ هل أنت متأكد من إلغاء/عكس القيد رقم (${entry.entry_no || entry.id})؟`)) return;
     setIsDeletingId(entry.id);
     try {
-      const res = await fetch('/api/journal/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: entry.id, entry_no: entry.entry_no, ref_id: entry.ref_id }) });
+      const res = await apiFetch('/api/journal/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: entry.id, entry_no: entry.entry_no, ref_id: entry.ref_id }) });
       const apiData = await res.json().catch(() => ({}));
       if (!res.ok || apiData?.success === false) throw new Error(res.extractedError || apiData?.error || 'فشل حذف القيد');
       if (setJournal) setJournal((p) => (p || []).filter((j) => j.id !== entry.id && j.entry_no !== entry.entry_no));
@@ -183,7 +184,7 @@ export function useJournalActions({ journal, setJournal, accounts, vouchers, set
       });
       const savedEntries = [];
       for (const entry of generatedEntries) {
-        const res = await fetch('/api/journal/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
+        const res = await apiFetch('/api/journal/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok || d?.success === false) throw new Error(res.extractedError || d?.error || d?.message || 'فشل حفظ أحد سطور القيد المركب');
         savedEntries.push({ ...entry, ...(d.data || d.entry || {}) });

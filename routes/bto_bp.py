@@ -16,9 +16,7 @@ from services.security import (
 bto_bp = Blueprint('bto_bp', __name__)
 
 
-def _err(exc):
-    code, msg = translate_shield_error(exc)
-    return jsonify({'success': False, 'error': msg, 'message': msg}), code
+from routes.http_utils import api_error as _err
 
 
 @bto_bp.route('/api/production-orders/<po_id>/bto-purchase', methods=['POST'])

@@ -11,7 +11,7 @@ from .pg_factory_commission_approve import auto_credit_all_stages_commissions
 from .pg_delivery_cogs import record_delivery_cogs, reverse_delivery_cogs
 from .pg_accounts import refresh_chart_balances_atomic
 from .pg_sequences import get_next_sequence_number
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .pg_tailoring_engine import close_cmt_custody_on_delivery
 from .pg_marketing_bridge import notify_marketing_attribution_async
 from .pg_ifrs_reversal import reverse_journals_by_ref
@@ -127,11 +127,6 @@ def deliver_and_settle_order(payload):
                     jv_id = generate_id("JV")
                 j_desc = f"إثبات إيراد وتسليم طلب {order_no} ({cust_name or 'العميل'})"
                 dr_head = target_treasury_acc if collected_amt > DEC_0 else (ar_acc if new_remaining > DEC_0 else advance_acc)
-                cur.execute("""
-                    INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                        amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes)
-                    VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'SalesDelivery', %s, %s, 1.0, 'Posted', %s);
-                """, (jv_id, jv_no, j_desc, dr_head, revenue_acc, new_total, new_total, new_total, real_order_id, base_curr, j_desc))
                 deliv_lines = []
                 if old_paid > DEC_0:
                     deliv_lines.append((advance_acc, f"مدين - تسوية أمانات وعربون مسدد مسبقاً {order_no}", old_paid, DEC_0, old_paid, DEC_0))
@@ -140,7 +135,11 @@ def deliver_and_settle_order(payload):
                 if new_remaining > DEC_0:
                     deliv_lines.append((ar_acc, f"مدين - رصيد آجل متبقي على العميل {cust_name} ({order_no})", new_remaining, DEC_0, new_remaining, DEC_0))
                 deliv_lines.append((revenue_acc, f"دائن - إيراد تفصيل فستان {order_no} ({cust_name})", DEC_0, new_total, DEC_0, new_total))
-                insert_sorted_journal_lines(cur, jv_id, deliv_lines)
+                post_journal_entry_atomic(
+                    cur, entry_id=jv_id, entry_no=jv_no, description=j_desc, debit_account_id=dr_head,
+                    credit_account_id=revenue_acc, amount=new_total, base_amount=new_total, ref_type='SalesDelivery',
+                    ref_id=real_order_id, currency=base_curr, notes=j_desc, lines=deliv_lines,
+                )
 
             close_cmt_custody_on_delivery(cur, real_order_id, data.get('leftover_returned_qty'), cust_name)
             record_delivery_cogs(cur, real_order_id, order_no, cust_name, child_name)

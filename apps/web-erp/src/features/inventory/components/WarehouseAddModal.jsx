@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 
@@ -32,7 +33,7 @@ export function WarehouseAddModal({ isOpen, onClose, onWarehouseAdded, showToast
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/warehouses', {
+      const res = await apiFetch('/api/warehouses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), code: finalCode, location: location.trim() })

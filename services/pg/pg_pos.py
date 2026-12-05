@@ -13,14 +13,13 @@ from .pg_ready_schema import ensure_ready_products_schema
 from .pg_audit import log_audit_event, resolve_active_user_id
 from services.security import assert_period_open
 from .account_resolver import resolve_inventory_account
-from .decimal_math import resolve_base_currency
+from .decimal_math import resolve_base_currency, to_dec as _d
 
 logger = logging.getLogger("LittlePrincesses_PG_POS")
 DEC_4 = Decimal('0.0001')
 
 
-def _d(val):
-    return Decimal(str(val if val not in (None, '') else 0)).quantize(DEC_4, rounding=ROUND_HALF_UP)
+# _d imported from .decimal_math (to_dec)
 
 
 def _sync_inventory_avg_cost(cur, inv_id, old_qty, old_cost, sold_qty, sold_cost):

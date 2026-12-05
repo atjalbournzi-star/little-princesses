@@ -2,11 +2,10 @@
 # Internal Service-to-Service Endpoints (Service JWT + Mandatory Idempotency-Key)
 # Architectural Standards: Strictly <= 220 lines per file
 
-import json
 from flask import Blueprint, request, jsonify, g
-from db_client import get_db_cursor
-from services.security import verify_service_token, idempotent_op, translate_shield_error
-from services.pg.pg_audit import log_audit_event
+from services.security import verify_service_token, idempotent_op
+from services.pg.pg_production_measurements import sync_production_measurements_pg
+from routes.http_utils import api_error as _err
 
 internal_bp = Blueprint('internal_bp', __name__)
 
@@ -54,34 +53,13 @@ def sync_atelier_measurements():
 
     actor_id = (request.headers.get('X-User-Id') or svc_claims.get('sub') or 'svc:measurement-studio').strip()
     correlation_id = getattr(g, 'correlation_id', '') or (request.headers.get('X-Correlation-ID') or '').strip()
-    spec_json = json.dumps(measurements_data, ensure_ascii=False)
 
     try:
-        with get_db_cursor(commit=True) as cur:
-            cur.execute("""
-                UPDATE public.production_orders
-                SET measurements_spec = %s::jsonb, updated_at = CURRENT_TIMESTAMP
-                WHERE order_id = %s OR production_order_no = %s OR id::text = %s
-                RETURNING id, order_id, production_order_no, measurements_spec, updated_at;
-            """, (spec_json, order_id, f"PO-{order_id}", order_id))
-            updated_rows = [dict(r) for r in (cur.fetchall() or [])]
-
-            log_audit_event(
-                'PRODUCTION_ORDER_MEASUREMENTS',
-                order_id or session_id,
-                'MEASUREMENTS_SYNC',
-                user_id=actor_id,
-                new_values={
-                    'session_id': session_id,
-                    'updated_count': len(updated_rows),
-                    'correlation_id': correlation_id,
-                    'idempotency_key': idem_key,
-                    'source_service': svc_claims.get('svc'),
-                },
-                details=f"مزامنة مقاسات معتمدة من measurement-studio للطلب {order_id}",
-                cur=cur,
-            )
-
+        updated_rows = sync_production_measurements_pg(
+            order_id, session_id, measurements_data,
+            actor_id=actor_id, correlation_id=correlation_id,
+            idem_key=idem_key, source_service=svc_claims.get('svc'),
+        )
         return jsonify({
             'success': True,
             'synced': True,
@@ -92,5 +70,4 @@ def sync_atelier_measurements():
             'correlation_id': correlation_id,
         }), 200
     except Exception as e:
-        code, msg = translate_shield_error(e)
-        return jsonify({'success': False, 'error': msg, 'message': msg}), code
+        return _err(e)

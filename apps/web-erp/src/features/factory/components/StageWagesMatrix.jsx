@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
 import { FactoryWhatsAppUtils } from '../utils/factoryWhatsAppUtils.js';
@@ -22,7 +23,7 @@ export function StageWagesMatrix({
 
   useEffect(() => {
     if (!employees || employees.length === 0) {
-      fetch('/api/hr/employees').then(r => r.json()).then(res => {
+      apiFetch('/api/hr/employees').then(r => r.json()).then(res => {
         const list = (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
         if (list.length > 0) setLocalEmps(list);
       }).catch(() => {});

@@ -3,6 +3,7 @@
 
 from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, to_decimal, generate_id
+from .pg_inventory_tx_helper import record_inventory_tx
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
@@ -160,10 +161,11 @@ def cancel_order(payload):
             if inv_id and qty > 0:
                 cur.execute("UPDATE inventory SET quantity = quantity + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (qty, inv_id))
                 cur.execute("UPDATE warehouse_stock SET quantity = quantity + %s, updated_at = CURRENT_TIMESTAMP WHERE warehouse_id = %s AND inventory_id = %s;", (qty, wh_id, inv_id))
-                cur.execute("""
-                    INSERT INTO inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_type, reference_id, notes)
-                    VALUES (%s, %s, %s, 'ORDER_CANCEL', %s, %s, 'orders', %s, %s);
-                """, (generate_id("ITXN"), inv_id, wh_id, qty, u_cost, actual_id, f"عكس صرف مخزون لإلغاء الطلب {order_no}"))
+                record_inventory_tx(
+                    cur, inventory_id=inv_id, warehouse_id=wh_id, transaction_type='ORDER_CANCEL',
+                    quantity=qty, unit_cost=u_cost, reference_type='orders', reference_id=actual_id,
+                    notes=f"عكس صرف مخزون لإلغاء الطلب {order_no}",
+                )
 
         cur.execute("""
             SELECT * FROM journal_entries

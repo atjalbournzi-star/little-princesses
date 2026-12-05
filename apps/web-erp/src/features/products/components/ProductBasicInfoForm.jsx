@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { productUtils } from '../utils/productUtils.js';
 
@@ -36,7 +37,7 @@ export function ProductBasicInfoForm({
     if (!clean) return;
     setIsAddingCat(true);
     try {
-      const res = await fetch('/api/products/categories', {
+      const res = await apiFetch('/api/products/categories', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: clean })
       }).then(r => r.json());

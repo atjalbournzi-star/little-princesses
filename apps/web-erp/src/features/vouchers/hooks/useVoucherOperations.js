@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { formatApiError } from '../../../services/api/apiCore.js';
 import { BrandService } from '../../../services/brandService.js';
@@ -25,7 +26,7 @@ export function useVoucherOperations({ setVouchers, setJournal, setAccounts, set
 
     setIsReversing(true);
     try {
-      const res = await fetch('/api/vouchers/reverse', {
+      const res = await apiFetch('/api/vouchers/reverse', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -93,7 +94,7 @@ export function useVoucherOperations({ setVouchers, setJournal, setAccounts, set
   const handleSaveEditVoucher = useCallback(async (updatedV, editingId) => {
     setIsSubmittingEdit(true);
     try {
-      const res = await fetch('/api/vouchers/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedV) });
+      const res = await apiFetch('/api/vouchers/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedV) });
       const resJson = await res.json().catch(() => ({}));
       if (!res.ok || resJson?.success === false) {
         throw new Error(res.extractedError || resJson?.error || resJson?.message || `فشل تعديل السند (${res.status})`);
@@ -125,7 +126,7 @@ export function useVoucherOperations({ setVouchers, setJournal, setAccounts, set
     setIsSubmittingVoucher(true);
     try {
       let officialV = { ...newV };
-      const res = await fetch('/api/vouchers/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newV) });
+      const res = await apiFetch('/api/vouchers/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newV) });
       const apiData = await res.json().catch(() => ({}));
       if (!res.ok || apiData?.success === false) {
         throw new Error(res.extractedError || apiData?.error || apiData?.message || `فشل إصدار السند (${res.status})`);

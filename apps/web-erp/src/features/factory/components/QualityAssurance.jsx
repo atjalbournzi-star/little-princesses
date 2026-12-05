@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { QualityAssurance } from '../../QualityAssurance.jsx';
 import { FactoryService } from '../services/factoryService.js';
@@ -88,7 +89,7 @@ const [selectedOrderCode, setSelectedOrderCode] = React.useState('');
       const s = FactoryService;
       const resp = (s && typeof s.approveQc === 'function')
         ? await s.approveQc(payload)
-        : await fetch('/api/factory/job-card/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.extractedError || j?.error || 'فشل اعتماد الجودة'); return j; });
+        : await apiFetch('/api/factory/job-card/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.extractedError || j?.error || 'فشل اعتماد الجودة'); return j; });
       if (resp && resp.success === false) throw new Error(resp.error || 'فشل اعتماد الجودة');
       if (typeof setFactory === 'function') {
         setFactory(prev => {
@@ -118,7 +119,7 @@ const [selectedOrderCode, setSelectedOrderCode] = React.useState('');
       const payload = { order_id: selectedOrderCode, order_no: String(selectedOrderCode || '').replace(/^#/, ''), defect_type: defectReason, severity: 'Medium', corrective_action: reworkAction, inspector_name: resolveActiveInspector() };
       const res = s.reworkQc
         ? await s.reworkQc(payload)
-        : await fetch('/api/factory/job-card/rework', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.extractedError || j?.error || 'فشل إرسال تذكرة التعديل'); return j; });
+        : await apiFetch('/api/factory/job-card/rework', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.extractedError || j?.error || 'فشل إرسال تذكرة التعديل'); return j; });
       if (res && res.success === false) throw new Error(res.error || 'فشل إرسال تذكرة التعديل');
       if (typeof setFactory === 'function') {
         setFactory(prev => (prev || []).map(item => (item.order_no === selectedOrderCode || item.id === selectedOrderCode) ? { ...item, tailor_status: 'rework', wage_credited: false, quality_score: 2.0, stage: 'تعديل وبروفة ✂️', notes: (item.notes || '') + ` | ⚠️ مطلوب تعديل: ${defectReason}` } : item));

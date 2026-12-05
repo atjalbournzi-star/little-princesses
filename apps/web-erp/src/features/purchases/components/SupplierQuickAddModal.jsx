@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect } from 'react';
 
 export function SupplierQuickAddModal({
@@ -59,7 +60,7 @@ export function SupplierQuickAddModal({
         created_by: 'admin'
       };
 
-      const res = await fetch('/api/suppliers/create', {
+      const res = await apiFetch('/api/suppliers/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { expenseAPI } from '../../../services/api/accountingApi.js';
@@ -21,7 +22,7 @@ export function useExpensesData({ expenses = [], setExpenses, accounts = [], vou
       if (expenseAPI && typeof expenseAPI.getExpenses === 'function') {
         data = await expenseAPI.getExpenses();
       } else {
-        const res = await fetch('/api/expenses').then(r => r.json());
+        const res = await apiFetch('/api/expenses').then(r => r.json());
         if (res && res.success && Array.isArray(res.data)) data = res.data;
       }
 

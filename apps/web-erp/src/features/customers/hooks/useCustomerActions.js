@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useCallback } from 'react';
 import { BrandService } from '../../../services/brandService.js';
 
@@ -23,7 +24,7 @@ export function useCustomerActions({
 
     try {
       const idemKey = `cust-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const res = await fetch('/api/crm/customers', {
+      const res = await apiFetch('/api/crm/customers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
         body: JSON.stringify(payload),
@@ -109,7 +110,7 @@ export function useCustomerActions({
   const handleDeleteCustomer = useCallback(async (customerId, skipConfirm = false) => {
     if (!skipConfirm && !window.confirm('هل أنت متأكد من رغبتك في حذف هذا العميل؟')) return false;
     try {
-      const res = await fetch('/api/customers/delete', {
+      const res = await apiFetch('/api/customers/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ customer_id: customerId, id: customerId })

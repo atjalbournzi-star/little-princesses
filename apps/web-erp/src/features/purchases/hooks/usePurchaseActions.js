@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { inventoryUtils } from '../../inventory/utils/inventoryUtils.js';
 import { calcLinesVat } from '../../../utils/vatHelper.js';
@@ -17,7 +18,7 @@ export function usePurchaseActions({
   const refreshServerData = async () => {
     try {
       const [purRes, invRes, accRes, jvRes] = await Promise.all([
-        fetch('/api/purchases'), fetch('/api/inventory'), fetch('/api/accounts'), fetch('/api/journal')
+        apiFetch('/api/purchases'), apiFetch('/api/inventory'), apiFetch('/api/accounts'), apiFetch('/api/journal')
       ]);
       const [pJson, iJson, aJson, jJson] = await Promise.all([
         purRes.json().catch(() => ({})), invRes.json().catch(() => ({})),
@@ -70,7 +71,7 @@ export function usePurchaseActions({
   const handleOpenEdit = useCallback(async (p) => {
     let pur = p;
     try {
-      const res = await fetch(`/api/purchases/${encodeURIComponent(p.id || p.bill_no)}`);
+      const res = await apiFetch(`/api/purchases/${encodeURIComponent(p.id || p.bill_no)}`);
       const json = await res.json();
       if (json?.success && json.data) pur = json.data;
     } catch (e) { console.warn("Direct fetch warning:", e); }
@@ -115,7 +116,7 @@ export function usePurchaseActions({
     setIsSaving(true);
     try {
       const payload = buildPayload(headerData, billItems);
-      const res = await fetch("/api/purchases", {
+      const res = await apiFetch("/api/purchases", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
       });
       const resData = await res.json().catch(() => ({}));
@@ -144,7 +145,7 @@ export function usePurchaseActions({
     setEditSaving(true);
     try {
       const payload = buildPayload(h, items);
-      const res = await fetch('/api/purchases/update', {
+      const res = await apiFetch('/api/purchases/update', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       const resData = await res.json().catch(() => ({}));
@@ -175,7 +176,7 @@ export function usePurchaseActions({
     const billIdentifier = p.bill_no || p.invoice_no || p.id;
     if (!window.confirm(`هل أنت متأكد من إلغاء وحذف الفاتورة ${billIdentifier}؟ سيتم عكس القيود وإرجاع المخزون نظامياً.`)) return;
     try {
-      const res = await fetch('/api/purchases/delete', {
+      const res = await apiFetch('/api/purchases/delete', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: p.id, bill_no: p.bill_no, invoice_no: p.invoice_no, purchase_no: p.purchase_no })
       });

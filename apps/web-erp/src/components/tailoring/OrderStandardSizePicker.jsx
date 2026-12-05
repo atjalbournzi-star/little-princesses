@@ -1,3 +1,4 @@
+import { apiFetch } from '../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { TailoringAPI } from '../../services/api/tailoringApi.js';
 
@@ -20,7 +21,7 @@ const [matrices, setMatrices] = useState([]);
     setLoading(true);
     const load = TailoringAPI?.getSizeMatrices
       ? TailoringAPI.getSizeMatrices('', false)
-      : fetch('/api/size-matrices').then(r => r.json());
+      : apiFetch('/api/size-matrices').then(r => r.json());
     Promise.resolve(load)
       .then(res => {
         if (!active) return;

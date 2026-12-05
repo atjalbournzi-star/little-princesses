@@ -7,7 +7,7 @@ from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, today_str
 from .pg_sequences import get_next_sequence_number
 from .account_resolver import resolve_account_id, resolve_labor_liability_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic, cascade_account_balances
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_PieceRates")
@@ -140,18 +140,16 @@ def liquidate_worker_pieces_atomic(payload):
 
         jv_id = generate_id("JV")
         jv_no = f"JV-PAYOUT-{pay_no}"
-        cur.execute("""
-            INSERT INTO journal_entries (
-                id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                amount, total_amount, base_amount, currency, exchange_rate, ref_type, ref_id,
-                status, notes, created_at
-            ) VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'YER', 1.0, 'TailorPayout', %s, 'Posted', %s, CURRENT_TIMESTAMP);
-        """, (jv_id, jv_no, f"قيد صرف وإقفال مستحقات الخياط: {worker_name} بموجب سند {pay_no}", payable_acc, credit_acc, total_amount, total_amount, total_amount, pay_id, pay_notes))
-
-        insert_sorted_journal_lines(cur, jv_id, [
-            (payable_acc, f"إقفال مستحقات أجور قطع للخياط {worker_name}", total_amount, 0.0, total_amount, 0.0),
-            (credit_acc, f"صرف نقدي من الخزينة للخياط {worker_name}", 0.0, total_amount, 0.0, total_amount),
-        ])
+        post_journal_entry_atomic(
+            cur, entry_id=jv_id, entry_no=jv_no,
+            description=f"قيد صرف وإقفال مستحقات الخياط: {worker_name} بموجب سند {pay_no}",
+            debit_account_id=payable_acc, credit_account_id=credit_acc, amount=total_amount, base_amount=total_amount,
+            ref_type='TailorPayout', ref_id=pay_id, notes=pay_notes,
+            lines=[
+                (payable_acc, f"إقفال مستحقات أجور قطع للخياط {worker_name}", total_amount, 0.0, total_amount, 0.0),
+                (credit_acc, f"صرف نقدي من الخزينة للخياط {worker_name}", 0.0, total_amount, 0.0, total_amount),
+            ],
+        )
 
         # Atomic chart refresh & balance cascade (Zero manual UPDATE on balances)
         refresh_chart_balances_atomic(cur)

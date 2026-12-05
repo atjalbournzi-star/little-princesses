@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 // src/features/inventory/utils/inventoryUtils.js
 // دوال نقية مساعدة وثوابت معيارية لمنظومة المخزون والمستودعات
 
@@ -15,7 +16,7 @@ const INVENTORY_CATEGORIES = [
 
 async function refreshWarehouses() {
   try {
-    const res = await fetch('/api/warehouses').then(r => r.json());
+    const res = await apiFetch('/api/warehouses').then(r => r.json());
     if (res?.success && Array.isArray(res.data)) {
       WAREHOUSES.length = 0;
       WAREHOUSE_LOCATIONS.length = 0;

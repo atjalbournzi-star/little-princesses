@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
 import { POS } from '../components/POS.jsx';
 import { salesAPI } from '../../../services/api/ordersApi.js';
@@ -23,7 +24,7 @@ export function usePosReturnAction({ setOrders, showToast }) {
       if (salesAPI?.returnPosOrder) {
         res = await salesAPI.returnPosOrder(orderRef, { reason: 'مرتجع مبيعات POS' });
       } else {
-        const r = await fetch(`/api/pos/orders/${encodeURIComponent(orderRef)}/return`, {
+        const r = await apiFetch(`/api/pos/orders/${encodeURIComponent(orderRef)}/return`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ reason: 'مرتجع مبيعات POS' })
@@ -39,7 +40,7 @@ export function usePosReturnAction({ setOrders, showToast }) {
       ));
 
       try {
-        const refreshed = await fetch('/api/sales/orders').then(r => r.json());
+        const refreshed = await apiFetch('/api/sales/orders').then(r => r.json());
         if (refreshed?.success && Array.isArray(refreshed.data)) {
           setOrders && setOrders(refreshed.data);
         }

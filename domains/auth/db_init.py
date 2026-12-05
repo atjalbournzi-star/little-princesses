@@ -50,13 +50,7 @@ ROLE_MAP = {
     'مدخل بيانات': 'data_entry'
 }
 
-def normalize_role(role_str):
-    if not role_str:
-        return 'data_entry'
-    role_str = str(role_str).strip()
-    if role_str in ('admin', 'accountant', 'workshop_manager', 'data_entry'):
-        return role_str
-    return ROLE_MAP.get(role_str, 'data_entry')
+from services.security.rbac import normalize_role
 
 def init_users_db(conn=None):
     close_at_end = False

@@ -1,5 +1,6 @@
 // useReportsData.js — Server-sourced Financial & Operational Reports Hook (ES Module)
 
+import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
@@ -67,18 +68,18 @@ export function useReportsData({ orders = [], expenses = [], vouchers = [], jour
       const qStart = dateRange.start ? `?start_date=${encodeURIComponent(dateRange.start)}` : '';
       const qs = `${qStart}${dateRange.end ? `${qStart ? '&' : '?'}end_date=${encodeURIComponent(dateRange.end)}` : ''}`;
       if (financialSubTab === 'pnl' || financialSubTab === 'balance_sheet') {
-        fetch(`/api/reports/income-statement${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerIS(res.data); }).catch(() => {});
+        apiFetch(`/api/reports/income-statement${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerIS(res.data); }).catch(() => {});
       }
       if (financialSubTab === 'balance_sheet') {
-        fetch(`/api/reports/balance-sheet${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerBS(res.data); }).catch(() => {});
+        apiFetch(`/api/reports/balance-sheet${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerBS(res.data); }).catch(() => {});
       }
       if (financialSubTab === 'trial_balance' || financialSubTab === 'balance_sheet') {
         setIsTBLoading(true);
-        fetch(`/api/reports/trial-balance${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerTB(res.data); }).catch(() => {}).finally(() => { if (active) setIsTBLoading(false); });
+        apiFetch(`/api/reports/trial-balance${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerTB(res.data); }).catch(() => {}).finally(() => { if (active) setIsTBLoading(false); });
       }
       if (financialSubTab === 'cash_flow') {
         setIsCFLoading(true);
-        fetch(`/api/reports/cash-flow${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerCF(res.data); }).catch(() => {}).finally(() => { if (active) setIsCFLoading(false); });
+        apiFetch(`/api/reports/cash-flow${qs}`).then((r) => r.json()).then((res) => { if (active && res?.success && res.data) setServerCF(res.data); }).catch(() => {}).finally(() => { if (active) setIsCFLoading(false); });
       }
     }
     return () => { active = false; };
@@ -91,7 +92,7 @@ export function useReportsData({ orders = [], expenses = [], vouchers = [], jour
       const qAcc = encodeURIComponent(selectedLedgerAcc);
       const qStart = dateRange.start ? `&start_date=${encodeURIComponent(dateRange.start)}` : '';
       const qEnd = dateRange.end ? `&end_date=${encodeURIComponent(dateRange.end)}` : '';
-      fetch(`/api/reports/general-ledger?account=${qAcc}${qStart}${qEnd}`)
+      apiFetch(`/api/reports/general-ledger?account=${qAcc}${qStart}${qEnd}`)
         .then((r) => r.json())
         .then((res) => { if (active && res?.success && res.data) setServerGL(Array.isArray(res.data.rows) ? res.data.rows : []); })
         .catch(() => {})

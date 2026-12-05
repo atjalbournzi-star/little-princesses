@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { getActiveInventory, setActiveInventory } from '../../../services/activeInventoryStore.js';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
@@ -21,13 +22,13 @@ const u = productUtils || {};
 
   useEffect(() => {
     if (Array.isArray(jobRoles) && jobRoles.length) setInternalRoles(jobRoles);
-    else fetch('/api/job-roles').then(r => r.json()).then(d => { const l = Array.isArray(d?.data) ? d.data : (Array.isArray(d) ? d : []); if (l.length) setInternalRoles(l); }).catch(() => {});
+    else apiFetch('/api/job-roles').then(r => r.json()).then(d => { const l = Array.isArray(d?.data) ? d.data : (Array.isArray(d) ? d : []); if (l.length) setInternalRoles(l); }).catch(() => {});
   }, [jobRoles]);
   useEffect(() => { if (currency?.code && !editId) setFormCurrency(getCurrencyCode(currency)); }, [currency, editId, getCurrencyCode]);
   const toggleSize = (sz) => setSelectedSizes(prev => prev.includes(sz) ? prev.filter(s => s !== sz) : [...prev, sz]);
   const toggleColor = (col) => setSelectedColors(prev => prev.includes(col) ? prev.filter(c => c !== col) : [...prev, col]);
   const fetchNextSkuPreview = async (seg = targetSegment, cat = category) => {
-    try { const r = await fetch(`/api/products/next-sku?segment=${encodeURIComponent(seg || 'kids')}&category=${encodeURIComponent(cat || '')}`).then(res => res.json()); if (r?.sku) return r.sku; } catch (e) {}
+    try { const r = await apiFetch(`/api/products/next-sku?segment=${encodeURIComponent(seg || 'kids')}&category=${encodeURIComponent(cat || '')}`).then(res => res.json()); if (r?.sku) return r.sku; } catch (e) {}
     return u.generateSmartModelCode ? u.generateSmartModelCode(seg) : '';
   };
   const generateNewSmartCode = async () => { const s = await fetchNextSkuPreview(targetSegment, category); if (s) setSmartCode(s); };
@@ -63,7 +64,7 @@ const u = productUtils || {};
 
   useEffect(() => {
     if (Array.isArray(inventory) && inventory.length) setActiveInventory(inventory);
-    else fetch('/api/inventory').then(r => r.json()).then(d => { const l = d?.data || d; if (Array.isArray(l) && l.length) setActiveInventory(l); }).catch(() => {});
+    else apiFetch('/api/inventory').then(r => r.json()).then(d => { const l = d?.data || d; if (Array.isArray(l) && l.length) setActiveInventory(l); }).catch(() => {});
   }, [inventory]);
 
   const handleFabricChange = (id, field, value, selectedInv) => {
@@ -116,7 +117,7 @@ const u = productUtils || {};
     try {
       let p = rawP || {};
       if (p.id) {
-        try { const res = await fetch(`/api/products/get?id=${encodeURIComponent(p.id)}`).then(r => r.json()); if (res?.data) p = { ...p, ...res.data }; } catch (e) {}
+        try { const res = await apiFetch(`/api/products/get?id=${encodeURIComponent(p.id)}`).then(r => r.json()); if (res?.data) p = { ...p, ...res.data }; } catch (e) {}
       }
       const seg = p.target_segment || 'kids', targetRef = (u.SEGMENTS?.[seg] || u.SEGMENTS?.kids)?.referenceSize || '6-9Y';
       setEditId(p.id || null); setModelName(p.name || p.model_name || ""); setSmartCode(p.sku || p.barcode || p.model_no || (p.id ? `PRD-${p.id}` : ''));

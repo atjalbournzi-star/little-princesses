@@ -4,6 +4,7 @@ from .db_pool import (
     get_db_cursor, execute_query, clean_num,
     clean_str, generate_id, today_str
 )
+from .pg_user_lookup import lookup_user_id
 
 logger = logging.getLogger("LittlePrincesses_PG_QualityInspections")
 
@@ -168,12 +169,7 @@ def add_quality_defect(payload):
             if cur.fetchone():
                 valid_po_id = po_id
 
-        valid_assigned = None
-        if assigned_to:
-            cur.execute("SELECT id FROM users WHERE id = %s OR username = %s LIMIT 1;", (assigned_to, assigned_to))
-            u_row = cur.fetchone()
-            if u_row:
-                valid_assigned = u_row['id']
+        valid_assigned = lookup_user_id(cur, assigned_to)
 
         cur.execute("""
             INSERT INTO quality_defects (

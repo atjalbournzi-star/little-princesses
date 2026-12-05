@@ -4,23 +4,20 @@
 import re
 from decimal import Decimal, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, today_str
+from .journal_lines_helper import post_journal_entry_atomic
 from .pg_sequences import get_next_sequence_number
 from .pg_ready_schema import ensure_ready_products_schema
 from .pg_warehouse_accounts import create_or_link_warehouse_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .account_resolver import resolve_exchange_rate
-from .decimal_math import resolve_base_currency
+from .decimal_math import resolve_base_currency, to_dec as _d
 from services.security import assert_period_open
 
 DEC_4 = Decimal('0.0001')
 
 
-def _d(val):
-    try:
-        return Decimal(str(val if val not in (None, '') else 0)).quantize(DEC_4, rounding=ROUND_HALF_UP)
-    except Exception:
-        return Decimal('0.0000')
+# _d imported from .decimal_math (to_dec)
 
 
 def _age_slug(age_size):
@@ -191,14 +188,15 @@ def create_ready_product_with_variants(payload):
             contra_acc = _resolve_opening_contra_account(cur)
             jv_no = get_next_sequence_number(cur, 'JV', fallback_prefix='JV-')
             jv_desc = f"إثبات رصيد افتتاحي فستان جاهز: {name} ({style_code}) - {total_qty} قطعة [{wh_name}]"
-            cur.execute("""
-                INSERT INTO public.journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'ReadyProductOpening', %s, %s, 1.0, 'Posted', %s, %s);
-            """, (jv_no, jv_no, entry_date, jv_desc, wh_acc, contra_acc, exact_opening_val, exact_opening_val, exact_opening_val, inv_id, base_curr, jv_desc, resolved_uid))
-            cur.execute("INSERT INTO public.journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, 0.0, %s, 0.0);",
-                        (generate_id("JVL"), jv_no, wh_acc, f"مدين - مخزون جاهز {name} ({wh_name})", exact_opening_val, exact_opening_val))
-            cur.execute("INSERT INTO public.journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, 0.0, %s, 0.0, %s);",
-                        (generate_id("JVL"), jv_no, contra_acc, f"دائن - مقابل رصيد افتتاحي منتج جاهز ({style_code})", exact_opening_val, exact_opening_val))
+            post_journal_entry_atomic(
+                cur, entry_id=jv_no, entry_no=jv_no, entry_date=entry_date, description=jv_desc,
+                debit_account_id=wh_acc, credit_account_id=contra_acc, amount=exact_opening_val, base_amount=exact_opening_val,
+                ref_type='ReadyProductOpening', ref_id=inv_id, currency=base_curr, notes=jv_desc, created_by=resolved_uid,
+                lines=[
+                    (wh_acc, f"مدين - مخزون جاهز {name} ({wh_name})", exact_opening_val, Decimal('0.0000'), exact_opening_val, Decimal('0.0000')),
+                    (contra_acc, f"دائن - مقابل رصيد افتتاحي منتج جاهز ({style_code})", Decimal('0.0000'), exact_opening_val, Decimal('0.0000'), exact_opening_val),
+                ],
+            )
             refresh_chart_balances_atomic(cur)
 
         log_audit_event(

@@ -8,20 +8,19 @@ from .db_pool import get_db_cursor, clean_str, generate_id, today_str
 from .pg_sequences import get_next_sequence_number
 from .account_resolver import resolve_receiving_account, resolve_cash_account_by_currency, resolve_bank_account_by_currency, resolve_leaf_account
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .pg_pos import _sync_inventory_avg_cost
 from .pg_audit import log_audit_event, resolve_active_user_id
 from services.security import assert_period_open
 from .account_resolver import resolve_inventory_account
-from .decimal_math import resolve_base_currency
+from .decimal_math import resolve_base_currency, to_dec as _d
 from .pg_vat import build_pos_return_debit_lines
 
 logger = logging.getLogger("LittlePrincesses_PG_POSReturn")
 DEC_4 = Decimal('0.0001')
 
 
-def _d(val):
-    return Decimal(str(val if val not in (None, '') else 0)).quantize(DEC_4, rounding=ROUND_HALF_UP)
+# _d imported from .decimal_math (to_dec)
 
 
 def _resolve_account_dynamic(cur, kind):
@@ -123,10 +122,11 @@ def _insert_balanced_entry(cur, jv_no, j_date, desc, dr_main, cr_main, amt, base
     sum_cr_b = sum((x[5] for x in lines), Decimal('0.0000'))
     if sum_dr != sum_cr or sum_dr_b != sum_cr_b:
         raise ValueError(f"فشل توازن قيد مرتجع POS ({jv_no}): المدين {sum_dr_b} != الدائن {sum_cr_b}")
-    jv_id = generate_id("JV")
-    cur.execute("INSERT INTO public.journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id, amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Posted', %s, %s);",
-                (jv_id, jv_no, j_date, desc, dr_main, cr_main, amt, amt, base_amt, ref_type, ref_id, curr, rate, notes, user_fk_id))
-    insert_sorted_journal_lines(cur, jv_id, lines)
+    post_journal_entry_atomic(
+        cur, entry_no=jv_no, entry_date=j_date, description=desc, debit_account_id=dr_main, credit_account_id=cr_main,
+        amount=amt, base_amount=base_amt, ref_type=ref_type, ref_id=ref_id, currency=curr, exchange_rate=rate,
+        notes=notes, created_by=user_fk_id, lines=lines,
+    )
     return jv_no
 
 

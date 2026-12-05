@@ -1,7 +1,38 @@
 # services/pg/coa_guards.py
-# Accounting Foundation Guards: Postable-Account Enforcement & Duplicate Code Prevention
+# Accounting Foundation Guards: Postable-Account Enforcement, Active Lookup & Duplicate Code Prevention
 
-from .account_resolver import resolve_account_id
+from .account_resolver import resolve_account_id, is_account_postable_row
+
+
+def normalize_nullable_ref(val):
+    """Normalizes empty/placeholder parent references ('0', 'null', 'None') to empty string."""
+    s = str(val or "").strip()
+    return "" if s in ("0", "null", "None") else s
+
+
+def find_active_postable_account(cur, where_clause, order_by="account_code ASC", params=(), error_msg=None):
+    """Finds the highest-priority active postable COA account matching where_clause."""
+    sql = (
+        "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
+        f"AND ({where_clause}) ORDER BY {order_by} LIMIT 1;"
+    )
+    if params:
+        cur.execute(sql, params)
+    else:
+        cur.execute(sql)
+    row = cur.fetchone()
+    if not row:
+        if error_msg:
+            raise ValueError(error_msg)
+        return None
+    return row["id"]
+
+
+def _assert_row_postable(row):
+    if row and not is_account_postable_row(row):
+        raise ValueError(
+            f"محظور الترحيل على الحساب التجميعي/الرئيسي [{row['account_code']} - {row['account_name']}] لأنه غير قابل للحركة"
+        )
 
 
 def assert_postable_account(cur, raw_acc, curr=None, default_id=None):
@@ -16,10 +47,7 @@ def assert_postable_account(cur, raw_acc, curr=None, default_id=None):
     )
     row = cur.fetchone()
     if row:
-        if row.get("is_group") or not row.get("is_postable"):
-            raise ValueError(
-                f"محظور الترحيل على الحساب التجميعي/الرئيسي [{row['account_code']} - {row['account_name']}] لأنه غير قابل للحركة"
-            )
+        _assert_row_postable(row)
         return row["id"]
     resolved = resolve_account_id(cur, raw_acc, default_id, curr)
     if not resolved:
@@ -29,11 +57,7 @@ def assert_postable_account(cur, raw_acc, curr=None, default_id=None):
         "FROM public.chart_of_accounts WHERE id = %s LIMIT 1;",
         (resolved,),
     )
-    chk = cur.fetchone()
-    if chk and (chk.get("is_group") or not chk.get("is_postable")):
-        raise ValueError(
-            f"محظور الترحيل على الحساب التجميعي/الرئيسي [{chk['account_code']} - {chk['account_name']}] لأنه غير قابل للحركة"
-        )
+    _assert_row_postable(cur.fetchone())
     return resolved
 
 

@@ -4,6 +4,7 @@
 import uuid
 from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, clean_num, execute_query
+from .coa_guards import normalize_nullable_ref
 from .pg_account_code import suggest_account_code
 from .pg_delivery_cogs import cascade_account_balances
 from .coa_guards import assert_unique_account_code
@@ -98,10 +99,8 @@ def add_account(payload):
     name_en = clean_str(data.get('name_en') or data.get('account_name_en') or '')
     acc_type = clean_str(data.get('type') or data.get('account_type') or data.get('acc_type') or 'أصول')
     cat = clean_str(data.get('category') or data.get('account_category') or acc_type or 'General')
-    p_code = clean_str(data.get('parent_code') or data.get('parent_account_code') or data.get('parent_id') or '')
-    if p_code in ('0', 'null', 'None'): p_code = ''
-    p_id = clean_str(data.get('parent_account_id') or '')
-    if p_id in ('0', 'null', 'None'): p_id = ''
+    p_code = normalize_nullable_ref(clean_str(data.get('parent_code') or data.get('parent_account_code') or data.get('parent_id') or ''))
+    p_id = normalize_nullable_ref(clean_str(data.get('parent_account_id') or ''))
     lvl = int(clean_num(data.get('level') or (2 if (p_code or p_id) else 1)))
     is_grp = bool(data.get('is_group') in (1, True, '1', 'true', 'group'))
     is_post = bool(data.get('is_postable') in (1, True, '1', 'true', None) and not is_grp)

@@ -6,7 +6,7 @@ import logging
 import uuid
 from .db_pool import clean_num, generate_id
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_DeliveryCOGS")
@@ -109,14 +109,6 @@ def reverse_delivery_cogs(cur, real_order_id, order_no):
         cur.execute("SELECT account_id, line_description, debit, credit, debit_base, credit_base FROM journal_entry_lines WHERE entry_id = %s;", (c_row['id'],))
         orig_lines = cur.fetchall() or []
 
-        cur.execute("""
-            INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes)
-            VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'ProductionCOGS_Reversal', %s, %s, 1.0, 'Posted', %s);
-        """, (rev_id, rev_no, f"عكس قيد تكلفة البضاعة المباعة للطلب {order_no}",
-              c_row['credit_account_id'], c_row['debit_account_id'], amt_dec, amt_dec, amt_dec,
-              real_order_id, curr, f"عكس {orig_no}"))
-
         if orig_lines:
             rev_lines = [
                 (ol['account_id'], f"عكس - {ol.get('line_description') or order_no}",
@@ -130,8 +122,12 @@ def reverse_delivery_cogs(cur, real_order_id, order_no):
             ]
         else:
             rev_lines = []
-        if rev_lines:
-            insert_sorted_journal_lines(cur, rev_id, rev_lines)
+        post_journal_entry_atomic(
+            cur, entry_id=rev_id, entry_no=rev_no, description=f"عكس قيد تكلفة البضاعة المباعة للطلب {order_no}",
+            debit_account_id=c_row['credit_account_id'], credit_account_id=c_row['debit_account_id'],
+            amount=amt_dec, base_amount=amt_dec, ref_type='ProductionCOGS_Reversal', ref_id=real_order_id,
+            currency=curr, notes=f"عكس {orig_no}", lines=rev_lines,
+        )
 
         cur.execute("UPDATE journal_entries SET status = 'Reversed' WHERE id = %s;", (c_row['id'],))
         cur.execute("""

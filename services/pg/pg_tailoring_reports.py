@@ -12,8 +12,7 @@ DEC_4 = Decimal('0.0001')
 DEC_2 = Decimal('0.01')
 
 
-def _q4(v):
-    return to_decimal(v or 0).quantize(DEC_4, rounding=ROUND_HALF_UP)
+from .decimal_math import to_dec as _q4
 
 
 def _q2(v):

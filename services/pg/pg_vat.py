@@ -3,6 +3,7 @@
 
 from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str
+from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, to_dec, allocate_exact
 from .account_resolver import resolve_leaf_account
 from .pg_financial_reports import get_trial_balance_pg
@@ -59,27 +60,21 @@ def apply_vat_to_lines(items, invoice_discount=DEC_0, price_key="total_price", o
 
 
 def resolve_input_vat_account(cur, base_curr="YER"):
-    cur.execute(
-        "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
-        "AND (account_category = 'Input_VAT' OR account_code = '109') "
-        "ORDER BY CASE WHEN account_category = 'Input_VAT' THEN 0 ELSE 1 END LIMIT 1;"
+    acc_id = find_active_postable_account(
+        cur, "account_category = 'Input_VAT' OR account_code = '109'",
+        "CASE WHEN account_category = 'Input_VAT' THEN 0 ELSE 1 END",
+        error_msg="حساب ضريبة المدخلات (109) غير موجود في شجرة الحسابات؛ طبّق Migration 017.",
     )
-    row = cur.fetchone()
-    if not row:
-        raise ValueError("حساب ضريبة المدخلات (109) غير موجود في شجرة الحسابات؛ طبّق Migration 017.")
-    return resolve_leaf_account(cur, row["id"], base_curr)
+    return resolve_leaf_account(cur, acc_id, base_curr)
 
 
 def resolve_output_vat_account(cur, base_curr="YER"):
-    cur.execute(
-        "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE "
-        "AND (account_category = 'Output_VAT' OR account_code = '204') "
-        "ORDER BY CASE WHEN account_category = 'Output_VAT' THEN 0 ELSE 1 END LIMIT 1;"
+    acc_id = find_active_postable_account(
+        cur, "account_category = 'Output_VAT' OR account_code = '204'",
+        "CASE WHEN account_category = 'Output_VAT' THEN 0 ELSE 1 END",
+        error_msg="حساب ضريبة المخرجات (204) غير موجود في شجرة الحسابات؛ طبّق Migration 017.",
     )
-    row = cur.fetchone()
-    if not row:
-        raise ValueError("حساب ضريبة المخرجات (204) غير موجود في شجرة الحسابات؛ طبّق Migration 017.")
-    return resolve_leaf_account(cur, row["id"], base_curr)
+    return resolve_leaf_account(cur, acc_id, base_curr)
 
 
 def build_pos_return_debit_lines(cur, order_no, rev_acc, tot_amt, tax_amt, base_tot, rate, base_curr):

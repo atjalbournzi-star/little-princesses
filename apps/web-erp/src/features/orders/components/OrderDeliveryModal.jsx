@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
 import { BrandService } from '../../../services/brandService.js';
 import { CurrencyService } from '../../../services/currencyService.js';
@@ -23,7 +24,7 @@ export function OrderDeliveryModal({
   React.useEffect(() => {
     if (!order) return;
     if ((!accounts || !accounts.length) && (!window.accounts || !window.accounts.length)) {
-      fetch('/api/accounts/list').then(r => r.json()).then(d => {
+      apiFetch('/api/accounts/list').then(r => r.json()).then(d => {
         const list = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []);
         if (list.length) setFetchedAccounts(list);
       }).catch(() => {});

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { HangtagPrintModal } from './HangtagPrintModal.jsx';
 import { POSCart } from './POSCart.jsx';
@@ -50,7 +51,7 @@ export function POS({
   const ExchangeComp = POSExchangeModal || (typeof POSExchangeModal !== 'undefined' ? POSExchangeModal : null);
 
   const loadPosCatalog = useCallback(() => {
-    fetch('/api/pos/catalog')
+    apiFetch('/api/pos/catalog')
       .then(r => r.json())
       .then(d => {
         if (d && d.success && Array.isArray(d.data)) setPosCatalog(d.data);
@@ -132,7 +133,7 @@ export function POS({
     const code = (barcodeInput || '').trim();
     if (!code) return;
     try {
-      const res = await fetch(`/api/pos/barcode/${encodeURIComponent(code)}`);
+      const res = await apiFetch(`/api/pos/barcode/${encodeURIComponent(code)}`);
       const data = await res.json();
       if (res.ok && data.success && data.data) {
         const v = data.data;

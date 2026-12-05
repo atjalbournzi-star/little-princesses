@@ -1,7 +1,9 @@
 # services/pg/journal_lines_helper.py
-# Deadlock-free sorted journal_entry_lines insertion helper (with optional cost_center_id)
+# Deadlock-free sorted journal_entry_lines & unified atomic journal header/lines writer
 
+from decimal import Decimal
 from .db_pool import generate_id
+from .decimal_math import DEC_6, to_dec, resolve_base_currency
 
 
 def insert_sorted_journal_lines(cur, entry_id, lines):
@@ -22,3 +24,56 @@ def insert_sorted_journal_lines(cur, entry_id, lines):
         acc_id, ldesc, dr, cr, dr_b, cr_b = ln[0], ln[1], ln[2], ln[3], ln[4], ln[5]
         cc_id = (str(ln[6]).strip() or None) if len(ln) > 6 and ln[6] else None
         cur.execute(sql, (generate_id("JVL"), entry_id, acc_id, ldesc, dr, cr, dr_b, cr_b, cc_id))
+
+
+def post_journal_entry_atomic(
+    cur,
+    *,
+    entry_id=None,
+    entry_no,
+    entry_date=None,
+    description,
+    debit_account_id,
+    credit_account_id,
+    amount,
+    total_amount=None,
+    base_amount=None,
+    ref_type,
+    ref_id,
+    currency=None,
+    exchange_rate=Decimal("1.000000"),
+    status="Posted",
+    notes="",
+    created_by=None,
+    reversed_entry_id=None,
+    lines=None,
+):
+    """Atomically inserts a journal_entries header and sorted journal_entry_lines in the caller cursor."""
+    jv_id = entry_id or generate_id("JV")
+    curr = currency or resolve_base_currency(cur)
+    eff_date = entry_date if entry_date not in (None, "") else None
+    amt = to_dec(amount)
+    tot = to_dec(total_amount) if total_amount is not None else amt
+    base = to_dec(base_amount) if base_amount is not None else amt
+    rate = to_dec(exchange_rate, DEC_6) if exchange_rate is not None else Decimal("1.000000")
+    cur.execute(
+        """
+        INSERT INTO public.journal_entries (
+            id, entry_no, entry_date, description, debit_account_id, credit_account_id,
+            amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate,
+            status, notes, created_by, reversed_entry_id
+        ) VALUES (
+            %s, %s, COALESCE(%s::date, CURRENT_DATE), %s, %s, %s,
+            %s, %s, %s, %s, %s, %s, %s,
+            %s, %s, %s, %s
+        );
+        """,
+        (
+            jv_id, entry_no, eff_date, description, debit_account_id, credit_account_id,
+            amt, tot, base, ref_type, ref_id, curr, rate,
+            status, notes, created_by, reversed_entry_id,
+        ),
+    )
+    if lines:
+        insert_sorted_journal_lines(cur, jv_id, lines)
+    return jv_id

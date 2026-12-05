@@ -2,6 +2,7 @@ import React from 'react';
 import { Header } from '../../../components/Header.jsx';
 import { JobCardTailoringBlock } from '../../../components/tailoring/JobCardTailoringBlock.jsx';
 import { BrandService } from '../../../services/brandService.js';
+import { printCurrentModal } from '../../../utils/printUtils.js';
 
 /**
  * JobTicketPrintModal.jsx - بطاقة أمر تشغيل مصغرة وأنيقة مع باركود (Scan-to-Progress)
@@ -21,18 +22,7 @@ export function JobTicketPrintModal({ isOpen, onClose, job, product }) {
   const qty = job.quantity || job.pieces_count || 1;
   const cutterAlert = job.measurement_notes || specs.notes || (job.notes && job.notes.includes('تنبيه') ? job.notes : '');
 
-  const handlePrint = () => {
-    document.body.classList.add('printing-modal');
-    const cleanup = () => {
-      document.body.classList.remove('printing-modal');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    setTimeout(() => {
-      window.print();
-      setTimeout(cleanup, 1000);
-    }, 50);
-  };
+  const onPrintTicket = printCurrentModal;
 
   const modalNode = (
     <div className="print-modal-root fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs print:p-0 print:bg-white" onClick={onClose} dir="rtl">
@@ -49,7 +39,7 @@ export function JobTicketPrintModal({ isOpen, onClose, job, product }) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handlePrint}
+              onClick={onPrintTicket}
               className="px-4 py-2 rounded-xl bg-[#8F2A87] hover:bg-[#73216C] text-white font-bold text-xs flex items-center gap-1.5 transition shadow-xs cursor-pointer"
             >
               <span>🖨️ طباعة الكرت</span>

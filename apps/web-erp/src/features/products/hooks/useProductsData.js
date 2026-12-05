@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 
 // src/features/products/hooks/useProductsData.js
@@ -17,7 +18,7 @@ const currencyDisplay = currency?.display || "YER ﷼";
   const [dbCategories, setDbCategories] = useState([]);
 
   const loadCategories = () => {
-    fetch('/api/products/categories').then(r => r.json()).then(res => {
+    apiFetch('/api/products/categories').then(r => r.json()).then(res => {
       const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res?.categories) ? res.categories : []);
       if (Array.isArray(list)) setDbCategories(list);
     }).catch(() => {});

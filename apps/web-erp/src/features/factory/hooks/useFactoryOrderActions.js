@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { WageMatrixService } from './useWageMatrix.js';
 import { FactoryService } from '../services/factoryService.js';
@@ -184,7 +185,7 @@ export function useFactoryOrderActions(props) {
     const payload = { order_no: cleanNo, orderId: cleanNo, status: 'passed', quality_score: 5.0, stage: 'جاهز للتسليم 📦', tailor_status: 'approved', customer_name: f.customer || f.customer_name || '', child_name: f.child_name || '', product_name: f.product || f.product_name || '', tailor_name: f.tailor || f.tailor_name || '' };
     try {
       if (service.updateStage) await service.updateStage({ ...f, ...readyState, order_no: cleanNo });
-      try { await fetch('/api/factory/job-card/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch (_e) {}
+      try { await apiFetch('/api/factory/job-card/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch (_e) {}
       setFactory(p => (p || []).map(i => [i.order_no, i.id].some(v => String(v || '').replace(/^#/, '').trim().toLowerCase() === cleanNo.toLowerCase()) ? { ...i, ...readyState } : i));
       if (typeof setOrders === 'function') setOrders(p => (p || []).map(i => [i.order_no, i.id].some(v => String(v || '').replace(/^#/, '').trim().toLowerCase() === cleanNo.toLowerCase()) ? { ...i, ...readyState } : i));
       ['order_qc_updated', 'orders-updated', 'erp:factoryChanged', 'erp:ordersChanged'].forEach(ev => window.dispatchEvent(new CustomEvent(ev, { detail: payload })));

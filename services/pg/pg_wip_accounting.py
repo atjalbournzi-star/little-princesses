@@ -6,7 +6,7 @@ import logging
 from .db_pool import generate_id
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .pg_sequences import get_next_sequence_number
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .account_resolver import resolve_leaf_account, resolve_labor_liability_account
 
 logger = logging.getLogger("LittlePrincesses_PG_WIPAccounting")
@@ -98,17 +98,14 @@ def record_labor_wip_accrual(cur, order_no, real_po_id, stage_lines, total_wage,
 
     jv_id, jv_no = generate_id("JV"), get_next_sequence_number(cur, 'JV', fallback_prefix='JV-')
     desc = desc_label or f"استحقاق ورسملة أجور تشغيل طلب {order_no} إلى حساب WIP"
-    cur.execute("""
-        INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-            amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes)
-        VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, 'ProductionLaborWIP', %s, %s, 1.0, 'Posted', %s);
-    """, (jv_id, jv_no, desc, wip_acc, liab_acc, tot_wage, tot_wage, tot_wage, real_po_id, base_curr, f"استحقاق أجور {order_no}"))
-
-    cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (jv_id,))
     labor_lines = [(wip_acc, f"مدين - رسملة أجور تشغيل طلب {order_no} (WIP)", tot_wage, DEC_0, tot_wage, DEC_0)]
     for _emp_id, emp_name, w_wage, stg_name in valid_lines:
         labor_lines.append((liab_acc, f"دائن - مستحقات الفني {emp_name} ({stg_name})", DEC_0, w_wage, DEC_0, w_wage))
-    insert_sorted_journal_lines(cur, jv_id, labor_lines)
+    post_journal_entry_atomic(
+        cur, entry_id=jv_id, entry_no=jv_no, description=desc, debit_account_id=wip_acc, credit_account_id=liab_acc,
+        amount=tot_wage, base_amount=tot_wage, ref_type='ProductionLaborWIP', ref_id=real_po_id,
+        currency=base_curr, notes=f"استحقاق أجور {order_no}", lines=labor_lines,
+    )
 
     cur.execute("""
         UPDATE production_orders

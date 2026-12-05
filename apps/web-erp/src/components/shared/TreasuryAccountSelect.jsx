@@ -1,3 +1,4 @@
+import { apiFetch } from '../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { CurrencyService } from '../../services/currencyService.js';
 
@@ -7,7 +8,7 @@ let _pendingFetch = null;
 function loadPostableAccounts() {
   if (_cachedAccounts) return Promise.resolve(_cachedAccounts);
   if (!_pendingFetch) {
-    _pendingFetch = fetch('/api/accounts?is_postable=true&is_active=true')
+    _pendingFetch = apiFetch('/api/accounts?is_postable=true&is_active=true')
       .then((r) => r.json())
       .then((d) => {
         const list = Array.isArray(d?.data) ? d.data : (Array.isArray(d) ? d : []);

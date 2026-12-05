@@ -1,3 +1,4 @@
+import { apiFetch } from '../services/api/apiClient.js';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { PrintModal } from '../components/PrintModal.jsx';
 import { canCreateCustomer } from '../config/rbac.js';
@@ -56,7 +57,7 @@ export function Customers({
     setViewMode('portal');
     const cid = c.customer_id || c.id;
     if (cid && !String(cid).startsWith('CUST-NEW')) {
-      fetch(`/api/crm/customers/${encodeURIComponent(cid)}`)
+      apiFetch(`/api/crm/customers/${encodeURIComponent(cid)}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((res) => {
           const live = res?.data || res?.customer;

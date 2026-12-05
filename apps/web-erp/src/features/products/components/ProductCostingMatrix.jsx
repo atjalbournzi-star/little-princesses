@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
 
@@ -19,7 +20,7 @@ export function ProductCostingMatrix({ actions }) {
     if (actions.productionRoles?.length) {
       setProdRoles(actions.productionRoles);
     } else {
-      fetch('/api/job-roles').then(r => r.json()).then(d => {
+      apiFetch('/api/job-roles').then(r => r.json()).then(d => {
         const list = Array.isArray(d?.data) ? d.data : (Array.isArray(d) ? d : []);
         const prod = list.filter(r => r.is_production !== false || r.wage_key === 'packaging_cost' || r.wage_key === 'packager_wage' || r.role_key === 'packager');
         if (prod.length) setProdRoles(prod);

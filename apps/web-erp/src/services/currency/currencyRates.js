@@ -1,3 +1,4 @@
+import { apiFetch } from '../api/apiClient.js';
 // currencyRates.js — Currency Definitions & Server Sync Engine (ES Module)
 
 const STORAGE_KEY_RATES = 'erp_exchange_rates_v1';
@@ -26,7 +27,7 @@ export function saveStoredRates(rates) {
     if (rates.USD) currentRates.USD = Number(rates.USD);
     window.dispatchEvent(new CustomEvent(EVENT_RATES_CHANGED, { detail: { rates: currentRates } }));
     if (typeof fetch === 'function') {
-      fetch('/api/exchange-rates', {
+      apiFetch('/api/exchange-rates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rates }),
@@ -39,7 +40,7 @@ export function saveStoredRates(rates) {
 
 export function syncRatesFromServer() {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return Promise.resolve(currentRates);
-  return fetch('/api/exchange-rates')
+  return apiFetch('/api/exchange-rates')
     .then((res) => res.json())
     .then((json) => {
       if (json && json.success && json.rates) {

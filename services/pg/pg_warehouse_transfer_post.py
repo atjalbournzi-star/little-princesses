@@ -4,9 +4,10 @@
 import logging
 from decimal import Decimal
 from .db_pool import get_db_cursor, clean_str, generate_id, today_str
+from .pg_inventory_tx_helper import record_inventory_tx
 from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .account_resolver import resolve_leaf_account
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_sequences import get_next_sequence_number
 from .pg_warehouse_accounts import sync_all_warehouses_accounts
@@ -133,16 +134,18 @@ def reverse_warehouse_transfer(payload):
         """, (f"WS-{inv_id}-{orig_from}", orig_from, inv_id, qty_dec))
 
         itxn_out = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='ITXN-')
-        cur.execute("""
-            INSERT INTO inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_type, reference_id, notes, created_by, transaction_date, created_at)
-            VALUES (%s, %s, %s, 'TRANSFER_OUT', %s, %s, 'TRANSFER_REVERSAL', %s, %s, %s, %s, CURRENT_TIMESTAMP);
-        """, (itxn_out, inv_id, orig_to, -qty_dec, u_cost_dec, transfer_ref, f"عكس مناقلة ({transfer_ref}) - {reason}", active_user, rev_date))
+        record_inventory_tx(
+            cur, tx_id=itxn_out, inventory_id=inv_id, warehouse_id=orig_to, transaction_type='TRANSFER_OUT',
+            quantity=-qty_dec, unit_cost=u_cost_dec, reference_type='TRANSFER_REVERSAL', reference_id=transfer_ref,
+            notes=f"عكس مناقلة ({transfer_ref}) - {reason}", created_by=active_user, transaction_date=rev_date,
+        )
 
         itxn_in = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='ITXN-')
-        cur.execute("""
-            INSERT INTO inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_type, reference_id, notes, created_by, transaction_date, created_at)
-            VALUES (%s, %s, %s, 'TRANSFER_IN', %s, %s, 'TRANSFER_REVERSAL', %s, %s, %s, %s, CURRENT_TIMESTAMP);
-        """, (itxn_in, inv_id, orig_from, qty_dec, u_cost_dec, transfer_ref, f"عكس مناقلة ({transfer_ref}) - {reason}", active_user, rev_date))
+        record_inventory_tx(
+            cur, tx_id=itxn_in, inventory_id=inv_id, warehouse_id=orig_from, transaction_type='TRANSFER_IN',
+            quantity=qty_dec, unit_cost=u_cost_dec, reference_type='TRANSFER_REVERSAL', reference_id=transfer_ref,
+            notes=f"عكس مناقلة ({transfer_ref}) - {reason}", created_by=active_user, transaction_date=rev_date,
+        )
 
         rev_jv_no = None
         cur.execute("SELECT id, entry_no, currency, exchange_rate, amount, base_amount FROM journal_entries WHERE ref_type = 'Transfer' AND ref_id = %s LIMIT 1;", (transfer_ref,))
@@ -160,13 +163,13 @@ def reverse_warehouse_transfer(payload):
                 dr_id = next((x[0] for x in rev_lines if x[4] > DEC_0), rev_lines[0][0])
                 cr_id = next((x[0] for x in rev_lines if x[5] > DEC_0), rev_lines[-1][0])
                 amt_d, base_d = to_dec(orig_jv["amount"]), to_dec(orig_jv["base_amount"])
-                cur.execute("""
-                    INSERT INTO journal_entries (
-                        id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                        amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'TransferReversal', %s, %s, %s, 'Posted', %s, %s);
-                """, (rev_jv_id, rev_jv_no, rev_date, f"قيد عكسي لمناقلة مخزنية ({transfer_ref}) - {reason}", dr_id, cr_id, amt_d, amt_d, base_d, transfer_ref, orig_jv["currency"], to_dec(orig_jv["exchange_rate"]), reason, active_user))
-                insert_sorted_journal_lines(cur, rev_jv_id, rev_lines)
+                post_journal_entry_atomic(
+                    cur, entry_id=rev_jv_id, entry_no=rev_jv_no, entry_date=rev_date,
+                    description=f"قيد عكسي لمناقلة مخزنية ({transfer_ref}) - {reason}", debit_account_id=dr_id, credit_account_id=cr_id,
+                    amount=amt_d, base_amount=base_d, ref_type='TransferReversal', ref_id=transfer_ref,
+                    currency=orig_jv["currency"], exchange_rate=to_dec(orig_jv["exchange_rate"]),
+                    notes=reason, created_by=active_user, lines=rev_lines,
+                )
                 refresh_chart_balances_atomic(cur)
 
         log_audit_event('inventory', transfer_ref, 'TRANSFER_REVERSE', new_values={'transfer_ref': transfer_ref, 'qty': str(qty_dec), 'reversal_entry_no': rev_jv_no, 'reason': reason}, user_id=active_user, cur=cur)

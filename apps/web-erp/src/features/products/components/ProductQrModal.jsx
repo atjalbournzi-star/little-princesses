@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrandService } from '../../../services/brandService.js';
+import { printWindowNow } from '../../../utils/printUtils.js';
 
 // src/features/products/components/ProductQrModal.jsx
 // نافذة عرض وتوليد وطباعة رمز QR وتكت الفستان للموديلات المعتمدة
@@ -19,9 +20,7 @@ export function ProductQrModal({ product, isOpen, onClose, showToast }) {
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
   const barcodeUrl = `https://barcodeapi.org/api/128/${encodeURIComponent(sku)}`;
 
-  const handlePrint = () => {
-    window.print();
-  };
+  const onPrintQr = printWindowNow;
 
   const handleCopy = () => {
     if (navigator.clipboard) {
@@ -143,7 +142,7 @@ export function ProductQrModal({ product, isOpen, onClose, showToast }) {
             </button>
             <button
               type="button"
-              onClick={handlePrint}
+              onClick={onPrintQr}
               className="lp-brand-cta no-lift h-8 px-4 rounded-full text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
             >
               <span>🖨️</span>

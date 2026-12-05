@@ -80,23 +80,23 @@ def resolve_customer_advance_account(cur, default_id=None):
         except Exception: pass
     return default_id
 
-def resolve_receivables_account(cur, default_id=None):
+def is_account_postable_row(row):
+    return bool(row) and (not row.get('is_group')) and bool(row.get('is_postable'))
+
+def _resolve_postable_where(cur, where_clause, default_id=None, required_label=None):
     if cur:
         try:
-            cur.execute("SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND (account_category ILIKE 'Receivables' OR account_name ILIKE '%عملاء%' OR account_name ILIKE '%مدينون%') ORDER BY level DESC, account_code ASC LIMIT 1;")
+            cur.execute(f"SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND ({where_clause}) ORDER BY level DESC, account_code ASC LIMIT 1;")
             row = cur.fetchone()
-            if row: return row['id']
+            if row and row.get('id'): return row['id']
         except Exception: pass
-    return require_account(default_id, 'ذمم العملاء')
+    return require_account(default_id, required_label) if required_label else default_id
+
+def resolve_receivables_account(cur, default_id=None):
+    return _resolve_postable_where(cur, "account_category ILIKE 'Receivables' OR account_name ILIKE '%عملاء%' OR account_name ILIKE '%مدينون%'", default_id, 'ذمم العملاء')
 
 def resolve_payables_account(cur, default_id=None):
-    if cur:
-        try:
-            cur.execute("SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND (account_category ILIKE 'Payables' OR account_name ILIKE '%مورد%' OR account_name ILIKE '%دائنون%') ORDER BY level DESC, account_code ASC LIMIT 1;")
-            row = cur.fetchone()
-            if row: return row['id']
-        except Exception: pass
-    return require_account(default_id, 'ذمم الموردين')
+    return _resolve_postable_where(cur, "account_category ILIKE 'Payables' OR account_name ILIKE '%مورد%' OR account_name ILIKE '%دائنون%'", default_id, 'ذمم الموردين')
 
 def resolve_inventory_account(cur, warehouse_id=None, default_id=None):
     if cur:
@@ -134,28 +134,16 @@ def resolve_sales_revenue_account(cur, default_id=None):
     return default_id
 
 def resolve_labor_expense_account(cur, default_id=None):
-    if cur:
-        try:
-            cur.execute("SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND (account_type IN ('مصروفات', 'Expenses', 'تكلفة المبيعات', 'COGS') OR account_code LIKE '5%') AND (account_name ILIKE '%%أجور%%' OR account_name ILIKE '%%رواتب%%' OR account_category ILIKE '%%Salaries%%' OR account_code = '501') AND account_code NOT LIKE '2%%' ORDER BY level DESC, account_code ASC LIMIT 1;")
-            row = cur.fetchone()
-            if row: return row['id']
-        except Exception: pass
-    return require_account(default_id, 'مصروفات الأجور')
+    return _resolve_postable_where(cur, "(account_type IN ('مصروفات', 'Expenses', 'تكلفة المبيعات', 'COGS') OR account_code LIKE '5%') AND (account_name ILIKE '%%أجور%%' OR account_name ILIKE '%%رواتب%%' OR account_category ILIKE '%%Salaries%%' OR account_code = '501') AND account_code NOT LIKE '2%%'", default_id, 'مصروفات الأجور')
 
 def resolve_labor_liability_account(cur, default_id=None):
-    if cur:
-        try:
-            cur.execute("SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND (account_name ILIKE '%%مستحق%%' OR account_name ILIKE '%%أجور%%' OR account_category ILIKE '%%Accrued%%') AND (account_type ILIKE '%%Liability%%' OR account_type ILIKE '%%خصوم%%' OR account_code LIKE '2%%') ORDER BY level DESC, account_code ASC LIMIT 1;")
-            row = cur.fetchone()
-            if row: return row['id']
-        except Exception: pass
-    return require_account(default_id, 'الأجور المستحقة')
+    return _resolve_postable_where(cur, "(account_name ILIKE '%%مستحق%%' OR account_name ILIKE '%%أجور%%' OR account_category ILIKE '%%Accrued%%') AND (account_type ILIKE '%%Liability%%' OR account_type ILIKE '%%خصوم%%' OR account_code LIKE '2%%')", default_id, 'الأجور المستحقة')
 
 def resolve_leaf_account(cur, acc_id, currency=None):
     if not cur or not acc_id: return acc_id
     cur.execute("SELECT id, is_group, is_postable, account_code FROM chart_of_accounts WHERE id = %s OR account_code = %s LIMIT 1;", (acc_id, acc_id))
     row = cur.fetchone()
-    if not row or (not row.get('is_group') and row.get('is_postable')):
+    if not row or is_account_postable_row(row):
         return (row['id'] if row else acc_id)
     p_code, p_id = row['account_code'], row['id']
     curr = normalize_currency_code(currency)

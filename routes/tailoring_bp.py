@@ -17,9 +17,7 @@ from services.security import (
 tailoring_bp = Blueprint('tailoring_bp', __name__)
 
 
-def _err(exc):
-    code, msg = translate_shield_error(exc)
-    return jsonify({'success': False, 'error': msg, 'message': msg}), code
+from routes.http_utils import api_error as _err
 
 
 @tailoring_bp.route('/api/production-orders/<po_id>/confirm-sizing', methods=['PUT'])

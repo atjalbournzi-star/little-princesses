@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect } from 'react';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 
@@ -20,7 +21,7 @@ export function WarehouseManageModal({ isOpen, onClose, showToast, onWarehouseCh
   const fetchAllWarehouses = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/warehouses?all=true').then(r => r.json());
+      const res = await apiFetch('/api/warehouses?all=true').then(r => r.json());
       if (res?.success) setWarehouses(res.data || []);
     } catch {
       showToast?.('فشل تحميل بيانات المستودعات', 'error');

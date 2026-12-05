@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
 
 const getPieceQaStatus = (row) => String((row && row.order_stages && row.order_stages.qa_status) || (row && row.qa_status) || '').trim().toLowerCase();
@@ -28,7 +29,7 @@ export function PieceRateDetailsModal({
       if (onLiquidatePieces) {
         await onLiquidatePieces(workerId, approvedItems.map((p) => p.id));
       } else {
-        const res = await fetch('/api/hr/liquidate-pieces', {
+        const res = await apiFetch('/api/hr/liquidate-pieces', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ worker_id: workerId, item_ids: approvedItems.map((p) => p.id) })
         }).then((r) => r.json());

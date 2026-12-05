@@ -6,16 +6,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from db import get_marketing_cursor
 from repository import _to_decimal
 
-DEC_4 = Decimal('0.0001')
-DEC_2 = Decimal('0.01')
-
-
-def _q4(val) -> Decimal:
-    return _to_decimal(val, '0').quantize(DEC_4, rounding=ROUND_HALF_UP)
-
-
-def _q2(val) -> Decimal:
-    return _to_decimal(val, '0').quantize(DEC_2, rounding=ROUND_HALF_UP)
+from decimal_utils import DEC_4, DEC_2, quantize_4 as _q4, quantize_2 as _q2
 
 
 def get_dashboard_stats() -> dict:

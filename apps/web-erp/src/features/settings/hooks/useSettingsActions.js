@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { auditAPI, usersAPI } from '../../../services/api/authApi.js';
 import { backupAPI, settingsAPI } from '../../../services/api/systemApi.js';
@@ -130,7 +131,7 @@ export function useSettingsActions({
 
     setIsWiping(true);
     try {
-      const res = await fetch('/api/system/clear-all-data', {
+      const res = await apiFetch('/api/system/clear-all-data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       }).then(r => r.json());

@@ -12,15 +12,11 @@ from .pg_customer_measurements import save_meas_and_children as _save_meas_and_c
 from services.security.input_validator import validate_phone
 
 
+from .pg_user_lookup import lookup_user_id
+
+
 def _resolve_user_id(cur, user_val):
-    if not user_val: return None
-    u_str = str(user_val).strip()
-    cur.execute("SELECT id FROM users WHERE id = %s OR username = %s LIMIT 1;", (u_str, u_str))
-    row = cur.fetchone()
-    if row: return row['id']
-    cur.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1;")
-    first_u = cur.fetchone()
-    return first_u['id'] if first_u else None
+    return lookup_user_id(cur, user_val, fallback_first=True) if user_val else None
 
 def _clean_date(date_val):
     if not date_val: return None

@@ -1,3 +1,4 @@
+import { apiFetch } from '../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { PrintModal } from '../components/PrintModal.jsx';
 import { TODAY_STR_ISO } from '../config/constants.js';
@@ -76,7 +77,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
   const handleOpenQuote = async (modelName) => {
     if (!modelName) return showToast && showToast('يرجى اختيار الصنف أولاً', 'error');
     try {
-      const res = await fetch(`/api/pricing/quick-quote?model_name=${encodeURIComponent(modelName)}`).then(r => r.json());
+      const res = await apiFetch(`/api/pricing/quick-quote?model_name=${encodeURIComponent(modelName)}`).then(r => r.json());
       if (res.success) { setQuoteText(res.quote_text); setShowQuoteModal(true); }
     } catch { showToast && showToast('تعذر جلب عرض السعر', 'error'); }
   };
@@ -129,7 +130,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
       let res = null;
       if (salesAPI?.createOrder) res = await salesAPI.createOrder(posPayload);
       else {
-        const fetchRes = await fetch('/api/sales/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(posPayload) });
+        const fetchRes = await apiFetch('/api/sales/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(posPayload) });
         res = await fetchRes.json().catch(() => ({}));
       }
       if (res && res.error) throw new Error(res.error);

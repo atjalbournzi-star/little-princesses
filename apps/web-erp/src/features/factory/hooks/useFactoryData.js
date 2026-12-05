@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { FactoryService } from '../services/factoryService.js';
@@ -50,7 +51,7 @@ export function useFactoryData({
   const fetchFactoryAnalytics = useCallback(async () => {
     setLoadingAnalytics(true);
     try {
-      const data = await (service.fetchAnalytics ? service.fetchAnalytics() : fetch('/api/factory/analytics').then(r => r.json()));
+      const data = await (service.fetchAnalytics ? service.fetchAnalytics() : apiFetch('/api/factory/analytics').then(r => r.json()));
       if (data.success) setAnalyticsData(data.data);
       else if (showToast) showToast(data.error || 'تعذر جلب تحليلات المشغل', 'error');
     } catch (err) {
@@ -63,7 +64,7 @@ export function useFactoryData({
   const fetchAlterations = useCallback(async () => {
     setLoadingAlterations(true);
     try {
-      const res = await (service.fetchAlterations ? service.fetchAlterations() : fetch('/api/alterations').then(r => r.json()));
+      const res = await (service.fetchAlterations ? service.fetchAlterations() : apiFetch('/api/alterations').then(r => r.json()));
       if (res.success && Array.isArray(res.data)) setAlterationsList(res.data);
     } catch (e) {
     } finally {
@@ -116,11 +117,11 @@ export function useFactoryData({
   }, [factory, customers, orders, search, stageFilter, utils]);
 
   const syncOrders = useCallback(() => {
-    if (typeof setOrders === 'function') fetch('/api/sales/orders').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setOrders(l); }).catch(() => {});
+    if (typeof setOrders === 'function') apiFetch('/api/sales/orders').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setOrders(l); }).catch(() => {});
   }, [setOrders]);
 
   const syncFactory = useCallback(() => {
-    if (typeof setFactory === 'function') fetch('/api/factory').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setFactory(l); }).catch(() => {});
+    if (typeof setFactory === 'function') apiFetch('/api/factory').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setFactory(l); }).catch(() => {});
   }, [setFactory]);
 
   const syncTimerRef = useRef(null);
@@ -176,9 +177,9 @@ export function useFactoryData({
   useEffect(() => {
     if (fallbackFetchedRef.current) return;
     fallbackFetchedRef.current = true;
-    if ((!customers || customers.length === 0) && typeof setCustomers === 'function') fetch('/api/customers').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setCustomers(l); }).catch(() => {});
-    if ((!products || products.length === 0) && typeof setProducts === 'function') fetch('/api/products').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setProducts(l); }).catch(() => {});
-    if ((!employees || employees.length === 0) && typeof setEmployees === 'function') fetch('/api/hr/employees').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setEmployees(l); }).catch(() => {});
+    if ((!customers || customers.length === 0) && typeof setCustomers === 'function') apiFetch('/api/customers').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setCustomers(l); }).catch(() => {});
+    if ((!products || products.length === 0) && typeof setProducts === 'function') apiFetch('/api/products').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setProducts(l); }).catch(() => {});
+    if ((!employees || employees.length === 0) && typeof setEmployees === 'function') apiFetch('/api/hr/employees').then(r => r.json()).then(d => { const l = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []); if (l.length > 0) setEmployees(l); }).catch(() => {});
   }, [customers, products, employees, setCustomers, setProducts, setEmployees]);
 
   const bespokeOrders = useMemo(() => utils.getBespokeOrdersList ? utils.getBespokeOrdersList(orders, customers, products) : (orders || []), [orders, customers, products, utils]);

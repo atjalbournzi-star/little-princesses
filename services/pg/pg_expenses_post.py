@@ -9,7 +9,7 @@ from .account_resolver import (
 )
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from services.security import assert_period_open, assert_sufficient_cash_balance
 
 
@@ -80,15 +80,16 @@ def post_expense_to_ledger(cur, exp_data, user_id=None):
     cur.execute("SELECT id, status FROM journal_entries WHERE entry_no = %s OR id = %s LIMIT 1;", (auto_jv_no, f"JV-{exp_id}"))
     if not cur.fetchone():
         jv_id = f"JV-{exp_id}"
-        cur.execute("""
-            INSERT INTO journal_entries (id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Expense', %s, %s, %s, 'Posted', %s, %s);
-        """, (jv_id, auto_jv_no, exp_date, f"قيد مصروف {exp_no}: {cat} ({beneficiary})", acc_id, source_acc, amt, amt, base_amt, exp_id, curr, rate, v_notes, user_id))
-        insert_sorted_journal_lines(cur, jv_id, [
-            (acc_id, f"مدين - مصروف {cat} ({beneficiary})", amt, DEC_0, base_amt, DEC_0),
-            (source_acc, f"دائن - سداد مصروف {exp_no} من الخزينة", DEC_0, amt, DEC_0, base_amt),
-        ])
+        post_journal_entry_atomic(
+            cur, entry_id=jv_id, entry_no=auto_jv_no, entry_date=exp_date,
+            description=f"قيد مصروف {exp_no}: {cat} ({beneficiary})", debit_account_id=acc_id, credit_account_id=source_acc,
+            amount=amt, base_amount=base_amt, ref_type='Expense', ref_id=exp_id, currency=curr, exchange_rate=rate,
+            notes=v_notes, created_by=user_id,
+            lines=[
+                (acc_id, f"مدين - مصروف {cat} ({beneficiary})", amt, DEC_0, base_amt, DEC_0),
+                (source_acc, f"دائن - سداد مصروف {exp_no} من الخزينة", DEC_0, amt, DEC_0, base_amt),
+            ],
+        )
 
     cur.execute("UPDATE expenses SET status = 'posted', approved_at = CURRENT_TIMESTAMP WHERE id = %s AND LOWER(COALESCE(status, '')) != 'posted';", (exp_id,))
     cur.execute("UPDATE expense_transactions SET status = 'posted', approved_at = CURRENT_TIMESTAMP WHERE id = %s AND LOWER(COALESCE(status, '')) != 'posted';", (exp_id,))

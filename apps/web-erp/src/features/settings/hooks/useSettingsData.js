@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { usersAPI } from '../../../services/api/authApi.js';
 import { backupAPI, settingsAPI } from '../../../services/api/systemApi.js';
@@ -139,7 +140,7 @@ export function useSettingsData({ showToast }) {
         } catch(e) {}
       }
       try {
-        const ratesRes = await fetch('/api/exchange-rates').then(r => r.json());
+        const ratesRes = await apiFetch('/api/exchange-rates').then(r => r.json());
         if (isMounted && ratesRes && ratesRes.success && ratesRes.rates) {
           if (ratesRes.rates.SAR) setSarRate(parseFloat(ratesRes.rates.SAR));
           if (ratesRes.rates.USD) setUsdRate(parseFloat(ratesRes.rates.USD));

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useMemo } from 'react';
 import { formatApiError } from '../../../services/api/apiCore.js';
 import { hrAPI } from '../../../services/api/systemApi.js';
@@ -10,7 +11,6 @@ export function useHRActions({
   setActiveVoucherForPrint, loadTailorSummaries, loadCommissions, commissions, loadAccounts,
 }) {
   const activeEmployees = useMemo(() => employees.filter(e => e.status === 'نشط'), [employees]);
-
   const calculateEmployeeCompletedTasks = (empName, empObj) => {
     if (empObj && empObj.active_tasks_count != null) return Number(empObj.active_tasks_count || 0);
     const emp = employees.find(e => e.name === empName || e.id === empName);
@@ -80,7 +80,7 @@ export function useHRActions({
       if (hrAPI?.calculatePayroll) {
         const calculated = await hrAPI.calculatePayroll(payrollMonth);
         if (calculated?.length > 0) {
-          await fetch('/api/hr/payroll/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: calculated, month: payrollMonth }) });
+          await apiFetch('/api/hr/payroll/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: calculated, month: payrollMonth }) });
           const fresh = await hrAPI.getPayroll(payrollMonth);
           setPayroll([...fresh, ...payroll.filter(p => p.month !== payrollMonth)]);
           showToast(`تم احتساب وتحديث مسير رواتب شهر ${payrollMonth} بنجاح 📋`, "success");
@@ -161,7 +161,7 @@ export function useHRActions({
           setActiveVoucherForPrint({ voucher_no: proc.payment_no, date: proc.date, employee_name: proc.emp_name, payment_method: 'نقدي (كاش)', account_id: proc.account_id || accountId || 'ACC-101-1', pieces_count: record.piecesCount || 0, entry_no: proc.entry_no, net_amount: proc.net, currency: proc.currency || 'YER', title: `سند صرف راتب ومستحقات شهر ${currentPayroll.month}`, created_by: 'المحاسب المالي' });
         }
       } else {
-        const res = await fetch('/api/hr/payroll/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: currentPayroll.month, account_id: accountId || undefined, records: [{ ...record, bonus: finalBonus, netSalary: finalNet }] }) }).then(r => r.json());
+        const res = await apiFetch('/api/hr/payroll/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: currentPayroll.month, account_id: accountId || undefined, records: [{ ...record, bonus: finalBonus, netSalary: finalNet }] }) }).then(r => r.json());
         if (res?.success) {
           setPayroll(payroll.map(p => p.id === record.id ? { ...p, status: 'تم الصرف ✅', bonus: finalBonus, netSalary: finalNet } : p));
           const newBonus = { ...bonus }; delete newBonus[record.empId]; setBonus(newBonus);
@@ -182,7 +182,7 @@ export function useHRActions({
         showToast("لا توجد سجلات برصيد صافي موجب للصرف ⚠️", "error");
         return false;
       }
-      const res = await fetch('/api/hr/payroll/disburse-bulk', {
+      const res = await apiFetch('/api/hr/payroll/disburse-bulk', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ month: currentPayroll.month, account_id: accountId || undefined, records: recordsToPay })
       }).then(r => r.json());
@@ -202,7 +202,7 @@ export function useHRActions({
 
   const handleSubmitPayout = async (payload) => {
     try {
-      const res = await fetch('/api/hr/tailor-payout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(r => r.json());
+      const res = await apiFetch('/api/hr/tailor-payout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(r => r.json());
       if (res?.success) {
         showToast(res.message || "تم إصدار سند الصرف وترحيله بنجاح ✅", "success");
         loadTailorSummaries?.(); loadCommissions?.();

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React from 'react';
 import { getActiveInventory, setActiveInventory } from '../../../services/activeInventoryStore.js';
 import { productUtils } from '../utils/productUtils.js';
@@ -37,7 +38,7 @@ export function ProductBomMatrix({
       setLocalInv(inventory);
       setActiveInventory(inventory);
     } else {
-      fetch('/api/inventory').then(r => r.json()).then(d => {
+      apiFetch('/api/inventory').then(r => r.json()).then(d => {
         const list = Array.isArray(d?.data) ? d.data : (Array.isArray(d) ? d : []);
         if (list.length) { setLocalInv(list); setActiveInventory(list); }
       }).catch(() => {});

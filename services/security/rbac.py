@@ -9,6 +9,7 @@ from flask import request, g
 from .error_translator import ForbiddenRoleError, UnauthorizedError
 from .token_auth import verify_auth_token
 from db_client import get_db_cursor
+from services.contracts_loader import get_contract_roles, get_role_values
 
 _USER_AUTH_CACHE_TTL_SEC = 15.0
 _user_auth_cache = {}
@@ -30,38 +31,40 @@ def invalidate_user_auth_cache(user_id=None, username=None):
         for k in stale_keys:
             _user_auth_cache.pop(k, None)
 
+# Standard Sovereign Roles (SSOT from shared/contracts/erp_contracts.json)
+_CONTRACT_ROLES = get_contract_roles()
+ROLE_ADMIN = _CONTRACT_ROLES['ADMIN']
+ROLE_ACCOUNTANT = _CONTRACT_ROLES['ACCOUNTANT']
+ROLE_WORKSHOP_MANAGER = _CONTRACT_ROLES['WORKSHOP_MANAGER']
+ROLE_DATA_ENTRY = _CONTRACT_ROLES['DATA_ENTRY']
+ROLE_SALES_REP = _CONTRACT_ROLES['SALES_REP']
+ROLE_TAILOR = _CONTRACT_ROLES['TAILOR']
+_VALID_ROLES = frozenset(get_role_values())
+
 ROLE_MAP = {
-    'admin': 'المدير العام',
-    'accountant': 'محاسب',
-    'workshop_manager': 'مدير ورشة',
-    'data_entry': 'مدخل بيانات',
-    'sales_rep': 'مندوب مبيعات',
-    'tailor': 'خياط / فني تفصيل',
-    'المدير العام': 'admin',
-    'محاسب': 'accountant',
-    'مديرة الورشة': 'workshop_manager',
-    'مدير ورشة': 'workshop_manager',
-    'كاشير ومبيعات': 'data_entry',
-    'مدخل بيانات': 'data_entry',
-    'مندوب مبيعات': 'sales_rep',
-    'خياط': 'tailor'
+    ROLE_ADMIN: 'المدير العام',
+    ROLE_ACCOUNTANT: 'محاسب',
+    ROLE_WORKSHOP_MANAGER: 'مدير ورشة',
+    ROLE_DATA_ENTRY: 'مدخل بيانات',
+    ROLE_SALES_REP: 'مندوب مبيعات',
+    ROLE_TAILOR: 'خياط / فني تفصيل',
+    'المدير العام': ROLE_ADMIN,
+    'محاسب': ROLE_ACCOUNTANT,
+    'مديرة الورشة': ROLE_WORKSHOP_MANAGER,
+    'مدير ورشة': ROLE_WORKSHOP_MANAGER,
+    'كاشير ومبيعات': ROLE_DATA_ENTRY,
+    'مدخل بيانات': ROLE_DATA_ENTRY,
+    'مندوب مبيعات': ROLE_SALES_REP,
+    'خياط': ROLE_TAILOR,
 }
 
 def normalize_role(role_str):
     if not role_str:
-        return 'data_entry'
+        return ROLE_DATA_ENTRY
     role_str = str(role_str).strip()
-    if role_str in ('admin', 'accountant', 'workshop_manager', 'data_entry', 'sales_rep', 'tailor'):
+    if role_str in _VALID_ROLES:
         return role_str
-    return ROLE_MAP.get(role_str, 'data_entry')
-
-# Standard Sovereign Roles
-ROLE_ADMIN = 'admin'
-ROLE_ACCOUNTANT = 'accountant'
-ROLE_WORKSHOP_MANAGER = 'workshop_manager'
-ROLE_DATA_ENTRY = 'data_entry'
-ROLE_SALES_REP = 'sales_rep'
-ROLE_TAILOR = 'tailor'
+    return ROLE_MAP.get(role_str, ROLE_DATA_ENTRY)
 
 ROLE_PERMISSIONS = {
     ROLE_ADMIN: [

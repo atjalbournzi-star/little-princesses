@@ -2,7 +2,8 @@
 # Flask Blueprint for Marketing AI, Weights, Executive KPIs, Attribution & Intelligence
 # Architectural Standards: Strictly <= 220 lines per file
 
-from flask import Blueprint, request, jsonify, g
+from flask import Blueprint, request, jsonify
+from route_helpers import json_list_call, json_write_call, g
 from security import require_marketing_roles, MARKETING_READ_ROLES, MARKETING_WRITE_ROLES
 from nlp_worker import calculate_content_scores, analyze_arabic_nlp_text
 from repository_analytics import (
@@ -62,12 +63,7 @@ def get_weights():
 @marketing_ai_bp.route('/api/marketing/ai/weights', methods=['PUT'])
 @require_marketing_roles(*MARKETING_WRITE_ROLES)
 def put_weights():
-    try:
-        data = request.get_json(silent=True) or {}
-        res = update_weights(data)
-        return jsonify({'success': True, 'data': res, 'message': 'تم حفظ وتحديث أوزان التقييم بنجاح'}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    return json_write_call(update_weights, 'تم حفظ وتحديث أوزان التقييم بنجاح')
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/nlp-comments', methods=['GET'])
@@ -83,28 +79,19 @@ def nlp_comments():
 @marketing_ai_bp.route('/api/v1/marketing/ai/intent-conversations', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def intent_conversations():
-    try:
-        return jsonify({'success': True, 'data': get_intent_conversations()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(get_intent_conversations)
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/products', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def products_ai():
-    try:
-        return jsonify({'success': True, 'data': get_products_intelligence()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(get_products_intelligence)
 
 
 @marketing_ai_bp.route('/api/v1/marketing/attribution', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def campaign_attribution():
-    try:
-        return jsonify({'success': True, 'data': get_campaign_attribution()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(get_campaign_attribution)
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/daily-brief', methods=['GET'])
@@ -119,10 +106,7 @@ def daily_brief():
 @marketing_ai_bp.route('/api/v1/marketing/ai/recommendations', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def get_recs():
-    try:
-        return jsonify({'success': True, 'data': list_recommendations()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []}), 400
+    return json_list_call(list_recommendations)
 
 
 @marketing_ai_bp.route('/api/v1/marketing/ai/recommendations/<rec_id>/approve', methods=['POST'])
@@ -155,19 +139,13 @@ def executive_kpis():
 @marketing_ai_bp.route('/api/v1/marketing/funnel', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def funnel():
-    try:
-        return jsonify({'success': True, 'funnel': get_funnel()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'funnel': []}), 400
+    return json_list_call(get_funnel, key='funnel')
 
 
 @marketing_ai_bp.route('/api/v1/marketing/smart-alerts', methods=['GET'])
 @require_marketing_roles(*MARKETING_READ_ROLES)
 def smart_alerts():
-    try:
-        return jsonify({'success': True, 'alerts': get_smart_alerts()}), 200
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'alerts': []}), 400
+    return json_list_call(get_smart_alerts, key='alerts')
 
 
 @marketing_ai_bp.route('/api/v1/marketing/customer-intelligence', methods=['GET'])

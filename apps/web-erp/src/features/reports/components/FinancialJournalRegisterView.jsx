@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useMemo } from 'react';
 import { JournalVoucherModal } from '../../vouchers/components/JournalVoucherModal.jsx';
 import { JournalReverseModal } from './JournalReverseModal.jsx';
@@ -176,7 +177,7 @@ export function FinancialJournalRegisterView({
         </div>
       </div>
 
-      <JournalReverseModal entry={reversingEntry} onClose={() => setReversingEntry(null)} showToast={showToast} onReversed={() => { if (setJournal) fetch('/api/journal').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setJournal(d.data); }).catch(() => {}); if (setAccounts) fetch('/api/accounts/list').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setAccounts(d.data); }).catch(() => {}); }} />
+      <JournalReverseModal entry={reversingEntry} onClose={() => setReversingEntry(null)} showToast={showToast} onReversed={() => { if (setJournal) apiFetch('/api/journal').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setJournal(d.data); }).catch(() => {}); if (setAccounts) apiFetch('/api/accounts/list').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setAccounts(d.data); }).catch(() => {}); }} />
       <JournalVoucherModal
         isOpen={showCompoundModal} onClose={() => setShowCompoundModal(false)}
         accounts={accounts} customers={customers} purchases={purchases}

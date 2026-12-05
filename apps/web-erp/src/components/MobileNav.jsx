@@ -2,16 +2,17 @@
 
 import React from 'react';
 import { Icons } from './Icons.jsx';
+import { ROLES } from '../config/rbac.js';
 
 export function MobileNav({ activeTab, setActiveTab, currentUser }) {
-  const userRole = currentUser?.role || 'admin';
+  const userRole = currentUser?.role || ROLES.ADMIN;
   const allNavItems = [
-    { id: 'dashboard', label: 'الرئيسية', icon: Icons.Dashboard, roles: ['admin'] },
-    { id: 'customers', label: 'العملاء', icon: Icons.Users, roles: ['admin', 'workshop_manager', 'data_entry'] },
-    { id: 'orders', label: 'الطلبات', icon: Icons.ShoppingBag, roles: ['admin', 'accountant'] },
-    { id: 'purchases', label: 'المشتريات', icon: Icons.Purchases, roles: ['admin', 'accountant'] },
-    { id: 'factory', label: 'الورشة', icon: Icons.Factory, roles: ['admin', 'workshop_manager'] },
-    { id: 'accounts', label: 'الحسابات', icon: Icons.Accounts, roles: ['admin', 'accountant'] },
+    { id: 'dashboard', label: 'الرئيسية', icon: Icons.Dashboard, roles: [ROLES.ADMIN] },
+    { id: 'customers', label: 'العملاء', icon: Icons.Users, roles: [ROLES.ADMIN, ROLES.WORKSHOP_MANAGER, ROLES.DATA_ENTRY] },
+    { id: 'orders', label: 'الطلبات', icon: Icons.ShoppingBag, roles: [ROLES.ADMIN, ROLES.ACCOUNTANT] },
+    { id: 'purchases', label: 'المشتريات', icon: Icons.Purchases, roles: [ROLES.ADMIN, ROLES.ACCOUNTANT] },
+    { id: 'factory', label: 'الورشة', icon: Icons.Factory, roles: [ROLES.ADMIN, ROLES.WORKSHOP_MANAGER] },
+    { id: 'accounts', label: 'الحسابات', icon: Icons.Accounts, roles: [ROLES.ADMIN, ROLES.ACCOUNTANT] },
   ];
   const visibleItems = allNavItems.filter((item) => item.roles.includes(userRole));
 

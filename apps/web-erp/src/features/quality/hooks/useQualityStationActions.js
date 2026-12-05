@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { FactoryService } from '../../factory/services/factoryService.js';
 
@@ -65,7 +66,7 @@ export function useQualityStationActions({
       if (service && typeof service.approveQc === 'function') {
         res = await service.approveQc(payload);
       } else {
-        const resp = await fetch('/api/factory/job-card/approve', {
+        const resp = await apiFetch('/api/factory/job-card/approve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)

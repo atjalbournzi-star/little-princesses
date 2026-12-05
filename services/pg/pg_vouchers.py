@@ -16,7 +16,7 @@ from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_vouchers_reverse import reverse_voucher
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .journal_lines_helper import insert_sorted_journal_lines
+from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from services.security import assert_period_open, assert_sufficient_cash_balance
 
 
@@ -155,16 +155,16 @@ def add_voucher(payload):
             res['invoice_payment_status'] = sync_purchase_payment_status(cur, resolved_invoice_id)
 
         auto_jv_no, jv_id = f"AUTO-VCH-{pay_no}", f"JV-{pay_id}"
-        cur.execute("""
-            INSERT INTO journal_entries (
-                id, entry_no, entry_date, description, debit_account_id, credit_account_id,
-                amount, total_amount, base_amount, ref_type, ref_id, currency, exchange_rate, status, notes, created_by
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Payment', %s, %s, %s, 'Posted', %s, %s);
-        """, (jv_id, auto_jv_no, p_date, f"{v_type} رقم {pay_no}: {party_val or 'طرف عام'}", deb_acc, crd_acc, amt_dec, amt_dec, base_dec, pay_id, curr, rate_dec, f"سند {pay_no} - {party_val or 'طرف عام'}", resolved_user))
-        insert_sorted_journal_lines(cur, jv_id, [
-            (deb_acc, f"مدين - {v_type} {pay_no} ({party_val or 'طرف عام'})", amt_dec, DEC_0, base_dec, DEC_0),
-            (crd_acc, f"دائن - {v_type} {pay_no} ({party_val or 'طرف عام'})", DEC_0, amt_dec, DEC_0, base_dec),
-        ])
+        post_journal_entry_atomic(
+            cur, entry_id=jv_id, entry_no=auto_jv_no, entry_date=p_date,
+            description=f"{v_type} رقم {pay_no}: {party_val or 'طرف عام'}", debit_account_id=deb_acc, credit_account_id=crd_acc,
+            amount=amt_dec, base_amount=base_dec, ref_type='Payment', ref_id=pay_id, currency=curr, exchange_rate=rate_dec,
+            notes=f"سند {pay_no} - {party_val or 'طرف عام'}", created_by=resolved_user,
+            lines=[
+                (deb_acc, f"مدين - {v_type} {pay_no} ({party_val or 'طرف عام'})", amt_dec, DEC_0, base_dec, DEC_0),
+                (crd_acc, f"دائن - {v_type} {pay_no} ({party_val or 'طرف عام'})", DEC_0, amt_dec, DEC_0, base_dec),
+            ],
+        )
         if p_type == 'Payment' and fx_info['fx_diff_base'] != DEC_0:
             fx_jv_no = post_realized_fx_entry(cur, pay_id, pay_no, p_date, deb_acc, fx_info, base_curr, party_val, resolved_user)
             res.update({'fx_diff_yer': float(fx_info['fx_diff_base']), 'fx_type': fx_info['fx_type'], 'fx_entry_no': fx_jv_no})

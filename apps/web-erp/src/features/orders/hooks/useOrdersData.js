@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { TODAY_STR_ISO } from '../../../config/constants.js';
 import { CurrencyService } from '../../../services/currencyService.js';
@@ -15,7 +16,7 @@ export function useOrdersData({ orders = [], setOrders, currency }) {
   useEffect(() => {
     if (!didSyncOrdersRef.current && (!orders || orders.length === 0) && typeof setOrders === 'function') {
       didSyncOrdersRef.current = true;
-      fetch('/api/sales/orders')
+      apiFetch('/api/sales/orders')
         .then((r) => r.json())
         .then((d) => {
           const list = (d && Array.isArray(d.data)) ? d.data : (Array.isArray(d) ? d : []);

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { ExpenseReceiptUpload } from './ExpenseReceiptUpload.jsx';
 import { derivePaymentMethod } from '../hooks/useExpenseActions.js';
@@ -16,7 +17,7 @@ export function NewExpenseModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    fetch('/api/cost-centers').then((r) => r.json()).then((d) => {
+    apiFetch('/api/cost-centers').then((r) => r.json()).then((d) => {
       const list = d?.data || d || [];
       if (Array.isArray(list) && list.length > 0) setCostCenters(list);
     }).catch(() => {});
