@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 import { PayrollFilterBar } from './PayrollFilterBar.jsx';
 
 export function PayrollView({
@@ -82,71 +83,30 @@ export function PayrollView({
           </div>
 
           <div className="flex-1 min-h-0 overflow-auto custom-scrollbar rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead className="sticky top-0 z-10 bg-slate-50/90 dark:bg-slate-900/95 text-slate-700 dark:text-white font-bold border-b border-slate-200 dark:border-slate-800">
-                <tr className="h-9">
-                  <th className="py-2 px-3 text-[11px]">اسم الموظف</th>
-                  <th className="py-2 px-2 text-[11px]">الوظيفة</th>
-                  <th className="py-2 px-2 text-[11px]">القطع المنجزة</th>
-                  <th className="py-2 px-2 text-[11px]">إجمالي الاستحقاق</th>
-                  <th className="py-2 px-2 text-[11px] text-rose-600 dark:text-rose-400">سلف وخصميات</th>
-                  <th className="py-2 px-2 text-[11px] text-cyan-700 dark:text-cyan-400">مكافآت إضافية</th>
-                  <th className="py-2 px-2 text-[11px] text-emerald-700 dark:text-emerald-400">الصافي المستحق</th>
-                  <th className="py-2 px-2 text-[11px] text-center">إجراءات الصرف</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/60 bg-white dark:bg-[#111C38] font-medium">
-                {filteredRecords.length === 0 ? (
-                  <tr><td colSpan="8" className="p-8 text-center text-slate-500 font-bold text-xs">لا توجد سجلات رواتب تطابق معايير الفلترة</td></tr>
-                ) : filteredRecords.map((r) => {
-                  const isPaid = r.status?.includes('تم الصرف');
-                  const bVal = bonus[r.empId] ? parseFloat(bonus[r.empId]) : 0;
-                  const netVal = (r.netSalary || 0) + bVal;
-                  const rowKey = r.id || r.empId;
-                  const canPay = netVal > 0 && !payingEmpId;
-                  return (
-                    <tr key={r.empId} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="py-2 px-3 font-bold text-slate-900 dark:text-white">{r.name}</td>
-                      <td className="py-2 px-2 text-[11px] text-slate-600 dark:text-slate-300">{r.role} • {r.type}</td>
-                      <td className="py-2 px-2">
-                        {r.type === 'بالقطعة' ? (
-                          <button type="button" onClick={() => onOpenPiecesModal && onOpenPiecesModal(r)} className="lp-crm-kpi-chip h-6 px-2.5 bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800/40 font-bold text-[10.5px] rounded-full border cursor-pointer font-mono">
-                            {r.piecesCount} قطعة
-                          </button>
-                        ) : <span className="text-slate-400">—</span>}
-                      </td>
-                      <td className="py-2 px-2">
-                        <span dir="ltr" className="font-bold text-slate-900 dark:text-white font-mono tabular-nums block">{(r.type === 'بالقطعة' ? r.pieceWages : r.baseSalary).toLocaleString('en-US')} <span className="text-[9.5px] text-slate-400 font-sans">{currencyDisplay}</span></span>
-                        {r.piecesStatement && <div className="text-[9.5px] text-slate-500 dark:text-pink-300 font-mono truncate max-w-[190px]" title={r.piecesStatement}>{r.piecesStatement.split('\n').join(' • ')}</div>}
-                      </td>
-                      <td className="py-2 px-2">
-                        <div className="flex items-center gap-1.5">
-                          <span dir="ltr" className="text-rose-600 dark:text-rose-400 font-bold font-mono tabular-nums">{r.deduction > 0 ? `-${r.deduction.toLocaleString('en-US')}` : '0'}</span>
-                          {!isPaid && <button type="button" onClick={() => handleAddAdvance(r)} className="h-5.5 px-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 rounded-full text-[10px] font-bold border border-rose-200 dark:border-rose-800/40 cursor-pointer">سلفة</button>}
-                        </div>
-                      </td>
-                      <td className="py-2 px-2">
-                        {!isPaid ? (
-                          <input type="number" placeholder="0" className="w-16 h-6 px-1.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-[#0F172A] text-cyan-700 dark:text-cyan-300 outline-none text-center font-bold font-mono tabular-nums" value={bonus[r.empId] || ''} onChange={(e) => setBonus({ ...bonus, [r.empId]: e.target.value })} />
-                        ) : <span dir="ltr" className="text-cyan-700 dark:text-cyan-300 font-bold font-mono tabular-nums">{r.bonus > 0 ? `+${r.bonus.toLocaleString('en-US')}` : '0'}</span>}
-                      </td>
-                      <td className="py-2 px-2 font-extrabold font-mono tabular-nums text-emerald-700 dark:text-emerald-400" dir="ltr">
-                        {r.netSalary.toLocaleString('en-US')} <span className="text-[9.5px] text-slate-400 font-sans">{currencyDisplay}</span>
-                      </td>
-                      <td className="py-2 px-2 text-center">
-                        {!isPaid ? (
-                          <button type="button" disabled={!canPay} onClick={() => canPay && onPayEmpClick(r)} className={`h-6.5 px-3 rounded-full text-[10.5px] font-bold mx-auto transition ${canPay ? 'lp-brand-cta no-lift cursor-pointer' : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed opacity-60'}`}>
-                            {payingEmpId === rowKey ? 'جاري الصرف...' : 'صرف الراتب'}
-                          </button>
-                        ) : (
-                          <span className="text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-emerald-200 dark:border-emerald-800/40">تم الصرف</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <DataTable
+              variant="financial"
+              tableClassName="w-full text-right text-xs border-collapse"
+              theadClassName="sticky top-0 z-10 bg-slate-50/90 dark:bg-slate-900/95 text-slate-700 dark:text-white font-bold border-b border-slate-200 dark:border-slate-800"
+              theadRowClassName="h-9"
+              thClassName="py-2 px-2 text-[11px]"
+              tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800/60 bg-white dark:bg-[#111C38] font-medium"
+              rowClassName="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors"
+              tdClassName="py-2 px-2"
+              emptyMessage="لا توجد سجلات رواتب تطابق معايير الفلترة"
+              emptyClassName="p-8 text-center text-slate-500 font-bold text-xs"
+              rows={filteredRecords}
+              rowKey="empId"
+              columns={[
+                { key: 'name', header: 'اسم الموظف', headerClassName: 'px-3', cellClassName: 'px-3 font-bold text-slate-900 dark:text-white' },
+                { key: 'role', header: 'الوظيفة', cellClassName: 'text-[11px] text-slate-600 dark:text-slate-300', render: (r) => `${r.role} • ${r.type}` },
+                { key: 'pieces', header: 'القطع المنجزة', render: (r) => (r.type === 'بالقطعة' ? <button type="button" onClick={() => onOpenPiecesModal && onOpenPiecesModal(r)} className="lp-crm-kpi-chip h-6 px-2.5 bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800/40 font-bold text-[10.5px] rounded-full border cursor-pointer font-mono">{r.piecesCount} قطعة</button> : <span className="text-slate-400">—</span>) },
+                { key: 'gross', header: 'إجمالي الاستحقاق', render: (r) => (<><span dir="ltr" className="font-bold text-slate-900 dark:text-white font-mono tabular-nums block">{(r.type === 'بالقطعة' ? r.pieceWages : r.baseSalary).toLocaleString('en-US')} <span className="text-[9.5px] text-slate-400 font-sans">{currencyDisplay}</span></span>{r.piecesStatement && <div className="text-[9.5px] text-slate-500 dark:text-pink-300 font-mono truncate max-w-[190px]" title={r.piecesStatement}>{r.piecesStatement.split('\n').join(' • ')}</div>}</>) },
+                { key: 'deduction', header: 'سلف وخصميات', headerClassName: 'text-rose-600 dark:text-rose-400', render: (r) => { const isPaid = r.status?.includes('تم الصرف'); return <div className="flex items-center gap-1.5"><span dir="ltr" className="text-rose-600 dark:text-rose-400 font-bold font-mono tabular-nums">{r.deduction > 0 ? `-${r.deduction.toLocaleString('en-US')}` : '0'}</span>{!isPaid && <button type="button" onClick={() => handleAddAdvance(r)} className="h-5.5 px-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 rounded-full text-[10px] font-bold border border-rose-200 dark:border-rose-800/40 cursor-pointer">سلفة</button>}</div>; } },
+                { key: 'bonus', header: 'مكافآت إضافية', headerClassName: 'text-cyan-700 dark:text-cyan-400', render: (r) => (!r.status?.includes('تم الصرف') ? <input type="number" placeholder="0" className="w-16 h-6 px-1.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-[#0F172A] text-cyan-700 dark:text-cyan-300 outline-none text-center font-bold font-mono tabular-nums" value={bonus[r.empId] || ''} onChange={(e) => setBonus({ ...bonus, [r.empId]: e.target.value })} /> : <span dir="ltr" className="text-cyan-700 dark:text-cyan-300 font-bold font-mono tabular-nums">{r.bonus > 0 ? `+${r.bonus.toLocaleString('en-US')}` : '0'}</span>) },
+                { key: 'net', header: 'الصافي المستحق', headerClassName: 'text-emerald-700 dark:text-emerald-400', mono: true, tabular: true, dir: 'ltr', cellClassName: 'font-extrabold text-emerald-700 dark:text-emerald-400', render: (r) => <>{r.netSalary.toLocaleString('en-US')} <span className="text-[9.5px] text-slate-400 font-sans">{currencyDisplay}</span></> },
+                { key: 'actions', header: 'إجراءات الصرف', align: 'center', render: (r) => { const isPaid = r.status?.includes('تم الصرف'); const netVal = (r.netSalary || 0) + (bonus[r.empId] ? parseFloat(bonus[r.empId]) : 0); const rowKey = r.id || r.empId; const canPay = netVal > 0 && !payingEmpId; return !isPaid ? <button type="button" disabled={!canPay} onClick={() => canPay && onPayEmpClick(r)} className={`h-6.5 px-3 rounded-full text-[10.5px] font-bold mx-auto transition ${canPay ? 'lp-brand-cta no-lift cursor-pointer' : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed opacity-60'}`}>{payingEmpId === rowKey ? 'جاري الصرف...' : 'صرف الراتب'}</button> : <span className="text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-emerald-200 dark:border-emerald-800/40">تم الصرف</span>; } },
+              ]}
+            />
             <div className="lp-crm-portal-footer sticky bottom-0 z-10 h-9 px-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold shrink-0">
               <span className="text-slate-700 dark:text-white">إجمالي الرواتب الصافية (المحددة):</span>
               <span dir="ltr" className="text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{filteredRecords.reduce((sum, r) => sum + r.netSalary, 0).toLocaleString('en-US')} {currencyDisplay}</span>

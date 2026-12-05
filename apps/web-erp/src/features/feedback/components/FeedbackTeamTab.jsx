@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 // src/features/feedback/components/FeedbackTeamTab.jsx
 // جداول أداء الكادر ومراحل الورشة والأقسام المتوافقة مع هوية السندات المالية
@@ -51,46 +52,28 @@ export function FeedbackTeamTab({
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 custom-scrollbar">
-          <table className="w-full text-right border-collapse">
-            <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800">
-              <tr className="h-7.5">
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight">اسم الفني / التخصص</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">القطع المنفذة</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">العيوب المسجلة</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">معدل العيوب</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">نسبة النجاح الفوري (FPY)</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">درجة الجودة</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">العينة والثقة</th>
-                <th className="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight text-center">التوصية التشغيلية</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 bg-white dark:bg-transparent">
-              {tailorQualityProfiles.length === 0 ? (
-                <tr>
-                  <td colSpan="8" className="py-8 text-center bg-slate-50/50 dark:bg-[#0B132B]/50">
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">لا توجد بيانات تشغيلية مسجلة لكادر المعمل حالياً</p>
-                  </td>
-                </tr>
-              ) : (
-                tailorQualityProfiles.map(t => (
-                  <tr key={t.id} className="h-8 border-b border-slate-200 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-[11px] font-medium transition-colors">
-                    <td className="py-1 px-2.5 font-bold text-slate-900 dark:text-white">{t.name}</td>
-                    <td className="py-1 px-2.5 text-center font-mono font-bold text-slate-700 dark:text-slate-200">{t.completedOrders}</td>
-                    <td className="py-1 px-2.5 text-center font-mono font-bold text-rose-600 dark:text-rose-400">{t.defectsCount}</td>
-                    <td className="py-1 px-2.5 text-center font-mono font-bold text-amber-600 dark:text-amber-400">{t.defectRate}%</td>
-                    <td className="py-1 px-2.5 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">{t.firstPassYield}</td>
-                    <td className="py-1 px-2.5 text-center font-mono font-bold text-pink-600 dark:text-pink-400">
-                      {t.qualityScore !== null ? `${t.qualityScore} / 100` : '--'}
-                    </td>
-                    <td className="py-1 px-2.5 text-center font-mono text-[10px] text-slate-500 dark:text-slate-400">{t.sampleSize} حالة ({t.confidence})</td>
-                    <td className="py-1 px-2.5 text-center font-semibold text-[10.5px] text-slate-700 dark:text-slate-300">{t.trainingAlert}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          variant="dense"
+          wrapperClassName="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 custom-scrollbar"
+          tableClassName="w-full text-right border-collapse"
+          theadClassName="sticky top-0 z-10 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800"
+          thClassName="h-7.5 py-1 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight"
+          tdClassName="py-1 px-2.5"
+          emptyMessage={<p className="text-xs font-bold text-slate-800 dark:text-slate-100">لا توجد بيانات تشغيلية مسجلة لكادر المعمل حالياً</p>}
+          emptyClassName="py-8 text-center bg-slate-50/50 dark:bg-[#0B132B]/50"
+          rows={tailorQualityProfiles}
+          rowKey="id"
+          columns={[
+            { key: 'name', header: 'اسم الفني / التخصص', cellClassName: 'font-bold text-slate-900 dark:text-white' },
+            { key: 'completedOrders', header: 'القطع المنفذة', align: 'center', mono: true, cellClassName: 'font-bold text-slate-700 dark:text-slate-200' },
+            { key: 'defectsCount', header: 'العيوب المسجلة', align: 'center', mono: true, cellClassName: 'font-bold text-rose-600 dark:text-rose-400' },
+            { key: 'defectRate', header: 'معدل العيوب', align: 'center', mono: true, cellClassName: 'font-bold text-amber-600 dark:text-amber-400', render: (t) => `${t.defectRate}%` },
+            { key: 'firstPassYield', header: 'نسبة النجاح الفوري (FPY)', align: 'center', mono: true, cellClassName: 'font-bold text-emerald-600 dark:text-emerald-400' },
+            { key: 'qualityScore', header: 'درجة الجودة', align: 'center', mono: true, cellClassName: 'font-bold text-pink-600 dark:text-pink-400', render: (t) => (t.qualityScore !== null ? `${t.qualityScore} / 100` : '--') },
+            { key: 'sample', header: 'العينة والثقة', align: 'center', mono: true, cellClassName: 'text-[10px] text-slate-500 dark:text-slate-400', render: (t) => `${t.sampleSize} حالة (${t.confidence})` },
+            { key: 'trainingAlert', header: 'التوصية التشغيلية', align: 'center', cellClassName: 'font-semibold text-[10.5px] text-slate-700 dark:text-slate-300' },
+          ]}
+        />
       </div>
     </div>
   );

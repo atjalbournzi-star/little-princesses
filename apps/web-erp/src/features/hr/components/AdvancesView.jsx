@@ -1,4 +1,5 @@
 import React from 'react';
+import DataTable from '../../../components/ui/DataTable.jsx';
 
 export function AdvancesView({
   advances = [], loadingAdvances = false, payrollMonth = '2026-10',
@@ -54,56 +55,29 @@ export function AdvancesView({
           </div>
         ) : (
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-            <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
-              <table className="w-full text-right text-xs border-collapse">
-                <thead className="sticky top-0 z-10 bg-slate-50/90 dark:bg-slate-900/95 text-slate-700 dark:text-white/90 font-bold border-b border-slate-200 dark:border-slate-700">
-                  <tr className="h-9">
-                    <th className="py-2 px-3 text-[11px]">تاريخ الصرف</th>
-                    <th className="py-2 px-3 text-[11px]">اسم الموظف</th>
-                    <th className="py-2 px-3 text-[11px]">المبلغ المنصرف</th>
-                    <th className="py-2 px-3 text-[11px]">الصندوق / الخزينة</th>
-                    <th className="py-2 px-3 text-[11px]">رقم السند / القيد</th>
-                    <th className="py-2 px-3 text-[11px]">البيان والملاحظات</th>
-                    <th className="py-2 px-2 text-[11px] text-center">الحالة</th>
-                    <th className="py-2 px-2 text-[11px] text-center">إجراءات</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/60 bg-white dark:bg-[#111C38] font-medium">
-                  {advances.map((adv, idx) => {
-                    const isSettled = adv.status === 'settled' || adv.status === 'تسوية' || adv.is_settled;
-                    return (
-                      <tr key={adv.id || idx} className="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-300">{adv.date ? adv.date.slice(0, 10) : '—'}</td>
-                        <td className="py-2 px-3">
-                          <span className="font-bold text-slate-900 dark:text-white block">{adv.employee_name}</span>
-                          {adv.employee_id && <span className="text-[10px] text-slate-400 font-mono">{adv.employee_id}</span>}
-                        </td>
-                        <td className="py-2 px-3 font-extrabold font-mono text-rose-700 dark:text-rose-400 tabular-nums" dir="ltr">
-                          {parseFloat(adv.amount || 0).toLocaleString('en-US')} <span className="text-[10px] font-sans text-slate-400">{adv.currency || currencyDisplay}</span>
-                        </td>
-                        <td className="py-2 px-3">
-                          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">{adv.account_name || adv.box_name || adv.account_id || 'الصندوق الرئيسي'}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{adv.account_id || 'ACC-101'}</span>
-                        </td>
-                        <td className="py-2 px-3 font-mono text-[10.5px]">
-                          <span className="font-bold block" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{formatTag(adv.payment_no || adv.id, 'ADV')}</span>
-                          <span className="text-cyan-700 dark:text-cyan-400">{formatTag(adv.entry_no || adv.jv_no, 'JV')}</span>
-                        </td>
-                        <td className="py-2 px-3 text-slate-700 dark:text-slate-300 max-w-xs truncate" title={adv.notes}>{adv.notes || 'سلفة تحت حساب الراتب'}</td>
-                        <td className="py-2 px-2 text-center">
-                          <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold border inline-block whitespace-nowrap ${isSettled ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20'}`}>
-                            {isSettled ? 'تمت التسوية' : 'جارية (بانتظار الخصم)'}
-                          </span>
-                        </td>
-                        <td className="py-2 px-2 text-center">
-                          <button type="button" onClick={() => onPrintVoucher && onPrintVoucher(adv)} className="lp-crm-btn-secondary no-lift h-7 px-3 text-[10.5px] font-bold rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-white border border-slate-200 dark:border-slate-700 cursor-pointer">طباعة</button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              variant="financial"
+              wrapperClassName="flex-1 min-h-0 overflow-auto custom-scrollbar"
+              tableClassName="w-full text-right text-xs border-collapse"
+              theadClassName="sticky top-0 z-10 bg-slate-50/90 dark:bg-slate-900/95 text-slate-700 dark:text-white/90 font-bold border-b border-slate-200 dark:border-slate-700"
+              theadRowClassName="h-9"
+              thClassName="py-2 px-3 text-[11px]"
+              tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800/60 bg-white dark:bg-[#111C38] font-medium"
+              rowClassName="hover:bg-fuchsia-50/40 dark:hover:bg-slate-800/40 transition-colors"
+              tdClassName="py-2 px-3"
+              rows={advances}
+              rowKey={(adv, idx) => adv.id || idx}
+              columns={[
+                { key: 'date', header: 'تاريخ الصرف', mono: true, cellClassName: 'text-slate-600 dark:text-slate-300', render: (adv) => (adv.date ? adv.date.slice(0, 10) : '—') },
+                { key: 'employee', header: 'اسم الموظف', render: (adv) => (<><span className="font-bold text-slate-900 dark:text-white block">{adv.employee_name}</span>{adv.employee_id && <span className="text-[10px] text-slate-400 font-mono">{adv.employee_id}</span>}</>) },
+                { key: 'amount', header: 'المبلغ المنصرف', mono: true, tabular: true, dir: 'ltr', cellClassName: 'font-extrabold text-rose-700 dark:text-rose-400', render: (adv) => <>{parseFloat(adv.amount || 0).toLocaleString('en-US')} <span className="text-[10px] font-sans text-slate-400">{adv.currency || currencyDisplay}</span></> },
+                { key: 'box', header: 'الصندوق / الخزينة', render: (adv) => (<><span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">{adv.account_name || adv.box_name || adv.account_id || 'الصندوق الرئيسي'}</span><span className="text-[10px] text-slate-400 font-mono">{adv.account_id || 'ACC-101'}</span></>) },
+                { key: 'ref', header: 'رقم السند / القيد', mono: true, cellClassName: 'text-[10.5px]', render: (adv) => (<><span className="font-bold block" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{formatTag(adv.payment_no || adv.id, 'ADV')}</span><span className="text-cyan-700 dark:text-cyan-400">{formatTag(adv.entry_no || adv.jv_no, 'JV')}</span></>) },
+                { key: 'notes', header: 'البيان والملاحظات', cellClassName: 'text-slate-700 dark:text-slate-300 max-w-xs truncate', cellTitle: (adv) => adv.notes, render: (adv) => adv.notes || 'سلفة تحت حساب الراتب' },
+                { key: 'status', header: 'الحالة', align: 'center', headerClassName: 'px-2', cellClassName: 'px-2', render: (adv) => { const isSettled = adv.status === 'settled' || adv.status === 'تسوية' || adv.is_settled; return <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold border inline-block whitespace-nowrap ${isSettled ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20'}`}>{isSettled ? 'تمت التسوية' : 'جارية (بانتظار الخصم)'}</span>; } },
+                { key: 'actions', header: 'إجراءات', align: 'center', headerClassName: 'px-2', cellClassName: 'px-2', render: (adv) => <button type="button" onClick={() => onPrintVoucher && onPrintVoucher(adv)} className="lp-crm-btn-secondary no-lift h-7 px-3 text-[10.5px] font-bold rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-white border border-slate-200 dark:border-slate-700 cursor-pointer">طباعة</button> },
+              ]}
+            />
             <div className="lp-crm-portal-footer sticky bottom-0 z-10 h-9 px-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold shrink-0">
               <span className="text-slate-600 dark:text-slate-300">عدد السلف المسجلة: <span className="font-mono text-slate-900 dark:text-white">{advances.length} سلفة</span></span>
               <span className="text-slate-600 dark:text-slate-300">إجمالي سلف الشهر: <span dir="ltr" className="font-mono text-rose-700 dark:text-rose-400">{totalAdvancesAmount.toLocaleString('en-US')} {currencyDisplay}</span></span>
