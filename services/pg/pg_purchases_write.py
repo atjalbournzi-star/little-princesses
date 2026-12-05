@@ -181,9 +181,9 @@ def add_purchase(payload):
             """, (f"WS-{inv_id}-{warehouse_id}", warehouse_id, inv_id, itm['quantity']))
             sm_id = get_next_sequence_number(cur, 'SM', fallback_prefix='SM-')
             cur.execute("""
-                INSERT INTO stock_movements (id, item_id, warehouse_id, movement_type, quantity, unit_cost, total_cost, reference_id, reference_type, notes, created_at)
-                VALUES (%s, %s, %s, 'PURCHASE_IN', %s, %s, %s, %s, 'purchases', %s, CURRENT_TIMESTAMP);
-            """, (sm_id, inv_id, warehouse_id, itm['quantity'], it_cost_yer, line_total_yer, pur_id, f"توريد مشتريات {inv_no}"))
+                INSERT INTO inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_id, reference_type, notes, created_by, transaction_date, created_at)
+                VALUES (%s, %s, %s, 'PURCHASE_IN', %s, %s, %s, 'purchases', %s, %s, %s, CURRENT_TIMESTAMP);
+            """, (sm_id, inv_id, warehouse_id, itm['quantity'], it_cost_yer, pur_id, f"توريد مشتريات {inv_no}", resolved_user, inv_date))
 
             p_item_id = f"{pur_id}-ITM-{idx + 1}"
             cur.execute("INSERT INTO purchase_items (id, purchase_id, inventory_id, item_name, unit, quantity, unit_price, total_price, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);", (p_item_id, pur_id, inv_id, itm['item_name'], itm['unit'], itm['quantity'], itm['unit_price'], itm['total_price'], itm.get('notes') or f"صنف فاتورة {inv_no}"))

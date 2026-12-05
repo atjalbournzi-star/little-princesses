@@ -201,9 +201,9 @@ def process_pos_sale_atomic(cur, data, resolved_user='admin'):
             tx_id = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='ITXN-')
             line_cogs = (qty * item_unit_cost).quantize(DEC_4, rounding=ROUND_HALF_UP)
             cur.execute("""
-                INSERT INTO public.inventory_transactions (id, inventory_id, variant_id, warehouse_id, transaction_type, quantity, unit_cost, reference_id, reference_type, notes, created_by, created_at)
-                VALUES (%s, %s, %s, %s, 'POS_SALE', %s, %s, %s, 'orders', %s, %s, CURRENT_TIMESTAMP);
-            """, (tx_id, real_inv_id, var_id, wh_id, -abs(qty), item_unit_cost, order_id, f"صرف مبيعات POS {order_no} ({age_sz or ''})".strip(), user_fk_id))
+                INSERT INTO public.inventory_transactions (id, inventory_id, variant_id, warehouse_id, transaction_type, quantity, unit_cost, reference_id, reference_type, notes, created_by, transaction_date, created_at)
+                VALUES (%s, %s, %s, %s, 'POS_SALE', %s, %s, %s, 'orders', %s, %s, %s, CURRENT_TIMESTAMP);
+            """, (tx_id, real_inv_id, var_id, wh_id, -abs(qty), item_unit_cost, order_id, f"صرف مبيعات POS {order_no} ({age_sz or ''})".strip(), user_fk_id, order_date))
             total_cogs += line_cogs
 
     jv_info = post_pos_journal_entries(cur, {

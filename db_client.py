@@ -66,7 +66,7 @@ def init_pool(minconn=None, maxconn=None, mode=None):
                 _db_pool = pool.ThreadedConnectionPool(
                     minconn=min_c, maxconn=max_c, dsn=db_url,
                     connect_timeout=min(DB_TIMEOUT, 15),
-                    keepalives=1, keepalives_idle=20, keepalives_interval=5, keepalives_count=4
+                    keepalives=1, keepalives_idle=10, keepalives_interval=3, keepalives_count=3
                 )
                 _pool_semaphore = threading.BoundedSemaphore(max_c)
                 logger.info("✅ PostgreSQL connection pool created successfully.")

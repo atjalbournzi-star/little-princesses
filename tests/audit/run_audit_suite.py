@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (16/16: T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2 + E1..E2)
+# Permanent Zero-Pollution DBA & CPA Audit Suite Runner (19/19: T1..T5 + F1..F3 + P1..P2 + S1..S2 + M1..M2 + E1..E2 + I1..I3)
 
 import sys
 from pathlib import Path
@@ -41,6 +41,13 @@ from tests.audit.test_hr_expenses_and_vouchers import (
     run_e1_expenses_vouchers_and_reversals,
     run_e2_advances_payroll_fifo_and_guards,
 )
+from tests.audit.test_inventory_transfers_and_adjustments import (
+    run_i1_warehouse_transfers_gl_and_reversal,
+    run_i2_adjustments_immutability_and_stock_guards,
+)
+from tests.audit.test_inventory_costing_and_backdate import (
+    run_i3_weighted_avg_costing_and_backdate_guard,
+)
 
 
 def run_reconciliation_10(cur):
@@ -75,6 +82,9 @@ def main():
         ("M2_MFG_GUARDS_AND_TAILOR_LIQUIDATION", run_m2_mfg_guards_and_tailor_liquidation),
         ("E1_EXPENSES_VOUCHERS_AND_REVERSALS", run_e1_expenses_vouchers_and_reversals),
         ("E2_ADVANCES_PAYROLL_FIFO_AND_GUARDS", run_e2_advances_payroll_fifo_and_guards),
+        ("I1_WAREHOUSE_TRANSFERS_GL_AND_REVERSAL", run_i1_warehouse_transfers_gl_and_reversal),
+        ("I2_ADJUSTMENTS_IMMUTABILITY_AND_GUARDS", run_i2_adjustments_immutability_and_stock_guards),
+        ("I3_WEIGHTED_AVG_COSTING_AND_BACKDATE", run_i3_weighted_avg_costing_and_backdate_guard),
     ]
     lines = [f"=== PERMANENT DBA & CPA AUDIT SUITE (tests/audit/ - {len(tests)}/{len(tests)}) ==="]
     passed = 0

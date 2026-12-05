@@ -65,7 +65,7 @@ def _resolve_refund_splits(cur, order, paid_amt, pay_method, curr):
     return splits
 
 
-def _restore_pos_items_stock(cur, order_id, order_no, user_fk_id):
+def _restore_pos_items_stock(cur, order_id, order_no, user_fk_id, return_date=None):
     """Restores variant, warehouse_stock, and inventory quantities and logs RETURN_IN movements."""
     cur.execute("SELECT * FROM public.order_items WHERE order_id = %s ORDER BY id ASC FOR UPDATE;", (order_id,))
     items = cur.fetchall()
@@ -107,7 +107,7 @@ def _restore_pos_items_stock(cur, order_id, order_no, user_fk_id):
                 cur.execute("UPDATE public.inventory SET quantity = quantity + %s, status = 'Available', updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (qty, inv_id))
                 _sync_inventory_avg_cost(cur, inv_id, inv_row['quantity'], inv_row['unit_cost'], 0, 0)
                 tx_id = get_next_sequence_number(cur, 'INV-TXN', fallback_prefix='INV-TXN-')
-                cur.execute("INSERT INTO public.inventory_transactions (id, inventory_id, variant_id, warehouse_id, transaction_type, quantity, unit_cost, reference_id, reference_type, notes, created_by, created_at) VALUES (%s, %s, %s, %s, 'RETURN_IN', %s, %s, %s, 'orders', %s, %s, CURRENT_TIMESTAMP);", (tx_id, inv_id, var_id, wh_id, qty, u_cost, order_id, f"مرتجع مبيعات POS {order_no} ({oi.get('age_size') or ''})".strip(), user_fk_id))
+                cur.execute("INSERT INTO public.inventory_transactions (id, inventory_id, variant_id, warehouse_id, transaction_type, quantity, unit_cost, reference_id, reference_type, notes, created_by, transaction_date, created_at) VALUES (%s, %s, %s, %s, 'RETURN_IN', %s, %s, %s, 'orders', %s, %s, %s, CURRENT_TIMESTAMP);", (tx_id, inv_id, var_id, wh_id, qty, u_cost, order_id, f"مرتجع مبيعات POS {order_no} ({oi.get('age_size') or ''})".strip(), user_fk_id, return_date or today_str()))
         line_cost = (qty * u_cost).quantize(DEC_4, rounding=ROUND_HALF_UP)
         if line_cost > 0:
             wh_cogs_map[wh_acc] = wh_cogs_map.get(wh_acc, Decimal('0.0000')) + line_cost
@@ -158,7 +158,7 @@ def return_pos_order_atomic(order_ref, payload=None):
         if st_l in ('returned', 'مرتجع', 'مرتجعة') or pst_l in ('returned', 'مرتجع', 'مرتجعة') or cur.fetchone():
             raise ValueError(f"الفاتورة {order_no} تم إرجاعها مسبقاً ولا يمكن تكرار المرتجع")
 
-        wh_cogs_map, total_cogs = _restore_pos_items_stock(cur, order_id, order_no, user_fk_id)
+        wh_cogs_map, total_cogs = _restore_pos_items_stock(cur, order_id, order_no, user_fk_id, return_date)
         tot_amt = _d(order.get('total_amount') or 0)
         paid_amt = min(tot_amt, max(Decimal('0.0000'), _d(order.get('paid_amount') or 0)))
         rem_amt = max(Decimal('0.0000'), tot_amt - paid_amt)

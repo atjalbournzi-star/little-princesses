@@ -2,7 +2,8 @@
 # Dynamic hierarchical linkage between warehouses and chart_of_accounts
 
 import logging
-from .db_pool import clean_str, generate_id
+from .db_pool import generate_id
+from .decimal_math import resolve_base_currency
 from .pg_audit import log_audit_event, resolve_active_user_id
 
 logger = logging.getLogger("LittlePrincesses_PG_WarehouseAccounts")
@@ -77,10 +78,10 @@ def create_or_link_warehouse_account(cur, wh_id, wh_name, wh_code=None, user_id=
 
     p_type = parent.get('account_type') or 'أصول'
     p_cat = parent.get('account_category') or 'Inventory'
-    p_curr = parent.get('currency') or 'YER'
+    p_curr = parent.get('currency') or resolve_base_currency(cur)
     p_lvl = int(parent.get('level') or 2) + 1
 
-    cur.execute("UPDATE chart_of_accounts SET is_group = TRUE WHERE id = %s;", (p_id,))
+    cur.execute("UPDATE chart_of_accounts SET is_group = TRUE, is_postable = FALSE WHERE id = %s;", (p_id,))
     cur.execute("SELECT account_id FROM warehouses WHERE id = %s LIMIT 1;", (wh_id,))
     wh_row = cur.fetchone()
     if wh_row and wh_row.get('account_id'):
@@ -100,7 +101,7 @@ def create_or_link_warehouse_account(cur, wh_id, wh_name, wh_code=None, user_id=
     if matched:
         acc_id = matched['id']
         cur.execute("""
-            UPDATE chart_of_accounts 
+            UPDATE chart_of_accounts
             SET account_name = %s, is_postable = TRUE, is_active = TRUE,
                 parent_account_id = COALESCE(parent_account_id, %s),
                 parent_account_code = COALESCE(parent_account_code, %s)
@@ -133,14 +134,18 @@ def create_or_link_warehouse_account(cur, wh_id, wh_name, wh_code=None, user_id=
 
     cur.execute("UPDATE warehouses SET account_id = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (acc_id, wh_id))
     resolved_uid = resolve_active_user_id(cur, user_id)
-    log_audit_event('warehouses', wh_id, 'LINK_ACCOUNT', new_values={'account_id': acc_id, 'account_code': new_code, 'name': wh_name, 'parent_account_id': p_id, 'parent_account_code': p_code}, user_id=resolved_uid, cur=cur)
+    log_audit_event(
+        'warehouses', wh_id, 'LINK_ACCOUNT',
+        new_values={'account_id': acc_id, 'account_code': new_code, 'name': wh_name, 'parent_account_id': p_id, 'parent_account_code': p_code},
+        user_id=resolved_uid, cur=cur,
+    )
     return acc_id
 
 
 def sync_all_warehouses_accounts(cur, user_id=None):
     """مزامنة كافة المستودعات القائمة مع شجرة الحسابات وتنظيم تسلسلها الرقمي"""
     ensure_warehouse_schema_columns(cur)
-    cur.execute("SELECT id, code, name, account_id FROM warehouses ORDER BY CASE id WHEN 'WH-MAIN' THEN 1 WHEN 'WH-WORKSHOP' THEN 2 WHEN 'WH-SHOWROOM' THEN 3 ELSE 4 END, id ASC;")
+    cur.execute("SELECT id, code, name, account_id FROM warehouses ORDER BY created_at ASC, id ASC;")
     whs = cur.fetchall()
     result = {}
     for w in whs:
