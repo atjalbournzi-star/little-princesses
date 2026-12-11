@@ -75,7 +75,7 @@ def _ensure_ledger(conn):
     conn.commit()
 
 
-def _apply_upgrade_pipeline(conn, ups: list, run_armor: bool, use_ledger: bool):
+def _apply_upgrade_pipeline(conn, ups: list, run_armor: bool, use_ledger: bool, verify_raw_idempotency: bool = False):
     _ensure_ledger(conn)
     armor_files = [
         ARMOR_DIR / name for name in (
@@ -100,6 +100,8 @@ def _apply_upgrade_pipeline(conn, ups: list, run_armor: bool, use_ledger: bool):
                 assert row[0] == digest, f"Checksum mismatch for already-applied migration {mig.name}"
                 continue
         _exec_sql_file(conn, mig)
+        if verify_raw_idempotency:
+            _exec_sql_file(conn, mig)
         with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO public.schema_migrations_ledger (version, filename, sha256) VALUES (%s, %s, %s) "
@@ -112,6 +114,8 @@ def _apply_upgrade_pipeline(conn, ups: list, run_armor: bool, use_ledger: bool):
             for af in armor_files:
                 _exec_sql_file(conn, af)
             print(f"  [APPLIED] {len(armor_files)} Hard Armor SQL files after 003.", flush=True)
+    if verify_raw_idempotency:
+        print(f"  [IDEMPOTENT] Raw 2x execution passed for {applied_count} migrations.", flush=True)
     return applied_count
 
 
@@ -143,7 +147,7 @@ def main():
         print(f"  [SEEDED] {len(baseline['counts'])} tables | Trial Balance={baseline['debit_base']} YER", flush=True)
 
         print("[3/7] Upgrading 001..024 + Hard Armor over live legacy data...", flush=True)
-        applied = _apply_upgrade_pipeline(conn, ups, run_armor=True, use_ledger=True)
+        applied = _apply_upgrade_pipeline(conn, ups, run_armor=True, use_ledger=True, verify_raw_idempotency=True)
         assert applied == len(ups), f"Expected {len(ups)} applied migrations, got {applied}"
         with conn.cursor() as cur:
             assert_reconciliation(cur, baseline, stage="POST-UPGRADE-1")
