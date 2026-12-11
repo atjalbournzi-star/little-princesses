@@ -31,7 +31,10 @@ TRACKED_TABLES = [
 
 def _table_columns(cur, table: str, schema: str = "public") -> set:
     cur.execute(
-        "SELECT column_name FROM information_schema.columns WHERE table_schema = %s AND table_name = %s",
+        "SELECT column_name FROM information_schema.columns "
+        "WHERE table_schema = %s AND table_name = %s "
+        "AND COALESCE(is_generated, 'NEVER') = 'NEVER' "
+        "AND COALESCE(identity_generation, '') <> 'ALWAYS'",
         (schema, table),
     )
     return {r[0] for r in cur.fetchall()}
