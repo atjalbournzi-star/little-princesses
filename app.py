@@ -15,6 +15,7 @@ from flask_cors import CORS
 from flask.json.provider import DefaultJSONProvider
 from werkzeug.exceptions import HTTPException
 from services.security.http_guard import enforce_api_authentication
+from services.observability import init_request_observability, emit_critical_alert
 
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'erp_core', '.env'))
 load_dotenv()
@@ -57,8 +58,9 @@ def create_app():
         supports_credentials=True,
         allow_headers=[
             "Content-Type", "Authorization", "X-Tenant-ID",
-            "X-Correlation-ID", "X-User-Id", "X-User-Role", "Idempotency-Key",
+            "X-Request-ID", "X-Correlation-ID", "X-User-Id", "X-User-Role", "Idempotency-Key",
         ],
+        expose_headers=["X-Request-ID", "X-Correlation-ID"],
     )
 
     # Register Domain Blueprints & Unified /api/v1/{domain}/... Router
@@ -67,7 +69,8 @@ def create_app():
     register_blueprints(flask_app)
     register_v1_api(flask_app)
 
-    # 2b. Central Zero-Trust Authentication Guard for /api/* and /save
+    # 2b. Structured Logging, Request Tracing & Zero-Trust Auth Guard
+    init_request_observability(flask_app)
     flask_app.before_request(enforce_api_authentication)
 
     # 3. HTTP Compression (Gzip), Security & Cache-Control Headers
@@ -101,6 +104,7 @@ def create_app():
             'mode': 'pure-api',
             'version': '2.0.0',
             'health': '/api/v1/health',
+            'ready': '/api/v1/ready',
             'openapi': '/api/v1/openapi.json',
         }), 200
 
@@ -129,18 +133,33 @@ def create_app():
 
     @flask_app.errorhandler(500)
     def handle_server_error(e):
+        from flask import g
         orig_err = getattr(e, 'original_exception', e)
+        trace_id = getattr(g, 'request_id', None) or getattr(g, 'correlation_id', None)
         flask_app.logger.exception("Internal server error: %s", orig_err)
         code, ar_msg = translate_shield_error(orig_err)
         if code != 500:
-            return jsonify({'success': False, 'error': ar_msg, 'message': ar_msg}), code
-        return jsonify({'success': False, 'error': 'حدث خطأ داخلي في الخادم', 'message': 'حدث خطأ داخلي في الخادم'}), 500
+            return jsonify({'success': False, 'error': ar_msg, 'message': ar_msg, 'trace_id': trace_id}), code
+        emit_critical_alert(
+            'UNHANDLED_HTTP_500', f"{request.method} {request.path} failed ({type(orig_err).__name__})",
+            fingerprint=f"500:{request.path}:{type(orig_err).__name__}",
+            details={'method': request.method, 'path': request.path, 'error_type': type(orig_err).__name__},
+        )
+        return jsonify({'success': False, 'error': 'حدث خطأ داخلي في الخادم', 'message': 'حدث خطأ داخلي في الخادم', 'trace_id': trace_id}), 500
 
     @flask_app.errorhandler(Exception)
     def handle_unhandled_exception(e):
+        from flask import g
+        trace_id = getattr(g, 'request_id', None) or getattr(g, 'correlation_id', None)
         flask_app.logger.exception("Unhandled exception: %s", e)
         code, ar_msg = translate_shield_error(e)
-        return jsonify({'success': False, 'error': ar_msg, 'message': ar_msg}), code
+        if code >= 500:
+            emit_critical_alert(
+                'UNHANDLED_EXCEPTION', f"{request.method} {request.path} failed ({type(e).__name__})",
+                fingerprint=f"exc:{request.path}:{type(e).__name__}",
+                details={'method': request.method, 'path': request.path, 'error_type': type(e).__name__},
+            )
+        return jsonify({'success': False, 'error': ar_msg, 'message': ar_msg, 'trace_id': trace_id}), code
 
     return flask_app
 

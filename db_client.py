@@ -20,6 +20,11 @@ logger = logging.getLogger("db_client")
 if not logger.handlers:
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(logging.Formatter("[%(asctime)s] [%(levelname)s] [DB_CLIENT]: %(message)s"))
+    try:
+        from services.observability.redaction import PIIRedactionFilter
+        handler.addFilter(PIIRedactionFilter())
+    except Exception:
+        pass
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
 

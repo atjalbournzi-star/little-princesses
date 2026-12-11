@@ -84,6 +84,9 @@ def close_fiscal_year_route():
         return jsonify({**res, 'net_profit': float(res['net_profit'])}), 200
     except Exception as e:
         code, msg = translate_shield_error(e)
+        if code >= 500:
+            from services.observability import emit_critical_alert
+            emit_critical_alert('FISCAL_YEAR_CLOSE_FAILED', f'Year-end close failed ({type(e).__name__})', details={'error_type': type(e).__name__})
         return jsonify({'success': False, 'error': msg, 'message': msg}), code
 
 
