@@ -2,6 +2,7 @@
 # Post-Upgrade & Post-Rollback Reconciliation, 4 Hard Shields, RLS Isolation & Live Flask API Checks
 # Architectural Standards: Strictly <= 220 lines per file
 
+import json
 from decimal import Decimal
 import psycopg2
 from psycopg2 import sql
@@ -136,17 +137,17 @@ def verify_live_api_and_multitenant_rls():
         hdr_b = {"Authorization": f"Bearer {tokens['TENANT-MIG-B']}", "Content-Type": "application/json"}
 
         secret_name = "عميلة سرية مستأجر أ  Wave16"
-        r_post = client.post("/api/crm/customers", headers=hdr_a, json={
+        r_post = client.post("/api/customers", headers={**hdr_a, "Idempotency-Key": "wave16-rls-cust-a"}, json={
             "name": secret_name, "phone": "779991616", "address": "صنعاء",
         })
         assert r_post.status_code in (200, 201), f"Create customer failed: {r_post.status_code} {r_post.get_data(as_text=True)}"
 
-        r_get_a = client.get("/api/crm/customers", headers=hdr_a)
-        r_get_b = client.get("/api/crm/customers", headers=hdr_b)
+        r_get_a = client.get("/api/customers", headers=hdr_a)
+        r_get_b = client.get("/api/customers", headers=hdr_b)
         assert r_get_a.status_code == 200 and r_get_b.status_code == 200
 
-        txt_a = r_get_a.get_data(as_text=True)
-        txt_b = r_get_b.get_data(as_text=True)
+        txt_a = json.dumps(r_get_a.get_json(), ensure_ascii=False)
+        txt_b = json.dumps(r_get_b.get_json(), ensure_ascii=False)
         assert secret_name in txt_a, "TENANT-MIG-A could not read its own customer!"
         assert secret_name not in txt_b, "CRITICAL RLS LEAK: TENANT-MIG-B saw TENANT-MIG-A customer!"
         print("  [PASS] Live Flask API + 2-Tenant RLS Isolation verified on ephemeral PG15.", flush=True)

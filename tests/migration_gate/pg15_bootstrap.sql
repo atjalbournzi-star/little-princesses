@@ -207,3 +207,8 @@ ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS source_account_id VARCHAR(6
 ALTER TABLE public.journal_entries ADD COLUMN IF NOT EXISTS reversed_entry_id VARCHAR(64);
 ALTER TABLE public.journal_entries ADD COLUMN IF NOT EXISTS cost_center_id VARCHAR(64);
 ALTER TABLE public.journal_entry_lines ADD COLUMN IF NOT EXISTS cost_center_id VARCHAR(64);
+ALTER TABLE public.company_profile ADD COLUMN IF NOT EXISTS fiscal_date VARCHAR(30) DEFAULT '2026-01-01';
+ALTER TABLE public.company_profile ADD COLUMN IF NOT EXISTS theme_mode VARCHAR(20) DEFAULT 'light';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
+ALTER TABLE public.system_settings ADD COLUMN IF NOT EXISTS category VARCHAR(50);
+ALTER TABLE public.system_settings ADD COLUMN IF NOT EXISTS description TEXT;
