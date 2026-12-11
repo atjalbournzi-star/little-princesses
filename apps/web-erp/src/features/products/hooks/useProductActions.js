@@ -1,7 +1,7 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { getActiveInventory, setActiveInventory } from '../../../services/activeInventoryStore.js';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { productUtils } from '../utils/productUtils.js';
 import { bomAPI } from '../../../services/api/atelierApi.js';
 
@@ -13,7 +13,7 @@ const u = productUtils || {};
 
   const [modalOpen, setModalOpen] = useState(false), [activeTab, setActiveTab] = useState("basic"), [editId, setEditId] = useState(null), [isSaving, setIsSaving] = useState(false);
   const [modelName, setModelName] = useState(""), [smartCode, setSmartCode] = useState(""), [targetSegment, setTargetSegment] = useState("kids"), [fulfillmentMode, setFulfillmentMode] = useState("CATALOG_MTO"), [category, setCategory] = useState(""), [subcategory, setSubcategory] = useState(""), [collection, setCollection] = useState(""), [imageUrl, setImageUrl] = useState(""), [description, setDescription] = useState(""), [status, setStatus] = useState("Active");
-  const [formCurrency, setFormCurrency] = useState(() => getCurrencyCode(currency) || "YER"), [calcDate, setCalcDate] = useState(() => (typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().split('T')[0])), [selectedSizes, setSelectedSizes] = useState(() => ['1-2Y', '3-5Y', '6-9Y', '10-13Y']), [selectedColors, setSelectedColors] = useState(() => []);
+  const [formCurrency, setFormCurrency] = useState(() => getCurrencyCode(currency) || "YER"), [calcDate, setCalcDate] = useState(() => getLocalTodayIso()), [selectedSizes, setSelectedSizes] = useState(() => ['1-2Y', '3-5Y', '6-9Y', '10-13Y']), [selectedColors, setSelectedColors] = useState(() => []);
   const [fabricsList, setFabricsList] = useState([u.createDefaultFabricRow ? u.createDefaultFabricRow("YER", "kids") : { id: 1, inventory_id: "", name: "", unit: "متر", currency: "YER", brackets: { '1-2Y': "", '3-5Y': "", '6-9Y': "", '10-13Y': "" }, cost: 0 }]);
   const [cutterWage, setCutterWage] = useState(""), [tailorWage, setTailorWage] = useState(""), [embroidWage, setEmbroidWage] = useState(""), [finisherWage, setFinisherWage] = useState(""), [packagingCost, setPackagingCost] = useState(""), [stageWages, setStageWages] = useState({}), [pricesMatrix, setPricesMatrix] = useState({ '1-2Y': "", '3-5Y': "", '6-9Y': "", '10-13Y': "" });
   const [ageChart, setAgeChart] = useState(() => (u.DEFAULT_AGE_CHART ? JSON.parse(JSON.stringify(u.DEFAULT_AGE_CHART)) : [])), [womenSizeChart, setWomenSizeChart] = useState(() => (u.DEFAULT_WOMEN_SIZE_CHART ? JSON.parse(JSON.stringify(u.DEFAULT_WOMEN_SIZE_CHART)) : [])), [internalRoles, setInternalRoles] = useState(jobRoles || []);

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
 import { FactoryWhatsAppUtils } from '../utils/factoryWhatsAppUtils.js';
 import { JobRolesService } from '../../../services/api/jobRolesApi.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 /**
  * StageWagesMatrix.jsx - مصفوفة مواعيد وأجور وتوجيه مراحل الإنتاج المقروءة ديناميكياً
@@ -87,7 +88,7 @@ export function StageWagesMatrix({
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800/80">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">مصفوفة مواعيد وأجور مراحل الإنتاج (Stage Matrix)</span>
-          {Boolean(form.due_date && ((new Date(form.due_date) - new Date(form.start_date || new Date().toISOString().slice(0,10))) / 86400000 <= 2)) && (
+          {Boolean(form.due_date && ((new Date(form.due_date) - new Date(form.start_date || getLocalTodayIso())) / 86400000 <= 2)) && (
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 animate-pulse">🔥 طلب مستعجل (ضغوط المراحل بالتناسب)</span>
           )}
         </div>

@@ -8,6 +8,7 @@ import { useExpenseActions } from './expenses/hooks/useExpenseActions.js';
 import { useExpensesData } from './expenses/hooks/useExpensesData.js';
 import { BrandService } from '../services/brandService.js';
 import { CurrencyService } from '../services/currencyService.js';
+import { getLocalTodayIso } from '../config/constants.js';
 
 /**
  * Expenses.jsx - Layout Orchestrator
@@ -76,7 +77,7 @@ export function Expenses({
       if (showToast) showToast('لا توجد مصروفات لتصديرها ⚠️', 'warning');
       return;
     }
-    const filename = `المصروفات_التشغيلية_${new Date().toISOString().slice(0, 10)}.xls`;
+    const filename = `المصروفات_التشغيلية_${getLocalTodayIso()}.xls`;
     const numFmt = "mso-number-format:'\\#\\,\\#\\#0\\.00';";
     const rowsHtml = filteredExpenses.map(e => `
       <tr>

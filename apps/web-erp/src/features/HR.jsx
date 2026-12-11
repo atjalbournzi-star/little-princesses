@@ -13,6 +13,7 @@ import { PieceRateDetailsModal, PiecesModal as _ext_PiecesModal } from './hr/com
 import { useHRActions } from './hr/hooks/useHRActions.js';
 import { useHRData } from './hr/hooks/useHRData.js';
 import { CurrencyService } from '../services/currencyService.js';
+import { getLocalTodayIso, getLocalMonthIso } from '../config/constants.js';
 // HR.jsx - المنسق والمجمع الرئيسي لإدارة الموارد البشرية والرواتب
 export function HR({
   employees = [], setEmployees, payroll = [], setPayroll,
@@ -20,7 +21,7 @@ export function HR({
   jobRoles = [], setJobRoles = null
 }) {
   const [activeTab, setActiveTab] = useState('employees');
-  const [payrollMonth, setPayrollMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [payrollMonth, setPayrollMonth] = useState(() => getLocalMonthIso());
   const [bonus, setBonus] = useState({});
   const [deduction, setDeduction] = useState({});
   // فلاتر ونوافذ الموظفين والسلف ومستحقات الصرف
@@ -146,7 +147,7 @@ export function HR({
             setPayrollMonth={setPayrollMonth} loadAdvances={loadAdvances}
             onOpenNewAdvanceModal={() => { setAdvanceEmp(''); setAdvanceAmount(''); setAdvanceBox(''); setAdvanceNotes(''); setAdvanceModalOpen(true); }}
             onPrintVoucher={(adv) => setActiveVoucherForPrint({
-              voucher_no: adv.payment_no || `PAY-ADV-${adv.id}`, date: adv.date ? adv.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
+              voucher_no: adv.payment_no || `PAY-ADV-${adv.id}`, date: adv.date ? adv.date.slice(0, 10) : getLocalTodayIso(),
               employee_name: adv.employee_name, payment_method: 'نقدي (كاش)', account_id: adv.account_id || 'ACC-101-1', pieces_count: 0,
               entry_no: adv.entry_no || 'قيد مرحل', net_amount: parseFloat(adv.amount || 0), currency: adv.currency || currencyDisplay,
               title: 'سند صرف سلفة نقدية (Advance Payment Voucher)', notes: adv.notes || `سلفة نقدية للموظف ${adv.employee_name}`, created_by: 'أمين الصندوق'

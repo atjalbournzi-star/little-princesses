@@ -1,5 +1,6 @@
 import { apiFetch } from '../api/apiClient.js';
 import { BrandService } from '../brandService.js';
+import { getLocalTodayIso } from '../../config/constants.js';
 
 /**
  * ============================================================================
@@ -51,7 +52,7 @@ import { BrandService } from '../brandService.js';
 
     return {
       order_no: data.order_no || orderId || 'ORD-2026-0042',
-      order_date: data.order_date || new Date().toISOString().slice(0, 10),
+      order_date: data.order_date || getLocalTodayIso(),
       delivery_date: data.delivery_date || (isRtw ? 'تم الاستلام الفوري من المعرض ✔️' : 'حسب الموعد المعتمد'),
       delivery_status_label: data.delivery_status_label || (isRtw ? 'تم الشراء والاستلام الفوري من صالة العرض بنجاح ✔️' : data.delivery_date),
       is_ready_to_wear: isRtw,

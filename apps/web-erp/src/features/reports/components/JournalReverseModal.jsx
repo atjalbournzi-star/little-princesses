@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import AppModal from '../../../components/ui/AppModal.jsx';
 import { reverseJournalEntryAPI } from '../../../services/api/fixedAssetsApi.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 export function JournalReverseModal({ entry, onClose, onReversed, showToast }) {
   const [reason, setReason] = useState('');
-  const [revDate, setRevDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [revDate, setRevDate] = useState(() => getLocalTodayIso());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (entry) {
       setReason('');
-      setRevDate(new Date().toISOString().slice(0, 10));
+      setRevDate(getLocalTodayIso());
     }
   }, [entry]);
 

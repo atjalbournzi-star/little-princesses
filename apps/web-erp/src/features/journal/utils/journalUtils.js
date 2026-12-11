@@ -1,4 +1,5 @@
 import { CurrencyService } from '../../../services/currencyService.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 // src/features/journal/utils/journalUtils.js
 // Pure helpers, CSS constants, and entry builder functions for the Journal feature
@@ -43,7 +44,7 @@ function buildEntryObject(formData, currencyCode, accounts) {
     : { base_amount: parseFloat(formData.amount) || 0, exchange_rate: rate };
   const debitLabel  = resolveAccLabel(formData.debit, accounts);
   const creditLabel = resolveAccLabel(formData.credit, accounts);
-  const TODAY_STR_ISO = new Date().toISOString().split('T')[0];
+  const TODAY_STR_ISO = getLocalTodayIso();
   return {
     id: Date.now(),
     transaction_id: `TX-JV-${Date.now()}`,

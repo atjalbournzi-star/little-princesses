@@ -1,6 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { FactoryService } from '../services/factoryService.js';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
 
@@ -16,7 +16,7 @@ export function useFactoryData({
     'القص والتحضير ✂️', 'مرحلة الخياطة 🪡', 'التطريز والشك ✨',
     'الفحص والتشطيب النهائي 🔍', 'جاهز للتسليم 📦'
   ];
-  const todayStrIso = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : (TODAY_STR_ISO || new Date().toISOString().slice(0, 10));
+  const todayStrIso = getLocalTodayIso();
 
   const [activeMainTab, setActiveMainTab] = useState('pipeline');
   const [analyticsData, setAnalyticsData] = useState(null), [loadingAnalytics, setLoadingAnalytics] = useState(false);

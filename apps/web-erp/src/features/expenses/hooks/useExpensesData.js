@@ -1,6 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { expenseAPI } from '../../../services/api/accountingApi.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 
@@ -69,7 +69,7 @@ export function useExpensesData({ expenses = [], setExpenses, accounts = [], vou
           account_id: v.acc_code || v.account_id || '',
           payment_source: v.acc_code || v.account_id || '',
           payment_method: v.pay_method || v.payment_method || 'نقدي',
-          date: v.date || (typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10)),
+          date: v.date || getLocalTodayIso(),
           notes: v.notes || (v.party ? `سند صرف: ${v.party}` : '—'),
           isVoucher: true
         });
@@ -81,7 +81,7 @@ export function useExpensesData({ expenses = [], setExpenses, accounts = [], vou
 
   // الفلترة الذكية للمصروفات
   const filteredExpenses = useMemo(() => {
-    const todayStr = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10);
+    const todayStr = getLocalTodayIso();
     const currMonthStr = todayStr.substring(0, 7);
 
     return (allDisplayedExpenses || []).filter(item => {
@@ -105,7 +105,7 @@ export function useExpensesData({ expenses = [], setExpenses, accounts = [], vou
 
   // المؤشرات المالية المجمعة بدقة مالية (Decimal Precision)
   const stats = useMemo(() => {
-    const todayStr = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10);
+    const todayStr = getLocalTodayIso();
     const currMonthStr = todayStr.substring(0, 7);
 
     let total = 0;

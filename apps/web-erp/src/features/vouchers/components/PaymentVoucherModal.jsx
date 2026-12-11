@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
@@ -82,7 +82,7 @@ export function PaymentVoucherModal({
       v_type: 'سند صرف', voucher_type: 'سند صرف', payment_type: 'سند صرف',
       supplier_id: matchedSupp?.supplier_id || null, party, party_name: party,
       amount: numAmount, currency: currCode, exchange_rate: vRate, base_amount: vBaseAmt,
-      date: editData?.date || (typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10)),
+      date: editData?.date || getLocalTodayIso(),
       notes: notes ? `${notes} | الحساب المقابل: ${targetAcc}` : `سند صرف: ${party} | الحساب المقابل: ${targetAcc}`,
       pay_method: payMethod, payment_method: payMethod, acc_code: cashAcc, target_acc: targetAcc,
       debit_account: debitLabel, credit_account: creditLabel

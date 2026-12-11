@@ -1,11 +1,18 @@
 import { BrandService } from '../services/brandService.js';
 import { CurrencyService } from '../services/currencyService.js';
 
+export function getLocalTodayIso(d = new Date()) {
+  const dt = d instanceof Date ? d : new Date(d);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+export function getLocalMonthIso(d = new Date()) {
+  return getLocalTodayIso(d).slice(0, 7);
+}
 export const TODAY_DATE = new Date();
 export const DAY_STR = String(TODAY_DATE.getDate()).padStart(2, '0');
 export const MONTH_STR = String(TODAY_DATE.getMonth() + 1).padStart(2, '0');
 export const YEAR_STR = TODAY_DATE.getFullYear();
-export const TODAY_STR_ISO = `${YEAR_STR}-${MONTH_STR}-${DAY_STR}`;
+export const TODAY_STR_ISO = getLocalTodayIso(TODAY_DATE);
 export const TODAY_STR = TODAY_STR_ISO;
 export const TODAY_STR_DISPLAY = `${DAY_STR}/${MONTH_STR}/${YEAR_STR}`;
 

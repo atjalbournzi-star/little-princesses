@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { CustomerFinancialLedgerBar } from './CustomerFinancialLedgerBar.jsx';
 import { CustomerHistoryOrdersTable } from './CustomerHistoryOrdersTable.jsx';
 import { UnifiedCustomerModalLayout } from './UnifiedCustomerModalLayout.jsx';
@@ -96,7 +96,7 @@ export function CustomerHistoryModal({
         base_price: decStr(netOrderAmount), total_paid: decStr(paidAmt), total_order_amount: decStr(totalOrderAmount),
         deposit: decStr(depAmt), delivery: decStr(deliveryFeeNum), delivery_fee: decStr(deliveryFeeNum), delivery_payment_mode: deliveryPaymentMode,
         remaining: decStr(effRemaining), currency: voucherCurr, pay_method: payMethod, account_id: selectedAccount || undefined,
-        latest_voucher_no: vNo, receipt_b64: receiptFile || '', updated_at: typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10)
+        latest_voucher_no: vNo, receipt_b64: receiptFile || '', updated_at: getLocalTodayIso()
       };
       if (onSaveLedger) {
         const saved = await onSaveLedger(customer, ledgerPayload, { voucherNo: vNo, confirmOrder: shouldConfirm });

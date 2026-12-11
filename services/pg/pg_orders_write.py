@@ -125,7 +125,7 @@ def add_order(payload):
             for itm in items:
                 itm_id = itm.get('id') or itm.get('order_item_id') or generate_id("OITM")
                 if not first_itm_id: first_itm_id = itm_id
-                p_id = itm.get('product_id') or prod_id
+                p_id = clean_str(itm.get('product_id')) or prod_id
                 i_ax = resolve_tailoring_axes(cur, data, itm=itm, prod_id=p_id)
                 i_name = clean_str(itm.get('product_name') or p_name or i_ax['custom_design_title'])
                 if p_id or is_custom_bespoke_mode(i_ax) or i_name:
@@ -135,7 +135,7 @@ def add_order(payload):
                         INSERT INTO order_items (id, order_id, product_id, measurement_id, model_id, product_name, selected_color, color, model_image, image_url, quantity, unit_price, total_price, total_amount, paid_amount, remaining_amount, fabrics_data, notes, item_mode, material_source, sizing_mode, size_matrix_id, size_adjustments_json, custom_design_title, standard_size_disclaimer)
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s::jsonb, %s, %s)
                         ON CONFLICT (id) DO UPDATE SET total_price = EXCLUDED.total_price, total_amount = EXCLUDED.total_amount, paid_amount = EXCLUDED.paid_amount, remaining_amount = EXCLUDED.remaining_amount;
-                    """, (itm_id, order_id, p_id, itm.get('measurement_id') or data.get('measurement_id'), p_id, i_name, color_val, color_val, model_img, img_url, qty, u_price, t_price, t_price, paid_amt, max(0.0, t_price - paid_amt), json.dumps(itm.get('fabrics_data') or raw_ord_fb, ensure_ascii=False), clean_str(itm.get('notes') or ''), i_ax['item_mode'], i_ax['material_source'], i_ax['sizing_mode'], i_ax['size_matrix_id'], i_ax['size_adjustments_json'], i_ax['custom_design_title'], i_ax['standard_size_disclaimer']))
+                    """, (itm_id, order_id, p_id, (clean_str(itm.get('measurement_id') or data.get('measurement_id')) or None), p_id, i_name, color_val, color_val, model_img, img_url, qty, u_price, t_price, t_price, paid_amt, max(0.0, t_price - paid_amt), json.dumps(itm.get('fabrics_data') or raw_ord_fb, ensure_ascii=False), clean_str(itm.get('notes') or ''), i_ax['item_mode'], i_ax['material_source'], i_ax['sizing_mode'], i_ax['size_matrix_id'], i_ax['size_adjustments_json'], i_ax['custom_design_title'], i_ax['standard_size_disclaimer']))
                     create_order_stages(cur, order_id, itm_id, p_id, i_name, f"PO-{order_no}")
 
             raw_acc = clean_str(data.get('account_id') or '')

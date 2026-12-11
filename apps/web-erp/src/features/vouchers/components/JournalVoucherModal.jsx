@@ -2,7 +2,7 @@ import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import DataTable from '../../../components/ui/DataTable.jsx';
 import AppModal from '../../../components/ui/AppModal.jsx';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 
@@ -12,7 +12,7 @@ export function JournalVoucherModal({
 }) {
   const [form, setForm] = useState({
     entry_no: '',
-    date: typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10),
+    date: getLocalTodayIso(),
     currency: 'YER ', exchange_rate: '1.0', ref_type: 'قيد مركب', general_notes: ''
   });
 

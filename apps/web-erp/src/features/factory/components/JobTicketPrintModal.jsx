@@ -4,6 +4,7 @@ import { Header } from '../../../components/Header.jsx';
 import { JobCardTailoringBlock } from '../../../components/tailoring/JobCardTailoringBlock.jsx';
 import { BrandService } from '../../../services/brandService.js';
 import { printCurrentModal } from '../../../utils/printUtils.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 /**
  * JobTicketPrintModal.jsx - بطاقة أمر تشغيل مصغرة وأنيقة مع باركود (Scan-to-Progress)
@@ -195,7 +196,7 @@ export function JobTicketPrintModal({ isOpen, onClose, job, product }) {
           {/* Footer Scan Info */}
           <div className="flex justify-between items-center text-[10px] text-[#6F6B75] pt-2 border-t border-[#E8E5EA]">
             <span>⚡ امسح الباركود عبر قارئ الباركود لترقية المرحلة فورياً (Scan-to-Progress)</span>
-            <span className="font-mono">تاريخ الإصدار: {new Date().toISOString().slice(0, 10)}</span>
+            <span className="font-mono">تاريخ الإصدار: {getLocalTodayIso()}</span>
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import AppModal from '../../../components/ui/AppModal.jsx';
 import { AddRoleModal } from './AddRoleModal.jsx';
 import { JobRolesService } from '../../../services/api/jobRolesApi.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 export function EmployeeModal({
   isOpen, onClose, onSave, editingEmployee = null, currencyDisplay = 'YER',
@@ -12,7 +13,7 @@ export function EmployeeModal({
   const [empType, setEmpType] = useState('راتب شهري');
   const [empSalary, setEmpSalary] = useState('');
   const [empPhone, setEmpPhone] = useState('');
-  const [empDate, setEmpDate] = useState(new Date().toISOString().split('T')[0]);
+  const [empDate, setEmpDate] = useState(getLocalTodayIso());
   const [empStatus, setEmpStatus] = useState('نشط');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showAddRoleModal, setShowAddRoleModal] = useState(false);
@@ -39,7 +40,7 @@ export function EmployeeModal({
       setEmpType(editingEmployee.type || 'راتب شهري');
       setEmpSalary(editingEmployee.baseSalary || editingEmployee.base_salary || '');
       setEmpPhone(editingEmployee.phone || '');
-      setEmpDate(editingEmployee.hireDate || editingEmployee.hire_date || new Date().toISOString().split('T')[0]);
+      setEmpDate(editingEmployee.hireDate || editingEmployee.hire_date || getLocalTodayIso());
       setEmpStatus(editingEmployee.status || 'نشط');
     } else {
       setEmpName('');
@@ -47,7 +48,7 @@ export function EmployeeModal({
       setEmpType('راتب شهري');
       setEmpSalary('');
       setEmpPhone('');
-      setEmpDate(new Date().toISOString().split('T')[0]);
+      setEmpDate(getLocalTodayIso());
       setEmpStatus('نشط');
     }
   }, [editingEmployee, isOpen]);

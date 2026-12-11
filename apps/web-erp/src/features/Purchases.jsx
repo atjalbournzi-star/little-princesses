@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CURRENCIES, PAY_METHODS, TODAY_STR_ISO } from '../config/constants.js';
+import { CURRENCIES, PAY_METHODS, getLocalTodayIso } from '../config/constants.js';
 import { CurrencyService } from '../services/currencyService.js';
 import { inventoryUtils } from './inventory/utils/inventoryUtils.js';
 import { PurchasesHeader as HeaderComp } from './purchases/components/PurchasesHeader.jsx';
@@ -25,7 +25,7 @@ export function Purchases({
   const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
   const defaultCurrency = activeCurrDef.display || activeCurrDef.code || (Array.isArray(CURRENCIES) ? (typeof CURRENCIES[0] === 'object' ? CURRENCIES[0].value : CURRENCIES[0]) : '');
   const defaultPayType = (typeof PAY_METHODS !== 'undefined' ? PAY_METHODS[0] : (PAY_METHODS ? PAY_METHODS[0] : 'نقدي'));
-  const todayStrIso = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : (TODAY_STR_ISO || new Date().toISOString().slice(0, 10));
+  const todayStrIso = getLocalTodayIso();
 
   const emptyHeader = () => {
     const whs = Array.isArray(inventoryUtils?.WAREHOUSES) ? inventoryUtils.WAREHOUSES : [];

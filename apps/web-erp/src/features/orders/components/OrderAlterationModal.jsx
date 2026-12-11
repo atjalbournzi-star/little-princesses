@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 // src/features/orders/components/OrderAlterationModal.jsx
 export function OrderAlterationModal({
@@ -11,7 +11,7 @@ export function OrderAlterationModal({
   submittingAlteration
 }) {
   if (!order) return null;
-  const todayStr = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalTodayIso();
 
   const [alterationForm, setAlterationForm] = useState({
     reason: 'مقاس غير مضبوط (ضيق/واسع)',

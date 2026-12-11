@@ -18,12 +18,22 @@ def generate_id(prefix="LP"):
     return f"{prefix}-{ts}-{rand_suffix}"
 
 
+def _business_tz():
+    tz_name = os.environ.get("APP_TIMEZONE", "Asia/Aden")
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(tz_name)
+    except Exception:
+        hrs = float(os.environ.get("APP_TIMEZONE_OFFSET_HOURS", "3"))
+        return datetime.timezone(datetime.timedelta(hours=hrs))
+
+
 def now_iso():
-    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return datetime.datetime.now(_business_tz()).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def today_str():
-    return datetime.date.today().strftime("%Y-%m-%d")
+    return datetime.datetime.now(_business_tz()).strftime("%Y-%m-%d")
 
 
 def generate_sequential_order_no(cur, order_date_str=None):

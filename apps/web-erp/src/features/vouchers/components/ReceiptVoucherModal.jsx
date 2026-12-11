@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { InputSanitizers } from '../../../utils/inputSanitizers.js';
@@ -84,7 +84,7 @@ export function ReceiptVoucherModal({
         customer_id: matchedCust?.id || editData?.customer_id || null,
         order_id: editData?.order_id || matchedCust?.latest_order_no || matchedCust?.order_id || null,
         party, party_name: party, phone, amount: totalAmount, currency: currCode, exchange_rate: vRate, base_amount: vBaseAmt,
-        date: editData?.date || (typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10)),
+        date: editData?.date || getLocalTodayIso(),
         notes: notes ? `${notes} | ${paySummary} | الحساب المقابل: ${targetAcc}` : `${vTypeLabel} - ${party} (${paySummary}) | الحساب المقابل: ${targetAcc}`,
         pay_method: cleanMethod, payment_method: cleanMethod, acc_code: payments[0]?.acc_code || defCashCode, target_acc: targetAcc
       };

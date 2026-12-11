@@ -1,4 +1,5 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 // src/features/inventory/utils/inventoryUtils.js
 // دوال نقية مساعدة وثوابت معيارية لمنظومة المخزون والمستودعات
 
@@ -168,7 +169,7 @@ function getInitialInventoryForm(currency) {
     cost: '',
     total_value: '',
     currency: currency?.code || 'YER',
-    supply_date: new Date().toISOString().split('T')[0],
+    supply_date: getLocalTodayIso(),
     location: '',
     warehouse_id: '',
     reorder_level: 5
