@@ -7,6 +7,7 @@ import base64
 import hashlib
 import os
 import re
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -20,6 +21,13 @@ _EXT_MAP = {
     'image/gif': 'gif',
 }
 MAX_BASE64_IMAGE_BYTES = 10 * 1024 * 1024
+_STORAGE_AR_ERR = 'تعذر رفع الصورة إلى خدمة التخزين السحابي لم يتم حفظ سجل ناقص  يرجى إعادة المحاولة'
+
+
+class StorageUploadError(RuntimeError):
+    def __init__(self, message: str = _STORAGE_AR_ERR, status_code: int = 503):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 def get_media_root_dir() -> str:
@@ -117,9 +125,16 @@ def _upload_to_supabase(storage_key: str, raw: bytes, mime: str) -> str:
         endpoint, data=raw, method='POST',
         headers={'Authorization': f'Bearer {api_key}', 'apikey': api_key, 'Content-Type': mime, 'x-upsert': 'true'},
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        if resp.status not in (200, 201):
-            raise RuntimeError(f'Supabase storage upload failed: HTTP {resp.status}')
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201):
+                raise StorageUploadError(_STORAGE_AR_ERR, 502)
+    except StorageUploadError:
+        raise
+    except urllib.error.HTTPError as exc:
+        raise StorageUploadError(_STORAGE_AR_ERR, 503 if exc.code in (429, 503, 504) else 502) from exc
+    except Exception as exc:
+        raise StorageUploadError(_STORAGE_AR_ERR, 503) from exc
     return f"{base_url}/storage/v1/object/public/{bucket}/{storage_key}"
 
 
@@ -135,7 +150,10 @@ def _upload_to_s3(storage_key: str, raw: bytes, mime: str) -> str:
         aws_secret_access_key=os.environ.get('S3_SECRET_ACCESS_KEY'),
         region_name=os.environ.get('S3_REGION') or 'auto',
     )
-    client.put_object(Bucket=bucket, Key=storage_key, Body=raw, ContentType=mime)
+    try:
+        client.put_object(Bucket=bucket, Key=storage_key, Body=raw, ContentType=mime)
+    except Exception as exc:
+        raise StorageUploadError(_STORAGE_AR_ERR, 503) from exc
     return f"{public_base}/{storage_key}" if public_base else f"s3://{bucket}/{storage_key}"
 
 

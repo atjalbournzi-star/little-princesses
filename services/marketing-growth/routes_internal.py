@@ -24,7 +24,10 @@ def attribution_sync():
             'error': 'Idempotency-Key header is mandatory for attribution-sync',
         }), 400
 
-    payload = request.get_json(silent=True) or {}
+    raw_json = request.get_json(silent=True)
+    if raw_json is None or not isinstance(raw_json, dict):
+        return jsonify({'success': False, 'error': 'Payload must be a JSON object'}), 400
+    payload = raw_json
     try:
         res = sync_attribution_event(payload, idem_key)
         if res.get('conflict'):

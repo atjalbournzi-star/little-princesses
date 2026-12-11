@@ -2,6 +2,7 @@
 # Products catalog, pricing matrix, BOM models, and atomic sequence numbering
 import json
 import datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from .db_pool import get_db_cursor, clean_str, clean_num, generate_id, execute_query
 from .pg_user_lookup import lookup_user_id
 from .pg_sequences import get_next_sequence_number, preview_next_sequence_number, ensure_number_sequences_schema
@@ -12,6 +13,16 @@ from .pg_products_delete import delete_product, delete_bom_model
 PRODUCT_SEGMENT_PREFIXES = {'women_adults': ('PROD-WMN', 'PRD-WMN-'), 'custom_free': ('PROD-CST', 'PRD-GEN-'), 'school_uniform': ('PROD-UNI', 'PRD-UNI-'), 'kids': ('PROD-KID', 'PRD-GRL-')}
 VALID_PRODUCT_SEGMENTS = ('kids', 'women_adults', 'custom_free')
 
+
+def _strict_nonneg_num(val, label='السعر'):
+    if val is None or str(val).strip() == '': return 0.0
+    if isinstance(val, bool): raise ValueError(f'قيمة {label} غير صالحة')
+    try: d = Decimal(str(val).strip())
+    except (InvalidOperation, ValueError): raise ValueError(f'قيمة {label} يجب أن تكون رقما صالحا')
+    if not d.is_finite() or d < 0: raise ValueError(f'قيمة {label} لا يمكن أن تكون سالبة أو غير منتهية')
+    return float(d.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+
+def _dec2(v): return Decimal(str(v if v is not None else '0')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 def normalize_product_segment(raw_segment):
     seg = clean_str(raw_segment or 'kids')
@@ -96,12 +107,12 @@ def add_product(payload):
     if isinstance(pm, dict) and pm:
         sell_price = clean_num(pm.get(ref_key) or pm.get('6-9 سنوات') or (list(pm.values())[0] if pm else 0.0))
     else:
-        sell_price = clean_num(data.get('sell_price') or data.get('price') or data.get('base_price') or 0.0)
+        raw_sp = data.get('sell_price') if data.get('sell_price') is not None else (data.get('price') if data.get('price') is not None else data.get('base_price'))
+        sell_price = _strict_nonneg_num(raw_sp, 'سعر البيع')
     profit = round(sell_price - total_cost, 2)
     margin_pct = round((profit / sell_price * 100), 2) if sell_price > 0 else 0.0
 
-    pfx_map = {'women_adults': ('PROD-WMN', 'PRD-WMN-'), 'custom_free': ('PROD-CST', 'PRD-GEN-'), 'school_uniform': ('PROD-UNI', 'PRD-UNI-'), 'kids': ('PROD-KID', 'PRD-GRL-')}
-    seq_key, pfx = pfx_map.get(target_segment, ('PROD-KID', 'PRD-GRL-'))
+    seq_key, pfx = PRODUCT_SEGMENT_PREFIXES.get(target_segment, ('PROD-KID', 'PRD-GRL-'))
 
     with get_db_cursor(commit=True) as cur:
         ensure_number_sequences_schema(cur)
@@ -162,21 +173,16 @@ def add_product(payload):
         )
 
         res['id'], res['product_id'], res['model_no'] = prod_id, prod_id, model_no
-        res['total_cost'], res['cost_price'] = total_cost, total_cost
-        res['sell_price'], res['base_price'] = sell_price, sell_price
-        res['profit'], res['margin_pct'] = profit, margin_pct
-        res['packaging_cost'] = pkg_cost
-        res['labor_cost'] = labor_cost
-        res['fabric_cost'] = fab_cost
-        res['stage_wages'] = stage_wages
-        if res.get('created_at'): res['created_at'] = str(res['created_at'])
-        if res.get('updated_at'): res['updated_at'] = str(res['updated_at'])
+        res['total_cost'], res['cost_price'], res['sell_price'], res['base_price'] = _dec2(total_cost), _dec2(total_cost), _dec2(sell_price), _dec2(sell_price)
+        res['profit'], res['margin_pct'] = _dec2(profit), _dec2(margin_pct)
+        res['packaging_cost'], res['labor_cost'], res['fabric_cost'], res['stage_wages'] = _dec2(pkg_cost), _dec2(labor_cost), _dec2(fab_cost), stage_wages
+        for ts_k in ('created_at', 'updated_at'):
+            if res.get(ts_k): res[ts_k] = str(res[ts_k])
         res['success'], res['message'] = True, f"تم حفظ وتوثيق الموديل ({name}) بالرقم {prod_id} بنجاح 👑"
         return res
 
 
-def save_bom_model(payload):
-    return add_product(payload)
+save_bom_model = add_product
 
 
 def add_product_category(payload):
@@ -197,9 +203,7 @@ def add_product_category(payload):
             if cat_row.get('created_at'): cat_row['created_at'] = str(cat_row['created_at'])
             return {"success": False, "error": f"التصنيف ({name}) مسجل مسبقاً", "data": cat_row, "category": cat_row['name']}
 
-        cat_id = generate_id('CAT')
-        user_uuid = resolve_active_user_id(cur, raw_uid)
-
+        cat_id, user_uuid = generate_id('CAT'), resolve_active_user_id(cur, raw_uid)
         cur.execute("INSERT INTO product_categories (id, name, created_by, created_at) VALUES (%s, %s, %s, CURRENT_TIMESTAMP) RETURNING id, name, created_by, created_at;", (cat_id, name, str(user_uuid or '')))
         row = dict(cur.fetchone())
         if row.get('created_at'): row['created_at'] = str(row['created_at'])

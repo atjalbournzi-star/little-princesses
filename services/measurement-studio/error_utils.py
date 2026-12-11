@@ -20,6 +20,10 @@ def studio_error_response(exc: Exception, *, status_code: int = 500, extra: dict
     if exc.__class__.__name__ == "RequestEntityTooLarge" or getattr(exc, "code", None) == 413:
         msg_413 = "\u062d\u062c\u0645 \u0627\u0644\u0645\u0644\u0641 \u064a\u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u062d\u062f \u0627\u0644\u0645\u0633\u0645\u0648\u062d (10MB)"
         return jsonify({"success": False, "error": msg_413, "message": msg_413}), 413
+    if exc.__class__.__name__ == "StudioStorageError":
+        st_code = int(getattr(exc, "status_code", 503))
+        st_msg = str(exc or "").strip() or "تعذر رفع صورة القياس إلى خدمة التخزين السحابي"
+        return jsonify({"success": False, "error": st_msg, "message": st_msg}), st_code
     raw = str(exc or '').strip()
     _LOGGER.warning('Studio route error [%s]: %s', type(exc).__name__, raw[:300])
     is_client = allow_client_msg or isinstance(exc, (ValueError, KeyError, LookupError))

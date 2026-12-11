@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (35/35: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF3)
+# Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (37/37: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF3 + INT1..INT2)
 
 import argparse
 import sys
@@ -77,6 +77,8 @@ from tests.audit.test_performance_audit import (
     run_perf2_concurrent_api_sla_pool_and_memory_guard,
 )
 from tests.audit.test_modules_performance_audit import run_perf3_all_modules_indexes_and_single_trip
+from tests.audit.test_integration_faults import run_int1_integration_faults_and_resilience
+from tests.audit.test_integration_webhooks_contracts import run_int2_webhook_hardening_and_contracts
 
 
 def run_reconciliation_10(cur):
@@ -143,6 +145,8 @@ def main():
         ("PERF1_COMPOSITE_RLS_INDEXES_AND_EXPLAIN", run_perf1_composite_rls_indexes_and_explain_plans),
         ("PERF2_CONCURRENT_API_SLA_POOL_AND_RAM", run_perf2_concurrent_api_sla_pool_and_memory_guard),
         ("PERF3_ALL_MODULES_INDEXES_AND_SINGLE_TRIP", run_perf3_all_modules_indexes_and_single_trip),
+        ("INT1_INTEGRATION_FAULTS_AND_RESILIENCE", run_int1_integration_faults_and_resilience),
+        ("INT2_WEBHOOK_HARDENING_AND_CONTRACTS", run_int2_webhook_hardening_and_contracts),
     ]
     if args.list:
         for i, (tname, _) in enumerate(all_tests, 1):

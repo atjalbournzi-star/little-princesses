@@ -148,6 +148,9 @@ def verify_service_token(token: str, required_scope: str = None, expected_audien
     claims = _verify_rs256_jwt(token.strip(), expected_audience=expected_audience)
     if not isinstance(claims, dict) or claims.get('token_type') != 'service':
         return None
+    tid = str(claims.get('tid') or '').strip()
+    if not tid or tid.lower() == 'default':
+        return None
     if required_scope:
         scopes = claims.get('scopes') or []
         if required_scope not in scopes:

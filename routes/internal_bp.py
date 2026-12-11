@@ -41,12 +41,18 @@ def sync_atelier_measurements():
             'message': 'يتطلب توكن خدمة (Service JWT) صالح بصلاحية atelier:measurements:sync',
         }), 403
 
-    data = request.get_json(silent=True) or {}
+    g.tenant_id = str(svc_claims.get('tid') or '').strip()
+    raw_json = request.get_json(silent=True)
+    if raw_json is None or not isinstance(raw_json, dict):
+        return jsonify({'success': False, 'error': 'Payload must be a JSON object'}), 400
+    data = raw_json
     order_id = str(data.get('order_id') or '').strip()
     session_id = str(data.get('session_id') or '').strip()
     measurements_data = data.get('measurements_data')
     if measurements_data is None:
         measurements_data = data.get('measurements_spec') or []
+    if not isinstance(measurements_data, (list, dict)):
+        return jsonify({'success': False, 'error': 'measurements_data must be a JSON array or object'}), 400
 
     if not order_id and not session_id:
         return jsonify({'success': False, 'error': 'order_id is required'}), 400

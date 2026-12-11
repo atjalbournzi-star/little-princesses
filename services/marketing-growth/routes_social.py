@@ -109,12 +109,16 @@ def ingest_social_webhook(tenant_ref=None):
         }), 401
     g.tenant_id = resolved['tenant_id']
 
+    if not raw_body or not raw_body.strip():
+        return jsonify({'success': False, 'error': 'Empty webhook payload'}), 400
     try:
-        payload = json.loads(raw_body.decode('utf-8')) if raw_body else {}
+        payload = json.loads(raw_body.decode('utf-8'))
     except Exception:
         return jsonify({'success': False, 'error': 'Invalid JSON payload'}), 400
-    if not isinstance(payload, dict):
-        return jsonify({'success': False, 'error': 'Webhook payload must be a JSON object'}), 400
+    if not isinstance(payload, dict) or not payload:
+        return jsonify({'success': False, 'error': 'Webhook payload must be a non-empty JSON object'}), 400
+    if not any(k in payload for k in ('object', 'entry', 'platform', 'event_type', 'text', 'message', 'msg_id')):
+        return jsonify({'success': False, 'error': 'Webhook payload missing required event fields'}), 400
 
     idem_key = (
         request.headers.get('Idempotency-Key')

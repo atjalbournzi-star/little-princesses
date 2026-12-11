@@ -3,9 +3,10 @@
 import { BrandService } from '../brandService.js';
 import { LP_OFFLINE_MSG, LP_TIMEOUT_MSG, fetchWithTimeout } from './networkResilience.js';
 
-export const API_GATEWAY_URL = (import.meta.env.VITE_API_GATEWAY_URL || '').replace(/\/+$/, '');
-export const STUDIO_API_URL = (import.meta.env.VITE_STUDIO_API_URL || '').replace(/\/+$/, '');
-export const MARKETING_API_URL = (import.meta.env.VITE_MARKETING_API_URL || '').replace(/\/+$/, '');
+const _ENV = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
+export const API_GATEWAY_URL = (_ENV.VITE_API_GATEWAY_URL || '').replace(/\/+$/, '');
+export const STUDIO_API_URL = (_ENV.VITE_STUDIO_API_URL || '').replace(/\/+$/, '');
+export const MARKETING_API_URL = (_ENV.VITE_MARKETING_API_URL || '').replace(/\/+$/, '');
 
 export function resolveApiUrl(url) {
   const s = String(url || '');
@@ -97,6 +98,8 @@ function getDefaultArabicError(status) {
   if (status === 409) return 'العملية قيد المعالجة حالياً أو حدث تعارض في البيانات';
   if (status === 403) return 'عفواً، ليس لديك الصلاحية لتنفيذ هذه العملية السيادية';
   if (status === 422) return 'خطأ في صحة وتوازن البيانات المحاسبية أو المخزنية';
+  if (status === 429) return 'تم تجاوز حد الطلبات المسموح مؤقتا يرجى الانتظار قليلا ثم إعادة المحاولة';
+  if ([502, 503, 504].includes(status)) return 'الخدمة غير متاحة مؤقتا بياناتك محفوظة  يرجى إعادة المحاولة بعد قليل';
   return `حدث خطأ في النظام (${status})`;
 }
 
@@ -155,13 +158,13 @@ export function installApiFetchInterceptor() {
 
     const reqPromise = fetchWithTimeout(origFetch, targetUrl, opts).then(async (res) => {
       const reqUrl = String(targetUrl || '');
-      if (res.status === 401 && !reqUrl.includes('/api/auth/login') && !reqUrl.includes('/api/login')) {
+      if (res.status === 401 && !reqUrl.includes('/api/auth/login') && !reqUrl.includes('/api/v1/auth/login') && !reqUrl.includes('/api/v1/identity/login') && !reqUrl.includes('/api/login')) {
         try {
           clearTenantAndSessionCache();
         } catch (e) {}
         window.dispatchEvent(new CustomEvent('erp:unauthorized', { detail: { url: reqUrl } }));
       }
-      if (!res.ok && [400, 401, 403, 409, 422, 423, 500].includes(res.status)) {
+      if (!res.ok && [400, 401, 403, 409, 422, 423, 429, 500, 502, 503, 504].includes(res.status)) {
         try {
           const errData = await res.clone().json();
           res.extractedError = errData.error || errData.message || getDefaultArabicError(res.status);

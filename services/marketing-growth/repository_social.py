@@ -4,6 +4,7 @@
 
 import json
 import time
+import uuid
 from db import get_marketing_cursor, fetch_marketing_rows, fetch_marketing_with_children
 
 
@@ -47,7 +48,7 @@ def list_webhooks(limit: int = 100) -> list:
 
 def record_webhook_event(platform: str, event_type: str, payload: dict, idempotency_key: str, tenant_id: str = None) -> dict:
     """Atomically records an incoming webhook event scoped to verified tenant_id."""
-    event_id = f"EVT-{int(time.time() * 1000)}"
+    event_id = f"EVT-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}"
     with get_marketing_cursor(commit=True, tenant_id=tenant_id) as cur:
         cur.execute("""
             INSERT INTO marketing.raw_platform_events (
