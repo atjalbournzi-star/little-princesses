@@ -2,9 +2,10 @@
 # Unified CI Backend Launcher for Wave 15 Playwright E2E (ERP:5000, Studio:5001, Marketing:5002)
 # Architectural Standards: Strictly <= 220 lines per file
 
-import importlib.util
 import os
 import signal
+import socket
+import subprocess
 import sys
 import threading
 import time
@@ -17,19 +18,15 @@ if str(ROOT_DIR) not in sys.path:
 
 os.environ.setdefault("APP_TIMEZONE", "Asia/Aden")
 
-
-def _load_flask_app(script_path: Path, module_name: str):
-    parent = str(script_path.parent)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    spec = importlib.util.spec_from_file_location(module_name, str(script_path))
-    if not spec or not spec.loader:
-        return None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    if hasattr(mod, "create_app") and callable(mod.create_app):
-        return mod.create_app()
-    return getattr(mod, "app", None)
+_SATELLITE_BOOT = (
+    "import os, sys; "
+    "sdir, port = sys.argv[1], int(sys.argv[2]); "
+    "sys.path.insert(0, sdir); "
+    "import app as mod; "
+    "flask_app = mod.create_app() if hasattr(mod, 'create_app') and callable(mod.create_app) else mod.app; "
+    "from werkzeug.serving import make_server; "
+    "make_server('127.0.0.1', port, flask_app, threaded=True).serve_forever()"
+)
 
 
 def _find_service_entry(service_dir: Path):
@@ -40,34 +37,58 @@ def _find_service_entry(service_dir: Path):
     return None
 
 
+def _wait_tcp(port: int, timeout: float = 12.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                return True
+        except OSError:
+            time.sleep(0.25)
+    return False
+
+
+def _spawn_satellite(name: str, sdir: Path, port: int):
+    entry = _find_service_entry(sdir)
+    if not entry:
+        print(f"[INFO] Satellite {name} entry not found under {sdir}; skipping.", flush=True)
+        return None
+    env = os.environ.copy()
+    env["PORT"] = str(port)
+    env["DB_POOL_MIN"] = "1"
+    env["DB_POOL_MAX"] = "4"
+    env.setdefault("ERP_BASE_URL", "http://127.0.0.1:5000")
+    env.setdefault("ERP_API_URL", "http://127.0.0.1:5000")
+    proc = subprocess.Popen(
+        [sys.executable, "-u", "-c", _SATELLITE_BOOT, str(sdir), str(port)],
+        cwd=str(sdir),
+        env=env,
+    )
+    if _wait_tcp(port, timeout=15.0):
+        print(f"[READY] {name} isolated subprocess listening on http://127.0.0.1:{port}", flush=True)
+    else:
+        print(f"[WARN] {name} did not open port {port} within timeout (rc={proc.poll()})", flush=True)
+    return proc
+
+
 def main():
     os.environ["PORT"] = "5000"
     from app import create_app as create_erp_app
 
-    targets = [("erp-core", create_erp_app(), 5000)]
+    erp_srv = make_server("127.0.0.1", 5000, create_erp_app(), threaded=True)
+    erp_thread = threading.Thread(target=erp_srv.serve_forever, name="erp-core", daemon=True)
+    erp_thread.start()
+    print("[READY] erp-core listening on http://127.0.0.1:5000", flush=True)
+
     satellites = [
         ("measurement-studio", ROOT_DIR / "services" / "measurement-studio", 5001),
         ("marketing-growth", ROOT_DIR / "services" / "marketing-growth", 5002),
     ]
+    procs = []
     for name, sdir, port in satellites:
-        entry = _find_service_entry(sdir)
-        if not entry:
-            print(f"[INFO] Satellite {name} entry not found under {sdir}; skipping.", flush=True)
-            continue
-        try:
-            app_obj = _load_flask_app(entry, f"e2e_{name.replace('-', '_')}")
-            if app_obj is not None:
-                targets.append((name, app_obj, port))
-        except Exception as exc:
-            print(f"[WARN] Could not load satellite {name}: {exc}", flush=True)
-
-    servers = []
-    for name, app_obj, port in targets:
-        srv = make_server("127.0.0.1", port, app_obj, threaded=True)
-        t = threading.Thread(target=srv.serve_forever, name=name, daemon=True)
-        t.start()
-        servers.append((name, srv))
-        print(f"[READY] {name} listening on http://127.0.0.1:{port}", flush=True)
+        p = _spawn_satellite(name, sdir, port)
+        if p is not None:
+            procs.append((name, p))
 
     stop_event = threading.Event()
 
@@ -81,12 +102,21 @@ def main():
         while not stop_event.is_set():
             time.sleep(0.5)
     finally:
-        for name, srv in servers:
+        for name, proc in procs:
             try:
-                srv.shutdown()
+                proc.terminate()
+                proc.wait(timeout=5)
             except Exception:
-                pass
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
             print(f"[STOPPED] {name}", flush=True)
+        try:
+            erp_srv.shutdown()
+        except Exception:
+            pass
+        print("[STOPPED] erp-core", flush=True)
 
 
 if __name__ == "__main__":

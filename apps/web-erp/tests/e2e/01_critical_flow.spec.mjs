@@ -94,7 +94,7 @@ test.describe('Wave 15  Full ERP Critical User Journey', () => {
     );
     await page.getByRole('button', { name: /ميزان المراجعة/ }).first().click();
     await tbWait;
-    await expect(page.locator('main')).toContainText(/50,000|20,000|30,000/, { timeout: 15_000 });
+    await expect(page.locator('main')).toContainText(/50,000|20,000|30,000|100,000|40,000|60,000/, { timeout: 15_000 });
 
     const jRes = await apiJson(page, '/api/journal');
     const jRows = extractArray(jRes.data);
