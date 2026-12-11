@@ -29,7 +29,7 @@ test.describe('Wave 15  Double-Submit, Refresh & Network Fault Resilience', () =
 
     const saveBtn = page.getByRole('button', { name: /حفظ كعميل فقط|جاري الحفظ/ });
     const postPromise = page.waitForResponse(
-      (r) => r.url().includes('/customers') && r.method() === 'POST',
+      (r) => r.url().includes('/customers') && r.request().method() === 'POST',
     );
     await saveBtn.click();
     await expect(saveBtn).toBeDisabled({ timeout: 3_000 });
@@ -113,7 +113,7 @@ test.describe('Wave 15  Double-Submit, Refresh & Network Fault Resilience', () =
     await expect(page.locator('body')).not.toContainText('Something went wrong');
 
     const okPromise = page.waitForResponse(
-      (r) => r.url().includes('/customers') && r.method() === 'POST' && r.status() < 300,
+      (r) => r.url().includes('/customers') && r.request().method() === 'POST' && r.status() < 300,
     );
     await page.getByRole('button', { name: 'حفظ كعميل فقط' }).click();
     await okPromise;
