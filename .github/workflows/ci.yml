@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Optional comma-separated audit filter (e.g. PERF3 or P1,P2). Leave blank for full 37/37."
+        description: "Optional comma-separated audit filter (e.g. PERF3 or P1,P2). Leave blank for full 38/38."
         required: false
         default: ""
 
@@ -72,7 +72,7 @@ jobs:
         run: node --test tests/network_resilience_contract.test.mjs
 
   db-architecture-and-audit-suite:
-    name: Gate 3 (Domain Arch) + Gate 5 (37/37 Audit Suite)
+    name: Gate 3 (Domain Arch) + Gate 5 (38/38 Audit Suite)
     needs: static-and-frontend-gates
     runs-on: ubuntu-latest
     timeout-minutes: 45

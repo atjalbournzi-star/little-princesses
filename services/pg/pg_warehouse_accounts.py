@@ -112,10 +112,12 @@ def create_or_link_warehouse_account(cur, wh_id, wh_name, wh_code=None, user_id=
 
     new_code = get_next_warehouse_account_code(cur, p_id, p_code)
     code_suffix = new_code.replace(f"{p_code}.", "")
-    acc_id = f"ACC-{p_code}-{code_suffix}"
+    cur.execute("SELECT COALESCE(NULLIF(current_setting('app.current_tenant_id', true), ''), 'TENANT-01') AS tid;")
+    active_tid = (cur.fetchone() or {}).get('tid') or 'TENANT-01'
+    acc_id = f"ACC-{p_code}-{code_suffix}" if active_tid == 'TENANT-01' else f"{active_tid}-ACC-{p_code}-{code_suffix}"
     cur.execute("SELECT id FROM chart_of_accounts WHERE id = %s LIMIT 1;", (acc_id,))
     if cur.fetchone():
-        acc_id = generate_id("ACC")
+        acc_id = generate_id("ACC") if active_tid == 'TENANT-01' else f"{active_tid}-{generate_id('ACC')}"
 
     wh_label = wh_code or wh_id
     acc_notes = f"حساب مخزون فرعي مرتبط بالمستودع {wh_name} ({wh_label})"
