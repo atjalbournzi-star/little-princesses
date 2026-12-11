@@ -1,4 +1,4 @@
-name: Little Princesses ERP - 6-Gate CI
+name: Little Princesses ERP - 7-Gate CI
 
 on:
   push:
@@ -15,6 +15,11 @@ on:
         description: "Optional Gate 6 Playwright spec filter (e.g. 03_timezone). Leave blank for all 6 E2E specs."
         required: false
         default: ""
+      migration_gate_only:
+        description: "Set true to run ONLY Gate 7 (Wave 16 Migration & Rollback on PG15) fast (~2 min)."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -80,7 +85,7 @@ jobs:
   db-architecture-and-audit-suite:
     name: Gate 3 (Domain Arch) + Gate 5 (38/38 Audit Suite)
     needs: static-and-frontend-gates
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.e2e_spec == '' || inputs.only != '' }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.migration_gate_only && (inputs.e2e_spec == '' || inputs.only != '')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -139,7 +144,7 @@ jobs:
   playwright-e2e-gate:
     name: Gate 6 (Playwright Real-Browser E2E & RTL/TZ/Export)
     needs: [static-and-frontend-gates, db-architecture-and-audit-suite]
-    if: ${{ always() && needs.static-and-frontend-gates.result == 'success' && (needs.db-architecture-and-audit-suite.result == 'success' || needs.db-architecture-and-audit-suite.result == 'skipped') && (github.event_name != 'workflow_dispatch' || inputs.only == '' || inputs.e2e_spec != '') }}
+    if: ${{ always() && needs.static-and-frontend-gates.result == 'success' && (needs.db-architecture-and-audit-suite.result == 'success' || needs.db-architecture-and-audit-suite.result == 'skipped') && (github.event_name != 'workflow_dispatch' || (!inputs.migration_gate_only && (inputs.only == '' || inputs.e2e_spec != ''))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     concurrency:
@@ -242,3 +247,58 @@ jobs:
             /tmp/lp_backend.log
             /tmp/lp_frontend.log
           retention-days: 7
+
+  migration-rollback-gate:
+    name: Gate 7 (Migration, Upgrade & Rollback on Ephemeral PG15)
+    needs: static-and-frontend-gates
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.migration_gate_only || (inputs.only == '' && inputs.e2e_spec == '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: lp_wave16_ephemeral_pw
+          POSTGRES_DB: lp_erp_wave16
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PYTHONUTF8: "1"
+      CI: "true"
+      DB_MODE: "local"
+      DATABASE_URL: ""
+      LOCAL_DATABASE_URL: "postgresql://postgres:lp_wave16_ephemeral_pw@127.0.0.1:5432/lp_erp_wave16"
+      DB_POOL_MIN: "1"
+      DB_POOL_MAX: "6"
+      DEFAULT_TENANT_ID: "TENANT-01"
+      APP_TIMEZONE: "Asia/Aden"
+      SECRET_KEY: "wave16-ephemeral-local-only-secret-key-2026"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements.txt
+            services/marketing-growth/requirements.txt
+            services/measurement-studio/requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r services/marketing-growth/requirements.txt
+          pip install -r services/measurement-studio/requirements.txt
+
+      - name: Gate 7 - Ephemeral PG15 Migration, Reconciliation, RLS, Rollback & Re-Upgrade
+        run: python -u tests/migration_gate/run_migration_rollback_gate.py
