@@ -1,0 +1,129 @@
+name: Little Princesses ERP - 5-Gate CI
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**", "perf/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Optional comma-separated audit filter (e.g. PERF3 or P1,P2). Leave blank for full 35/35."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  static-and-frontend-gates:
+    name: Gates 1, 2, 4 + Web-ERP Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements.txt
+            services/marketing-growth/requirements.txt
+            services/measurement-studio/requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r services/marketing-growth/requirements.txt
+          pip install -r services/measurement-studio/requirements.txt
+
+      - name: Gate 1 - Duplication & SSOT Audit (DRY)
+        env:
+          PYTHONUTF8: "1"
+        run: python -u scripts/audit_duplication_core.py
+
+      - name: Gate 2 - Governance & Layer Boundaries
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
+        run: ./scripts/audit_governance.ps1
+
+      - name: Gate 4 - Standards & <=220 Line Guard
+        shell: pwsh
+        run: ./scripts/audit_standards.ps1
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build Web-ERP Frontend (Vite SPA)
+        working-directory: apps/web-erp
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+          npm run build
+
+  db-architecture-and-audit-suite:
+    name: Gate 3 (Domain Arch) + Gate 5 (35/35 Audit Suite)
+    needs: static-and-frontend-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: lp-erp-supabase-audit-lock
+      cancel-in-progress: false
+    env:
+      PYTHONUTF8: "1"
+      DB_MODE: "cloud"
+      DB_POOL_MIN: "1"
+      DB_POOL_MAX: "10"
+      DEFAULT_TENANT_ID: "TENANT-01"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required GitHub Secrets
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Missing GitHub Secret DATABASE_URL. Add it in Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          if [ -z "$SECRET_KEY" ]; then
+            echo "::error::Missing GitHub Secret SECRET_KEY. Add it in Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements.txt
+            services/marketing-growth/requirements.txt
+            services/measurement-studio/requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r services/marketing-growth/requirements.txt
+          pip install -r services/measurement-studio/requirements.txt
+
+      - name: Gate 3 - Domain Architecture & Zero-Float Contract
+        run: python -u tests/test_domain_architecture.py
+
+      - name: Gate 5 - Permanent DBA, CPA, AppSec & Perf Audit Suite
+        env:
+          AUDIT_ONLY: ${{ inputs.only }}
+        run: |
+          if [ -n "$AUDIT_ONLY" ]; then
+            python -u tests/audit/run_audit_suite.py --only "$AUDIT_ONLY"
+          else
+            python -u tests/audit/run_audit_suite.py
+          fi

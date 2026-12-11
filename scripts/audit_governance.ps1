@@ -12,7 +12,8 @@ $env:PYTHONUTF8 = "1"
 $repoRoot = Split-Path -Path $PSScriptRoot -Parent
 Push-Location $repoRoot
 try {
-    $argsList = @("scripts\governance_checker.py")
+    $checkerPath = Join-Path "scripts" "governance_checker.py"
+    $argsList = @($checkerPath)
     if ($InitBaseline) { $argsList += "--init-baseline" }
     & python @argsList
     exit $LASTEXITCODE
