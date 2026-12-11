@@ -229,7 +229,7 @@ def seed_legacy_baseline(cur) -> dict:
         "prefix": "ORD-", "current_number": 42, "padding": 6, "description": "Orders Seq",
     })
     _insert_compat(cur, "campaigns", {
-        "id": "CMP-LEG-01", "campaign_name": "حملة كولكشن الشتاء ", "platform": "Instagram",
+        "id": "CMP-LEG-01", "campaign_id": "CMP-LEG-01", "campaign_name": "حملة كولكشن الشتاء ", "platform": "Instagram",
         "status": "Active", "budget": Decimal("25000.0000"),
         "notes": json.dumps(TRICKY_JSONB, ensure_ascii=False),
     })
