@@ -94,7 +94,8 @@ def sync_measurements_to_erp_core(
         with urllib.request.urlopen(req, timeout=10) as resp:
             return json.loads(resp.read().decode('utf-8'))
     except urllib.error.HTTPError as e:
-        err_body = e.read().decode('utf-8', errors='ignore')
-        return {'success': False, 'status_code': e.code, 'error': err_body}
-    except Exception as e:
-        return {'success': False, 'error': str(e)}
+        return {'success': False, 'status_code': e.code, 'error': 'تعذر إتمام مزامنة المقاسات مع erp-core'}
+    except TimeoutError:
+        return {'success': False, 'status_code': 504, 'error': 'انتهت مهلة الاتصال بخدمة erp-core أثناء مزامنة المقاسات'}
+    except Exception:
+        return {'success': False, 'status_code': 503, 'error': 'تعذر الاتصال بخدمة erp-core لمزامنة المقاسات'}

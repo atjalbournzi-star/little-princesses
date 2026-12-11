@@ -17,6 +17,13 @@ from error_utils import studio_error_response
 studio_bp = Blueprint('studio_bp', __name__)
 
 
+def _json_object_or_400():
+    raw = request.get_json(silent=True)
+    if raw is None or not isinstance(raw, dict):
+        return None, (jsonify({'success': False, 'error': 'حمولة الطلب يجب أن تكون كائن JSON صالح'}), 400)
+    return raw, None
+
+
 @studio_bp.route('/api/v1/studio/health', methods=['GET'])
 @studio_bp.route('/health', methods=['GET'])
 def studio_health():
@@ -49,7 +56,9 @@ def serve_studio_media(storage_key):
 @require_studio_roles(*STUDIO_ALLOWED_ROLES)
 def save_session():
     try:
-        payload = request.get_json(silent=True) or {}
+        payload, err = _json_object_or_400()
+        if err:
+            return err
         actor = (getattr(g, 'user', None) or {}).get('username') or ''
         res = save_studio_session(payload, actor_name=actor)
         return jsonify({
@@ -106,7 +115,9 @@ def get_by_query():
 @require_studio_roles(*STUDIO_APPROVE_ROLES)
 def approve_session():
     try:
-        payload = request.get_json(silent=True) or {}
+        payload, err = _json_object_or_400()
+        if err:
+            return err
         data = payload.get('data') if isinstance(payload.get('data'), dict) else payload
         target = str(data.get('id') or data.get('order_id') or data.get('orderId') or '').strip()
         next_status = str(data.get('status') or 'approved').strip()
@@ -147,7 +158,9 @@ def approve_session():
 @require_studio_roles(*STUDIO_ALLOWED_ROLES)
 def detect_a4():
     try:
-        payload = request.get_json(silent=True) or {}
+        payload, err = _json_object_or_400()
+        if err:
+            return err
         img_b64 = payload.get('image') or payload.get('image_base64') or ''
         if ',' in img_b64:
             img_b64 = img_b64.split(',', 1)[1]

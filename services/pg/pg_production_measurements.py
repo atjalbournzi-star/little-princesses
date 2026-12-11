@@ -2,6 +2,7 @@
 # Atomic Production Order Measurements Sync Repository & Canonical Studio Spec Contract
 
 from contextlib import nullcontext
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 from .db_pool import get_db_cursor
 from .pg_audit import log_audit_event
@@ -17,11 +18,15 @@ _CANONICAL_ALIASES = {
 }
 
 
-def _to_pos_float(val):
+def _to_pos_decimal(val):
+    if val is None or isinstance(val, bool):
+        return None
     try:
-        num = float(val)
-        return round(num, 2) if num > 0 else None
-    except Exception:
+        d = Decimal(str(val).strip())
+        if not d.is_finite() or d <= 0:
+            return None
+        return d.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError):
         return None
 
 
@@ -35,16 +40,18 @@ def _normalize_unit_label(raw_unit) -> str:
 def _extract_line_value(line: dict, unit_label: str):
     if unit_label == 'إنش':
         for key in ('finalInch', 'valueInch', 'inch', 'value'):
-            val = _to_pos_float(line.get(key))
+            val = _to_pos_decimal(line.get(key))
             if val is not None:
-                return val
+                return str(val)
     for key in ('finalCm', 'garmentCm', 'rawCm', 'valueCm', 'value'):
-        val = _to_pos_float(line.get(key))
+        val = _to_pos_decimal(line.get(key))
         if val is not None:
-            return round(val / 2.54, 2) if (unit_label == 'إنش' and key != 'value') else val
-    mm = _to_pos_float(line.get('finalMm') or line.get('garmentMm') or line.get('rawMm'))
+            conv = (val / Decimal('2.54')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) if (unit_label == 'إنش' and key != 'value') else val
+            return str(conv)
+    mm = _to_pos_decimal(line.get('finalMm') or line.get('garmentMm') or line.get('rawMm'))
     if mm is not None:
-        return round(mm / 25.4, 2) if unit_label == 'إنش' else round(mm / 10.0, 2)
+        div = Decimal('25.4') if unit_label == 'إنش' else Decimal('10')
+        return str((mm / div).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
     return None
 
 
@@ -90,9 +97,9 @@ def build_canonical_studio_spec(measurements_data, session_id: str = '', preferr
     }
     for canon, aliases in _CANONICAL_ALIASES.items():
         for alias in aliases:
-            val = _to_pos_float(base_dict.get(alias))
+            val = _to_pos_decimal(base_dict.get(alias))
             if val is not None:
-                spec[canon] = val
+                spec[canon] = str(val)
                 break
 
     for item in lines:

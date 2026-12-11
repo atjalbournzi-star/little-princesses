@@ -2,13 +2,25 @@
 # Isolated Attribution Sync & Order Fact Ledger (marketing.* ONLY)
 # Architectural Standards: Strictly <= 220 lines per file
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hashlib
 import json
 from db import get_marketing_cursor
 from repository import _to_decimal
 
 from decimal_utils import DEC_4, DEC_2, quantize_4 as _q4
+
+
+def _parse_strict_decimal(val) -> Decimal:
+    if isinstance(val, bool):
+        raise ValueError('Invalid monetary amount: boolean not allowed')
+    try:
+        d = Decimal(str(val).strip())
+    except (InvalidOperation, ValueError):
+        raise ValueError('Invalid monetary amount: must be a valid decimal')
+    if not d.is_finite() or d < 0:
+        raise ValueError('Invalid monetary amount: must be finite and non-negative')
+    return d.quantize(DEC_4, rounding=ROUND_HALF_UP)
 
 
 def sync_attribution_event(payload: dict, idempotency_key: str) -> dict:
@@ -20,8 +32,12 @@ def sync_attribution_event(payload: dict, idempotency_key: str) -> dict:
     cust_id = str(payload.get('customer_id') or '').strip() or None
     event_status = str(payload.get('event_type') or 'order_created').strip()
     curr = str(payload.get('currency') or 'YER').strip()
-    raw_rev = payload.get('attributed_revenue') if payload.get('attributed_revenue') is not None else payload.get('base_amount') or payload.get('total_amount') or '0'
-    amount = _q4(raw_rev)
+    raw_rev = payload.get('attributed_revenue') if payload.get('attributed_revenue') is not None else (
+        payload.get('base_amount') if payload.get('base_amount') is not None else (
+            payload.get('total_amount') if payload.get('total_amount') is not None else '0'
+        )
+    )
+    amount = _parse_strict_decimal(raw_rev)
     if not camp_ref or not order_id:
         raise ValueError('campaign_id and order_id are required')
 

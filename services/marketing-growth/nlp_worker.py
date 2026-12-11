@@ -8,6 +8,7 @@ import logging
 import queue
 import threading
 import time
+import uuid
 from db import get_marketing_cursor
 
 logger = logging.getLogger('marketing_nlp_worker')
@@ -15,6 +16,7 @@ logger = logging.getLogger('marketing_nlp_worker')
 _EVENT_QUEUE = queue.Queue(maxsize=1000)
 _WORKER_THREAD = None
 _WORKER_LOCK = threading.RLock()
+MAX_RETRIES = 3
 
 
 def analyze_arabic_nlp_text(text: str) -> dict:
@@ -107,14 +109,17 @@ def extract_webhook_message(payload: dict) -> dict:
 
 def process_webhook_event(event_id: str, platform: str, payload: dict, tenant_id: str = None):
     """Ingests a queued webhook into marketing.conversations/messages/ai_comment_nlp."""
-    extracted = extract_webhook_message(payload or {})
-    text, phone = extracted['text'], extracted['phone']
-    cust_name, cust_id = extracted['customer_name'], extracted['customer_id']
-    plat_msg_id = extracted['platform_message_id']
     now_ms = int(time.time() * 1000)
-
     try:
+        extracted = extract_webhook_message(payload or {})
+        text, phone = extracted['text'], extracted['phone']
+        cust_name, cust_id = extracted['customer_name'], extracted['customer_id']
+        plat_msg_id = extracted['platform_message_id']
         with get_marketing_cursor(commit=True, tenant_id=tenant_id) as cur:
+            cur.execute("SELECT status, COALESCE(retry_count, 0) AS rc FROM marketing.raw_platform_events WHERE event_id = %s;", (event_id,))
+            ev_st = cur.fetchone()
+            if ev_st and (ev_st.get('status') == 'dead_letter' or int(ev_st.get('rc') or 0) >= MAX_RETRIES):
+                return
             if text:
                 conv_id = f"CONV-{phone or now_ms}"
                 cur.execute("""
@@ -128,7 +133,7 @@ def process_webhook_event(event_id: str, platform: str, payload: dict, tenant_id
                         customer_name_snapshot = COALESCE(EXCLUDED.customer_name_snapshot, marketing.conversations.customer_name_snapshot);
                 """, (conv_id, platform, cust_id, cust_name, phone or None))
 
-                msg_id = f"MSG-{now_ms}"
+                msg_id = f"MSG-{now_ms}-{uuid.uuid4().hex[:8]}"
                 cur.execute("""
                     INSERT INTO marketing.messages (
                         message_id, conversation_id, platform_message_id, sender_type, text, timestamp, raw_data
@@ -165,8 +170,9 @@ def process_webhook_event(event_id: str, platform: str, payload: dict, tenant_id
         try:
             with get_marketing_cursor(commit=True, tenant_id=tenant_id) as cur:
                 cur.execute(
-                    "UPDATE marketing.raw_platform_events SET status = 'failed', error = %s, retry_count = retry_count + 1 WHERE event_id = %s;",
-                    (str(exc)[:500], event_id),
+                    "UPDATE marketing.raw_platform_events SET status = CASE WHEN COALESCE(retry_count, 0) + 1 >= %s THEN 'dead_letter' ELSE 'failed' END, "
+                    "error = %s, retry_count = COALESCE(retry_count, 0) + 1 WHERE event_id = %s;",
+                    (MAX_RETRIES, str(exc)[:500], event_id),
                 )
         except Exception:
             pass

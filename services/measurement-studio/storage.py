@@ -6,6 +6,7 @@ import base64
 import hashlib
 import os
 import re
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,6 +22,13 @@ _STUDIO_MIME_SPECS = {
     'image/webp': ('webp', (b'RIFF',)),
 }
 MAX_STUDIO_IMAGE_BYTES = 10 * 1024 * 1024
+_STUDIO_STORAGE_ERR = 'تعذر رفع صورة القياس إلى خدمة التخزين السحابي لم يتم حفظ جلسة ناقصة  يرجى إعادة المحاولة'
+
+
+class StudioStorageError(RuntimeError):
+    def __init__(self, message: str = _STUDIO_STORAGE_ERR, status_code: int = 503):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 def get_studio_media_dir() -> str:
@@ -89,10 +97,36 @@ def _upload_supabase(key: str, raw: bytes, mime: str) -> str:
         f"{base_url}/storage/v1/object/{bucket}/{key}", data=raw, method='POST',
         headers={'Authorization': f'Bearer {api_key}', 'apikey': api_key, 'Content-Type': mime, 'x-upsert': 'true'},
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        if resp.status not in (200, 201):
-            raise RuntimeError(f'Supabase upload failed: HTTP {resp.status}')
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201):
+                raise StudioStorageError(_STUDIO_STORAGE_ERR, 502)
+    except StudioStorageError:
+        raise
+    except urllib.error.HTTPError as exc:
+        raise StudioStorageError(_STUDIO_STORAGE_ERR, 503 if exc.code in (429, 503, 504) else 502) from exc
+    except Exception as exc:
+        raise StudioStorageError(_STUDIO_STORAGE_ERR, 503) from exc
     return f"{base_url}/storage/v1/object/public/{bucket}/{key}"
+
+
+def _upload_s3(key: str, raw: bytes, mime: str) -> str:
+    import boto3
+    bucket = os.environ.get('S3_BUCKET') or os.environ.get('STORAGE_BUCKET') or ''
+    public_base = (os.environ.get('S3_PUBLIC_BASE_URL') or '').rstrip('/')
+    if not bucket:
+        raise StudioStorageError(_STUDIO_STORAGE_ERR, 503)
+    try:
+        client = boto3.client(
+            's3', endpoint_url=os.environ.get('S3_ENDPOINT') or None,
+            aws_access_key_id=os.environ.get('S3_ACCESS_KEY_ID'),
+            aws_secret_access_key=os.environ.get('S3_SECRET_ACCESS_KEY'),
+            region_name=os.environ.get('S3_REGION') or 'auto',
+        )
+        client.put_object(Bucket=bucket, Key=key, Body=raw, ContentType=mime)
+    except Exception as exc:
+        raise StudioStorageError(_STUDIO_STORAGE_ERR, 503) from exc
+    return f"{public_base}/{key}" if public_base else f"s3://{bucket}/{key}"
 
 
 def store_studio_image(image_value: str, entity_id: str, tenant_id=None) -> dict:
@@ -108,11 +142,14 @@ def store_studio_image(image_value: str, entity_id: str, tenant_id=None) -> dict
 
     explicit = (os.environ.get('STORAGE_PROVIDER') or '').strip().lower()
     use_supa = explicit == 'supabase' or (
-        explicit != 'local' and bool(os.environ.get('SUPABASE_URL'))
+        explicit not in ('local', 's3') and bool(os.environ.get('SUPABASE_URL'))
         and bool(os.environ.get('SUPABASE_SERVICE_ROLE_KEY') or os.environ.get('SUPABASE_KEY'))
     )
+    use_s3 = explicit == 's3' or (explicit not in ('local', 'supabase') and bool(os.environ.get('S3_BUCKET')) and bool(os.environ.get('S3_ACCESS_KEY_ID')))
     if use_supa:
         url = _upload_supabase(key, raw, mime)
+    elif use_s3:
+        url = _upload_s3(key, raw, mime)
     else:
         dest = Path(resolve_safe_studio_path(key, expected_tenant_id=tid))
         dest.parent.mkdir(parents=True, exist_ok=True)

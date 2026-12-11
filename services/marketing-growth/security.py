@@ -54,21 +54,29 @@ def _parse_jwks_keys(jwks_doc: dict) -> dict:
 def _fetch_jwks(force: bool = False) -> dict:
     now = time.monotonic()
     with _JWKS_LOCK:
-        if not force and _JWKS_CACHE['keys'] and (now - _JWKS_CACHE['fetched_at'] < _JWKS_TTL_SECONDS):
-            return _JWKS_CACHE['keys']
+        cached = dict(_JWKS_CACHE['keys']) if _JWKS_CACHE['keys'] else {}
+        if not force and cached and (now - _JWKS_CACHE['fetched_at'] < _JWKS_TTL_SECONDS):
+            return cached
 
     static_pem = (os.environ.get('JWKS_PUBLIC_KEY_PEM') or '').strip()
     if static_pem:
         return {'_static': static_pem.replace('\\n', '\n')}
 
-    req = urllib.request.Request(get_jwks_url(), headers={'Accept': 'application/json'})
-    with urllib.request.urlopen(req, timeout=5) as resp:
-        doc = json.loads(resp.read().decode('utf-8'))
-    parsed = _parse_jwks_keys(doc)
-    with _JWKS_LOCK:
-        _JWKS_CACHE['keys'] = parsed
-        _JWKS_CACHE['fetched_at'] = time.monotonic()
-    return parsed
+    try:
+        req = urllib.request.Request(get_jwks_url(), headers={'Accept': 'application/json'})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            doc = json.loads(resp.read().decode('utf-8'))
+        parsed = _parse_jwks_keys(doc)
+        if parsed:
+            with _JWKS_LOCK:
+                _JWKS_CACHE['keys'] = parsed
+                _JWKS_CACHE['fetched_at'] = time.monotonic()
+            return parsed
+    except Exception:
+        if cached:
+            return cached
+        raise
+    return cached
 
 
 def _decode_rs256_token(token: str, expected_audience: str, jwks_override: dict = None):
