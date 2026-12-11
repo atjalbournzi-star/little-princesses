@@ -6,6 +6,7 @@ import { ThermalReceiptTemplate } from './print/ThermalReceiptTemplate.jsx';
 import { POS } from '../features/orders/components/POS.jsx';
 import { escapeHtml } from '../services/api/apiCore.js';
 import { BrandService } from '../services/brandService.js';
+import { getLocalTodayIso } from '../config/constants.js';
 /**
  * ============================================================================
  * PrintModal.jsx — Multi-Template Print & Export Orchestrator
@@ -38,7 +39,7 @@ export function PrintModal({ order, customer, measurements, product, products, i
   const paid = parseFloat(order.paid_amount !== undefined ? order.paid_amount : (order.paid || 0));
   const remaining = Math.max(0, total - paid);
   const cur = order.currency || 'YER ﷼';
-  const orderDate = order.order_date ? order.order_date.split('T')[0] : new Date().toISOString().split('T')[0];
+  const orderDate = order.order_date ? order.order_date.split('T')[0] : getLocalTodayIso();
   const deliveryDate = order.delivery_date ? order.delivery_date.split('T')[0] : 'يحدد لاحقاً';
   const phone = customer?.phone || customer?.customer_phone || customer?.['رقم الهاتف'] || order.customer_phone || order.phone || '—';
   const initialChildName = order.child_name || customer?.measurements?.[0]?.child_name || 'الأميرة';

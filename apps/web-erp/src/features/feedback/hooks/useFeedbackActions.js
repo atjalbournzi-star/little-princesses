@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { qualityAPI } from '../../../services/api/atelierApi.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 // src/features/feedback/hooks/useFeedbackActions.js
 // دوال حفظ وتسجيل التقييمات، الفحوصات، العيوب، والشكاوى
@@ -15,7 +16,7 @@ export function useFeedbackActions({
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const ensureOk = (res, msg) => { if (res && res.success === false) throw new Error(res.error || res.message || msg); return res?.data || null; };
-  const TODAY_STR_ISO = new Date().toISOString().split('T')[0];
+  const TODAY_STR_ISO = getLocalTodayIso();
 
   const [masterEvalForm, setMasterEvalForm] = useState({
     evaluation_type: 'Customer', entity_type: 'Product', entity_id: '', entity_name: '',

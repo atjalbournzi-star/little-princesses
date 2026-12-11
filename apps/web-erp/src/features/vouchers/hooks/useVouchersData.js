@@ -1,6 +1,7 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 export function useVouchersData({ vouchers = [], setVouchers, accounts = [], setAccounts, currency }) {
   const activeCurrencyDef = CurrencyService.getActiveCurrencyDef(currency);
@@ -49,7 +50,7 @@ export function useVouchersData({ vouchers = [], setVouchers, accounts = [], set
     const curr = CurrencyService.normalizeCode(v.currency || currencyDisplay);
     const exRate = parseFloat(v.exchange_rate) || (CurrencyService ? CurrencyService.getRate(curr) : 1.0);
     const baseAmt = parseFloat(v.base_amount) || (amt * exRate);
-    const dateStr = String(v.date || v.date_created || '').split('T')[0] || new Date().toISOString().slice(0, 10);
+    const dateStr = String(v.date || v.date_created || '').split('T')[0] || getLocalTodayIso();
 
     return {
       id: v.id || no, v_no: no, v_type: vType, isReceipt, isPayment,

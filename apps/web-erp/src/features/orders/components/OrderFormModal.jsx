@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { OrderTailoringAxesBar } from '../../../components/tailoring/OrderTailoringAxesBar.jsx';
 import { OrderFormFinancials, DEPOSIT_METHODS } from './OrderFormFinancials.jsx';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { OrderPricing as _ext_OrderPricing } from '../hooks/useOrderPricing.js';
 import { getCustomerName } from '../utils/orderUtils.js';
 import { marketingAPI } from '../../../services/api/marketingApi.js';
@@ -11,7 +11,7 @@ export function OrderFormModal({
   onSaveInvoice, onOpenQuote,
 }) {
   const getCustName = getCustomerName || ((c) => c?.name || '');
-  const todayStr = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalTodayIso();
   const OrderPricing = _ext_OrderPricing || {};
   const [customerName, setCustomerName] = useState(''), [childName, setChildName] = useState(''), [productName, setProductName] = useState(''), [selectedColor, setSelectedColor] = useState('');
   const [qty, setQty] = useState('1'), [deliveryFee, setDeliveryFee] = useState(''), [deliveryPaymentMode, setDeliveryPaymentMode] = useState('DIRECT_TO_COURIER');

@@ -1,4 +1,4 @@
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 
 /**
@@ -45,7 +45,7 @@ function prepareExpensePayloads(formData, accounts = []) {
   const creditAccLabel = sourceAccObj ? `${sourceAccObj.code || sourceAccObj.account_code} - ${sourceAccObj.name || sourceAccObj.account_name}` : rawSourceStr;
 
   const expNo = `EXP-${Date.now().toString().slice(-6)}`;
-  const dateStr = formData.date || (typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10));
+  const dateStr = formData.date || getLocalTodayIso();
   const costCenter = formData.cost_center || 'مشغل التفصيل والخياطة';
   const beneficiary = formData.beneficiary || formData.recipient || '';
   const refNo = formData.reference_no || formData.invoice_no || '';
@@ -105,7 +105,7 @@ function buildVoucherAndJournalFromExistingExpense(item, accounts = []) {
   const creditLabel = srcAcc ? `${srcAcc.code || srcAcc.account_code || srcAcc.id} - ${srcAcc.name || srcAcc.account_name}` : rawSrcStr;
 
   const expNo = item.expense_no || item.id || `EXP-${Date.now().toString().slice(-6)}`;
-  const dateStr = item.date || item.expense_date || new Date().toISOString().slice(0, 10);
+  const dateStr = item.date || item.expense_date || getLocalTodayIso();
   const costCenter = item.cost_center || 'مشغل التفصيل والخياطة';
   const party = item.beneficiary || item.recipient || debitLabel;
 

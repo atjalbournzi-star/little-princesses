@@ -1,5 +1,5 @@
 import React from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 const FACTORY_STAGES = [
   'القص والتحضير ✂️',
@@ -34,7 +34,7 @@ const addDays = (dateStr, days) => {
 };
 
 const autoDistributeMilestones = (startDateStr, dueDateStr) => {
-  const todayIso = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : (TODAY_STR_ISO || new Date().toISOString().slice(0, 10));
+  const todayIso = getLocalTodayIso();
   const startIso = startDateStr || todayIso, start = new Date(startIso);
   let endIso = dueDateStr || startIso;
   const end = new Date(endIso);

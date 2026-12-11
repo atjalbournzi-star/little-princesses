@@ -1,6 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 
 // src/features/orders/hooks/useOrdersData.js
@@ -57,7 +57,7 @@ export function useOrdersData({ orders = [], setOrders, currency }) {
 
   const stats = useMemo(() => {
     const list = Array.isArray(orders) ? orders : [];
-    const todayStr = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10);
+    const todayStr = getLocalTodayIso();
 
     let totalSales = 0;
     let totalPaid = 0;

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { UnifiedCustomerModalLayout } from './UnifiedCustomerModalLayout.jsx';
 import { LatinDateInput } from './LatinDateInput.jsx';
 import { validateCustomerStep1, normalizeIsoDate } from '../utils/customerValidation.js';
@@ -9,7 +9,7 @@ export function CustomerModal({
   isOpen, onClose, embedded = false, portalMeta = {}, customer, customers = [], onSave, onDeleteCustomer,
   isSaving = false, showToast, currentStep = 1, onSwitchStep
 }) {
-  const todayStr = normalizeIsoDate(typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10));
+  const todayStr = normalizeIsoDategetLocalTodayIso();
   const platformOptions = Array.isArray(portalMeta?.platforms) ? portalMeta.platforms : [];
   const categoryOptions = Array.isArray(portalMeta?.categories) ? portalMeta.categories : [];
   const defaultPlatform = platformOptions[0] || '', defaultCategory = categoryOptions[0] || '';

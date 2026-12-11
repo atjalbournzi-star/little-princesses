@@ -1,5 +1,5 @@
 import React from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 // src/features/reports/components/ReportsPrintHeader.jsx
 
@@ -20,7 +20,7 @@ export function ReportsPrintHeader({ brandProfile, getTabTitle, dateRange, repor
           </div>
         </div>
         <div className="text-left text-xs text-[#444444] space-y-1">
-          <p><strong>تاريخ الاستخراج:</strong> {(typeof window !== 'undefined' && TODAY_STR_ISO) || new Date().toISOString().split('T')[0]}</p>
+          <p><strong>تاريخ الاستخراج:</strong> {getLocalTodayIso()}</p>
           <p><strong>نطاق الفترة:</strong> من {dateRange?.start || 'البداية'} إلى {dateRange?.end || 'اليوم'}</p>
           <p><strong>العملة المعتمدة:</strong> {reportCurrency}</p>
           {brandProfile?.commercialRegister && (

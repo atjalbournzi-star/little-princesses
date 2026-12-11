@@ -1,4 +1,5 @@
 import React from 'react';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 export function DashboardHeader({ timeHorizon = 'all', setTimeHorizon = () => {}, watchdogData = null, urgentOrders = [] }) {
   const horizons = [
@@ -8,7 +9,7 @@ export function DashboardHeader({ timeHorizon = 'all', setTimeHorizon = () => {}
     { id: 'all', label: 'الكل' },
   ];
   const criticalCount = watchdogData?.urgent_count ?? (watchdogData?.criticalIssues?.length ?? urgentOrders.length ?? 0);
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalTodayIso();
   const todayDeliveries = watchdogData?.fittings_today_count ?? urgentOrders.filter((o) => o.delivery_date && String(o.delivery_date).split('T')[0] === todayStr).length;
   const hasAlert = criticalCount > 0 || todayDeliveries > 0;
 

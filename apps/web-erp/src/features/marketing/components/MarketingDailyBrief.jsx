@@ -1,5 +1,5 @@
 import React from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 // src/features/marketing/components/MarketingDailyBrief.jsx
 // ====================================================================
@@ -9,7 +9,7 @@ import { TODAY_STR_ISO } from '../../../config/constants.js';
 export function MarketingDailyBrief({ dailyBriefData }) {
   const brief = dailyBriefData?.brief || {};
   const trends = dailyBriefData?.trends || {};
-  const todayStr = typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalTodayIso();
 
   return (
     <div className="space-y-1.5 animate-fadeIn select-none">

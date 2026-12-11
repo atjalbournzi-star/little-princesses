@@ -39,5 +39,6 @@ scratch/
 # OS Artifacts
 .DS_Store
 Thumbs.db
-
-
+apps/web-erp/playwright-report/
+apps/web-erp/test-results/
+apps/web-erp/tests/e2e/.e2e_ctx.json

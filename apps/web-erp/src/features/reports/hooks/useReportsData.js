@@ -3,7 +3,7 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import {
   cleanCode, cleanCurrencyName, getAccountCategory, isInDateRange as checkDateRange,
   toReportAmount as toRepAmt, fmtMoney as fmtMon, computeLiveAccounts,
@@ -15,7 +15,7 @@ export function useReportsData({ orders = [], expenses = [], vouchers = [], jour
   const [activeTab, setActiveTab] = useState('financial');
   const [financialSubTab, setFinancialSubTab] = useState('pnl');
   const [periodPreset, setPeriodPreset] = useState('this_month');
-  const [dateRange, setDateRange] = useState({ start: '', end: TODAY_STR_ISO || new Date().toISOString().split('T')[0] });
+  const [dateRange, setDateRange] = useState({ start: '', end: getLocalTodayIso() });
   const [reportCurrency, setReportCurrencyRaw] = useState(() => cleanCurrencyName(currency));
   const setReportCurrency = useCallback((val) => setReportCurrencyRaw(cleanCurrencyName(val)), []);
   const [selectedLedgerAcc, setSelectedLedgerAcc] = useState('');

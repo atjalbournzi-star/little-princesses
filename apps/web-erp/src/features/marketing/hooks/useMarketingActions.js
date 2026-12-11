@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { marketingAPI } from '../../../services/api/marketingApi.js';
 import { toNum } from '../utils/marketingFormatters.js';
 
@@ -20,9 +20,7 @@ export function useMarketingActions({
   const [budget, setBudget] = useState('');
   const [actualSpend, setActualSpend] = useState('');
   const [status, setStatus] = useState('نشط');
-  const [startDate, setStartDate] = useState(
-    typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10)
-  );
+  const [startDate, setStartDate] = useStategetLocalTodayIso();
   const [weightsMap, setWeightsMap] = useState(DEFAULT_WEIGHTS);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState([

@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { fixedAssetsAPI } from '../../../services/api/fixedAssetsApi.js';
 import AppModal from '../../../components/ui/AppModal.jsx';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 const inputCls = 'w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs font-medium text-slate-900 dark:text-white outline-none focus:border-pink-500';
 const labelCls = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1';
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => getLocalTodayIso();
 
 export function FixedAssetModals({
   modalMode, selectedAsset, accounts = [], onClose, onCompleted, showToast

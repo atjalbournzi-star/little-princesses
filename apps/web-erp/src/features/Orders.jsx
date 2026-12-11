@@ -1,7 +1,7 @@
 import { apiFetch } from '../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { PrintModal } from '../components/PrintModal.jsx';
-import { TODAY_STR_ISO } from '../config/constants.js';
+import { getLocalTodayIso } from '../config/constants.js';
 import { POSHeader } from './orders/components/POSHeader.jsx';
 import {
   OrdersHeader as HeaderComp, OrdersFilterBar as FilterBarComp, OrdersTable as TableComp,
@@ -119,7 +119,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
         cash_account_id: posParams.cashAccountId || undefined, bank_account_id: posParams.bankAccountId || undefined,
         total_amount: posParams.posNetTotal, total: posParams.posNetTotal, paid_amount: actualPaid, paid: actualPaid,
         remaining: Math.max(0, posParams.posNetTotal - actualPaid), payment_method: posParams.posPaymentMethod, currency: ordCurr, exchange_rate: ordRate,
-        order_type: 'pos', is_pos: true, order_date: TODAY_STR_ISO, delivery_date: TODAY_STR_ISO, status: 'جاهز للتسليم 🛍️', production_status: 'جاهز للتسليم 🛍️',
+        order_type: 'pos', is_pos: true, order_date: getLocalTodayIso(), delivery_date: getLocalTodayIso(), status: 'جاهز للتسليم 🛍️', production_status: 'جاهز للتسليم 🛍️',
         items: posParams.cart.map(i => ({
           product_id: i.product_id, variant_id: i.variant_id || null,
           product_name: i.product_name, age_size: i.age_size || '', color_name: i.color_name || '',

@@ -2,6 +2,7 @@ import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState } from 'react';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 import { inventoryAPI } from '../../../services/api/inventoryApi.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 // src/features/inventory/hooks/useInventoryActions.js
 // خطاف عمليات المخزون: الإضافة، تسويات الجرد، المناقلات، والحوكمة
 export function useInventoryActions({ inventory = [], setInventory, showToast, refreshInventory, fetchTransactions, currency }) {
@@ -11,16 +12,14 @@ export function useInventoryActions({ inventory = [], setInventory, showToast, r
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [formData, setFormData] = useState(() => u.getInitialInventoryForm ? u.getInitialInventoryForm(currency) : {
     item_name: '', category: 'أقمشة', qty: '', cost: '', total_value: '',
-    currency: currency?.code || 'YER', supply_date: new Date().toISOString().split('T')[0], location: '', warehouse_id: '', reorder_level: 5
+    currency: currency?.code || 'YER', supply_date: getLocalTodayIso(), location: '', warehouse_id: '', reorder_level: 5
   });
-
   const [adjustingItem, setAdjustingItem] = useState(null);
   const [adjustType, setAdjustType] = useState('wastage');
   const [adjustWarehouseId, setAdjustWarehouseId] = useState('');
   const [adjustQty, setAdjustQty] = useState('');
   const [adjustReason, setAdjustReason] = useState('');
   const [isSubmittingAdjust, setIsSubmittingAdjust] = useState(false);
-
   const [transferringItem, setTransferringItem] = useState(null);
   const [transferFrom, setTransferFrom] = useState('');
   const [transferTo, setTransferTo] = useState('');

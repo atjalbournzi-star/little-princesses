@@ -2,6 +2,7 @@ import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { formatApiError } from '../../../services/api/apiCore.js';
 import { BrandService } from '../../../services/brandService.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 export function useVoucherOperations({ setVouchers, setJournal, setAccounts, setExpenses, setOrders, setCustomers, showToast }) {
   const [reversingVoucher, setReversingVoucher] = useState(null);
@@ -49,7 +50,7 @@ export function useVoucherOperations({ setVouchers, setJournal, setAccounts, set
         if (setJournal) {
           setJournal(prev => [{
             entry_no: data.reversal_entry_no || `REV-${reversingVoucher.v_no}`,
-            date: new Date().toISOString().slice(0, 10),
+            date: getLocalTodayIso(),
             description: `قيد عكسي لإلغاء سند ${reversingVoucher.v_no}: ${cleanReason}`,
             amount: reversingVoucher.amount,
             status: 'Posted',

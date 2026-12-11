@@ -1,6 +1,6 @@
 import { apiFetch } from '../../../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { expenseAccountUtils } from '../utils/expenseAccountUtils.js';
 import { POS } from '../../orders/components/POS.jsx';
 import { expenseAPI } from '../../../services/api/accountingApi.js';
@@ -28,7 +28,7 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
     exp_category: '', cost_center: '', cost_center_id: '',
     beneficiary: '', reference_no: '', subtotal_amount: '', discount_amount: '', tax_amount: '', net_amount: '', amount: '',
     currency: CurrencyService.BASE_CURRENCY, pay_method: 'نقد (كاش)', source_acc: '',
-    date: typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10),
+    date: getLocalTodayIso(),
     notes: '', attachment_url: '', attachment_name: '', status: 'posted'
   });
 
@@ -93,7 +93,7 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
         }
       }
       showToast(targetStatus === 'draft' ? `تم حفظ المصروف (${officialExpNo}) كمسودة بنجاح 📝` : `تم حفظ المصروف (${officialExpNo}) وترحيل السند المالي والقيد اليومي بنجاح 💸`, 'success');
-      setFormData(prev => ({ ...prev, amount: '', subtotal_amount: '', discount_amount: '', tax_amount: '', net_amount: '', beneficiary: '', reference_no: '', notes: '', attachment_url: '', attachment_name: '', date: typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : new Date().toISOString().slice(0, 10) }));
+      setFormData(prev => ({ ...prev, amount: '', subtotal_amount: '', discount_amount: '', tax_amount: '', net_amount: '', beneficiary: '', reference_no: '', notes: '', attachment_url: '', attachment_name: '', date: getLocalTodayIso() }));
       if (typeof onExpenseSaved === 'function') onExpenseSaved();
       return true;
     } catch (err) {
@@ -173,7 +173,7 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
       v_type: 'سند صرف مصروف',
       amount: parseFloat(item.net_amount || item.amount || 0),
       currency: item.currency || 'YER ﷼',
-      date: item.date || item.expense_date || new Date().toISOString().slice(0, 10),
+      date: item.date || item.expense_date || getLocalTodayIso(),
       notes: item.notes ? `${item.exp_category || ''} - ${item.notes}` : (item.exp_category || 'مصروف تشغيلي معتمد')
     });
   }, []);

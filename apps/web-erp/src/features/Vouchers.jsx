@@ -11,6 +11,7 @@ import { VouchersTable } from './vouchers/components/VouchersTable.jsx';
 import { useVoucherOperations } from './vouchers/hooks/useVoucherOperations.js';
 import { useVouchersData } from './vouchers/hooks/useVouchersData.js';
 import { CurrencyService } from '../services/currencyService.js';
+import { getLocalTodayIso } from '../config/constants.js';
 
 export function Vouchers({
   vouchers = [], setVouchers, accounts = [], setAccounts,
@@ -126,7 +127,7 @@ export function Vouchers({
             total: parseFloat(printVoucher.amount || 0),
             paid: parseFloat(printVoucher.amount || 0),
             currency: printVoucher.currency || currencyDisplay,
-            order_date: printVoucher.date || new Date().toISOString().split('T')[0],
+            order_date: printVoucher.date || getLocalTodayIso(),
             notes: printVoucher.notes || 'سند مالي معتمد'
           }}
           defaultTemplate="thermal"

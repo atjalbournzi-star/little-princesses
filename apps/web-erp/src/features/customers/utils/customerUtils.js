@@ -1,4 +1,4 @@
-import { TODAY_STR_ISO } from '../../../config/constants.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 import { SmartSizingMatcher } from '../../factory/utils/smartSizingMatcher.js';
 import { OrderPricing } from '../../orders/hooks/useOrderPricing.js';
 import { MeasurementConverter } from '../../../utils/measurementConverter.js';
@@ -172,7 +172,7 @@ function calculateCustomerRemainingBalance(customer, orders = []) {
   return parseFloat(customer.ledger?.remaining ?? customer.remaining ?? customer.current_balance ?? 0);
 }
 function emptyMeasurement(targetMode = 'kids') {
-  const today = (typeof TODAY_STR_ISO !== 'undefined' ? TODAY_STR_ISO : (TODAY_STR_ISO || new Date().toISOString().slice(0, 10)));
+  const today = getLocalTodayIso();
   return {
     id: Date.now() + Math.floor(Math.random() * 999), target_mode: targetMode,
     child_name: '', event_date: '', meas_date: today, unit: 'سم',

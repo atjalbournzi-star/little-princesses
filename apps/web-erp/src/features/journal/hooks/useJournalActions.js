@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 import { formatApiError } from '../../../services/api/apiCore.js';
 import { buildEntryObject, buildUpdatedEntry, resolveAccLabel } from '../utils/journalUtils.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 function validateJournalUiFields(formData, accounts) {
   if (!formData?.debit || !formData?.credit) return { valid: false, error: 'الطرف المدين والدائن مطلوبان ⚠️' };
@@ -19,7 +20,7 @@ function validateJournalUiFields(formData, accounts) {
 }
 
 export function useJournalActions({ journal, setJournal, accounts, vouchers, setVouchers, showToast }) {
-  const TODAY_STR_ISO = new Date().toISOString().split('T')[0];
+  const TODAY_STR_ISO = getLocalTodayIso();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     entry_no: '', debit: '', credit: '', amount: '',

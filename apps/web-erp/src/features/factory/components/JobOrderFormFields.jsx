@@ -5,6 +5,7 @@ import { FactorySizeChart } from '../utils/factorySizeChart.js';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
 import { SmartSizingMatcher } from '../utils/smartSizingMatcher.js';
 import { MeasurementConverter } from '../../../utils/measurementConverter.js';
+import { getLocalTodayIso } from '../../../config/constants.js';
 // JobOrderFormFields.jsx - حقول إدخال وتفاصيل أمر التشغيل والموديل
 const cleanCutterText = (txt) => (!txt ? '' : String(txt).replace(/^⚠️\s*/, '').replace(/^تنبيه فني للقصاص:\s*/, '').replace(/^⚠️\s*/, '').trim());
 const mc = () => MeasurementConverter || {};
@@ -88,7 +89,7 @@ export function JobOrderFormFields({
     const finalTotal = (rawTotal !== undefined && rawTotal !== null && rawTotal !== '') ? Number(rawTotal) : ((unitPrice * quantity) + delFee);
     const rawPaid = chosen.paid_amount ?? chosen.advance_paid ?? chosen.paid ?? chosen.deposit ?? chosen.deposit_amount ?? chosen.paid_total ?? 0;
     const finalPaid = Number(rawPaid) || 0, finalRem = Math.max(0, finalTotal - finalPaid);
-    const todayStr = new Date().toISOString().slice(0, 10), targetDue = chosen.delivery_date || chosen.due_date || chosen.target_delivery_date || form.due_date || '';
+    const todayStr = getLocalTodayIso(), targetDue = chosen.delivery_date || chosen.due_date || chosen.target_delivery_date || form.due_date || '';
     const autoM = FactoryUtils?.autoDistributeMilestones ? FactoryUtils.autoDistributeMilestones(todayStr, targetDue) : {};
     const pkgCost = stageWages.packaging_cost || stageWages.packager_wage || selectedModel?.packaging_cost || selectedModel?.packager_wage || '';
     const firstUnit = bomItems[0]?.cut_unit || bomItems[0]?.unit || 'متر';
@@ -199,7 +200,7 @@ export function JobOrderFormFields({
       <div className="lg:col-span-2"><label className={labelCls}>المرحلة الحالية للتشغيل</label><select className={inputCls + ' bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold border-rose-200 dark:border-rose-500/20'} value={form.stage} onChange={handleStageChange}>{stages.map(s => <option key={s} value={s} className="bg-white dark:bg-slate-900">{s}</option>)}</select></div>
       <div className="lg:col-span-3"><label className={labelCls}>تاريخ البدء في المشغل</label><input type="date" lang="en-GB" dir="ltr" style={{ direction: 'ltr', textAlign: 'left' }} className={inputCls + ' font-mono text-left'} value={form.start_date || ''} onChange={e => setForm({ ...form, start_date: e.target.value })} /></div>
       <div className="lg:col-span-3">
-        <div className="flex justify-between items-center mb-1"><label className={labelCls + ' mb-0'}>موعد التسليم المتوقع <span className="text-rose-500 dark:text-rose-400 font-bold">*</span></label>{Boolean(form.due_date && ((new Date(form.due_date) - new Date(form.start_date || new Date().toISOString().slice(0,10))) / 86400000 <= 2)) && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 animate-pulse">🔥 مستعجل</span>}</div>
+        <div className="flex justify-between items-center mb-1"><label className={labelCls + ' mb-0'}>موعد التسليم المتوقع <span className="text-rose-500 dark:text-rose-400 font-bold">*</span></label>{Boolean(form.due_date && ((new Date(form.due_date) - new Date(form.start_date || getLocalTodayIso())) / 86400000 <= 2)) && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 animate-pulse">🔥 مستعجل</span>}</div>
         <input type="date" lang="en-GB" dir="ltr" style={{ direction: 'ltr', textAlign: 'left' }} className={inputCls + ' font-mono font-bold text-rose-600 dark:text-rose-400 text-left cursor-pointer'} value={form.due_date || ''} onChange={e => { const newDue = e.target.value, autoM = FactoryUtils?.autoDistributeMilestones ? FactoryUtils.autoDistributeMilestones(form.start_date, newDue) : {}; setForm(prev => ({ ...prev, due_date: newDue, delivery_date: newDue, cutting_due_date: autoM.cutting || prev.cutting_due_date, sewing_due_date: autoM.sewing || prev.sewing_due_date, embroidery_due_date: autoM.embroidery || prev.embroidery_due_date, finishing_due_date: autoM.finishing || prev.finishing_due_date, packaging_due_date: autoM.packaging || newDue })); }} />
       </div>
     </div>

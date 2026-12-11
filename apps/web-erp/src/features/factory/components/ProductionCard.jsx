@@ -1,6 +1,7 @@
 import React from 'react';
 import { FactoryTailoringBadges } from '../../../components/tailoring/FactoryTailoringBadges.jsx';
 import { FactoryUtils } from '../utils/factoryUtils.jsx';
+import { getLocalTodayIso } from '../../../config/constants.js';
 /**
  * ProductionCard.jsx - بطاقة صف أمر التشغيل والمراحل الأربع في جدول الإنتاج
  * Little Princesses ERP - Production Floor Architecture
@@ -166,7 +167,7 @@ export function ProductionCard({
       <td className="w-[165px] min-w-[150px] py-1.5 px-3 text-center whitespace-nowrap">
         {f.due_date ? (() => {
           const targetD = new Date(String(f.due_date).slice(0, 10));
-          const nowD = new Date(new Date().toISOString().slice(0, 10));
+          const nowD = new Date(getLocalTodayIso());
           const diffDays = Math.round((targetD - nowD) / 86400000);
           const isOverdue = diffDays < 0;
           const statusText = isOverdue ? `متأخر (${Math.abs(diffDays)} يوم)` : (diffDays === 0 ? 'موعد التسليم اليوم ⏳' : `متبقي ${diffDays} يوم`);

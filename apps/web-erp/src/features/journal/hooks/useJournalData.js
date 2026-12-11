@@ -2,10 +2,11 @@
 
 import { apiFetch } from '../../../services/api/apiClient.js';
 import { useState, useEffect, useMemo } from 'react';
+import { getLocalTodayIso } from '../../../config/constants.js';
 
 export function useJournalData({ accounts }) {
   const [ledgerAccount, setLedgerAccount] = useState('ALL');
-  const [ledgerDateRange, setLedgerDateRange] = useState({ start: '', end: new Date().toISOString().split('T')[0] });
+  const [ledgerDateRange, setLedgerDateRange] = useState({ start: '', end: getLocalTodayIso() });
   const [ledgerSearch, setLedgerSearch] = useState('');
   const [serverLedgerRows, setServerLedgerRows] = useState([]);
   const [isLedgerLoading, setIsLedgerLoading] = useState(false);
