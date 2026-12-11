@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (37/37: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF3 + INT1..INT2)
+# Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (38/38: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF3 + INT1..INT2 + DR1)
 
 import argparse
 import sys
@@ -79,6 +79,7 @@ from tests.audit.test_performance_audit import (
 from tests.audit.test_modules_performance_audit import run_perf3_all_modules_indexes_and_single_trip
 from tests.audit.test_integration_faults import run_int1_integration_faults_and_resilience
 from tests.audit.test_integration_webhooks_contracts import run_int2_webhook_hardening_and_contracts
+from tests.audit.test_disaster_recovery_drill import run_dr1_disaster_recovery_and_crash_drill
 
 
 def run_reconciliation_10(cur):
@@ -147,6 +148,7 @@ def main():
         ("PERF3_ALL_MODULES_INDEXES_AND_SINGLE_TRIP", run_perf3_all_modules_indexes_and_single_trip),
         ("INT1_INTEGRATION_FAULTS_AND_RESILIENCE", run_int1_integration_faults_and_resilience),
         ("INT2_WEBHOOK_HARDENING_AND_CONTRACTS", run_int2_webhook_hardening_and_contracts),
+        ("DR1_DISASTER_RECOVERY_AND_CRASH_DRILL", run_dr1_disaster_recovery_and_crash_drill),
     ]
     if args.list:
         for i, (tname, _) in enumerate(all_tests, 1):
