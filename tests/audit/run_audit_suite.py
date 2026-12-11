@@ -1,5 +1,5 @@
 # tests/audit/run_audit_suite.py
-# Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (38/38: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF3 + INT1..INT2 + DR1)
+# Permanent Zero-Pollution DBA, CPA, AppSec & Perf Audit Suite Runner (40/40: T1..R2 + MT1..MT2 + SEC1..SEC4 + PERF1..PERF3 + INT1..INT2 + DR1 + OBS1..OBS2)
 
 import argparse
 import sys
@@ -80,6 +80,10 @@ from tests.audit.test_modules_performance_audit import run_perf3_all_modules_ind
 from tests.audit.test_integration_faults import run_int1_integration_faults_and_resilience
 from tests.audit.test_integration_webhooks_contracts import run_int2_webhook_hardening_and_contracts
 from tests.audit.test_disaster_recovery_drill import run_dr1_disaster_recovery_and_crash_drill
+from tests.audit.test_observability_and_alerts import (
+    run_obs1_structured_logs_tracing_and_pii_masking,
+    run_obs2_readiness_probes_and_critical_alerts,
+)
 
 
 def run_reconciliation_10(cur):
@@ -149,6 +153,8 @@ def main():
         ("INT1_INTEGRATION_FAULTS_AND_RESILIENCE", run_int1_integration_faults_and_resilience),
         ("INT2_WEBHOOK_HARDENING_AND_CONTRACTS", run_int2_webhook_hardening_and_contracts),
         ("DR1_DISASTER_RECOVERY_AND_CRASH_DRILL", run_dr1_disaster_recovery_and_crash_drill),
+        ("OBS1_STRUCTURED_LOGS_TRACING_AND_PII", run_obs1_structured_logs_tracing_and_pii_masking),
+        ("OBS2_READINESS_PROBES_AND_ALERTS", run_obs2_readiness_probes_and_critical_alerts),
     ]
     if args.list:
         for i, (tname, _) in enumerate(all_tests, 1):

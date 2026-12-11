@@ -28,6 +28,9 @@ PUBLIC_API_PATHS = {
     '/api/health',
     '/health',
     '/api/v1/health',
+    '/ready',
+    '/api/ready',
+    '/api/v1/ready',
     '/api/v1/identity/login',
     '/api/v1/auth/login',
     '/api/v1/auth/.well-known/jwks.json',
@@ -114,7 +117,9 @@ def is_safe_static_path(rel_path: str) -> bool:
 
 def enforce_api_authentication():
     """Flask before_request hook requiring a valid signed token on all /api/* and /save routes."""
-    g.correlation_id = (request.headers.get('X-Correlation-ID') or '').strip() or uuid.uuid4().hex
+    req_id = (request.headers.get('X-Request-ID') or request.headers.get('X-Correlation-ID') or getattr(g, 'request_id', None) or '').strip() or uuid.uuid4().hex
+    g.request_id = req_id
+    g.correlation_id = req_id
     g.tenant_id = None
     if request.method == 'OPTIONS':
         return None

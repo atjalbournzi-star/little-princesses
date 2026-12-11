@@ -98,6 +98,12 @@ def check_accounting_integrity():
     # ── Overall Status Calculation ──
     statuses = [status_bs, status_journal, status_inventory, status_piece_rates, status_wip]
     overall = 'CRITICAL' if any(s == 'CRITICAL' for s in statuses) else ('WARNING' if any(s == 'WARNING' for s in statuses) else 'HEALTHY')
+    if overall == 'CRITICAL':
+        try:
+            from services.observability import emit_critical_alert
+            emit_critical_alert('INTEGRITY_RADAR_CRITICAL', f'Accounting integrity radar CRITICAL: {statuses}', details={'statuses': statuses})
+        except Exception:
+            pass
 
     return {
         'success': True,

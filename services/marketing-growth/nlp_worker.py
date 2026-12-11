@@ -171,9 +171,13 @@ def process_webhook_event(event_id: str, platform: str, payload: dict, tenant_id
             with get_marketing_cursor(commit=True, tenant_id=tenant_id) as cur:
                 cur.execute(
                     "UPDATE marketing.raw_platform_events SET status = CASE WHEN COALESCE(retry_count, 0) + 1 >= %s THEN 'dead_letter' ELSE 'failed' END, "
-                    "error = %s, retry_count = COALESCE(retry_count, 0) + 1 WHERE event_id = %s;",
+                    "error = %s, retry_count = COALESCE(retry_count, 0) + 1 WHERE event_id = %s RETURNING status;",
                     (MAX_RETRIES, str(exc)[:500], event_id),
                 )
+                row = cur.fetchone()
+                if row and row.get('status') == 'dead_letter':
+                    from services.observability import emit_critical_alert
+                    emit_critical_alert('WEBHOOK_DEAD_LETTER', f'Webhook {event_id} ({platform}) dead-lettered', tenant_id=tenant_id, details={'event_id': event_id, 'platform': platform})
         except Exception:
             pass
 
