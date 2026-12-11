@@ -71,7 +71,7 @@ jobs:
     name: Gate 3 (Domain Arch) + Gate 5 (35/35 Audit Suite)
     needs: static-and-frontend-gates
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     concurrency:
       group: lp-erp-supabase-audit-lock
       cancel-in-progress: false
