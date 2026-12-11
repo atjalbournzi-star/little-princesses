@@ -59,7 +59,13 @@ BEGIN
                 EXECUTE format('UPDATE %I.%I SET tenant_id = ''TENANT-01'' WHERE tenant_id IS NULL OR BTRIM(tenant_id) = ''''', r.sch, r.tbl);
                 EXECUTE format('ALTER TABLE %I.%I ENABLE TRIGGER USER', r.sch, r.tbl);
             END IF;
-            EXECUTE format('ALTER TABLE %I.%I ALTER COLUMN tenant_id TYPE VARCHAR(64)', r.sch, r.tbl);
+            IF EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = r.sch AND table_name = r.tbl AND column_name = 'tenant_id'
+                  AND (data_type <> 'character varying' OR COALESCE(character_maximum_length, 0) <> 64)
+            ) THEN
+                EXECUTE format('ALTER TABLE %I.%I ALTER COLUMN tenant_id TYPE VARCHAR(64)', r.sch, r.tbl);
+            END IF;
             EXECUTE format('ALTER TABLE %I.%I ALTER COLUMN tenant_id SET NOT NULL', r.sch, r.tbl);
         END IF;
         EXECUTE format('ALTER TABLE %I.%I ALTER COLUMN tenant_id SET DEFAULT COALESCE(NULLIF(current_setting(''app.current_tenant_id'', true), ''''), ''TENANT-01'')', r.sch, r.tbl);
