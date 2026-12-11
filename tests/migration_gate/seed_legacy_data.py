@@ -8,8 +8,8 @@ from decimal import Decimal
 from psycopg2 import sql
 
 
-ARABIC_TRICKY_NAME = "الأميرة سارة  تفصيل خاص 'O''Brien' \"تفتة\" \\ ; -- "
-ARABIC_NOTES = "ملاحظات: فستان تل ودانتيل رقم الطلب   لا يحذف!"
+ARABIC_TRICKY_NAME = "الأَمِيرَةُ سَارَة  تَفْصِيلٌ خَاصّ 'O''Brien' \"تفتة\" \\ ; -- "
+ARABIC_NOTES = "ملاحظات: فُستان تُلّ ودانتيل؛ رقم الطلب   لا يُحذف!"
 TRICKY_JSONB = {
     "fabric": "تفتة تركي + دانتيل فرنسي",
     "special": "quote'double\"slash\\semi;dash--",
@@ -65,19 +65,19 @@ def seed_legacy_baseline(cur) -> dict:
             "exchange_rate": rate, "is_base": is_base, "is_active": True,
         })
 
-    for aid, acode, aname, atype, nat in [
-        ("ACC-101", "101.1", "صندوق النقدية الرئيسي (YER)", "Asset", "Debit"),
-        ("ACC-102", "101.2", "صندوق الريال السعودي (SAR)", "Asset", "Debit"),
-        ("ACC-104", "104", "ذمم العملاء (حسابات القبض)", "Asset", "Debit"),
-        ("ACC-105", "105", "مخزون الأقمشة والخامات", "Asset", "Debit"),
-        ("ACC-201", "201", "ذمم الموردين", "Liability", "Credit"),
-        ("ACC-401", "401", "إيرادات فساتين التفصيل", "Revenue", "Credit"),
-        ("ACC-501", "501", "مصروفات تشغيلية عامة", "Expense", "Debit"),
+    for aid, acode, aname, atype, acat, nat in [
+        ("ACC-101", "101.1", "صندوق النقدية الرئيسي (YER)", "Assets", "Cash", "Debit"),
+        ("ACC-102", "101.2", "صندوق الريال السعودي (SAR)", "Assets", "Cash", "Debit"),
+        ("ACC-104", "104", "ذمم العملاء (حسابات القبض)", "Assets", "Customers", "Debit"),
+        ("ACC-105", "105", "مخزون الأقمشة والخامات", "Assets", "Inventory", "Debit"),
+        ("ACC-201", "201", "ذمم الموردين", "Liabilities", "Suppliers", "Credit"),
+        ("ACC-401", "401", "إيرادات فساتين التفصيل", "Revenue", "Sales", "Credit"),
+        ("ACC-501", "501", "مصروفات تشغيلية عامة", "Expenses", "Operating", "Debit"),
     ]:
         _insert_compat(cur, "chart_of_accounts", {
             "id": aid, "account_code": acode, "account_name": aname,
-            "name": aname, "account_type": atype, "type": atype,
-            "nature": nat, "currency": "YER", "is_postable": True,
+            "account_type": atype, "account_category": acat,
+            "normal_balance": nat, "currency": "YER", "is_postable": True,
             "is_active": True, "current_balance": Decimal("0.0000"),
         })
 
@@ -94,7 +94,8 @@ def seed_legacy_baseline(cur) -> dict:
         "balance": Decimal("30000.0000"),
     })
     _insert_compat(cur, "children", {
-        "id": "CHD-LEG-01", "customer_id": "CUST-LEG-01", "name": "الأميرة لين", "age": 7,
+        "id": "CHD-LEG-01", "customer_id": "CUST-LEG-01",
+        "child_name": "الأميرة لَين", "gender": "أنثى", "age": 7,
     })
     _insert_compat(cur, "measurements", {
         "id": "MEAS-LEG-01", "customer_id": "CUST-LEG-01", "child_id": "CHD-LEG-01",
@@ -102,7 +103,7 @@ def seed_legacy_baseline(cur) -> dict:
         "waist_circ": Decimal("62.0000"), "notes": ARABIC_NOTES,
     })
     _insert_compat(cur, "products", {
-        "id": "PROD-LEG-01", "sku": "DRESS-LEG-001", "name": "فستان أميرة تفتة تركي",
+        "id": "PROD-LEG-01", "sku": "DRESS-LEG-001", "model_name": "فستان أميرة تفتة تركي",
         "category": "فساتين بنات", "currency": "YER", "price": Decimal("50000.0000"),
         "cost_price": Decimal("22000.0000"), "is_active": True,
     })
@@ -128,8 +129,8 @@ def seed_legacy_baseline(cur) -> dict:
     })
     _insert_compat(cur, "purchase_items", {
         "id": "PURI-LEG-01", "purchase_id": "PUR-LEG-01", "inventory_id": "INV-LEG-01",
-        "item_name": "تفتة تركي وردي ملكي", "quantity": Decimal("40.0000"),
-        "unit_cost": Decimal("3500.0000"), "total_cost": Decimal("140000.0000"),
+        "item_name": "تفتة تركي وردي ملكي", "unit": "meter", "quantity": Decimal("40.0000"),
+        "unit_price": Decimal("3500.0000"), "total_price": Decimal("140000.0000"),
     })
     _insert_compat(cur, "orders", {
         "id": "ORD-LEG-01", "order_no": "ORD-2026-0001", "customer_id": "CUST-LEG-01",
@@ -152,13 +153,12 @@ def seed_legacy_baseline(cur) -> dict:
         "stage_name": "قص وخياطة", "status": "Pending", "wage": Decimal("4500.0000"),
     })
 
-    # Two balanced multi-currency Posted journal entries (YER 50,000 + SAR 100 = YER 14,000 -> total 64,000)
     for je_id, je_no, curr, rate, amt, base_amt, desc, acc_d, acc_c in [
         ("JE-LEG-01", "JV-2026-0001", "YER", Decimal("1.000000"), Decimal("50000.0000"), Decimal("50000.0000"), ARABIC_NOTES, "ACC-101", "ACC-401"),
         ("JE-LEG-02", "JV-2026-0002", "SAR", Decimal("140.000000"), Decimal("100.0000"), Decimal("14000.0000"), "قبض دفعة ريال سعودي", "ACC-102", "ACC-104"),
     ]:
         _insert_compat(cur, "journal_entries", {
-            "id": je_id, "entry_no": je_no, "entry_date": "2026-12-01",
+            "id": je_id, "entry_no": je_no, "entry_date": "2026-12-01", "date": "2026-12-01",
             "description": desc, "currency": curr, "exchange_rate": rate,
             "amount": amt, "total_amount": amt, "base_amount": base_amt,
             "status": "Posted", "ref_type": "Manual", "ref_id": je_id,
@@ -179,14 +179,14 @@ def seed_legacy_baseline(cur) -> dict:
         "customer_id": "CUST-LEG-01", "order_id": "ORD-LEG-01", "account_id": "ACC-101",
         "target_account_id": "ACC-104", "currency": "YER", "exchange_rate": Decimal("1.000000"),
         "amount": Decimal("20000.0000"), "base_amount": Decimal("20000.0000"),
-        "date": "2026-12-01", "status": "Confirmed", "notes": ARABIC_NOTES,
+        "payment_method": "Cash", "date": "2026-12-01", "status": "Confirmed", "notes": ARABIC_NOTES,
     })
     _insert_compat(cur, "expenses", {
         "id": "EXP-LEG-01", "expense_no": "EXP-2026-0001", "date": "2026-12-02",
         "category": "كهرباء", "account_id": "ACC-501", "source_account_id": "ACC-101",
         "currency": "YER", "exchange_rate": Decimal("1.000000"), "amount": Decimal("8500.0000"),
         "subtotal_amount": Decimal("8500.0000"), "net_amount": Decimal("8500.0000"),
-        "base_amount": Decimal("8500.0000"), "status": "Posted", "notes": ARABIC_NOTES,
+        "base_amount": Decimal("8500.0000"), "payment_method": "Cash", "status": "Posted", "notes": ARABIC_NOTES,
     })
     _insert_compat(cur, "employees", {
         "id": "EMP-LEG-01", "name": "فاطمة الخياطة", "role": "Tailor",
@@ -195,8 +195,7 @@ def seed_legacy_baseline(cur) -> dict:
     _insert_compat(cur, "payroll", {
         "id": "PR-LEG-01", "payroll_no": "PR-2026-11", "employee_id": "EMP-LEG-01",
         "employee_name": "فاطمة الخياطة", "month": "2026-11", "currency": "YER",
-        "basic_salary": Decimal("120000.0000"), "net_salary": Decimal("120000.0000"),
-        "status": "Paid",
+        "basic_salary": Decimal("120000.0000"), "net_salary": Decimal("120000.0000"), "status": "Paid",
     })
     _insert_compat(cur, "payroll_runs", {
         "id": "PRUN-LEG-01", "run_no": "RUN-2026-11", "month": "2026-11",
@@ -227,8 +226,9 @@ def seed_legacy_baseline(cur) -> dict:
         "prefix": "ORD-", "current_number": 42, "padding": 6, "description": "Orders Seq",
     })
     _insert_compat(cur, "campaigns", {
-        "id": "CMP-LEG-01", "name": "حملة كولكشن الشتاء ", "platform": "Instagram",
-        "status": "Active", "budget": Decimal("25000.0000"), "notes": json.dumps(TRICKY_JSONB, ensure_ascii=False),
+        "id": "CMP-LEG-01", "campaign_name": "حملة كولكشن الشتاء ", "platform": "Instagram",
+        "status": "Active", "budget": Decimal("25000.0000"),
+        "notes": json.dumps(TRICKY_JSONB, ensure_ascii=False),
     })
     return capture_legacy_snapshot(cur)
 
@@ -237,7 +237,7 @@ def capture_legacy_snapshot(cur) -> dict:
     """Captures deterministic row counts, NUMERIC(18,4) trial balance, and SHA-256 text/JSONB digests."""
     counts = {}
     for tbl in TRACKED_TABLES:
-        sch = "marketing" if tbl == "campaigns" and _table_exists(cur, "marketing", tbl) else "public"
+        sch = "public" if _table_exists(cur, "public", tbl) else "marketing"
         cur.execute(sql.SQL("SELECT COUNT(*) FROM {}.{}").format(sql.Identifier(sch), sql.Identifier(tbl)))
         counts[tbl] = int(cur.fetchone()[0])
 
