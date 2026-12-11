@@ -9,7 +9,7 @@ export function CustomerModal({
   isOpen, onClose, embedded = false, portalMeta = {}, customer, customers = [], onSave, onDeleteCustomer,
   isSaving = false, showToast, currentStep = 1, onSwitchStep
 }) {
-  const todayStr = normalizeIsoDategetLocalTodayIso();
+  const todayStr = normalizeIsoDate(getLocalTodayIso());
   const platformOptions = Array.isArray(portalMeta?.platforms) ? portalMeta.platforms : [];
   const categoryOptions = Array.isArray(portalMeta?.categories) ? portalMeta.categories : [];
   const defaultPlatform = platformOptions[0] || '', defaultCategory = categoryOptions[0] || '';

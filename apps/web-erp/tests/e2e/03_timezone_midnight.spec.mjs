@@ -53,8 +53,9 @@ test.describe('Wave 15  Timezone Midnight Boundary (+03:00 vs UTC)', () => {
     );
     await form.getByRole('button', { name: 'اعتماد وحفظ الطلب' }).click();
     const orderResp = await postOrder;
-    expect(orderResp.status()).toBeLessThan(300);
-    const saved = await orderResp.json();
+    const orderRaw = await orderResp.text();
+    expect(orderResp.status(), orderRaw).toBeLessThan(300);
+    const saved = JSON.parse(orderRaw);
     const ord = saved?.data || saved?.order || saved;
     expect(String(ord?.order_date || '').slice(0, 10)).toBe('2026-06-15');
 

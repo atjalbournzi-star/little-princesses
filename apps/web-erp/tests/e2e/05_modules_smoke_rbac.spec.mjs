@@ -22,7 +22,7 @@ test.describe('Wave 15  Full ERP Module Smoke & UI RBAC Enforcement', () => {
       await page.waitForTimeout(300);
       const bodyText = await main.innerText();
       expect(bodyText.trim().length, `Blank screen on /${tab}`).toBeGreaterThan(10);
-      expect(bodyText, `ErrorBoundary triggered on /${tab}`).not.toContain('حدث خطأ غير متوقع في هذه الوحدة');
+      expect(bodyText, `ErrorBoundary triggered on /${tab}`).not.toContain('تعذّر عرض هذا القسم مؤقتاً');
     }
 
     expect(errs.pageErrors, `Uncaught page errors: ${errs.pageErrors.join(' | ')}`).toEqual([]);

@@ -95,7 +95,7 @@ export function OrderFormModal({
         isEditing, editingOrderId,
         payload: {
           customer_id: selectedCustomer?.customer_id || selectedCustomer?.id || '', customer_name: customerName,
-          child_id: selChild?.child_id || selChild?.id || '', child_name: childName, measurement_id: selChild?.id || selChild?.measurement_id || '',
+          child_id: selChild?.child_id || selChild?.id || '', child_name: childName, measurement_id: selChild?.id || selChild?.measurement_id || null,
           product_id: prId, model_id: prId, product_name: isBespoke ? (customDesignTitle || productName) : productName, model_image: mImg,
           selected_color: selectedColor, color: selectedColor, dress_color: selectedColor, qty, total, paid,
           payment_method: paymentMethod, account_id: accountId || undefined, notes: notes.trim(), delivery_fee: parseFloat(deliveryFee) || 0, delivery_payment_mode: deliveryPaymentMode,

@@ -20,7 +20,7 @@ export function useMarketingActions({
   const [budget, setBudget] = useState('');
   const [actualSpend, setActualSpend] = useState('');
   const [status, setStatus] = useState('نشط');
-  const [startDate, setStartDate] = useStategetLocalTodayIso();
+  const [startDate, setStartDate] = useState(getLocalTodayIso());
   const [weightsMap, setWeightsMap] = useState(DEFAULT_WEIGHTS);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState([
