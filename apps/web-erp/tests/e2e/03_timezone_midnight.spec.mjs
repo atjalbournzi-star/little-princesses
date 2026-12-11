@@ -21,7 +21,7 @@ test.describe('Wave 15  Timezone Midnight Boundary (+03:00 vs UTC)', () => {
     const tag = `TZ-${Date.now()}`;
     const custName = `عميلة منتصف الليل ${tag}`;
     const prodName = `فستان توقيت ${tag}`;
-    const cRes = await apiJson(page, '/api/customers', {
+    const cRes = await apiJson(page, '/api/crm/customers', {
       method: 'POST',
       body: JSON.stringify({ name: custName, phone: `77${String(Date.now()).slice(-7)}` }),
     });
@@ -39,6 +39,8 @@ test.describe('Wave 15  Timezone Midnight Boundary (+03:00 vs UTC)', () => {
 
     const custSel = form.locator('select', { has: page.locator('option', { hasText: '-- اختر العميل --' }) });
     const prodSel = form.locator('select', { has: page.locator('option', { hasText: '-- اختر الصنف / الموديل --' }) });
+    await expect(custSel.locator(`option[value="${custName}"]`)).toBeAttached({ timeout: 15_000 });
+    await expect(prodSel.locator(`option[value="${prodName}"]`)).toBeAttached({ timeout: 15_000 });
     await custSel.selectOption({ value: custName });
     await prodSel.selectOption({ value: prodName });
 
@@ -56,7 +58,7 @@ test.describe('Wave 15  Timezone Midnight Boundary (+03:00 vs UTC)', () => {
     const ord = saved?.data || saved?.order || saved;
     expect(String(ord?.order_date || '').slice(0, 10)).toBe('2026-06-15');
 
-    const ordList = await apiJson(page, '/api/orders');
+    const ordList = await apiJson(page, '/api/sales/orders');
     const foundOrd = extractArray(ordList.data).find((o) => (o.order_no || o.id) === (ord.order_no || ord.id));
     expect(String(foundOrd?.order_date || '').slice(0, 10)).toBe('2026-06-15');
 

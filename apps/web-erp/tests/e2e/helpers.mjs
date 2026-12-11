@@ -92,7 +92,7 @@ export async function createCustomerViaUi(page, { name, phone }) {
   await form.waitFor({ state: 'visible', timeout: 15_000 });
   await form.locator('input').first().fill(name);
   await form.locator('input[type="tel"]').first().fill(phone);
-  const saveBtn = page.getByRole('button', { name: 'حفظ كعميل فقط' });
+  const saveBtn = page.getByRole('button', { name: /حفظ كعميل فقط|جاري الحفظ/ });
   const respPromise = page.waitForResponse(
     (r) => r.url().includes('/api/') && r.url().includes('customer') && r.request().method() === 'POST',
     { timeout: 20_000 },
@@ -106,15 +106,13 @@ export async function createCustomerViaUi(page, { name, phone }) {
 export async function openOrderFormModal(page) {
   await page.goto('/orders', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('main').first()).toBeVisible({ timeout: 20_000 });
-  const quickBtn = page.getByTestId('topbar-quick-add-order');
-  if (await quickBtn.isVisible({ timeout: 5_000 }).catch(() => false)) {
-    await quickBtn.click();
-  }
+  const regTab = page.getByTestId('orders-tab-registry');
+  await regTab.waitFor({ state: 'visible', timeout: 15_000 });
+  await regTab.click();
+  const newOrderBtn = page.getByRole('button', { name: /\+\s*طلب جديد/ }).first();
+  await newOrderBtn.waitFor({ state: 'visible', timeout: 15_000 });
+  await newOrderBtn.click();
   const orderForm = page.locator('form', { hasText: 'تاريخ الفاتورة / الحجز' }).first();
-  if (!(await orderForm.isVisible({ timeout: 3_000 }).catch(() => false))) {
-    const newBtn = page.getByRole('button', { name: /أمر بيع|طلب جديد|إصدار/ }).first();
-    await newBtn.click();
-  }
   await orderForm.waitFor({ state: 'visible', timeout: 15_000 });
   return orderForm;
 }

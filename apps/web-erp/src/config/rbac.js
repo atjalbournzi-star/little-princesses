@@ -134,7 +134,9 @@ export function getAllowedTabs(user) {
 }
 
 export function canCreateCustomer(user) {
-  if (!user || !normalizeRole(user.role)) return false;
+  const role = normalizeRole(user?.role);
+  if (!role) return false;
+  if (role === ROLES.ADMIN || role === ROLES.PLATFORM_SUPER_ADMIN) return true;
   if (Array.isArray(user.permissions)) {
     return user.permissions.includes('customers:create');
   }
@@ -142,7 +144,9 @@ export function canCreateCustomer(user) {
 }
 
 export function canCreateOrder(user) {
-  if (!user || !normalizeRole(user.role)) return false;
+  const role = normalizeRole(user?.role);
+  if (!role) return false;
+  if (role === ROLES.ADMIN || role === ROLES.PLATFORM_SUPER_ADMIN) return true;
   if (Array.isArray(user.permissions)) {
     return user.permissions.includes('orders:create');
   }

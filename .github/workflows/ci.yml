@@ -217,7 +217,7 @@ jobs:
           done
 
           cd apps/web-erp
-          if [ -n "$E2E_SPEC" ]; then
+          if [ -n "$E2E_SPEC" ] && [ "$E2E_SPEC" != "all" ]; then
             npx playwright test "$E2E_SPEC"
           else
             npx playwright test

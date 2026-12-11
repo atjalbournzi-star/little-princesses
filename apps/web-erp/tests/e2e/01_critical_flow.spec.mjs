@@ -44,6 +44,8 @@ test.describe('Wave 15  Full ERP Critical User Journey', () => {
     const orderForm = await openOrderFormModal(page);
     const custSel = orderForm.locator('select', { has: page.locator('option', { hasText: '-- اختر العميل --' }) });
     const prodSel = orderForm.locator('select', { has: page.locator('option', { hasText: '-- اختر الصنف / الموديل --' }) });
+    await expect(custSel.locator(`option[value="${custName}"]`)).toBeAttached({ timeout: 15_000 });
+    await expect(prodSel.locator(`option[value="${prodName}"]`)).toBeAttached({ timeout: 15_000 });
     await custSel.selectOption({ value: custName });
     await prodSel.selectOption({ value: prodName });
     await orderForm.locator('label:has-text("الإجمالي الكلي") + input').fill('50000');
@@ -68,7 +70,7 @@ test.describe('Wave 15  Full ERP Critical User Journey', () => {
     await vchForm.locator('input[placeholder="0.00"]').first().fill('30000');
 
     const saveVchResp = page.waitForResponse(
-      (r) => r.url().includes('/vouchers') && r.request().method() === 'POST',
+      (r) => r.url().includes('voucher') && r.request().method() === 'POST',
       { timeout: 20_000 },
     );
     await vchForm.getByRole('button', { name: 'اعتماد سند القبض' }).click();
@@ -76,10 +78,7 @@ test.describe('Wave 15  Full ERP Critical User Journey', () => {
     expect(vchRes.status()).toBeLessThan(300);
 
     await page.goto('/orders', { waitUntil: 'domcontentloaded' });
-    const archiveBtn = page.getByRole('button', { name: /سجل الطلبات|الأرشيف/ }).first();
-    if (await archiveBtn.isVisible({ timeout: 3_000 }).catch(() => false)) {
-      await archiveBtn.click();
-    }
+    await page.getByTestId('orders-tab-registry').click();
     const orderRow = page.locator('tr', { hasText: custName }).first();
     await expect(orderRow).toBeVisible({ timeout: 20_000 });
     await orderRow.locator('button[title="طباعة الفاتورة الحرارية 80mm"]').click();
@@ -89,7 +88,13 @@ test.describe('Wave 15  Full ERP Critical User Journey', () => {
 
     await page.goto('/reports', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main').first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator('main')).toContainText(/50,000|20,000|30,000/);
+    const tbWait = page.waitForResponse(
+      (r) => r.url().includes('/api/reports/trial-balance') && r.status() === 200,
+      { timeout: 20_000 },
+    );
+    await page.getByRole('button', { name: /ميزان المراجعة/ }).first().click();
+    await tbWait;
+    await expect(page.locator('main')).toContainText(/50,000|20,000|30,000/, { timeout: 15_000 });
 
     const jRes = await apiJson(page, '/api/journal');
     const jRows = extractArray(jRes.data);

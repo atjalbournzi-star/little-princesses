@@ -14,23 +14,34 @@ test.describe('Wave 15  Print CSS, Arabic PDF Generation & Excel Export Audit', 
     const errs = attachErrorMonitor(page);
     await loginViaUi(page);
 
+    const localToday = await page.evaluate(() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+
     const tag = `EXP-${Date.now()}`;
     const custName = `عميلة تقرير التصدير ${tag}`;
-    const cRes = await apiJson(page, '/api/customers', {
+    const cRes = await apiJson(page, '/api/crm/customers', {
       method: 'POST',
       body: JSON.stringify({ name: custName, phone: `77${String(Date.now()).slice(-7)}` }),
     });
-    expect(cRes.ok).toBeTruthy();
+    expect(cRes.ok, `Customer seed failed: ${JSON.stringify(cRes.data)}`).toBeTruthy();
+    const custId = cRes.data?.data?.id || cRes.data?.data?.customer_id || cRes.data?.id || '';
 
     const oRes = await apiJson(page, '/api/sales/orders', {
       method: 'POST',
       body: JSON.stringify({
+        customer_id: custId,
         customer_name: custName,
         product_name: `فستان تصدير ${tag}`,
         qty: 1,
         total: 42000,
+        total_amount: 42000,
         paid: 42000,
+        paid_amount: 42000,
         payment_method: 'نقد (كاش)',
+        order_date: localToday,
+        delivery_date: localToday,
       }),
     });
     expect(oRes.ok, `Order seed failed: ${JSON.stringify(oRes.data)}`).toBeTruthy();
@@ -38,14 +49,21 @@ test.describe('Wave 15  Print CSS, Arabic PDF Generation & Excel Export Audit', 
     await page.goto('/reports', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main').first()).toBeVisible({ timeout: 20_000 });
 
+    const tbRespPromise = page.waitForResponse(
+      (r) => r.url().includes('/api/reports/trial-balance') && r.status() === 200,
+      { timeout: 25_000 },
+    );
     const tbBtn = page.getByRole('button', { name: /ميزان المراجعة/ }).first();
     await tbBtn.waitFor({ state: 'visible', timeout: 15_000 });
     await tbBtn.click();
-    await page.waitForTimeout(500);
+    await tbRespPromise;
 
-    const screenText = await page.locator('main').innerText();
-    const screenNums = extractNumericTokens(screenText);
-    expect(screenNums.some((n) => Math.abs(n - 42000) < 0.01 || n >= 42000)).toBeTruthy();
+    let screenNums = [];
+    await expect.poll(async () => {
+      const txt = await page.locator('main').innerText();
+      screenNums = extractNumericTokens(txt);
+      return screenNums.some((n) => n >= 42000);
+    }, { timeout: 15_000, message: 'Trial balance table did not render >= 42000' }).toBeTruthy();
 
     const dlPromise = page.waitForEvent('download', { timeout: 20_000 });
     await page.locator('button[title="تصدير التقرير إلى Excel"]').click();

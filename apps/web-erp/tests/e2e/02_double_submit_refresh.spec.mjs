@@ -16,7 +16,7 @@ test.describe('Wave 15  Double-Submit, Refresh & Network Fault Resilience', () =
       const req = route.request();
       if (req.method() === 'POST') {
         seenHeaders.push(req.headers()['idempotency-key'] || '');
-        await new Promise((r) => setTimeout(r, 700));
+        await new Promise((r) => setTimeout(r, 800));
       }
       await route.continue();
     });
@@ -27,7 +27,7 @@ test.describe('Wave 15  Double-Submit, Refresh & Network Fault Resilience', () =
     await form.locator('input').first().fill(custName);
     await form.locator('input[type="tel"]').first().fill(phone);
 
-    const saveBtn = page.getByRole('button', { name: 'حفظ كعميل فقط' });
+    const saveBtn = page.getByRole('button', { name: /حفظ كعميل فقط|جاري الحفظ/ });
     const postPromise = page.waitForResponse(
       (r) => r.url().includes('/customers') && r.request().method() === 'POST',
     );
@@ -40,7 +40,7 @@ test.describe('Wave 15  Double-Submit, Refresh & Network Fault Resilience', () =
     expect(seenHeaders.length).toBe(1);
     expect(seenHeaders[0].length).toBeGreaterThan(8);
 
-    const listRes = await apiJson(page, '/api/customers');
+    const listRes = await apiJson(page, '/api/crm/customers');
     const matches = extractArray(listRes.data).filter((c) => (c.name || c.customer_name) === custName);
     expect(matches.length).toBe(1);
     expect(errs.pageErrors).toEqual([]);
@@ -68,14 +68,15 @@ test.describe('Wave 15  Double-Submit, Refresh & Network Fault Resilience', () =
     await form.locator('input').first().fill(custName);
     await form.locator('input[type="tel"]').first().fill(phone);
 
-    const saveBtn = page.getByRole('button', { name: 'حفظ كعميل فقط' });
+    const saveBtn = page.getByRole('button', { name: /حفظ كعميل فقط|جاري الحفظ/ });
     const reqSent = page.waitForRequest((r) => r.url().includes('/customers') && r.request().method() === 'POST');
     await saveBtn.click();
     await reqSent;
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => Boolean(localStorage.getItem('erp_auth_token')), null, { timeout: 15_000 });
     await page.waitForTimeout(800);
 
-    const listRes = await apiJson(page, '/api/customers');
+    const listRes = await apiJson(page, '/api/crm/customers');
     const matches = extractArray(listRes.data).filter((c) => (c.name || c.customer_name) === custName);
     expect(serverPostCount).toBe(1);
     expect(matches.length).toBeLessThanOrEqual(1);
@@ -106,18 +107,18 @@ test.describe('Wave 15  Double-Submit, Refresh & Network Fault Resilience', () =
     await form.locator('input').first().fill(custName);
     await form.locator('input[type="tel"]').first().fill(phone);
 
-    const saveBtn = page.getByRole('button', { name: 'حفظ كعميل فقط' });
+    const saveBtn = page.getByRole('button', { name: /حفظ كعميل فقط|جاري الحفظ/ });
     await saveBtn.click();
-    await expect(saveBtn).toBeEnabled({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'حفظ كعميل فقط' })).toBeEnabled({ timeout: 10_000 });
     await expect(page.locator('body')).not.toContainText('Something went wrong');
 
     const okPromise = page.waitForResponse(
       (r) => r.url().includes('/customers') && r.request().method() === 'POST' && r.status() < 300,
     );
-    await saveBtn.click();
+    await page.getByRole('button', { name: 'حفظ كعميل فقط' }).click();
     await okPromise;
 
-    const listRes = await apiJson(page, '/api/customers');
+    const listRes = await apiJson(page, '/api/crm/customers');
     const matches = extractArray(listRes.data).filter((c) => (c.name || c.customer_name) === custName);
     expect(matches.length).toBe(1);
   });
