@@ -21,7 +21,12 @@ def _tag_notes(raw_notes, cloud_ref_id: str) -> str:
     return f"{base} {tag}".strip() if tag not in base else base
 
 
-def _materialize_customer_lead(cur, payload: dict, cloud_ref_id: str, reviewed_by: str) -> tuple:
+def _resolve_actor_user_id(cur, reviewed_by: str) -> str:
+    from services.pg.pg_user_lookup import lookup_user_id
+    return lookup_user_id(cur, reviewed_by, fallback_first=True) or reviewed_by
+
+
+def _materialize_customer_lead(cur, payload: dict, cloud_ref_id: str, actor_id: str) -> tuple:
     from services.pg.pg_customer_save import add_customer
 
     name = str(payload.get('customer_name') or payload.get('name') or '').strip()
@@ -38,13 +43,13 @@ def _materialize_customer_lead(cur, payload: dict, cloud_ref_id: str, reviewed_b
         'handle': payload.get('handle') or '',
         'category': payload.get('category') or '',
         'notes': _tag_notes(payload.get('notes'), cloud_ref_id),
-        'created_by': reviewed_by,
+        'created_by': actor_id,
     }
     res = add_customer(cust_payload, cur=cur)
     return 'customer', str(res.get('id') or res.get('customer_id'))
 
 
-def _materialize_studio_measurement(cur, payload: dict, cloud_ref_id: str, reviewed_by: str) -> tuple:
+def _materialize_studio_measurement(cur, payload: dict, cloud_ref_id: str, actor_id: str) -> tuple:
     from services.pg.pg_measurement_studio import save_measurement_session
 
     meas_payload = {
@@ -61,13 +66,13 @@ def _materialize_studio_measurement(cur, payload: dict, cloud_ref_id: str, revie
         'image_storage_path': payload.get('image_storage_path'),
         'status': 'draft',
         'notes': _tag_notes(payload.get('notes'), cloud_ref_id),
-        'created_by': reviewed_by,
+        'created_by': actor_id,
     }
     res = save_measurement_session(meas_payload, cur=cur)
     return 'measurement_session', str(res.get('id'))
 
 
-def _materialize_draft_order(payload: dict, cloud_ref_id: str, tenant_id: str, reviewed_by: str) -> tuple:
+def _materialize_draft_order(payload: dict, cloud_ref_id: str, tenant_id: str, actor_id: str) -> tuple:
     from services.pg.pg_customer_save import add_customer
     from services.pg.pg_orders_write import add_order
 
@@ -83,7 +88,7 @@ def _materialize_draft_order(payload: dict, cloud_ref_id: str, tenant_id: str, r
                 'city': payload.get('city') or '',
                 'platform': payload.get('platform') or 'cloud_inbox',
                 'notes': _tag_notes(payload.get('notes'), cloud_ref_id),
-                'created_by': reviewed_by,
+                'created_by': actor_id,
             })
             cust_id = str(c_res.get('id') or c_res.get('customer_id') or '') or None
 
@@ -108,7 +113,7 @@ def _materialize_draft_order(payload: dict, cloud_ref_id: str, tenant_id: str, r
             'production_status': 'Pending',
             'is_pos': False,
             'notes': _tag_notes(payload.get('notes'), cloud_ref_id),
-            'created_by': reviewed_by,
+            'created_by': actor_id,
         }
         res = add_order(order_payload)
     return 'order', str(res.get('order_no') or res.get('id'))
@@ -119,10 +124,11 @@ def materialize_inbox_record(cur, item: dict, tenant_id: str, reviewed_by: str =
     rec_type = str(item.get('record_type') or '').strip().lower()
     cloud_ref = str(item.get('cloud_ref_id') or '').strip()
     payload = item.get('payload_json') if isinstance(item.get('payload_json'), dict) else {}
+    actor_id = _resolve_actor_user_id(cur, reviewed_by)
     if rec_type == 'customer_lead':
-        return _materialize_customer_lead(cur, payload, cloud_ref, reviewed_by)
+        return _materialize_customer_lead(cur, payload, cloud_ref, actor_id)
     if rec_type == 'studio_measurement':
-        return _materialize_studio_measurement(cur, payload, cloud_ref, reviewed_by)
+        return _materialize_studio_measurement(cur, payload, cloud_ref, actor_id)
     if rec_type == 'draft_order':
-        return _materialize_draft_order(payload, cloud_ref, tenant_id, reviewed_by)
+        return _materialize_draft_order(payload, cloud_ref, tenant_id, actor_id)
     raise ValueError(f"Unsupported inbox record_type for materialization: {rec_type}")

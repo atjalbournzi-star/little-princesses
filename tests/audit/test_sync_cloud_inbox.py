@@ -92,12 +92,12 @@ def run_sync2_cloud_inbox_pull_and_isolation():
 
             r1 = enqueue_cloud_inbox_item(
                 'draft_order',
-                {'customer_name': 'سارة الفلاح', 'phone': ph_ord, 'model_name': 'فستان أميرات', 'total_yer': '32000.0000'},
+                {'customer_name': 'سارة الفلاح', 'phone': ph_ord, 'model_name': 'فستان أميرات', 'total_yer': '0.0000'},
                 cloud_ref_id=ref_ord, idempotency_key='sync2-ord-1', tenant_id=tid,
             )
             r1_dup = enqueue_cloud_inbox_item(
                 'draft_order',
-                {'customer_name': 'سارة الفلاح', 'phone': ph_ord, 'model_name': 'فستان أميرات', 'total_yer': '32000.0000'},
+                {'customer_name': 'سارة الفلاح', 'phone': ph_ord, 'model_name': 'فستان أميرات', 'total_yer': '0.0000'},
                 cloud_ref_id=ref_ord, idempotency_key='sync2-ord-1', tenant_id=tid,
             )
             r2 = enqueue_cloud_inbox_item(
