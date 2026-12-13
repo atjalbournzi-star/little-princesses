@@ -3,6 +3,7 @@
 # Reuses Wave 16 migration/isolation helpers (DRY / SSOT). Strictly <= 220 lines.
 
 import os
+import secrets
 import sys
 from pathlib import Path
 import psycopg2
@@ -62,10 +63,20 @@ def _seed_tenant01_baseline():
                 cur.execute(
                     "INSERT INTO public.number_sequences "
                     "(tenant_id, id, entity, sequence_key, prefix, current_number, padding, description) "
-                    "VALUES (%s, %s, %s, %s, %s, 0, %s, %s) ON CONFLICT (tenant_id, sequence_key) DO NOTHING;",
+                    "VALUES (%s, %s, %s, %s, %s, 0, %s, %s) "
+                    "ON CONFLICT (tenant_id, sequence_key) DO UPDATE SET id = COALESCE(public.number_sequences.id, EXCLUDED.id);",
                     (tid, f"SEQ-{skey}", ent, skey, scope_sequence_prefix(pfx, tid), pad, f"Sequence {skey}"),
                 )
+            cur.execute("UPDATE public.number_sequences SET id = 'SEQ-' || sequence_key WHERE id IS NULL;")
         ensure_base_system_seed()
+        from werkzeug.security import generate_password_hash
+        with get_db_cursor(commit=True) as cur:
+            cur.execute(
+                "INSERT INTO public.users (tenant_id, id, username, password_hash, full_name, role, is_active) "
+                "VALUES (%s, 'USR-000004', 'cashier', %s, 'موظف إدخال بيانات', 'data_entry', TRUE) "
+                "ON CONFLICT (tenant_id, username) DO NOTHING;",
+                (tid, generate_password_hash(secrets.token_hex(16), method="pbkdf2:sha256", salt_length=16)),
+            )
         ensure_quality_seed_data()
 
         print("[4/4] Verifying clean baseline counts...", flush=True)

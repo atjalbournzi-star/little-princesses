@@ -1571,6 +1571,77 @@ ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
 ALTER TABLE public.system_settings ADD COLUMN IF NOT EXISTS category VARCHAR(50);
 ALTER TABLE public.system_settings ADD COLUMN IF NOT EXISTS description TEXT;
 
+-- Baseline additive columns expected by Application Services & Gate 5 Audit Suite (Wave 18 sync)
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS labor_cost NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS packaging_cost NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS fabric_cost NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS bom JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS price_matrix JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS age_chart JSONB DEFAULT '[]'::jsonb;
+
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS dress_color VARCHAR(100);
+
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS pieces_count INT DEFAULT 1;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS production_type VARCHAR(50);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS size_code VARCHAR(50);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS dress_color VARCHAR(100);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS fabric_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cut_meters NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cut_unit VARCHAR(30) DEFAULT 'متر';
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cutter_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cutter_wage NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cutting_due_date DATE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS tailor_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS tailor_wage NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS sewing_due_date DATE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS tailor_status VARCHAR(50);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS tailor_completed_at TIMESTAMPTZ;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS embroiderer_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS embroiderer_wage NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS embroidery_due_date DATE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS finisher_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS finisher_wage NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS finishing_due_date DATE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS is_on_time BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS quality_score NUMERIC(5, 2);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS quality_notes TEXT;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS wage_credited BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS stock_received BOOLEAN DEFAULT FALSE;
+
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS party_name VARCHAR(255);
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS reversed_by VARCHAR(64);
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS reversed_at TIMESTAMPTZ;
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS reversal_reason TEXT;
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS reversal_entry_id VARCHAR(64);
+
+ALTER TABLE public.purchases ADD COLUMN IF NOT EXISTS created_by VARCHAR(64);
+ALTER TABLE public.suppliers ADD COLUMN IF NOT EXISTS created_by VARCHAR(64);
+ALTER TABLE public.inventory ADD COLUMN IF NOT EXISTS currency VARCHAR(10) DEFAULT 'YER';
+
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS beneficiary VARCHAR(255);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS cost_center VARCHAR(100);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS cost_center_id VARCHAR(64);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS reference_no VARCHAR(100);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS attachment_url TEXT;
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS branch_id VARCHAR(64);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS approved_by VARCHAR(64);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ;
+
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS full_name VARCHAR(255);
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'راتب شهري';
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS employment_type VARCHAR(50) DEFAULT 'راتب شهري';
+
+ALTER TABLE public.payroll ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'راتب شهري';
+ALTER TABLE public.payroll ADD COLUMN IF NOT EXISTS pieces_count INT DEFAULT 0;
+
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS order_no VARCHAR(100);
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS dress_type VARCHAR(150);
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS alteration_reason TEXT;
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS adjustment_notes TEXT;
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS severity VARCHAR(30) DEFAULT 'normal';
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS assigned_tailor VARCHAR(255);
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS target_date DATE;
+
 -- ====================================================================================
 -- نهاية المخطط البرمجي الشامل — Little Princesses ERP PostgreSQL Schema v2.0 (62 Tables)
 -- ====================================================================================

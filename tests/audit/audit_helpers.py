@@ -72,7 +72,7 @@ def snapshot_clean_state():
         assert_zero_pollution(cur, "Pre-flight")
         cur.execute("SELECT CURRENT_TIMESTAMP AS ts;")
         start_ts = cur.fetchone()["ts"]
-        cur.execute("SELECT id, current_number, updated_at FROM public.number_sequences;")
+        cur.execute("SELECT tenant_id, sequence_key, id, current_number, updated_at FROM public.number_sequences;")
         seq_rows = [dict(r) for r in cur.fetchall()]
         cur.execute("SELECT last_value, is_called FROM public.audit_logs_id_seq;")
         al_seq = dict(cur.fetchone())
@@ -143,13 +143,17 @@ def _restore_clean_state_once(snap):
         al = snap["audit_seq"]
         cur.execute("SELECT setval('public.audit_logs_id_seq', %s, %s);", (al["last_value"], al["is_called"]))
         cur.execute("UPDATE public.chart_of_accounts SET opening_balance = 0.0000, current_balance = 0.0000;")
-        pre_seq_ids = [r["id"] for r in snap["seq_rows"]]
-        if pre_seq_ids:
-            cur.execute("DELETE FROM public.number_sequences WHERE NOT (id = ANY(%s));", (pre_seq_ids,))
+        pre_seq_pairs = [f"{r['tenant_id']}::{r['sequence_key']}" for r in snap["seq_rows"]]
+        if pre_seq_pairs:
+            cur.execute(
+                "DELETE FROM public.number_sequences WHERE NOT ((tenant_id || '::' || sequence_key) = ANY(%s));",
+                (pre_seq_pairs,),
+            )
         for r in snap["seq_rows"]:
             cur.execute(
-                "UPDATE public.number_sequences SET current_number = %s, updated_at = %s WHERE id = %s;",
-                (r["current_number"], r["updated_at"], r["id"]),
+                "UPDATE public.number_sequences SET current_number = %s, updated_at = %s "
+                "WHERE tenant_id = %s AND sequence_key = %s;",
+                (r["current_number"], r["updated_at"], r["tenant_id"], r["sequence_key"]),
             )
 
 
