@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE TABLE IF NOT EXISTS order_items (
     id VARCHAR(64) PRIMARY KEY,
     order_id VARCHAR(64) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    product_id VARCHAR(64) NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+    product_id VARCHAR(64) REFERENCES products(id) ON DELETE RESTRICT,
     measurement_id VARCHAR(64) REFERENCES measurements(id) ON DELETE SET NULL,
     variant_id VARCHAR(64),
     quantity NUMERIC(12, 2) NOT NULL DEFAULT 1.00,
@@ -208,7 +208,7 @@ CREATE TABLE IF NOT EXISTS production_orders (
     id VARCHAR(64) PRIMARY KEY, -- 'PROD-ORD-000001'
     production_order_no VARCHAR(50) UNIQUE NOT NULL,
     order_id VARCHAR(64) REFERENCES orders(id) ON DELETE RESTRICT,
-    product_id VARCHAR(64) NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+    product_id VARCHAR(64) REFERENCES products(id) ON DELETE RESTRICT,
     variant_id VARCHAR(64),
     product_name VARCHAR(150),
     child_name VARCHAR(100),
@@ -1712,6 +1712,33 @@ DROP TRIGGER IF EXISTS trg_stock_movements_view_dml ON public.stock_movements;
 CREATE TRIGGER trg_stock_movements_view_dml
     INSTEAD OF INSERT OR UPDATE OR DELETE ON public.stock_movements
     FOR EACH ROW EXECUTE FUNCTION public.fn_stock_movements_view_dml();
+
+-- Compatibility VIEW for public.accounts (used by Q2_BALANCE_SHEET & Shield 5)
+CREATE OR REPLACE VIEW public.accounts AS
+SELECT
+    id,
+    account_code,
+    account_name,
+    account_name_en,
+    account_type,
+    account_category,
+    parent_account_id,
+    parent_account_code,
+    level,
+    account_path,
+    is_group,
+    is_postable,
+    is_active,
+    normal_balance,
+    opening_balance,
+    current_balance,
+    balance_type,
+    currency,
+    establishment_date,
+    notes,
+    created_by,
+    created_at
+FROM public.chart_of_accounts;
 
 -- ====================================================================================
 -- نهاية المخطط البرمجي الشامل — Little Princesses ERP PostgreSQL Schema v2.0 (62 Tables)
