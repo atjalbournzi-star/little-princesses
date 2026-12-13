@@ -5,7 +5,11 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      github-actions-updates:
+        patterns:
+          - "*"
     labels: ["ci", "dependencies"]
 
   - package-ecosystem: "pip"
@@ -13,10 +17,19 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
     groups:
-      pip-minor-patch:
-        update-types: ["minor", "patch"]
+      pip-core-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "python-bidi"
+        versions: [">=0.6.0"]
     labels: ["python", "dependencies"]
 
   - package-ecosystem: "pip"
@@ -24,7 +37,17 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
+    groups:
+      pip-marketing-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels: ["python", "marketing", "dependencies"]
 
   - package-ecosystem: "pip"
@@ -32,7 +55,17 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
+    groups:
+      pip-studio-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels: ["python", "studio", "dependencies"]
 
   - package-ecosystem: "npm"
@@ -40,8 +73,15 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
     groups:
-      npm-minor-patch:
-        update-types: ["minor", "patch"]
+      npm-web-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels: ["frontend", "dependencies"]
