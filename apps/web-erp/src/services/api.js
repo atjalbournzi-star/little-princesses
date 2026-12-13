@@ -15,6 +15,7 @@ import { jobRolesAPI } from './api/jobRolesApi.js';
 import { marketingAPI } from './api/marketingApi.js';
 import { fixedAssetsAPI, reverseJournalEntryAPI, closeFiscalYearAPI } from './api/fixedAssetsApi.js';
 import { chequesAPI, bankReconAPI } from './api/treasuryOpsApi.js';
+import { syncAPI } from './api/syncApi.js';
 
 export const API = {
   auth: authAPI,
@@ -55,6 +56,7 @@ export const API = {
   hr: hrAPI,
   jobRoles: jobRolesAPI,
   marketing: marketingAPI,
+  sync: syncAPI,
 };
 
 export const api = API;
