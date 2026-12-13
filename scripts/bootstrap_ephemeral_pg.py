@@ -59,6 +59,16 @@ def _seed_tenant01_baseline():
                     "VALUES (%s, %s, %s, %s, %s, TRUE) ON CONFLICT (tenant_id, code) DO NOTHING;",
                     (tid, wh_code, wh_code, wh_name, wh_loc),
                 )
+            for cc_id, cc_code, cc_name, cc_en in (
+                ("CC-01", "CC-01", "مشغل التفصيل والخياطة", "Atelier & Tailoring Workshop"),
+                ("CC-02", "CC-02", "المعرض ونقطة البيع", "Showroom & POS"),
+                ("CC-03", "CC-03", "الإدارة العامة والتسويق", "General Admin & Marketing"),
+            ):
+                cur.execute(
+                    "INSERT INTO public.cost_centers (tenant_id, id, code, name, name_en, is_active) "
+                    "VALUES (%s, %s, %s, %s, %s, TRUE) ON CONFLICT (tenant_id, code) DO NOTHING;",
+                    (tid, cc_id, cc_code, cc_name, cc_en),
+                )
             for ent, skey, pfx, pad in DEFAULT_TENANT_SEQUENCES:
                 cur.execute(
                     "INSERT INTO public.number_sequences "
@@ -84,13 +94,13 @@ def _seed_tenant01_baseline():
 
         print("[4/4] Verifying clean baseline counts...", flush=True)
         with get_db_cursor(commit=False) as cur:
-            for tbl in ("tenants", "chart_of_accounts", "fiscal_periods", "warehouses", "number_sequences", "users", "customers"):
+            for tbl in ("tenants", "chart_of_accounts", "fiscal_periods", "warehouses", "cost_centers", "number_sequences", "users", "customers"):
                 cur.execute(f"SELECT COUNT(*) AS c FROM public.{tbl};")
                 cnt = int(cur.fetchone()["c"])
                 print(f"  - {tbl:20s}: {cnt}", flush=True)
                 if tbl == "customers":
                     assert cnt == 0, f"customers must stay 0 for pre-flight ZERO_POLLUTION, got {cnt}"
-                elif tbl in ("tenants", "chart_of_accounts", "fiscal_periods", "warehouses", "number_sequences"):
+                elif tbl in ("tenants", "chart_of_accounts", "fiscal_periods", "warehouses", "cost_centers", "number_sequences"):
                     assert cnt > 0, f"Expected non-empty baseline table {tbl}, got 0"
 
 
