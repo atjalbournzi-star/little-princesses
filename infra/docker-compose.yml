@@ -1,22 +1,51 @@
 # infra/docker-compose.yml
-# 4-Component Hybrid Architecture Orchestration for Little Princesses ERP
+# 4-Component Hybrid Production Orchestration (Cloud & Local-First Offline Mode)
+# Usage:
+#   Cloud mode:       docker compose up -d --build
+#   Local-First mode: docker compose --profile local-db --profile local-sync up -d --build
 
 services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: lp-postgres-local
+    profiles: ["local-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${LOCAL_DB_NAME:-little_princesses_erp}
+      POSTGRES_USER: ${LOCAL_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-postgres}
+    ports:
+      - "${LOCAL_DB_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LOCAL_DB_USER:-postgres} -d ${LOCAL_DB_NAME:-little_princesses_erp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - erp-net
+
   erp-core:
     build:
       context: ..
       dockerfile: infra/docker/erp-core.Dockerfile
     container_name: lp-erp-core
+    restart: unless-stopped
     env_file:
-      - ../erp_core/.env
+      - path: ../.env
+        required: false
+      - path: ../erp_core/.env
+        required: false
     environment:
       - FLASK_HOST=0.0.0.0
       - PORT=5000
+      - LOCAL_MEDIA_DIR=/app/storage
     ports:
       - "5000:5000"
     volumes:
       - erp_keys:/app/.keys
-      - erp_media:/app/static/media_store
+      - erp_media:/app/storage
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/v1/health', timeout=3)"]
       interval: 20s
@@ -25,13 +54,39 @@ services:
     networks:
       - erp-net
 
+  sync-worker:
+    build:
+      context: ..
+      dockerfile: infra/docker/erp-core.Dockerfile
+    container_name: lp-sync-worker
+    profiles: ["local-sync"]
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+      - path: ../erp_core/.env
+        required: false
+    environment:
+      - LOCAL_MEDIA_DIR=/app/storage
+    volumes:
+      - erp_keys:/app/.keys:ro
+      - erp_media:/app/storage
+    command: ["python", "-u", "scripts/run_sync_worker.py"]
+    depends_on:
+      erp-core:
+        condition: service_healthy
+    networks:
+      - erp-net
+
   measurement-studio:
     build:
       context: ../services/measurement-studio
       dockerfile: Dockerfile
     container_name: lp-measurement-studio
+    restart: unless-stopped
     env_file:
-      - ../services/measurement-studio/.env
+      - path: ../services/measurement-studio/.env
+        required: false
     environment:
       - STUDIO_HOST=0.0.0.0
       - STUDIO_PORT=5001
@@ -54,8 +109,10 @@ services:
       context: ../services/marketing-growth
       dockerfile: Dockerfile
     container_name: lp-marketing-growth
+    restart: unless-stopped
     env_file:
-      - ../services/marketing-growth/.env
+      - path: ../services/marketing-growth/.env
+        required: false
     environment:
       - MARKETING_HOST=0.0.0.0
       - MARKETING_PORT=5002
@@ -73,6 +130,7 @@ services:
       context: ..
       dockerfile: apps/web-erp/Dockerfile
     container_name: lp-web-gateway
+    restart: unless-stopped
     ports:
       - "80:80"
     depends_on:
@@ -83,6 +141,7 @@ services:
       - erp-net
 
 volumes:
+  pg_data:
   erp_keys:
   erp_media:
   studio_media:

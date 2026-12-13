@@ -1,5 +1,5 @@
 # erp_core/shared/object_storage.py
-# Tenant-Isolated Object Storage Service (Supabase / S3 / Local storage/{tenant_id}/)
+# Tenant-Isolated Object Storage Service (Hybrid Local-First / Supabase / S3 / Local)
 # Policy: Expand -> Dual-Read -> Backfill -> Contract
 # Architectural Standards: Strictly <= 220 lines per file
 
@@ -13,13 +13,8 @@ from datetime import datetime, timezone
 
 _DATA_URI_RE = re.compile(r'^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$', re.DOTALL)
 _TENANT_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
-_EXT_MAP = {
-    'image/jpeg': 'jpg',
-    'image/jpg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'image/gif': 'gif',
-}
+_EXT_MAP = {'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif'}
+_MIME_BY_EXT = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'gif': 'image/gif'}
 MAX_BASE64_IMAGE_BYTES = 10 * 1024 * 1024
 _STORAGE_AR_ERR = 'تعذر رفع الصورة إلى خدمة التخزين السحابي لم يتم حفظ سجل ناقص  يرجى إعادة المحاولة'
 
@@ -126,7 +121,8 @@ def _upload_to_supabase(storage_key: str, raw: bytes, mime: str) -> str:
         headers={'Authorization': f'Bearer {api_key}', 'apikey': api_key, 'Content-Type': mime, 'x-upsert': 'true'},
     )
     try:
-        if not req.full_url.lower().startswith(('http://', 'https://')): raise StorageUploadError(_STORAGE_AR_ERR, 400)
+        if not req.full_url.lower().startswith(('http://', 'https://')):
+            raise StorageUploadError(_STORAGE_AR_ERR, 400)
         with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310
             if resp.status not in (200, 201):
                 raise StorageUploadError(_STORAGE_AR_ERR, 502)
@@ -166,15 +162,21 @@ def _upload_to_local(storage_key: str, raw: bytes) -> str:
     return f"/api/v1/media/{storage_key}"
 
 
-def _resolve_provider() -> str:
-    explicit = (os.environ.get('STORAGE_PROVIDER') or '').strip().lower()
-    if explicit in ('supabase', 's3', 'local'):
-        return explicit
+def resolve_remote_provider() -> str:
     if os.environ.get('SUPABASE_URL') and (os.environ.get('SUPABASE_SERVICE_ROLE_KEY') or os.environ.get('SUPABASE_KEY')):
         return 'supabase'
     if os.environ.get('S3_BUCKET') and os.environ.get('S3_ACCESS_KEY_ID'):
         return 's3'
-    return 'local'
+    return ''
+
+
+def _resolve_provider() -> str:
+    explicit = (os.environ.get('STORAGE_PROVIDER') or '').strip().lower()
+    if explicit in ('hybrid', 'local_first'):
+        return 'hybrid'
+    if explicit in ('supabase', 's3', 'local'):
+        return explicit
+    return resolve_remote_provider() or 'local'
 
 
 def upload_base64_image(data_uri: str, folder: str, entity_id: str, tenant_id=None) -> dict:
@@ -184,13 +186,32 @@ def upload_base64_image(data_uri: str, folder: str, entity_id: str, tenant_id=No
     mime, ext, raw = _decode_data_uri(data_uri)
     storage_key = _build_storage_key(folder, entity_id, raw, ext, tenant_id=tenant_id)
     provider = _resolve_provider()
+    if provider == 'hybrid':
+        url = _upload_to_local(storage_key, raw)
+        return {'url': url, 'storage_path': storage_key, 'provider': 'hybrid', 'sync_pending': True}
     if provider == 'supabase':
         url = _upload_to_supabase(storage_key, raw, mime)
     elif provider == 's3':
         url = _upload_to_s3(storage_key, raw, mime)
     else:
         url = _upload_to_local(storage_key, raw)
-    return {'url': url, 'storage_path': storage_key, 'provider': provider}
+    return {'url': url, 'storage_path': storage_key, 'provider': provider, 'sync_pending': False}
+
+
+def push_local_file_to_remote(storage_key: str, tenant_id=None) -> dict:
+    """Uploads an already-saved local media file to Supabase/S3 when connectivity is available."""
+    full_path = resolve_safe_local_path(storage_key, expected_tenant_id=tenant_id)
+    if not os.path.isfile(full_path):
+        raise FileNotFoundError(f'Local media file not found: {storage_key}')
+    remote = resolve_remote_provider()
+    if not remote:
+        return {'uploaded': False, 'reason': 'no_remote_provider', 'storage_path': storage_key}
+    ext = os.path.splitext(full_path)[1].lstrip('.').lower()
+    mime = _MIME_BY_EXT.get(ext, 'application/octet-stream')
+    with open(full_path, 'rb') as f:
+        raw = f.read()
+    remote_url = _upload_to_supabase(storage_key, raw, mime) if remote == 'supabase' else _upload_to_s3(storage_key, raw, mime)
+    return {'uploaded': True, 'provider': remote, 'url': remote_url, 'storage_path': storage_key}
 
 
 def resolve_media_url(image_url=None, image_data=None) -> str:
