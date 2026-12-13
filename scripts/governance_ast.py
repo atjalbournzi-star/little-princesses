@@ -8,6 +8,9 @@ from pathlib import Path
 PUBLIC_EXEMPT_PATHS = frozenset({
     "/api/health",
     "/health",
+    "/ready",
+    "/api/ready",
+    "/api/v1/ready",
     "/api/auth/login",
     "/api/login",
     "/api/auth/me",

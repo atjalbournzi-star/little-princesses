@@ -42,6 +42,15 @@ def v1_health():
     }), 200
 
 
+@v1_meta_bp.route('/ready', methods=['GET'])
+@v1_meta_bp.route('/api/ready', methods=['GET'])
+@v1_meta_bp.route('/api/v1/ready', methods=['GET'])
+def v1_ready():
+    from services.observability import evaluate_readiness
+    body, status = evaluate_readiness(emit_alert_on_fail=True)
+    return jsonify(body), status
+
+
 @v1_meta_bp.route('/api/v1/openapi.json', methods=['GET'])
 def v1_openapi_json():
     return jsonify(build_openapi_31_spec(current_app)), 200

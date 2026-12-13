@@ -126,6 +126,11 @@ def run_erp_backup(backup_dir=None, max_keep=30, tenant_id=None, media_root=None
                 failed_tables.append({"table": fq_key, "error": str(tbl_err)})
 
     if failed_tables:
+        try:
+            from services.observability import emit_critical_alert
+            emit_critical_alert("BACKUP_JOB_FAILED", f"Backup aborted for {tid}: {len(failed_tables)} table(s) failed", tenant_id=tid, details={"failed_tables": failed_tables[:5]})
+        except Exception:
+            pass
         raise RuntimeError(f"Backup aborted: {len(failed_tables)} table(s) failed: {failed_tables[:5]}")
 
     media_bytes, media_entries = collect_tenant_media(tid, media_root=media_root)
