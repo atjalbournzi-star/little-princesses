@@ -1642,6 +1642,77 @@ ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS severity VARCHAR
 ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS assigned_tailor VARCHAR(255);
 ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS target_date DATE;
 
+-- Compatibility VIEW & INSTEAD OF DML trigger for stock_movements (backed by inventory_transactions)
+-- Intentionally omits migration-managed columns (variant_id, transaction_date, tenant_id) for Gate 7 rollback safety
+CREATE OR REPLACE VIEW public.stock_movements AS
+SELECT
+    id,
+    inventory_id AS item_id,
+    inventory_id,
+    product_id,
+    fabric_id,
+    warehouse_id,
+    transaction_type AS movement_type,
+    transaction_type,
+    quantity,
+    unit_cost,
+    total_cost,
+    reference_type,
+    reference_id,
+    notes,
+    created_by,
+    created_at
+FROM public.inventory_transactions;
+
+CREATE OR REPLACE FUNCTION public.fn_stock_movements_view_dml()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        INSERT INTO public.inventory_transactions (
+            id, inventory_id, product_id, fabric_id, warehouse_id,
+            transaction_type, quantity, unit_cost, reference_type, reference_id,
+            notes, created_by, created_at
+        ) VALUES (
+            NEW.id,
+            COALESCE(NEW.item_id, NEW.inventory_id),
+            NEW.product_id,
+            NEW.fabric_id,
+            COALESCE(NEW.warehouse_id, 'WH-MAIN'),
+            COALESCE(NEW.movement_type, NEW.transaction_type, 'ADJUSTMENT'),
+            COALESCE(NEW.quantity, 0),
+            COALESCE(NEW.unit_cost, 0),
+            NEW.reference_type,
+            NEW.reference_id,
+            NEW.notes,
+            NEW.created_by,
+            COALESCE(NEW.created_at, CURRENT_TIMESTAMP)
+        );
+        RETURN NEW;
+    ELSIF TG_OP = 'DELETE' THEN
+        DELETE FROM public.inventory_transactions WHERE id = OLD.id;
+        RETURN OLD;
+    ELSIF TG_OP = 'UPDATE' THEN
+        UPDATE public.inventory_transactions
+        SET inventory_id = COALESCE(NEW.item_id, NEW.inventory_id, OLD.inventory_id),
+            warehouse_id = COALESCE(NEW.warehouse_id, OLD.warehouse_id),
+            transaction_type = COALESCE(NEW.movement_type, NEW.transaction_type, OLD.transaction_type),
+            quantity = COALESCE(NEW.quantity, OLD.quantity),
+            unit_cost = COALESCE(NEW.unit_cost, OLD.unit_cost),
+            reference_type = COALESCE(NEW.reference_type, OLD.reference_type),
+            reference_id = COALESCE(NEW.reference_id, OLD.reference_id),
+            notes = COALESCE(NEW.notes, OLD.notes)
+        WHERE id = OLD.id;
+        RETURN NEW;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_stock_movements_view_dml ON public.stock_movements;
+CREATE TRIGGER trg_stock_movements_view_dml
+    INSTEAD OF INSERT OR UPDATE OR DELETE ON public.stock_movements
+    FOR EACH ROW EXECUTE FUNCTION public.fn_stock_movements_view_dml();
+
 -- ====================================================================================
 -- نهاية المخطط البرمجي الشامل — Little Princesses ERP PostgreSQL Schema v2.0 (62 Tables)
 -- ====================================================================================

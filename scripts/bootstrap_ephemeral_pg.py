@@ -77,6 +77,9 @@ def _seed_tenant01_baseline():
                 "ON CONFLICT (tenant_id, username) DO NOTHING;",
                 (tid, generate_password_hash(secrets.token_hex(16), method="pbkdf2:sha256", salt_length=16)),
             )
+        from services.pg.pg_warehouse_accounts import sync_all_warehouses_accounts
+        with get_db_cursor(commit=True) as cur:
+            sync_all_warehouses_accounts(cur, user_id='USR-000001')
         ensure_quality_seed_data()
 
         print("[4/4] Verifying clean baseline counts...", flush=True)

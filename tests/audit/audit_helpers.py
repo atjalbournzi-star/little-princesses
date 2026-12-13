@@ -84,14 +84,12 @@ def snapshot_clean_state():
         pre_periods = [dict(r) for r in cur.fetchall()]
         cur.execute("SELECT id FROM public.products;")
         pre_prods = [r["id"] for r in cur.fetchall()]
+        cur.execute("SELECT id, account_id, is_active FROM public.warehouses;")
+        pre_whs = [dict(r) for r in cur.fetchall()]
     return {
-        "start_ts": start_ts,
-        "seq_rows": seq_rows,
-        "audit_seq": al_seq,
-        "pre_idem_keys": pre_idem,
-        "pre_coa_ids": pre_coa,
-        "pre_periods": pre_periods,
-        "pre_prod_ids": pre_prods,
+        "start_ts": start_ts, "seq_rows": seq_rows, "audit_seq": al_seq,
+        "pre_idem_keys": pre_idem, "pre_coa_ids": pre_coa,
+        "pre_periods": pre_periods, "pre_prod_ids": pre_prods, "pre_warehouses": pre_whs,
     }
 
 
@@ -120,6 +118,11 @@ def _restore_clean_state_once(snap):
             cur.execute("DELETE FROM public.products WHERE NOT (id = ANY(%s));", (pre_prods,))
         else:
             cur.execute("DELETE FROM public.products;")
+        pre_whs = snap.get("pre_warehouses") or []
+        if pre_whs:
+            for w in pre_whs:
+                cur.execute("UPDATE public.warehouses SET account_id = %s, is_active = %s WHERE id = %s;", (w["account_id"], w["is_active"], w["id"]))
+            cur.execute("DELETE FROM public.warehouses WHERE NOT (id = ANY(%s));", ([w["id"] for w in pre_whs],))
         pre_coa = snap.get("pre_coa_ids") or []
         if pre_coa:
             cur.execute("UPDATE public.chart_of_accounts SET parent_account_id = NULL WHERE NOT (id = ANY(%s));", (pre_coa,))
