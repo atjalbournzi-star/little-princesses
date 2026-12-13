@@ -1,7 +1,23 @@
 # services/sync/__init__.py
-# Local-First Outbox & Cloud Sync Facade (Wave 19A)
+# Local-First Outbox & Cloud-to-Local Safe Inbox Facade (Wave 19A + 19B)
 # Architectural Standards: Strictly <= 220 lines per file
 
+from .inbox import (
+    enqueue_cloud_inbox_item,
+    get_full_sync_status,
+    get_inbox_summary,
+    list_cloud_inbox,
+    pull_cloud_inbox,
+)
+from .inbox_review import (
+    InboxConflictError,
+    approve_cloud_inbox_item,
+    reject_cloud_inbox_item,
+)
+from .inbox_transport import (
+    generate_cloud_ref_id,
+    is_valid_cloud_ref_id,
+)
 from .outbox import (
     compute_payload_sha256,
     enqueue_media_upload,
@@ -26,6 +42,16 @@ from .worker import (
 )
 
 __all__ = [
+    'InboxConflictError',
+    'approve_cloud_inbox_item',
+    'enqueue_cloud_inbox_item',
+    'generate_cloud_ref_id',
+    'get_full_sync_status',
+    'get_inbox_summary',
+    'is_valid_cloud_ref_id',
+    'list_cloud_inbox',
+    'pull_cloud_inbox',
+    'reject_cloud_inbox_item',
     'compute_payload_sha256',
     'enqueue_media_upload',
     'enqueue_outbox_event',

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { TopbarQuickActions } from './TopbarQuickActions.jsx';
 import { HeaderNotificationCenter } from '../header/HeaderNotificationCenter.jsx';
+import { SyncStatusBadge } from '../header/SyncStatusBadge.jsx';
 import { UserProfileDropdown } from '../header/UserProfileDropdown.jsx';
 import { HeaderUtils } from '../header/headerUtils.js';
 import { useWatchdogAlerts } from '../app/useWatchdogAlerts.js';
@@ -72,6 +73,8 @@ export function SuiteTopbarControls({
 
   return (
     <div className="flex items-center gap-1.5 shrink-0">
+      <SyncStatusBadge currentUser={currentUser} variant="suite" />
+
       <TopbarQuickActions
         currentUser={currentUser}
         setActiveTab={setActiveTab}

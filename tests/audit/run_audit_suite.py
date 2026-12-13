@@ -85,6 +85,7 @@ from tests.audit.test_observability_and_alerts import (
     run_obs2_readiness_probes_and_critical_alerts,
 )
 from tests.audit.test_sync_offline_resilience import run_sync1_offline_outbox_resilience
+from tests.audit.test_sync_cloud_inbox import run_sync2_cloud_inbox_pull_and_isolation
 
 
 def run_reconciliation_10(cur):
@@ -157,6 +158,7 @@ def main():
         ("OBS1_STRUCTURED_LOGS_TRACING_AND_PII", run_obs1_structured_logs_tracing_and_pii_masking),
         ("OBS2_READINESS_PROBES_AND_ALERTS", run_obs2_readiness_probes_and_critical_alerts),
         ("SYNC1_OFFLINE_OUTBOX_RESILIENCE", run_sync1_offline_outbox_resilience),
+        ("SYNC2_CLOUD_INBOX_PULL_AND_ISOLATION", run_sync2_cloud_inbox_pull_and_isolation),
     ]
     if args.list:
         for i, (tname, _) in enumerate(all_tests, 1):

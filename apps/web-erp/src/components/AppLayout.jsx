@@ -6,6 +6,7 @@ import { BrandService } from '../services/brandService.js';
 import { CurrencyService } from '../services/currencyService.js';
 import { filterNavSectionsForUser } from '../config/navSections.js';
 import { TopbarQuickActions } from './layout/TopbarQuickActions.jsx';
+import { SyncStatusBadge } from './header/SyncStatusBadge.jsx';
 import { UiIcons } from './icons/UiIcons.jsx';
 
 const CURRENCY_OPTS = CurrencyService.getSupportedCurrencies().map((c) => ({
@@ -160,6 +161,7 @@ export function AppLayout({
             )}
           </div>
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <SyncStatusBadge currentUser={currentUser} variant="sidebar" />
             <TopbarQuickActions currentUser={currentUser} setActiveTab={setActiveTab} onOpenQuickAddCustomer={onOpenQuickAddCustomer} />
             <button type="button" onClick={toggleTheme} className="lp-topbar-btn w-[26px] h-[26px] rounded-md bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] flex items-center justify-center text-white dark:text-slate-300 dark:hover:text-white transition cursor-pointer" title="تبديل المظهر" aria-label="تبديل المظهر">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
