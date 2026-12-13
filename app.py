@@ -71,6 +71,9 @@ def create_app():
 
     # 2b. Structured Logging, Request Tracing & Zero-Trust Auth Guard
     init_request_observability(flask_app)
+    from services.observability import register_readiness_probe
+    from services.sync import sync_readiness_probe
+    register_readiness_probe('sync_outbox', sync_readiness_probe)
     flask_app.before_request(enforce_api_authentication)
 
     # 3. HTTP Compression (Gzip), Security & Cache-Control Headers
