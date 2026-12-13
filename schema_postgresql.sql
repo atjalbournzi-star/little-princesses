@@ -1391,7 +1391,7 @@ CREATE TABLE IF NOT EXISTS public.warehouse_stock (
     inventory_id VARCHAR(64) NOT NULL REFERENCES public.inventory(id) ON DELETE RESTRICT,
     quantity NUMERIC(18, 4) NOT NULL DEFAULT 0.0000,
     reserved_qty NUMERIC(18, 4) NOT NULL DEFAULT 0.0000,
-    available_qty NUMERIC(18, 4) DEFAULT 0.0000,
+    available_qty NUMERIC(18, 4) GENERATED ALWAYS AS (quantity - reserved_qty) STORED,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_warehouse_item UNIQUE (warehouse_id, inventory_id)
 );

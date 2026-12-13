@@ -30,7 +30,11 @@ def _apply_schema_and_migrations(dsn: str) -> int:
         _exec_sql_file(conn, SCHEMA_SQL)
         _exec_sql_file(conn, BOOTSTRAP_SQL)
         print(f"[2/4] Applying {len(ups)} migrations + Hard Armor via Wave 16 pipeline...", flush=True)
-        return _apply_upgrade_pipeline(conn, ups, run_armor=True, use_ledger=True)
+        applied = _apply_upgrade_pipeline(conn, ups, run_armor=True, use_ledger=True)
+        with conn.cursor() as cur:
+            cur.execute("DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET random_page_cost = 1.1', current_database()); END $$;")
+        conn.commit()
+        return applied
     finally:
         conn.close()
 
@@ -79,14 +83,32 @@ def _seed_tenant01_baseline():
                 )
             cur.execute("UPDATE public.number_sequences SET id = 'SEQ-' || sequence_key WHERE id IS NULL;")
         ensure_base_system_seed()
+        from services.pg.pg_chart_seed import DEFAULT_CHART_OF_ACCOUNTS
         from werkzeug.security import generate_password_hash
+        coa_upsert = (
+            "INSERT INTO public.chart_of_accounts (tenant_id, id, account_code, account_name, account_name_en, "
+            "account_type, account_category, parent_account_id, parent_account_code, level, is_group, is_postable, "
+            "normal_balance, currency) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+            "ON CONFLICT (tenant_id, account_code) DO UPDATE SET account_name = EXCLUDED.account_name, "
+            "account_name_en = EXCLUDED.account_name_en, account_type = EXCLUDED.account_type, "
+            "account_category = EXCLUDED.account_category, parent_account_id = EXCLUDED.parent_account_id, "
+            "parent_account_code = EXCLUDED.parent_account_code, level = EXCLUDED.level, "
+            "is_group = EXCLUDED.is_group, is_postable = EXCLUDED.is_postable, "
+            "normal_balance = EXCLUDED.normal_balance, currency = EXCLUDED.currency;"
+        )
+        cheques_hdr = ('ACC-103', '103', 'الشيكات وأوراق القبض', 'Cheques & Notes Receivable', 'أصول', 'Cheques', 'ACC-1', '1', 2, True, False, 'Debit', 'YER')
         with get_db_cursor(commit=True) as cur:
-            cur.execute(
-                "INSERT INTO public.users (tenant_id, id, username, password_hash, full_name, role, is_active) "
-                "VALUES (%s, 'USR-000004', 'cashier', %s, 'موظف إدخال بيانات', 'data_entry', TRUE) "
-                "ON CONFLICT (tenant_id, username) DO NOTHING;",
-                (tid, generate_password_hash(secrets.token_hex(16), method="pbkdf2:sha256", salt_length=16)),
-            )
+            for item in (*DEFAULT_CHART_OF_ACCOUNTS, cheques_hdr):
+                cur.execute(coa_upsert, (tid, *item))
+            for uid, uname, fname, urole in (
+                ("USR-000002", "accountant", "المحاسب المالي", "accountant"),
+                ("USR-000004", "cashier", "موظف إدخال بيانات", "data_entry"),
+            ):
+                cur.execute(
+                    "INSERT INTO public.users (tenant_id, id, username, password_hash, full_name, role, is_active) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, TRUE) ON CONFLICT (tenant_id, username) DO NOTHING;",
+                    (tid, uid, uname, generate_password_hash(secrets.token_hex(16), method="pbkdf2:sha256", salt_length=16), fname, urole),
+                )
         from services.pg.pg_warehouse_accounts import sync_all_warehouses_accounts
         with get_db_cursor(commit=True) as cur:
             sync_all_warehouses_accounts(cur, user_id='USR-000001')
