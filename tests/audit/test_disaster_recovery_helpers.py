@@ -134,6 +134,13 @@ def seed_dr_workload(erp_client, studio_client, mkt_client, ctx: dict) -> dict:
     wh_sig = "sha256=" + hmac.new(ctx["webhook_secret"].encode("utf-8"), wh_body, hashlib.sha256).hexdigest()
     r_wh = mkt_client.post(f"/api/v1/social/webhook/{ctx['slug']}", data=wh_body, headers={"Content-Type": "application/json", "X-Hub-Signature-256": wh_sig})
     assert r_wh.status_code in (200, 202), r_wh.get_data(as_text=True)
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline:
+        with db_client.get_db_cursor(commit=False, tenant_id=tid) as cur:
+            cur.execute("SELECT COUNT(*) AS c FROM marketing.raw_platform_events WHERE status = 'queued';")
+            if int(cur.fetchone()["c"]) == 0:
+                break
+        time.sleep(0.05)
 
     return {
         "customer_id": cust_id,

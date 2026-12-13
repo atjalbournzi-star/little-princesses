@@ -1414,6 +1414,8 @@ CREATE TABLE IF NOT EXISTS public.order_stages (
     order_item_id VARCHAR(64),
     stage_name VARCHAR(100),
     stg_key VARCHAR(64),
+    worker_id VARCHAR(64),
+    worker_name VARCHAR(150),
     status VARCHAR(30) DEFAULT 'Pending',
     production_status VARCHAR(30),
     wage NUMERIC(18, 4) DEFAULT 0.0000,
