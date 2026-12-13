@@ -4,7 +4,7 @@
 
 import os
 import uuid
-from services.pg.db_pool import get_db_cursor
+from services.pg.db_pool import get_db_cursor, today_str
 from services.security import generate_auth_token
 from services.security.tenant_context import tenant_scope
 from services.sync import (
@@ -21,8 +21,25 @@ from services.sync import (
 )
 
 
-def _cleanup_sync2(tenant_ids, cloud_refs, idem_keys, studio_ids):
-    """Cleans non-operational sync/studio tables; operational tables are truncated by restore_clean_state."""
+def _unlock_period_temp(period_key: str):
+    """Temporarily unlocks a fiscal period locked by earlier suite tests (e.g., R2) and returns its snapshot."""
+    with get_db_cursor(commit=True, system_bypass=True) as cur:
+        cur.execute(
+            "SELECT period_key, is_locked, locked_by, locked_at, notes FROM public.fiscal_periods WHERE period_key = %s;",
+            (period_key,),
+        )
+        row = cur.fetchone()
+        if row and row['is_locked']:
+            cur.execute(
+                "UPDATE public.fiscal_periods SET is_locked = FALSE, locked_by = NULL, locked_at = NULL WHERE period_key = %s;",
+                (period_key,),
+            )
+            return dict(row)
+    return None
+
+
+def _cleanup_sync2(tenant_ids, cloud_refs, idem_keys, studio_ids, saved_period):
+    """Cleans non-operational sync/studio tables & restores any temporarily unlocked fiscal period."""
     with get_db_cursor(commit=True, system_bypass=True) as cur:
         for sid in (studio_ids or []):
             cur.execute("DELETE FROM studio.garment_measurements_studio WHERE id::text = %s;", (sid,))
@@ -34,6 +51,11 @@ def _cleanup_sync2(tenant_ids, cloud_refs, idem_keys, studio_ids):
             cur.execute(
                 "DELETE FROM public.sync_node_state WHERE tenant_id = ANY(%s) AND node_id = %s;",
                 (list(tenant_ids), get_node_id()),
+            )
+        if saved_period:
+            cur.execute(
+                "UPDATE public.fiscal_periods SET is_locked = %s, locked_by = %s, locked_at = %s, notes = %s WHERE period_key = %s;",
+                (saved_period['is_locked'], saved_period['locked_by'], saved_period['locked_at'], saved_period['notes'], saved_period['period_key']),
             )
 
 
@@ -61,14 +83,13 @@ def run_sync2_cloud_inbox_pull_and_isolation():
     idem_keys = ['sync2-ord-1', 'sync2-std-1', 'sync2-lead-1', 'sync2-rej-1', 'sync2-rem-1', 'sync2-rem-2']
     studio_ids = []
     ph_ord, ph_lead, ph_rej = _unique_phone('771'), _unique_phone('772'), _unique_phone('773')
+    saved_period = _unlock_period_temp(today_str()[:7])
 
     try:
         with tenant_scope(tid):
-            # 1. Reject colliding local IDs & disallowed record types
             _assert_raises(ValueError, enqueue_cloud_inbox_item, 'draft_order', {'x': 1}, cloud_ref_id='ORD-2026-0001', tenant_id=tid)
             _assert_raises(ValueError, enqueue_cloud_inbox_item, 'journal_entry', {'x': 1}, cloud_ref_id=ref_ord, tenant_id=tid)
 
-            # 2. Enqueue allowed types with CLD-... and UUID refs + idempotent dedup
             r1 = enqueue_cloud_inbox_item(
                 'draft_order',
                 {'customer_name': 'سارة الفلاح', 'phone': ph_ord, 'model_name': 'فستان أميرات', 'total_yer': '32000.0000'},
@@ -97,18 +118,15 @@ def run_sync2_cloud_inbox_pull_and_isolation():
             assert r1['inserted'] and r2['inserted'] and r3['inserted'] and r4['inserted']
             assert r1_dup['inserted'] is False and r1_dup['duplicate'] is True
 
-        # 3. Cross-tenant RLS isolation proof
         with tenant_scope('TENANT-ISOLATION-PROBE'):
             assert len(list_cloud_inbox(limit=50, tenant_id='TENANT-ISOLATION-PROBE')) == 0
 
         with tenant_scope(tid):
-            # 4. Combined worker cycle pulls pending staging drafts automatically & idempotently
             full_1 = run_full_sync_cycle(tenant_id=tid, batch_size=25)
             assert full_1['online'] is True and full_1['pulled'] == 4, f"Unexpected full sync pull: {full_1}"
             full_2 = run_full_sync_cycle(tenant_id=tid, batch_size=25)
             assert full_2['pulled'] == 0 and full_2['skipped_idle'] is True
 
-            # 5. Remote pull transport: idempotency + SHA-256 tamper guard + offline safety
             rem_payload = {'customer_name': 'مها', 'total_yer': '45000.0000'}
             rem_batch = [
                 {
@@ -134,7 +152,6 @@ def run_sync2_cloud_inbox_pull_and_isolation():
 
             assert pull_cloud_inbox(tenant_id=tid, pull_transport_fn=_offline_pull)['online'] is False
 
-            # 6. Single-point approval materializes REAL local records (ORD, CUST, Studio UUID)
             app_ord = approve_cloud_inbox_item(r1['id'], reviewed_by='admin', review_note='اعتماد طلب', tenant_id=tid)
             assert app_ord['status'] == 'APPROVED' and str(app_ord['local_entity_id']).startswith('ORD-')
 
@@ -154,7 +171,6 @@ def run_sync2_cloud_inbox_pull_and_isolation():
             st = get_full_sync_status(tenant_id=tid)
             assert st['inbox_counts']['APPROVED'] == 2 and st['inbox_counts']['REJECTED'] == 1 and st['inbox_pending_total'] == 2
 
-        # 7. HTTP API RBAC & Studio Materialization via /approve endpoint
         from app import app as flask_app
         client = flask_app.test_client()
         assert client.get('/api/v1/sync/inbox').status_code == 401
@@ -175,4 +191,4 @@ def run_sync2_cloud_inbox_pull_and_isolation():
 
         return "autopull=OK, materialize(ORD+CUST+STUDIO)=OK, rls_isolated=OK, conflict_409=OK, rbac=OK"
     finally:
-        _cleanup_sync2([tid], cloud_refs, idem_keys, studio_ids)
+        _cleanup_sync2([tid], cloud_refs, idem_keys, studio_ids, saved_period)

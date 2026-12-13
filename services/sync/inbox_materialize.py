@@ -100,6 +100,7 @@ def _materialize_draft_order(payload: dict, cloud_ref_id: str, tenant_id: str, r
             'paid_amount': paid_str,
             'discount': _dec_str(payload.get('discount'), '0'),
             'delivery_fee': _dec_str(payload.get('delivery_fee'), '0'),
+            'order_date': payload.get('order_date') or payload.get('date'),
             'delivery_date': payload.get('delivery_date'),
             'dress_color': payload.get('dress_color') or payload.get('color') or '',
             'size_code': payload.get('size_code') or payload.get('age_tier') or '',
