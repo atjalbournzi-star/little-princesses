@@ -28,6 +28,48 @@ def _actor_username() -> str:
     return 'admin'
 
 
+def _run_batch_route(runner):
+    try:
+        body = request.get_json(silent=True) or {}
+        batch_size = int(body.get('batch_size', 25))
+        res = runner(tenant_id=getattr(g, 'tenant_id', None), batch_size=batch_size)
+        return jsonify({'success': True, 'data': res, **res}), 200
+    except Exception as exc:
+        code, msg = translate_shield_error(exc)
+        return jsonify({'success': False, 'error': msg, 'message': msg}), code
+
+
+def _run_review_route(inbox_id: int, approve: bool):
+    try:
+        body = request.get_json(silent=True) or {}
+        tid = getattr(g, 'tenant_id', None)
+        if approve:
+            res = approve_cloud_inbox_item(
+                inbox_id=inbox_id,
+                reviewed_by=_actor_username(),
+                local_entity_id=body.get('local_entity_id'),
+                review_note=body.get('review_note'),
+                tenant_id=tid,
+            )
+        else:
+            res = reject_cloud_inbox_item(
+                inbox_id=inbox_id,
+                reviewed_by=_actor_username(),
+                review_note=body.get('review_note'),
+                tenant_id=tid,
+            )
+        return jsonify({'success': True, 'data': res, **res}), 200
+    except LookupError as le:
+        return jsonify({'success': False, 'error': str(le), 'message': str(le)}), 404
+    except InboxConflictError as ce:
+        return jsonify({'success': False, 'error': str(ce), 'message': str(ce)}), 409
+    except ValueError as ve:
+        return jsonify({'success': False, 'error': str(ve), 'message': str(ve)}), 400
+    except Exception as exc:
+        code, msg = translate_shield_error(exc)
+        return jsonify({'success': False, 'error': msg, 'message': msg}), code
+
+
 @sync_bp.route('/api/v1/sync/status', methods=['GET'])
 @require_roles(*ROLES_ALL)
 def get_sync_status_route():
@@ -57,14 +99,7 @@ def list_sync_outbox_route():
 @sync_bp.route('/api/v1/sync/trigger', methods=['POST'])
 @require_roles(ROLE_ADMIN)
 def trigger_sync_route():
-    try:
-        body = request.get_json(silent=True) or {}
-        batch_size = int(body.get('batch_size', 25))
-        res = run_sync_cycle(tenant_id=getattr(g, 'tenant_id', None), batch_size=batch_size)
-        return jsonify({'success': True, 'data': res, **res}), 200
-    except Exception as exc:
-        code, msg = translate_shield_error(exc)
-        return jsonify({'success': False, 'error': msg, 'message': msg}), code
+    return _run_batch_route(run_sync_cycle)
 
 
 @sync_bp.route('/api/v1/sync/retry-failed', methods=['POST'])
@@ -137,58 +172,16 @@ def enqueue_cloud_inbox_route():
 @sync_bp.route('/api/v1/sync/pull', methods=['POST'])
 @require_roles(ROLE_ADMIN)
 def pull_cloud_inbox_route():
-    try:
-        body = request.get_json(silent=True) or {}
-        batch_size = int(body.get('batch_size', 25))
-        res = pull_cloud_inbox(tenant_id=getattr(g, 'tenant_id', None), batch_size=batch_size)
-        return jsonify({'success': True, 'data': res, **res}), 200
-    except Exception as exc:
-        code, msg = translate_shield_error(exc)
-        return jsonify({'success': False, 'error': msg, 'message': msg}), code
+    return _run_batch_route(pull_cloud_inbox)
 
 
 @sync_bp.route('/api/v1/sync/inbox/<int:inbox_id>/approve', methods=['POST'])
 @require_roles(ROLE_ADMIN)
 def approve_cloud_inbox_route(inbox_id):
-    try:
-        body = request.get_json(silent=True) or {}
-        res = approve_cloud_inbox_item(
-            inbox_id=inbox_id,
-            reviewed_by=_actor_username(),
-            local_entity_id=body.get('local_entity_id'),
-            review_note=body.get('review_note'),
-            tenant_id=getattr(g, 'tenant_id', None),
-        )
-        return jsonify({'success': True, 'data': res, **res}), 200
-    except LookupError as le:
-        return jsonify({'success': False, 'error': str(le), 'message': str(le)}), 404
-    except InboxConflictError as ce:
-        return jsonify({'success': False, 'error': str(ce), 'message': str(ce)}), 409
-    except ValueError as ve:
-        return jsonify({'success': False, 'error': str(ve), 'message': str(ve)}), 400
-    except Exception as exc:
-        code, msg = translate_shield_error(exc)
-        return jsonify({'success': False, 'error': msg, 'message': msg}), code
+    return _run_review_route(inbox_id, approve=True)
 
 
 @sync_bp.route('/api/v1/sync/inbox/<int:inbox_id>/reject', methods=['POST'])
 @require_roles(ROLE_ADMIN)
 def reject_cloud_inbox_route(inbox_id):
-    try:
-        body = request.get_json(silent=True) or {}
-        res = reject_cloud_inbox_item(
-            inbox_id=inbox_id,
-            reviewed_by=_actor_username(),
-            review_note=body.get('review_note'),
-            tenant_id=getattr(g, 'tenant_id', None),
-        )
-        return jsonify({'success': True, 'data': res, **res}), 200
-    except LookupError as le:
-        return jsonify({'success': False, 'error': str(le), 'message': str(le)}), 404
-    except InboxConflictError as ce:
-        return jsonify({'success': False, 'error': str(ce), 'message': str(ce)}), 409
-    except ValueError as ve:
-        return jsonify({'success': False, 'error': str(ve), 'message': str(ve)}), 400
-    except Exception as exc:
-        code, msg = translate_shield_error(exc)
-        return jsonify({'success': False, 'error': msg, 'message': msg}), code
+    return _run_review_route(inbox_id, approve=False)
