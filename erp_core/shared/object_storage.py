@@ -126,7 +126,8 @@ def _upload_to_supabase(storage_key: str, raw: bytes, mime: str) -> str:
         headers={'Authorization': f'Bearer {api_key}', 'apikey': api_key, 'Content-Type': mime, 'x-upsert': 'true'},
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        if not req.full_url.lower().startswith(('http://', 'https://')): raise StorageUploadError(_STORAGE_AR_ERR, 400)
+        with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310
             if resp.status not in (200, 201):
                 raise StorageUploadError(_STORAGE_AR_ERR, 502)
     except StorageUploadError:

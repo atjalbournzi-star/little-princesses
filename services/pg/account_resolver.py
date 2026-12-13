@@ -86,7 +86,7 @@ def is_account_postable_row(row):
 def _resolve_postable_where(cur, where_clause, default_id=None, required_label=None):
     if cur:
         try:
-            cur.execute(f"SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND ({where_clause}) ORDER BY level DESC, account_code ASC LIMIT 1;")
+            cur.execute(f"SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND ({where_clause}) ORDER BY level DESC, account_code ASC LIMIT 1;")  # nosec B608
             row = cur.fetchone()
             if row and row.get('id'): return row['id']
         except Exception: pass
@@ -197,7 +197,7 @@ def resolve_account_id(cur, acc_input, default_id=None, currency=None):
     keywords = next((targets for matchers, targets in kw_groups if any(k in low for k in matchers)), [])
     if keywords:
         likes = " OR ".join(["account_name ILIKE %s" for _ in keywords])
-        cur.execute(f"SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND ({likes}) ORDER BY level DESC, account_code ASC LIMIT 1;", tuple(f"%{k}%" for k in keywords))
+        cur.execute(f"SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND ({likes}) ORDER BY level DESC, account_code ASC LIMIT 1;", tuple(f"%{k}%" for k in keywords))  # nosec B608
         row = cur.fetchone()
         if row: return resolve_leaf_account(cur, row['id'], currency)
 

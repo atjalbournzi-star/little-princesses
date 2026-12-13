@@ -10,10 +10,20 @@ from .decimal_math import to_dec as _d
 DEC_4 = Decimal('0.0001')
 
 
+_PRICE_SOURCE_SQL = {
+    ("public.product_variants", "selling_price"): "SELECT id, selling_price AS price FROM public.product_variants WHERE id = ANY(%s);",
+    ("public.inventory", "selling_price"): "SELECT id, selling_price AS price FROM public.inventory WHERE id = ANY(%s);",
+    ("public.products", "base_price"): "SELECT id, base_price AS price FROM public.products WHERE id = ANY(%s);",
+}
+
+
 def _batch_positive_prices(cur, table_sql, col_sql, ids):
     if not ids:
         return {}
-    cur.execute(f"SELECT id, {col_sql} AS price FROM {table_sql} WHERE id = ANY(%s);", (list(ids),))
+    query = _PRICE_SOURCE_SQL.get((table_sql, col_sql))
+    if not query:
+        raise ValueError(f"Unsupported price source: {table_sql}.{col_sql}")
+    cur.execute(query, (list(ids),))
     found = {}
     for row in (cur.fetchall() or []):
         val = row.get('price')

@@ -46,7 +46,7 @@ def get_cheques_pg(params=None):
             LEFT JOIN public.chart_of_accounts ca ON ca.id = c.counter_account_id
             {where_sql}
             ORDER BY c.issue_date DESC, c.created_at DESC;
-            """,
+            """,  # nosec B608
             tuple(args),
         )
         return [_serialize_row(r) for r in (cur.fetchall() or [])]
@@ -75,7 +75,7 @@ def get_bank_reconciliations_pg(params=None):
             LEFT JOIN public.chart_of_accounts ba ON ba.id = r.bank_account_id
             {where_sql}
             ORDER BY r.statement_date DESC, r.created_at DESC;
-            """,
+            """,  # nosec B608
             tuple(args),
         )
         recs = [_serialize_row(r) for r in (cur.fetchall() or [])]

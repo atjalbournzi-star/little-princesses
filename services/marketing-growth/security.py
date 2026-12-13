@@ -64,7 +64,8 @@ def _fetch_jwks(force: bool = False) -> dict:
 
     try:
         req = urllib.request.Request(get_jwks_url(), headers={'Accept': 'application/json'})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        if not req.full_url.lower().startswith(('http://', 'https://')): raise ValueError('Invalid JWKS URL scheme')
+        with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
             doc = json.loads(resp.read().decode('utf-8'))
         parsed = _parse_jwks_keys(doc)
         if parsed:

@@ -79,10 +79,11 @@ def create_backup_snapshot(params=None):
         "customer_material_custody", "payments", "expenses", "employees", "payroll", "users", "system_settings"
     ]
     dump_data = {}
+    from psycopg2 import sql as pg_sql
     with get_db_cursor() as cur:
         for tbl in tables:
             try:
-                cur.execute(f'SELECT * FROM "{tbl}";')
+                cur.execute(pg_sql.SQL("SELECT * FROM {};").format(pg_sql.Identifier(tbl)))
                 rows = [dict(r) for r in cur.fetchall()]
                 for r in rows:
                     for k, v in r.items():

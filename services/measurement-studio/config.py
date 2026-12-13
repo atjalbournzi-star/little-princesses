@@ -24,7 +24,7 @@ def get_port() -> int:
 
 
 def get_host() -> str:
-    return (os.environ.get('STUDIO_HOST') or os.environ.get('FLASK_HOST') or '0.0.0.0').strip()
+    return (os.environ.get('STUDIO_HOST') or os.environ.get('FLASK_HOST') or '127.0.0.1').strip()
 
 
 def get_jwks_url() -> str:

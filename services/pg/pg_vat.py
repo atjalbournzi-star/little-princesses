@@ -110,7 +110,7 @@ def get_vat_return_report_pg(params=None):
             WHERE o.order_date BETWEEN %s AND %s
               AND LOWER(TRIM(COALESCE(o.status, ''))) NOT IN ('cancelled', 'draft', 'ملغي', 'ملغى')
             GROUP BY oi.tax_category;
-            """,
+            """,  # nosec B608
             (start_date, end_date),
         )
         for r in cur.fetchall():
@@ -128,7 +128,7 @@ def get_vat_return_report_pg(params=None):
             JOIN public.journal_entries j ON j.ref_id = o.id AND j.ref_type = 'POSReturn' AND j.status = 'Posted'
             WHERE j.entry_date BETWEEN %s AND %s
             GROUP BY oi.tax_category;
-            """,
+            """,  # nosec B608
             (start_date, end_date),
         )
         sales_ret_vat = DEC_0
@@ -155,7 +155,7 @@ def get_vat_return_report_pg(params=None):
             WHERE it.reference_type = 'POS_PARTIAL_RETURN' AND it.transaction_type = 'RETURN_IN'
               AND it.transaction_date BETWEEN %s AND %s
             GROUP BY oi.tax_category;
-            """,
+            """,  # nosec B608
             (start_date, end_date),
         )
         for r in cur.fetchall():

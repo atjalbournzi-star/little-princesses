@@ -43,14 +43,15 @@ def _seed_tenant01_baseline():
 
     tid = os.environ.get("DEFAULT_TENANT_ID", "TENANT-01").strip() or "TENANT-01"
     print(f"[3/4] Seeding clean baseline for {tid} (customers kept at 0 for ZERO_POLLUTION)...", flush=True)
+    with get_db_cursor(commit=True, system_bypass=True) as cur:
+        cur.execute(
+            "INSERT INTO public.tenants (id, name, subdomain, plan, status, currency, is_active) "
+            "VALUES (%s, 'Little Princesses', 'little-princesses', 'Enterprise', 'active', 'YER', TRUE) "
+            "ON CONFLICT (id) DO NOTHING;",
+            (tid,),
+        )
     with tenant_scope(tid):
         with get_db_cursor(commit=True) as cur:
-            cur.execute(
-                "INSERT INTO public.tenants (id, name, subdomain, plan, status, currency, is_active) "
-                "VALUES (%s, 'Little Princesses', 'little-princesses', 'Enterprise', 'active', 'YER', TRUE) "
-                "ON CONFLICT (id) DO NOTHING;",
-                (tid,),
-            )
             for wh_code, wh_name, wh_loc in DEFAULT_TENANT_WAREHOUSES:
                 cur.execute(
                     "INSERT INTO public.warehouses (tenant_id, id, code, name, location, is_active) "
