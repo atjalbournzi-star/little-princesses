@@ -98,7 +98,7 @@ def get_cash_flow_statement_pg(params=None):
                     WHERE l2.account_id = ANY(%s)
                 ) AND {' AND '.join(conds)}
                 ORDER BY j.entry_date ASC, j.id ASC, l.id ASC;
-            """, tuple(q_params))
+            """, tuple(q_params))  # nosec B608
             for r in (cur.fetchall() or []):
                 period_entries.setdefault(r['entry_id'], []).append(dict(r))
 

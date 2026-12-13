@@ -7,12 +7,13 @@ from .pg_factory_delivery import deliver_and_settle_order
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryWatchdog")
 
+_CLOSED_STATUSES = ['completed', 'cancelled', 'delivered', 'returned', 'تم التسليم ', 'تم التسليم', 'مكتمل', 'ملغي', 'ملغى']
 _CLOSED_STATUSES_SQL = "('completed', 'cancelled', 'delivered', 'returned', 'تم التسليم ', 'تم التسليم', 'مكتمل', 'ملغي', 'ملغى')"
 
 
 def get_atelier_watchdog(params=None):
     with get_db_cursor(commit=False) as cur:
-        cur.execute(f"""
+        cur.execute("""
             SELECT o.id, o.order_no, o.delivery_date, o.order_date, o.status, o.production_status,
                    o.total_amount, o.paid_amount, o.remaining_amount, o.currency,
                    COALESCE(c.name, '') as customer_name,
@@ -29,13 +30,13 @@ def get_atelier_watchdog(params=None):
             LEFT JOIN production_orders po ON po.order_id = o.id
             WHERE o.delivery_date IS NOT NULL
               AND o.delivery_date <= CURRENT_DATE + INTERVAL '2 days'
-              AND LOWER(TRIM(COALESCE(o.status, ''))) NOT IN {_CLOSED_STATUSES_SQL}
-              AND LOWER(TRIM(COALESCE(o.production_status, ''))) NOT IN {_CLOSED_STATUSES_SQL}
-              AND COALESCE(o.status, '') NOT ILIKE '%تم التسليم%'
-              AND COALESCE(o.production_status, '') NOT ILIKE '%تم التسليم%'
+              AND NOT (LOWER(TRIM(COALESCE(o.status, ''))) = ANY(%s))
+              AND NOT (LOWER(TRIM(COALESCE(o.production_status, ''))) = ANY(%s))
+              AND COALESCE(o.status, '') NOT ILIKE %s
+              AND COALESCE(o.production_status, '') NOT ILIKE %s
             ORDER BY o.delivery_date ASC
             LIMIT 25;
-        """)
+        """, (_CLOSED_STATUSES, _CLOSED_STATUSES, '%تم التسليم%', '%تم التسليم%'))
         urgent_list = []
         for r in cur.fetchall():
             d = dict(r)
@@ -46,7 +47,7 @@ def get_atelier_watchdog(params=None):
             d['is_today'] = (d.get('days_remaining') == 0)
             urgent_list.append(d)
 
-        cur.execute(f"""
+        cur.execute("""
             SELECT o.id, o.order_no, o.delivery_date, o.notes,
                    COALESCE(c.name, '') as customer_name,
                    COALESCE(c.phone, '') as customer_phone,
@@ -58,12 +59,12 @@ def get_atelier_watchdog(params=None):
             LEFT JOIN children ch ON o.child_id = ch.id
             LEFT JOIN products p ON o.product_id = p.id
             LEFT JOIN production_orders po ON po.order_id = o.id
-            WHERE (o.delivery_date = CURRENT_DATE OR o.notes LIKE '%%تم تأكيد موعد البروفة%%')
-              AND LOWER(TRIM(COALESCE(o.status, ''))) NOT IN {_CLOSED_STATUSES_SQL}
-              AND LOWER(TRIM(COALESCE(o.production_status, ''))) NOT IN {_CLOSED_STATUSES_SQL}
+            WHERE (o.delivery_date = CURRENT_DATE OR o.notes LIKE %s)
+              AND NOT (LOWER(TRIM(COALESCE(o.status, ''))) = ANY(%s))
+              AND NOT (LOWER(TRIM(COALESCE(o.production_status, ''))) = ANY(%s))
             ORDER BY o.delivery_date ASC
             LIMIT 15;
-        """)
+        """, ('%تم تأكيد موعد البروفة%', _CLOSED_STATUSES, _CLOSED_STATUSES))
         fittings_list = []
         for r in cur.fetchall():
             d = dict(r)

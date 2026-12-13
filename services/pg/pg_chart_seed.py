@@ -24,6 +24,7 @@ DEFAULT_CHART_OF_ACCOUNTS = [
     ('ACC-2', '2', 'الخصوم والالتزامات', 'Liabilities', 'خصوم', 'Liabilities', None, None, 1, True, False, 'Credit', 'YER'),
     ('ACC-201', '201', 'ذمم الموردين ومحلات الأقمشة', 'Accounts Payable', 'خصوم', 'Payables', 'ACC-2', '2', 2, False, True, 'Credit', 'YER'),
     ('ACC-202', '202', 'أمانات وعربونات العملاء المقدمة', 'Customer Deposits & Advances', 'خصوم', 'Customer_Deposits', 'ACC-2', '2', 2, False, True, 'Credit', 'YER'),
+    ('ACC-203', '203', 'أجور ومستحقات فنيي الخياطة والقطع', 'Accrued Tailoring & Piece-Rate Wages', 'خصوم', 'Accrued_Wages', 'ACC-2', '2', 2, False, True, 'Credit', 'YER'),
 
     # ── 3. حقوق الملكية (Equity) ──
     ('ACC-3', '3', 'حقوق الملكية', 'Equity', 'حقوق ملكية', 'Equity', None, None, 1, True, False, 'Credit', 'YER'),

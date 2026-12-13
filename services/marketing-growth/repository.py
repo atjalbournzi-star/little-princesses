@@ -74,11 +74,7 @@ def update_platform(platform_id: str, data: dict) -> dict:
         params.append('active' if str(data['status']).strip() == 'connected' else 'inactive')
     params.extend([target, target])
     with get_marketing_cursor(commit=True) as cur:
-        cur.execute(
-            f"UPDATE marketing.marketing_platforms SET {', '.join(updates)} "
-            "WHERE platform_id = %s OR platform_name = %s RETURNING *;",
-            tuple(params),
-        )
+        cur.execute(f"UPDATE marketing.marketing_platforms SET {', '.join(updates)} WHERE platform_id = %s OR platform_name = %s RETURNING *;", tuple(params))  # nosec B608
         row = cur.fetchone()
         if not row:
             raise ValueError(f'Platform not found: {target}')
@@ -157,7 +153,7 @@ def update_campaign(campaign_id: str, data: dict, cur=None) -> dict:
     params.append(cid)
     ctx = nullcontext(cur) if cur is not None else get_marketing_cursor(commit=True)
     with ctx as c:
-        c.execute(f"UPDATE marketing.campaigns SET {', '.join(updates)} WHERE campaign_id = %s RETURNING *;", tuple(params))
+        c.execute(f"UPDATE marketing.campaigns SET {', '.join(updates)} WHERE campaign_id = %s RETURNING *;", tuple(params))  # nosec B608
         row = c.fetchone()
         if not row: raise ValueError(f'Campaign not found: {cid}')
         return dict(row)

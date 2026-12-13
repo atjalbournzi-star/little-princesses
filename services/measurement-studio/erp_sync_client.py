@@ -91,7 +91,8 @@ def sync_measurements_to_erp_core(
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        if not req.full_url.lower().startswith(('http://', 'https://')): raise ValueError('Invalid ERP sync URL scheme')
+        with urllib.request.urlopen(req, timeout=10) as resp:  # nosec B310
             return json.loads(resp.read().decode('utf-8'))
     except urllib.error.HTTPError as e:
         return {'success': False, 'status_code': e.code, 'error': 'تعذر إتمام مزامنة المقاسات مع erp-core'}

@@ -39,7 +39,8 @@ def _post_attribution_worker(endpoint: str, body: bytes, idem_key: str, tenant_i
             'X-Correlation-ID': uuid.uuid4().hex,
         }
         req = urllib.request.Request(endpoint, data=body, method='POST', headers=headers)
-        with urllib.request.urlopen(req, timeout=1.5) as resp:
+        if not req.full_url.lower().startswith(('http://', 'https://')): raise ValueError('Invalid bridge URL scheme')
+        with urllib.request.urlopen(req, timeout=1.5) as resp:  # nosec B310
             resp.read()
     except Exception as exc:
         logger.debug("Marketing attribution bridge skipped (fail-open): %s", exc)

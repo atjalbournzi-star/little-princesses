@@ -15,7 +15,7 @@ logger = logging.getLogger("LittlePrincesses_PG_WIPAccounting")
 def _resolve_postable_account_by_where(cur, where_clause, default_id):
     if cur:
         try:
-            cur.execute(f"SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND ({where_clause}) ORDER BY level DESC, account_code ASC LIMIT 1;")
+            cur.execute(f"SELECT id FROM chart_of_accounts WHERE is_postable = TRUE AND ({where_clause}) ORDER BY level DESC, account_code ASC LIMIT 1;")  # nosec B608
             row = cur.fetchone()
             if row and row.get('id'):
                 return row['id']

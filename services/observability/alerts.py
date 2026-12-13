@@ -58,8 +58,9 @@ def _send_webhook(payload: dict) -> bool:
     if secret:
         sig = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
         headers["X-ERP-Alert-Signature"] = f"sha256={sig}"
+    if not str(url).lower().startswith(("http://", "https://")): raise ValueError("Invalid alert webhook URL scheme")
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=3) as resp:
+    with urllib.request.urlopen(req, timeout=3) as resp:  # nosec B310
         return 200 <= getattr(resp, "status", 500) < 300
 
 
@@ -77,7 +78,7 @@ def _send_telegram(payload: dict) -> bool:
     body = json.dumps({"chat_id": chat_id, "text": text}).encode("utf-8")
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=3) as resp:
+    with urllib.request.urlopen(req, timeout=3) as resp:  # nosec B310
         return 200 <= getattr(resp, "status", 500) < 300
 
 

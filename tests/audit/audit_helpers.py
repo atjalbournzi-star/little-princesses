@@ -72,7 +72,7 @@ def snapshot_clean_state():
         assert_zero_pollution(cur, "Pre-flight")
         cur.execute("SELECT CURRENT_TIMESTAMP AS ts;")
         start_ts = cur.fetchone()["ts"]
-        cur.execute("SELECT id, current_number, updated_at FROM public.number_sequences;")
+        cur.execute("SELECT tenant_id, sequence_key, id, current_number, updated_at FROM public.number_sequences;")
         seq_rows = [dict(r) for r in cur.fetchall()]
         cur.execute("SELECT last_value, is_called FROM public.audit_logs_id_seq;")
         al_seq = dict(cur.fetchone())
@@ -84,14 +84,12 @@ def snapshot_clean_state():
         pre_periods = [dict(r) for r in cur.fetchall()]
         cur.execute("SELECT id FROM public.products;")
         pre_prods = [r["id"] for r in cur.fetchall()]
+        cur.execute("SELECT id, account_id, is_active FROM public.warehouses;")
+        pre_whs = [dict(r) for r in cur.fetchall()]
     return {
-        "start_ts": start_ts,
-        "seq_rows": seq_rows,
-        "audit_seq": al_seq,
-        "pre_idem_keys": pre_idem,
-        "pre_coa_ids": pre_coa,
-        "pre_periods": pre_periods,
-        "pre_prod_ids": pre_prods,
+        "start_ts": start_ts, "seq_rows": seq_rows, "audit_seq": al_seq,
+        "pre_idem_keys": pre_idem, "pre_coa_ids": pre_coa,
+        "pre_periods": pre_periods, "pre_prod_ids": pre_prods, "pre_warehouses": pre_whs,
     }
 
 
@@ -120,6 +118,11 @@ def _restore_clean_state_once(snap):
             cur.execute("DELETE FROM public.products WHERE NOT (id = ANY(%s));", (pre_prods,))
         else:
             cur.execute("DELETE FROM public.products;")
+        pre_whs = snap.get("pre_warehouses") or []
+        if pre_whs:
+            for w in pre_whs:
+                cur.execute("UPDATE public.warehouses SET account_id = %s, is_active = %s WHERE id = %s;", (w["account_id"], w["is_active"], w["id"]))
+            cur.execute("DELETE FROM public.warehouses WHERE NOT (id = ANY(%s));", ([w["id"] for w in pre_whs],))
         pre_coa = snap.get("pre_coa_ids") or []
         if pre_coa:
             cur.execute("UPDATE public.chart_of_accounts SET parent_account_id = NULL WHERE NOT (id = ANY(%s));", (pre_coa,))
@@ -143,13 +146,17 @@ def _restore_clean_state_once(snap):
         al = snap["audit_seq"]
         cur.execute("SELECT setval('public.audit_logs_id_seq', %s, %s);", (al["last_value"], al["is_called"]))
         cur.execute("UPDATE public.chart_of_accounts SET opening_balance = 0.0000, current_balance = 0.0000;")
-        pre_seq_ids = [r["id"] for r in snap["seq_rows"]]
-        if pre_seq_ids:
-            cur.execute("DELETE FROM public.number_sequences WHERE NOT (id = ANY(%s));", (pre_seq_ids,))
+        pre_seq_pairs = [f"{r['tenant_id']}::{r['sequence_key']}" for r in snap["seq_rows"]]
+        if pre_seq_pairs:
+            cur.execute(
+                "DELETE FROM public.number_sequences WHERE NOT ((tenant_id || '::' || sequence_key) = ANY(%s));",
+                (pre_seq_pairs,),
+            )
         for r in snap["seq_rows"]:
             cur.execute(
-                "UPDATE public.number_sequences SET current_number = %s, updated_at = %s WHERE id = %s;",
-                (r["current_number"], r["updated_at"], r["id"]),
+                "UPDATE public.number_sequences SET current_number = %s, updated_at = %s "
+                "WHERE tenant_id = %s AND sequence_key = %s;",
+                (r["current_number"], r["updated_at"], r["tenant_id"], r["sequence_key"]),
             )
 
 

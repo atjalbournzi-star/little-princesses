@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE TABLE IF NOT EXISTS order_items (
     id VARCHAR(64) PRIMARY KEY,
     order_id VARCHAR(64) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    product_id VARCHAR(64) NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+    product_id VARCHAR(64) REFERENCES products(id) ON DELETE RESTRICT,
     measurement_id VARCHAR(64) REFERENCES measurements(id) ON DELETE SET NULL,
     variant_id VARCHAR(64),
     quantity NUMERIC(12, 2) NOT NULL DEFAULT 1.00,
@@ -208,7 +208,7 @@ CREATE TABLE IF NOT EXISTS production_orders (
     id VARCHAR(64) PRIMARY KEY, -- 'PROD-ORD-000001'
     production_order_no VARCHAR(50) UNIQUE NOT NULL,
     order_id VARCHAR(64) REFERENCES orders(id) ON DELETE RESTRICT,
-    product_id VARCHAR(64) NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+    product_id VARCHAR(64) REFERENCES products(id) ON DELETE RESTRICT,
     variant_id VARCHAR(64),
     product_name VARCHAR(150),
     child_name VARCHAR(100),
@@ -1391,7 +1391,7 @@ CREATE TABLE IF NOT EXISTS public.warehouse_stock (
     inventory_id VARCHAR(64) NOT NULL REFERENCES public.inventory(id) ON DELETE RESTRICT,
     quantity NUMERIC(18, 4) NOT NULL DEFAULT 0.0000,
     reserved_qty NUMERIC(18, 4) NOT NULL DEFAULT 0.0000,
-    available_qty NUMERIC(18, 4) DEFAULT 0.0000,
+    available_qty NUMERIC(18, 4) GENERATED ALWAYS AS (quantity - reserved_qty) STORED,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_warehouse_item UNIQUE (warehouse_id, inventory_id)
 );
@@ -1400,6 +1400,7 @@ CREATE TABLE IF NOT EXISTS public.cost_centers (
     id VARCHAR(64) PRIMARY KEY,
     code VARCHAR(50) UNIQUE NOT NULL,
     name VARCHAR(255) NOT NULL,
+    name_en VARCHAR(255),
     parent_id VARCHAR(64),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
@@ -1413,6 +1414,8 @@ CREATE TABLE IF NOT EXISTS public.order_stages (
     order_item_id VARCHAR(64),
     stage_name VARCHAR(100),
     stg_key VARCHAR(64),
+    worker_id VARCHAR(64),
+    worker_name VARCHAR(150),
     status VARCHAR(30) DEFAULT 'Pending',
     production_status VARCHAR(30),
     wage NUMERIC(18, 4) DEFAULT 0.0000,
@@ -1477,7 +1480,7 @@ CREATE TABLE IF NOT EXISTS public.employee_advances (
     advance_date DATE DEFAULT CURRENT_DATE,
     amount NUMERIC(18, 4) NOT NULL DEFAULT 0.0000,
     remaining_amount NUMERIC(18, 4),
-    month_deduction NUMERIC(18, 4) DEFAULT 0.0000,
+    month_deduction VARCHAR(20),
     currency VARCHAR(20) DEFAULT 'YER',
     payment_method VARCHAR(50),
     cash_account_id VARCHAR(64),
@@ -1570,6 +1573,175 @@ ALTER TABLE public.company_profile ADD COLUMN IF NOT EXISTS theme_mode VARCHAR(2
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
 ALTER TABLE public.system_settings ADD COLUMN IF NOT EXISTS category VARCHAR(50);
 ALTER TABLE public.system_settings ADD COLUMN IF NOT EXISTS description TEXT;
+
+-- Baseline additive columns expected by Application Services & Gate 5 Audit Suite (Wave 18 sync)
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS labor_cost NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS packaging_cost NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS fabric_cost NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS bom JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS price_matrix JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS age_chart JSONB DEFAULT '[]'::jsonb;
+
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS dress_color VARCHAR(100);
+
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS pieces_count INT DEFAULT 1;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS production_type VARCHAR(50);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS size_code VARCHAR(50);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS dress_color VARCHAR(100);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS fabric_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cut_meters NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cut_unit VARCHAR(30) DEFAULT 'متر';
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cutter_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cutter_wage NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS cutting_due_date DATE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS tailor_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS tailor_wage NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS sewing_due_date DATE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS tailor_status VARCHAR(50);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS tailor_completed_at TIMESTAMPTZ;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS embroiderer_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS embroiderer_wage NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS embroidery_due_date DATE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS finisher_name VARCHAR(255);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS finisher_wage NUMERIC(18, 4) DEFAULT 0.0000;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS finishing_due_date DATE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS is_on_time BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS quality_score NUMERIC(5, 2);
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS quality_notes TEXT;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS wage_credited BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.production_orders ADD COLUMN IF NOT EXISTS stock_received BOOLEAN DEFAULT FALSE;
+
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS party_name VARCHAR(255);
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS reversed_by VARCHAR(64);
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS reversed_at TIMESTAMPTZ;
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS reversal_reason TEXT;
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS reversal_entry_id VARCHAR(64);
+
+ALTER TABLE public.purchases ADD COLUMN IF NOT EXISTS created_by VARCHAR(64);
+ALTER TABLE public.suppliers ADD COLUMN IF NOT EXISTS created_by VARCHAR(64);
+ALTER TABLE public.inventory ADD COLUMN IF NOT EXISTS currency VARCHAR(10) DEFAULT 'YER';
+
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS beneficiary VARCHAR(255);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS cost_center VARCHAR(100);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS cost_center_id VARCHAR(64);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS reference_no VARCHAR(100);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS attachment_url TEXT;
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS branch_id VARCHAR(64);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS approved_by VARCHAR(64);
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ;
+
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS full_name VARCHAR(255);
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'راتب شهري';
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS employment_type VARCHAR(50) DEFAULT 'راتب شهري';
+
+ALTER TABLE public.payroll ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'راتب شهري';
+ALTER TABLE public.payroll ADD COLUMN IF NOT EXISTS pieces_count INT DEFAULT 0;
+
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS order_no VARCHAR(100);
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS dress_type VARCHAR(150);
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS alteration_reason TEXT;
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS adjustment_notes TEXT;
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS severity VARCHAR(30) DEFAULT 'normal';
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS assigned_tailor VARCHAR(255);
+ALTER TABLE public.fitting_alterations ADD COLUMN IF NOT EXISTS target_date DATE;
+
+-- Compatibility VIEW & INSTEAD OF DML trigger for stock_movements (backed by inventory_transactions)
+-- Intentionally omits migration-managed columns (variant_id, transaction_date, tenant_id) for Gate 7 rollback safety
+CREATE OR REPLACE VIEW public.stock_movements AS
+SELECT
+    id,
+    inventory_id AS item_id,
+    inventory_id,
+    product_id,
+    fabric_id,
+    warehouse_id,
+    transaction_type AS movement_type,
+    transaction_type,
+    quantity,
+    unit_cost,
+    total_cost,
+    reference_type,
+    reference_id,
+    notes,
+    created_by,
+    created_at
+FROM public.inventory_transactions;
+
+CREATE OR REPLACE FUNCTION public.fn_stock_movements_view_dml()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        INSERT INTO public.inventory_transactions (
+            id, inventory_id, product_id, fabric_id, warehouse_id,
+            transaction_type, quantity, unit_cost, reference_type, reference_id,
+            notes, created_by, created_at
+        ) VALUES (
+            NEW.id,
+            COALESCE(NEW.item_id, NEW.inventory_id),
+            NEW.product_id,
+            NEW.fabric_id,
+            COALESCE(NEW.warehouse_id, 'WH-MAIN'),
+            COALESCE(NEW.movement_type, NEW.transaction_type, 'ADJUSTMENT'),
+            COALESCE(NEW.quantity, 0),
+            COALESCE(NEW.unit_cost, 0),
+            NEW.reference_type,
+            NEW.reference_id,
+            NEW.notes,
+            NEW.created_by,
+            COALESCE(NEW.created_at, CURRENT_TIMESTAMP)
+        );
+        RETURN NEW;
+    ELSIF TG_OP = 'DELETE' THEN
+        DELETE FROM public.inventory_transactions WHERE id = OLD.id;
+        RETURN OLD;
+    ELSIF TG_OP = 'UPDATE' THEN
+        UPDATE public.inventory_transactions
+        SET inventory_id = COALESCE(NEW.item_id, NEW.inventory_id, OLD.inventory_id),
+            warehouse_id = COALESCE(NEW.warehouse_id, OLD.warehouse_id),
+            transaction_type = COALESCE(NEW.movement_type, NEW.transaction_type, OLD.transaction_type),
+            quantity = COALESCE(NEW.quantity, OLD.quantity),
+            unit_cost = COALESCE(NEW.unit_cost, OLD.unit_cost),
+            reference_type = COALESCE(NEW.reference_type, OLD.reference_type),
+            reference_id = COALESCE(NEW.reference_id, OLD.reference_id),
+            notes = COALESCE(NEW.notes, OLD.notes)
+        WHERE id = OLD.id;
+        RETURN NEW;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_stock_movements_view_dml ON public.stock_movements;
+CREATE TRIGGER trg_stock_movements_view_dml
+    INSTEAD OF INSERT OR UPDATE OR DELETE ON public.stock_movements
+    FOR EACH ROW EXECUTE FUNCTION public.fn_stock_movements_view_dml();
+
+-- Compatibility VIEW for public.accounts (used by Q2_BALANCE_SHEET & Shield 5)
+CREATE OR REPLACE VIEW public.accounts AS
+SELECT
+    id,
+    account_code,
+    account_name,
+    account_name_en,
+    account_type,
+    account_category,
+    parent_account_id,
+    parent_account_code,
+    level,
+    account_path,
+    is_group,
+    is_postable,
+    is_active,
+    normal_balance,
+    opening_balance,
+    current_balance,
+    balance_type,
+    currency,
+    establishment_date,
+    notes,
+    created_by,
+    created_at
+FROM public.chart_of_accounts;
 
 -- ====================================================================================
 -- نهاية المخطط البرمجي الشامل — Little Princesses ERP PostgreSQL Schema v2.0 (62 Tables)

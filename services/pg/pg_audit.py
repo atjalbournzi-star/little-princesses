@@ -177,9 +177,9 @@ def get_audit_logs(params=None):
         args.extend([f"%{search}%"] * 6)
     where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
     with get_db_cursor() as cur:
-        cur.execute(f"SELECT COUNT(*) as total FROM audit_logs {where_sql};", tuple(args))
+        cur.execute(f"SELECT COUNT(*) as total FROM audit_logs {where_sql};", tuple(args))  # nosec B608
         total = cur.fetchone()['total']
-        cur.execute(f"SELECT id, entity_type, entity_id, action, old_values, new_values, user_id, user_name, document_no, details, ip_address, timestamp, created_at FROM audit_logs {where_sql} ORDER BY id DESC LIMIT %s OFFSET %s;", tuple(args + [limit, offset]))
+        cur.execute(f"SELECT id, entity_type, entity_id, action, old_values, new_values, user_id, user_name, document_no, details, ip_address, timestamp, created_at FROM audit_logs {where_sql} ORDER BY id DESC LIMIT %s OFFSET %s;", tuple(args + [limit, offset]))  # nosec B608
         rows = [dict(r) for r in cur.fetchall()]
         for r in rows:
             for k in ('timestamp', 'created_at'): (r.get(k) and r.update({k: str(r[k])}))

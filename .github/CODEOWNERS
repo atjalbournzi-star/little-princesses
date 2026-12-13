@@ -1,0 +1,10 @@
+# High-sensitivity governance, security, schema, and CI paths
+/.github/                     @atjalbournzi-star
+/migrations/                  @atjalbournzi-star
+/sql/                         @atjalbournzi-star
+/schema_postgresql.sql        @atjalbournzi-star
+/db_client.py                 @atjalbournzi-star
+/services/security/           @atjalbournzi-star
+/services/observability/      @atjalbournzi-star
+/scripts/governance_ast.py    @atjalbournzi-star
+/scripts/audit_*              @atjalbournzi-star

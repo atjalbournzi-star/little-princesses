@@ -14,56 +14,69 @@ from flask import g, has_request_context
 from config import get_database_url
 
 _POOL = None
+_POOL_SEM = None
 _LOCK = threading.RLock()
 _IDLE_PROBE_SECS = 30.0
+_POOL_WAIT_TIMEOUT = float(os.environ.get('DB_POOL_TIMEOUT', 15.0))
 _LAST_OK_TS = {}
 
 
-def _create_pool() -> ThreadedConnectionPool:
+def _create_pool():
     dsn = get_database_url()
     if not dsn:
         raise RuntimeError('MARKETING_DATABASE_URL / DATABASE_URL is not configured in .env')
-    min_c = int(os.environ.get('DB_POOL_MIN', 1))
-    max_c = int(os.environ.get('DB_POOL_MAX', 10))
+    min_c = max(1, int(os.environ.get('DB_POOL_MIN', 1)))
+    max_c = max(min_c, int(os.environ.get('DB_POOL_MAX', 10)))
     last_err = None
     for attempt in range(3):
         try:
-            return ThreadedConnectionPool(
+            pool = ThreadedConnectionPool(
                 min_c, max_c, dsn=dsn,
                 connect_timeout=10, keepalives=1,
                 keepalives_idle=20, keepalives_interval=5, keepalives_count=4,
             )
+            return pool, threading.BoundedSemaphore(max_c)
         except psycopg2.OperationalError as exc:
             last_err = exc
             time.sleep(0.5 * (attempt + 1))
     raise last_err
 
 
+def _get_pool_and_sem():
+    global _POOL, _POOL_SEM
+    with _LOCK:
+        if _POOL is None or _POOL_SEM is None:
+            _POOL, _POOL_SEM = _create_pool()
+        return _POOL, _POOL_SEM
+
+
 def _get_pool() -> ThreadedConnectionPool:
-    global _POOL
-    with _LOCK:
-        if _POOL is None:
-            _POOL = _create_pool()
-        return _POOL
+    return _get_pool_and_sem()[0]
 
 
-def _reset_pool():
-    global _POOL
+def _reset_pool(expected_pool=None):
+    global _POOL, _POOL_SEM
     with _LOCK:
+        if expected_pool is not None and _POOL is not expected_pool:
+            return
         if _POOL is not None:
             try:
                 _POOL.closeall()
             except Exception:
                 pass
             _POOL = None
+            _POOL_SEM = None
         _LAST_OK_TS.clear()
 
 
 def _acquire_marketing_conn():
-    for attempt in range(2):
-        pool = _get_pool()
-        conn = pool.getconn()
+    for attempt in range(3):
+        pool, sem = _get_pool_and_sem()
+        if not sem.acquire(timeout=_POOL_WAIT_TIMEOUT):
+            raise psycopg2.pool.PoolError(f'marketing pool wait timeout ({_POOL_WAIT_TIMEOUT}s)')
+        conn = None
         try:
+            conn = pool.getconn()
             if getattr(conn, 'closed', 0):
                 raise psycopg2.InterfaceError('closed connection')
             if conn.status != psycopg2.extensions.STATUS_READY:
@@ -74,21 +87,35 @@ def _acquire_marketing_conn():
                     chk_cur.execute("SELECT 1;")
                 conn.rollback()
             _LAST_OK_TS[id(conn)] = now
-            return pool, conn
-        except (psycopg2.OperationalError, psycopg2.InterfaceError):
-            _LAST_OK_TS.pop(id(conn), None)
-            try:
-                pool.putconn(conn, close=True)
-            except Exception:
-                pass
-            _reset_pool()
-            if attempt == 1:
+            return pool, sem, conn
+        except (psycopg2.OperationalError, psycopg2.InterfaceError, psycopg2.pool.PoolError) as exc:
+            if conn is not None:
+                _LAST_OK_TS.pop(id(conn), None)
+                try:
+                    pool.putconn(conn, close=True)
+                except Exception:
+                    pass
+            sem.release()
+            is_pool_busy = isinstance(exc, psycopg2.pool.PoolError) and 'closed' not in str(exc).lower()
+            if not is_pool_busy:
+                _reset_pool(expected_pool=pool)
+            else:
+                time.sleep(0.05 * (attempt + 1))
+            if attempt == 2:
                 raise
+        except Exception:
+            if conn is not None:
+                try:
+                    pool.putconn(conn, close=True)
+                except Exception:
+                    pass
+            sem.release()
+            raise
 
 
 @contextmanager
 def get_marketing_cursor(commit: bool = False, tenant_id: str = None):
-    pool, conn = _acquire_marketing_conn()
+    pool, sem, conn = _acquire_marketing_conn()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             tid = (
@@ -122,6 +149,8 @@ def get_marketing_cursor(commit: bool = False, tenant_id: str = None):
             pool.putconn(conn)
         except Exception:
             pass
+        finally:
+            sem.release()
 
 
 def resolve_webhook_tenant_config(tenant_ref: str = None) -> dict:

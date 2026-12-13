@@ -66,8 +66,8 @@ def _seed_perf_dataset(cur, base_date, uid, wh_id, acc_dr, acc_cr):
     execute_values(cur, "INSERT INTO public.production_orders (id,production_order_no,product_name,status,stage,pieces_count,cut_meters,cutter_name,tailor_name,cutter_wage,tailor_wage,quality_score,tenant_id) VALUES %s;", po_rows, page_size=120)
 
     cur.execute("INSERT INTO public.inventory (id,item_code,name,category,unit,quantity,unit_cost,status,tenant_id) VALUES ('MAT-PERF-001','PERF-FAB-01','Perf Silk','Fabric','Meter',300.0,100.0,'InStock',%s);", (PERF_TID,))
-    itx_rows = [(f"ITX-P-{i:05d}", "MAT-PERF-001", wh_id, "PURCHASE", 1.0, 100.0, "perf", f"R-{i}", uid, base_date, PERF_TID) for i in range(1, 301)]
-    execute_values(cur, "INSERT INTO public.inventory_transactions (id,inventory_id,warehouse_id,transaction_type,quantity,unit_cost,reference_type,reference_id,created_by,transaction_date,tenant_id) VALUES %s;", itx_rows, page_size=150)
+    itx_rows = [(f"ITX-P-{i:05d}", "MAT-PERF-001", wh_id, "PURCHASE", 1.0, 100.0, "perf", f"R-{i}", uid, base_date, PERF_TID) for i in range(1, 3001)]
+    execute_values(cur, "INSERT INTO public.inventory_transactions (id,inventory_id,warehouse_id,transaction_type,quantity,unit_cost,reference_type,reference_id,created_by,transaction_date,tenant_id) VALUES %s;", itx_rows, page_size=500)
 
 
 def _explain_exec_ms(cur, sql, params=None):

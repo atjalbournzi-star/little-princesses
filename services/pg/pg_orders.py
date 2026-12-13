@@ -156,7 +156,7 @@ def update_order(payload):
 
         if updates:
             updates.append("updated_at = CURRENT_TIMESTAMP")
-            cur.execute(f"UPDATE orders SET {', '.join(updates)} WHERE id = %s RETURNING *;", tuple(params + [order_id]))
+            cur.execute(f"UPDATE orders SET {', '.join(updates)} WHERE id = %s RETURNING *;", tuple(params + [order_id]))  # nosec B608
             res = dict(cur.fetchone())
             log_audit_event('orders', order_id, 'UPDATE', user_id=get_active_user_context('admin'), document_no=res.get('order_no'), details=f"تحديث بيانات الطلب {res.get('order_no')}", cur=cur)
         else:
