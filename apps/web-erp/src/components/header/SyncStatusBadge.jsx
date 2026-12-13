@@ -13,12 +13,17 @@ export function SyncStatusBadge({ currentUser, variant = 'suite' }) {
   const [modalOpen, setModalOpen] = useState(false);
 
   const isSidebar = variant === 'sidebar';
+  const isRadial = variant === 'radial';
   const btnCls = isSidebar
     ? 'lp-topbar-btn h-[26px] px-2 rounded-md bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] text-white dark:text-slate-200 text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0'
-    : 'lp-radial-pill-btn lp-suite-pill no-lift h-7 px-2 rounded-lg text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer shrink-0';
+    : isRadial
+      ? 'lp-radial-pill-btn no-lift h-8 px-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0'
+      : 'lp-radial-pill-btn lp-suite-pill no-lift h-7 px-2 rounded-lg text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer shrink-0';
   const iconBtnCls = isSidebar
     ? 'lp-topbar-btn w-[26px] h-[26px] rounded-md bg-white/15 hover:bg-white/25 dark:bg-slate-900 dark:hover:bg-slate-800 border border-white/25 dark:border-[#263248] text-white dark:text-slate-200 flex items-center justify-center cursor-pointer transition shrink-0'
-    : 'lp-radial-pill-btn lp-suite-pill no-lift w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer shrink-0';
+    : isRadial
+      ? 'lp-radial-pill-btn no-lift w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer shrink-0'
+      : 'lp-radial-pill-btn lp-suite-pill no-lift w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer shrink-0';
 
   const dotCls = isSyncing
     ? 'bg-sky-400 animate-ping'

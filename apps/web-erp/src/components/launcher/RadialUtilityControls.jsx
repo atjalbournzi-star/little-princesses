@@ -1,9 +1,11 @@
-// RadialUtilityControls.jsx — Shared Glass Utility Pills (Ctrl+K, Currency Switcher, Logout)
+// RadialUtilityControls.jsx  Shared Glass Utility Pills (Sync Status, Ctrl+K, Currency Switcher, Logout)
 
 import React, { useState, useEffect, useRef } from 'react';
 import { DEFINITIONS as CURRENCY_DEFS } from '../../services/currency/currencyRates.js';
+import { SyncStatusBadge } from '../header/SyncStatusBadge.jsx';
 
 export function RadialUtilityControls({
+  currentUser = null,
   systemCurrency,
   setSystemCurrency,
   onOpenQuickJump = () => {},
@@ -38,6 +40,8 @@ export function RadialUtilityControls({
 
   return (
     <div className="flex items-center gap-2 shrink-0">
+      {currentUser && <SyncStatusBadge currentUser={currentUser} variant="radial" />}
+
       <button
         type="button"
         onClick={onOpenQuickJump}
