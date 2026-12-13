@@ -1,4 +1,4 @@
-// RadialTopbar.jsx — Transparent Top Header for Radial Launcher Hub
+// RadialTopbar.jsx  Transparent Top Header for Radial Launcher Hub
 
 import React from 'react';
 import { RadialUtilityControls } from './RadialUtilityControls.jsx';
@@ -69,8 +69,9 @@ export function RadialTopbar({
         <TenantSwitcherBadge userRole={currentUser?.role} variant="radial" dropdownAlign="right" />
       </div>
 
-      {/* Controls: Unified Glass Pills (Quick Jump, Currency Switcher, Logout) */}
+      {/* Controls: Unified Glass Pills (Sync Status, Quick Jump, Currency Switcher, Logout) */}
       <RadialUtilityControls
+        currentUser={currentUser}
         systemCurrency={systemCurrency}
         setSystemCurrency={setSystemCurrency}
         onOpenQuickJump={onOpenQuickJump}

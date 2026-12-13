@@ -14,6 +14,7 @@ from .inbox_review import (
     approve_cloud_inbox_item,
     reject_cloud_inbox_item,
 )
+from .inbox_materialize import materialize_inbox_record
 from .inbox_transport import (
     generate_cloud_ref_id,
     is_valid_cloud_ref_id,
@@ -35,6 +36,7 @@ from .transport import (
     ingest_sync_batch_on_cursor,
 )
 from .worker import (
+    run_full_sync_cycle,
     run_sync_cycle,
     start_background_sync_worker,
     stop_background_sync_worker,
@@ -64,6 +66,8 @@ __all__ = [
     'default_transport',
     'ingest_sync_batch',
     'ingest_sync_batch_on_cursor',
+    'materialize_inbox_record',
+    'run_full_sync_cycle',
     'run_sync_cycle',
     'start_background_sync_worker',
     'stop_background_sync_worker',

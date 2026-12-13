@@ -38,21 +38,21 @@ def main():
     parser.add_argument("--batch-size", type=int, default=int(os.environ.get("SYNC_BATCH_SIZE", "25")))
     parser.add_argument("--tenant-id", default=os.environ.get("DEFAULT_TENANT_ID", "TENANT-01"))
     args = parser.parse_args()
-    from services.sync import get_node_id, get_node_role, run_sync_cycle
+    from services.sync import get_node_id, get_node_role, run_full_sync_cycle
 
     signal.signal(signal.SIGINT, _handle_signal)
     signal.signal(signal.SIGTERM, _handle_signal)
 
     logger.info("Starting sync worker | node=%s role=%s tenant=%s", get_node_id(), get_node_role(), args.tenant_id)
     if args.once:
-        res = run_sync_cycle(tenant_id=args.tenant_id, batch_size=args.batch_size)
+        res = run_full_sync_cycle(tenant_id=args.tenant_id, batch_size=args.batch_size)
         logger.info("Single sync cycle result: %s", res)
         return
 
     interval = max(5, int(args.interval))
     while not _STOP.is_set():
         try:
-            res = run_sync_cycle(tenant_id=args.tenant_id, batch_size=args.batch_size)
+            res = run_full_sync_cycle(tenant_id=args.tenant_id, batch_size=args.batch_size)
             if not res.get("skipped_idle"):
                 logger.info("Sync cycle completed: %s", res)
         except Exception as exc:

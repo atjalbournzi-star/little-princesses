@@ -1,9 +1,10 @@
 # services/sync/inbox_review.py
-# Single-Point Local Review, Approval & Rejection of Pulled Cloud Drafts
+# Single-Point Local Review, Materialized Approval & Rejection of Cloud Drafts
 # Architectural Standards: Strictly <= 220 lines per file
 
 import uuid
 from services.pg.db_pool import get_db_cursor
+from .inbox_materialize import materialize_inbox_record
 from .outbox import resolve_sync_tenant_id
 
 LOCAL_ENTITY_MAP = {
@@ -25,6 +26,7 @@ def _finalize_inbox_item(
     review_note: str = None,
     tenant_id: str = None,
     approver_fn=None,
+    materialize: bool = True,
 ) -> dict:
     tid = resolve_sync_tenant_id(tenant_id)
     reviewer = (str(reviewed_by or 'admin').strip() or 'admin')[:64]
@@ -43,11 +45,16 @@ def _finalize_inbox_item(
         loc_type, loc_id = None, None
         if target_status == 'APPROVED':
             default_type, prefix = LOCAL_ENTITY_MAP[item['record_type']]
+            explicit_id = str(local_entity_id or '').strip()
             if approver_fn is not None:
                 loc_type, loc_id = approver_fn(cur, item, tid)
+            elif explicit_id:
+                loc_type, loc_id = default_type, explicit_id[:128]
+            elif materialize:
+                loc_type, loc_id = materialize_inbox_record(cur, item, tid, reviewed_by=reviewer)
             else:
                 loc_type = default_type
-                loc_id = (str(local_entity_id or '').strip() or f"LOC-{prefix}-{uuid.uuid4().hex[:10].upper()}")[:128]
+                loc_id = f"LOC-{prefix}-{uuid.uuid4().hex[:10].upper()}"[:128]
         cur.execute(
             """
             UPDATE public.sync_cloud_inbox
@@ -74,8 +81,11 @@ def approve_cloud_inbox_item(
     review_note: str = None,
     tenant_id: str = None,
     approver_fn=None,
+    materialize: bool = True,
 ) -> dict:
-    return _finalize_inbox_item(inbox_id, 'APPROVED', reviewed_by, local_entity_id, review_note, tenant_id, approver_fn)
+    return _finalize_inbox_item(
+        inbox_id, 'APPROVED', reviewed_by, local_entity_id, review_note, tenant_id, approver_fn, materialize
+    )
 
 
 def reject_cloud_inbox_item(
@@ -84,4 +94,4 @@ def reject_cloud_inbox_item(
     review_note: str = None,
     tenant_id: str = None,
 ) -> dict:
-    return _finalize_inbox_item(inbox_id, 'REJECTED', reviewed_by, None, review_note, tenant_id, None)
+    return _finalize_inbox_item(inbox_id, 'REJECTED', reviewed_by, None, review_note, tenant_id, None, False)

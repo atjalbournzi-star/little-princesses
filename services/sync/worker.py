@@ -1,5 +1,5 @@
 # services/sync/worker.py
-# Resilient Local->Cloud Sync Worker, Backoff Scheduler & Non-Blocking Readiness Probe
+# Resilient Local<->Cloud Sync Worker, Backoff Scheduler & Non-Blocking Readiness Probe
 # Architectural Standards: Strictly <= 220 lines per file
 
 import logging
@@ -7,6 +7,7 @@ import os
 import threading
 from erp_core.shared.object_storage import push_local_file_to_remote
 from services.pg.db_pool import get_db_cursor
+from .inbox import pull_cloud_inbox
 from .outbox import get_node_role, get_sync_status, resolve_sync_tenant_id, update_node_state
 from .transport import default_transport
 
@@ -114,6 +115,29 @@ def run_sync_cycle(tenant_id: str = None, batch_size: int = 25, transport_fn=Non
     return {'online': is_online, 'claimed': len(rows), 'synced': len(synced_ids), 'failed': len(failed_rows), 'last_error': last_err}
 
 
+def run_full_sync_cycle(
+    tenant_id: str = None,
+    batch_size: int = 25,
+    transport_fn=None,
+    media_uploader_fn=None,
+    pull_transport_fn=None,
+) -> dict:
+    """Runs Local->Cloud push followed by Cloud->Local safe inbox pull when online."""
+    push_res = run_sync_cycle(
+        tenant_id=tenant_id, batch_size=batch_size,
+        transport_fn=transport_fn, media_uploader_fn=media_uploader_fn,
+    )
+    if not push_res.get('online'):
+        pull_res = {'online': False, 'pulled': 0, 'duplicates_skipped': 0, 'rejected': 0, 'skipped_offline': True}
+    else:
+        pull_res = pull_cloud_inbox(
+            tenant_id=tenant_id, batch_size=batch_size, pull_transport_fn=pull_transport_fn,
+        )
+    overall_online = bool(push_res.get('online') and pull_res.get('online', True))
+    idle = bool(push_res.get('skipped_idle') and int(pull_res.get('pulled') or 0) == 0)
+    return {**push_res, 'online': overall_online, 'pulled': int(pull_res.get('pulled') or 0), 'pull': pull_res, 'skipped_idle': idle}
+
+
 def sync_readiness_probe() -> dict:
     """Non-blocking Local-First probe: never degrades local readiness when offline."""
     try:
@@ -135,7 +159,7 @@ def start_background_sync_worker(interval_seconds: int = None):
         def _loop():
             while not _WORKER_STOP.is_set():
                 try:
-                    run_sync_cycle()
+                    run_full_sync_cycle()
                 except Exception as exc:
                     logger.warning("Background sync cycle deferred: %s", exc)
                 _WORKER_STOP.wait(interval)
