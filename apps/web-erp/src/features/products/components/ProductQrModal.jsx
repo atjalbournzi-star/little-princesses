@@ -2,6 +2,7 @@ import React from 'react';
 import AppModal from '../../../components/ui/AppModal.jsx';
 import { BrandService } from '../../../services/brandService.js';
 import { printWindowNow } from '../../../utils/printUtils.js';
+import { OfflineQrCode } from '../../../components/print/OfflineQrCode.jsx';
 
 // src/features/products/components/ProductQrModal.jsx
 // نافذة عرض وتوليد وطباعة رمز QR وتكت الفستان للموديلات المعتمدة
@@ -18,7 +19,6 @@ export function ProductQrModal({ product, isOpen, onClose, showToast }) {
 
   const segLabel = segment === "women_adults" ? "نسائي وكبار" : (segment === "custom_free" ? "تفصيل حر" : "أطفال");
   const qrData = JSON.stringify({ sku, name, cat, price, curr, id: product.id });
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
   const barcodeUrl = `https://barcodeapi.org/api/128/${encodeURIComponent(sku)}`;
 
   const onPrintQr = printWindowNow;
@@ -85,14 +85,7 @@ export function ProductQrModal({ product, isOpen, onClose, showToast }) {
 
             {/* صورة رمز QR التلقائي */}
             <div className="flex justify-center p-2 bg-white rounded-xl border border-slate-100 dark:border-slate-800 shadow-2xs max-w-[170px] mx-auto">
-              <img
-                src={qrUrl}
-                alt={`QR ${sku}`}
-                className="w-36 h-36 object-contain"
-                onError={(e) => {
-                  e.target.style.display = 'none';
-                }}
-              />
+              <OfflineQrCode value={qrData} size={220} alt={`QR ${sku}`} className="w-36 h-36 object-contain" />
             </div>
 
             {/* صورة الباركود وكود الصنف */}

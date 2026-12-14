@@ -129,7 +129,7 @@ def clear_all_transactional_data(payload=None):
     keep_core_employees = raw_keep if isinstance(raw_keep, bool) else str(raw_keep).strip().lower() in ('1', 'true', 'yes', 'on')
 
     tables_to_truncate = [
-        "quality_actions", "quality_returns", "quality_complaints", "quality_feedback", "quality_defects", "quality_inspections",
+        "tax_notes", "quality_actions", "quality_returns", "quality_complaints", "quality_feedback", "quality_defects", "quality_inspections",
         "fitting_alterations", "tailor_commissions", "customer_material_custody", "production_orders", "order_stages", "order_items", "orders",
         "attribution_records", "ai_comment_nlp", "ai_conversation_intent", "comments", "content_metrics", "content",
         "messages", "conversations", "customer_platform_mappings", "campaigns", "raw_platform_events",
