@@ -16,6 +16,7 @@ from .pg_tailoring_engine import (
     determine_initial_po_state, attach_cmt_custody_atomic, is_catalog_mto_product
 )
 from .pg_marketing_bridge import notify_marketing_attribution_async
+from .pg_credit_guard import assert_order_credit_limit
 from services.security import assert_period_open
 
 def add_order(payload):
@@ -74,7 +75,7 @@ def add_order(payload):
 
             existing_o = None
             if order_id or (order_no and not order_no.startswith('POS-') and not order_no.startswith('ORD-NEW')):
-                cur.execute("SELECT id, order_no FROM orders WHERE id = %s OR order_no = %s LIMIT 1 FOR UPDATE;", (order_id or '', order_no or ''))
+                cur.execute("SELECT id, order_no, total_amount, paid_amount, exchange_rate FROM orders WHERE id = %s OR order_no = %s LIMIT 1 FOR UPDATE;", (order_id or '', order_no or ''))
                 existing_o = cur.fetchone()
             if existing_o:
                 order_id, order_no = existing_o['id'], existing_o.get('order_no') or order_no
@@ -94,15 +95,17 @@ def add_order(payload):
                         ch_id = c_ch['id']
                         if not ch_name: ch_name = c_ch['child_name']
 
+            assert_order_credit_limit(cur, cust_id, tot_amt, paid_amt, rate, existing_o)
+            due_date_val = clean_str(data.get('due_date')) or None
             query = """
                 INSERT INTO orders (
                     id, order_no, customer_id, child_id, product_id, model_id,
-                    selected_color, color, dress_color, model_image, image_url, order_date, delivery_date,
+                    selected_color, color, dress_color, model_image, image_url, order_date, delivery_date, due_date,
                     currency, exchange_rate, subtotal, discount, tax, total_amount,
                     paid_amount, base_amount, payment_status, production_status,
                     payment_method, delivery_fee, delivery_payment_mode, fabrics_data, campaign_id, status, notes, created_by, updated_at
                 ) VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, 'Active', %s, %s, CURRENT_TIMESTAMP
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::date, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, 'Active', %s, %s, CURRENT_TIMESTAMP
                 )
                 ON CONFLICT (id) DO UPDATE SET
                     order_no = COALESCE(orders.order_no, EXCLUDED.order_no), child_id = COALESCE(EXCLUDED.child_id, orders.child_id),
@@ -112,7 +115,7 @@ def add_order(payload):
                     campaign_id = COALESCE(EXCLUDED.campaign_id, orders.campaign_id), notes = EXCLUDED.notes, created_by = COALESCE(orders.created_by, EXCLUDED.created_by), updated_at = CURRENT_TIMESTAMP
                 RETURNING *;
             """
-            cur.execute(query, (order_id, order_no, cust_id, ch_id, prod_id, prod_id, color_val, color_val, color_val, model_img, img_url, order_date, del_date, curr, rate, subtotal, discount, tax, tot_amt, paid_amt, base_amt, pay_status, prod_status, pay_method, delivery_fee, del_mode, ord_fb_json, camp_id, notes, resolved_user))
+            cur.execute(query, (order_id, order_no, cust_id, ch_id, prod_id, prod_id, color_val, color_val, color_val, model_img, img_url, order_date, del_date, due_date_val, curr, rate, subtotal, discount, tax, tot_amt, paid_amt, base_amt, pay_status, prod_status, pay_method, delivery_fee, del_mode, ord_fb_json, camp_id, notes, resolved_user))
             res = dict(cur.fetchone())
 
             axes = resolve_tailoring_axes(cur, data, prod_id=prod_id)

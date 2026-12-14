@@ -17,6 +17,7 @@ from .journal_lines_helper import post_journal_entry_atomic
 from .pg_tailoring_engine import close_cmt_custody_on_delivery
 from .pg_marketing_bridge import notify_marketing_attribution_async
 from .pg_ifrs_reversal import reverse_journals_by_ref
+from .pg_credit_guard import assert_customer_credit_limit
 from .decimal_math import DEC_0, DEC_6, to_dec, resolve_base_currency
 from services.security import assert_period_open
 
@@ -125,6 +126,8 @@ def deliver_and_settle_order(payload):
             if cust_id and cust_id != 'CUST-GENERAL':
                 if base_collected > DEC_0 or base_discount > DEC_0:
                     cur.execute("UPDATE customers SET current_balance = COALESCE(current_balance, 0.0) - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (to_dec(base_collected + base_discount), cust_id))
+                if base_remaining > DEC_0:
+                    assert_customer_credit_limit(cur, cust_id, base_remaining, existing_credit_base=base_remaining, check_current_balance=True)
                 cur.execute("UPDATE customers SET category = 'دائم', updated_at = CURRENT_TIMESTAMP WHERE id = %s AND COALESCE(category, 'جديد') = 'جديد' AND (SELECT COUNT(*) FROM orders WHERE customer_id = %s AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'ملغي', 'ملغى', 'returned')) >= 2;", (cust_id, cust_id))
 
             auto_credit_all_stages_commissions(cur, real_order_id, order_no, child_name)

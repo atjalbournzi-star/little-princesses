@@ -137,14 +137,15 @@ def add_purchase(payload):
         pay_status = 'Unpaid' if is_credit else 'Paid'
         pay_acc_code = supp_acc if is_credit else cash_acc
 
+        due_date_val = clean_str(data.get('due_date')) or None
         cur.execute("""
             INSERT INTO purchases (
-                id, invoice_no, supplier_id, supplier_name, supplier_phone, invoice_date, item_name, unit, quantity,
+                id, invoice_no, supplier_id, supplier_name, supplier_phone, invoice_date, due_date, item_name, unit, quantity,
                 unit_price, currency, exchange_rate, original_amount, discount, amount_yer, shipping_cost, transfer_fee, tax_amount,
                 grand_total_yer, payment_method, payment_account_code, transaction_ref, invoice_attachment, receipt_attachment,
                 receipt_status, payment_status, created_by, notes, warehouse_id, created_at
             ) VALUES (
-                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Received', %s, %s, %s, %s, CURRENT_TIMESTAMP
+                %s, %s, %s, %s, %s, %s, %s::date, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Received', %s, %s, %s, %s, CURRENT_TIMESTAMP
             ) ON CONFLICT (id) DO UPDATE SET
                 supplier_id = EXCLUDED.supplier_id, supplier_name = EXCLUDED.supplier_name, quantity = EXCLUDED.quantity,
                 unit_price = EXCLUDED.unit_price, original_amount = EXCLUDED.original_amount, discount = EXCLUDED.discount,
@@ -152,7 +153,7 @@ def add_purchase(payload):
                 grand_total_yer = EXCLUDED.grand_total_yer, payment_method = EXCLUDED.payment_method, notes = EXCLUDED.notes,
                 warehouse_id = EXCLUDED.warehouse_id
             RETURNING *;
-        """, (pur_id, inv_no, supp_id, supp_name, supp_phone, inv_date, header_name, header_unit, total_qty, header_price, curr, rate, orig_amt, discount, items_amt_yer, shipping_cost, transfer_fee, tax_orig, grand_total_yer, pay_method, pay_acc_code, transfer_no, invoice_image_url, receipt_url, pay_status, resolved_user, notes, warehouse_id))
+        """, (pur_id, inv_no, supp_id, supp_name, supp_phone, inv_date, due_date_val, header_name, header_unit, total_qty, header_price, curr, rate, orig_amt, discount, items_amt_yer, shipping_cost, transfer_fee, tax_orig, grand_total_yer, pay_method, pay_acc_code, transfer_no, invoice_image_url, receipt_url, pay_status, resolved_user, notes, warehouse_id))
         res = dict(cur.fetchone())
 
         cur.execute("SELECT inventory_id, quantity FROM purchase_items WHERE purchase_id = %s ORDER BY inventory_id ASC;", (pur_id,))

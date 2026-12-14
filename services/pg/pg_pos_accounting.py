@@ -13,6 +13,7 @@ from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines
 from .decimal_math import resolve_base_currency, to_dec as _d
 from .pg_vat import resolve_output_vat_account
+from .pg_credit_guard import assert_customer_credit_limit
 
 DEC_4 = Decimal('0.0001')
 
@@ -86,6 +87,7 @@ def post_pos_journal_entries(cur, ctx):
     if rem_amt > 0:
         lines.append((ar_acc, f"مدين - رصيد آجل على العميل {c_name} ({order_no})", rem_amt, Decimal('0.0000'), base_rem, Decimal('0.0000')))
         if cust_id != 'CUST-GENERAL':
+            assert_customer_credit_limit(cur, cust_id, base_rem)
             cur.execute("UPDATE public.customers SET current_balance = current_balance + %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_rem, cust_id))
 
     tax_amt = min(tot_amt, max(Decimal('0.0000'), _d(ctx.get('tax_amt', 0))))

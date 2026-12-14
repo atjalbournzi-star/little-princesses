@@ -35,6 +35,7 @@ from tests.audit.wave28_concurrency_verifier import run_wave28_zero_pollution_ra
 from tests.audit.test_data1_zero_loss import run_data1_e2e_zero_data_loss_contract
 from tests.audit.test_sec5_db_security_hardening import run_sec5_db_rbac_rls_and_crypto_hardening
 from tests.audit.test_fx_revaluation import run_fx2_unrealized_revaluation_ias21
+from tests.audit.test_ar_aging_credit_alloc import run_ar1_aging_credit_limits_and_alloc
 from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
@@ -182,4 +183,5 @@ ALL_AUDIT_TESTS = [
     ("DATA1_E2E_ZERO_DATA_LOSS_CONTRACT", run_data1_e2e_zero_data_loss_contract, False),
     ("SEC5_DB_RBAC_RLS_AND_CRYPTO_HARDENING", run_sec5_db_rbac_rls_and_crypto_hardening, False),
     ("FX2_UNREALIZED_FX_REVALUATION_IAS21", run_fx2_unrealized_revaluation_ias21, True),
+    ("AR1_AGING_CREDIT_LIMITS_AND_MULTI_INVOICE_ALLOC", run_ar1_aging_credit_limits_and_alloc, False),
 ]

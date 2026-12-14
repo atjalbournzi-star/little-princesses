@@ -8,6 +8,7 @@ from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, DEC_4, DEC_6, to_dec, resolve_base_currency
 from .account_resolver import resolve_leaf_account
 from .journal_lines_helper import insert_sorted_journal_lines
+from .pg_alloc_queries import get_purchase_allocated_totals
 
 
 def resolve_purchase_for_voucher(cur, data):
@@ -69,23 +70,7 @@ def get_purchase_settlement_summary(cur, purchase_id, exclude_payment_id=None):
     returned_yer = to_dec((cur.fetchone() or {}).get("ret_yer"))
     returned_orig = to_dec(returned_yer / inv_rate) if is_fx else returned_yer
 
-    sql_pay = (
-        "SELECT COALESCE(SUM(base_amount), 0) AS paid_yer, "
-        "COALESCE(SUM(CASE WHEN UPPER(COALESCE(currency, %s)) = %s THEN amount "
-        "ELSE CASE WHEN %s > 0 THEN base_amount / %s ELSE amount END END), 0) AS paid_orig "
-        "FROM public.payments WHERE invoice_id = %s AND payment_type = 'Payment' "
-        "AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'reversed')"
-    )
-    args = [base_curr, inv_curr, inv_rate, inv_rate, purchase_id]
-    if exclude_payment_id:
-        sql_pay += " AND id != %s;"
-        args.append(exclude_payment_id)
-    else:
-        sql_pay += ";"
-    cur.execute(sql_pay, tuple(args))
-    prow = cur.fetchone() or {}
-    paid_yer = to_dec(prow.get("paid_yer"))
-    paid_orig = to_dec(prow.get("paid_orig"))
+    paid_yer, paid_orig = get_purchase_allocated_totals(cur, purchase_id, base_curr, inv_curr, inv_rate, exclude_payment_id=exclude_payment_id)
 
     net_payable_yer = max(DEC_0, to_dec(grand_total - returned_yer))
     net_payable_orig = max(DEC_0, to_dec(grand_orig - returned_orig))
