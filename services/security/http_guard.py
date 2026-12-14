@@ -24,6 +24,7 @@ FORBIDDEN_EXTS = {
 }
 PUBLIC_API_PATHS = {
     '/api/auth/login',
+    '/api/auth/mfa/verify',
     '/api/login',
     '/api/health',
     '/health',

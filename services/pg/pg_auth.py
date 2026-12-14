@@ -38,6 +38,11 @@ def sync_user_to_pg(payload):
                 full_name = EXCLUDED.full_name,
                 role = EXCLUDED.role,
                 is_active = EXCLUDED.is_active,
+                token_version = COALESCE(users.token_version, 1) + CASE
+                    WHEN (EXCLUDED.password_hash != '' AND EXCLUDED.password_hash IS DISTINCT FROM users.password_hash)
+                      OR EXCLUDED.role IS DISTINCT FROM users.role
+                      OR EXCLUDED.is_active IS DISTINCT FROM users.is_active
+                    THEN 1 ELSE 0 END,
                 updated_at = CURRENT_TIMESTAMP
             RETURNING id, username, full_name, role, email, phone, is_active;
         """, (u_id, uname, pwd_hash, full_name, role, email, phone, is_act))
