@@ -27,6 +27,8 @@ CREATE INDEX IF NOT EXISTS idx_fk_w25_payroll_items_payment_id
 DO $$
 BEGIN
     IF to_regclass('marketing.comments') IS NOT NULL THEN
+        EXECUTE 'ALTER TABLE marketing.comments ALTER COLUMN parent_comment_id DROP DEFAULT';
+        EXECUTE 'UPDATE marketing.comments SET parent_comment_id = NULL WHERE length(parent_comment_id) = 0';
         EXECUTE 'CREATE INDEX IF NOT EXISTS idx_fk_w25_mkt_comments_parent_id ON marketing.comments (parent_comment_id)';
     END IF;
 END $$;

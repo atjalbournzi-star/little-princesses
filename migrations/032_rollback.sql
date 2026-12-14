@@ -29,6 +29,13 @@ BEGIN
     END LOOP;
 END $$;
 
+DO $rb$
+BEGIN
+    IF to_regclass('marketing.comments') IS NOT NULL THEN
+        EXECUTE $sql$ALTER TABLE marketing.comments ALTER COLUMN parent_comment_id SET DEFAULT ''$sql$;
+    END IF;
+END $rb$;
+
 DROP INDEX IF EXISTS marketing.idx_fk_w25_mkt_comments_parent_id;
 DROP INDEX IF EXISTS public.idx_fk_w25_payroll_items_payment_id;
 DROP INDEX IF EXISTS public.idx_fk_w25_measurements_product_id;
