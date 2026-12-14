@@ -69,7 +69,7 @@ BEGIN
         ('customer_material_custody', 'fk_w22_custody_order', 'order_id', 'orders', 'id', 'RESTRICT'),
         ('fitting_alterations', 'fk_w22_fitting_customer', 'customer_id', 'customers', 'id', 'RESTRICT'),
         ('fitting_alterations', 'fk_w22_fitting_order', 'order_id', 'orders', 'id', 'RESTRICT'),
-        ('payments', 'fk_w22_payments_rev_entry', 'reversal_entry_id', 'journal_entries', 'id', 'SET NULL')
+        ('piece_rate_logs', 'fk_w22_piece_rate_worker', 'worker_id', 'employees', 'id', 'RESTRICT')
     ) AS t(tbl, conname, col, ref_tbl, ref_col, on_del) LOOP
         IF EXISTS (
             SELECT 1 FROM information_schema.columns
@@ -105,6 +105,6 @@ CREATE INDEX IF NOT EXISTS idx_fk_w22_custody_customer ON public.customer_materi
 CREATE INDEX IF NOT EXISTS idx_fk_w22_custody_order ON public.customer_material_custody (order_id);
 CREATE INDEX IF NOT EXISTS idx_fk_w22_fitting_customer ON public.fitting_alterations (customer_id);
 CREATE INDEX IF NOT EXISTS idx_fk_w22_fitting_order ON public.fitting_alterations (order_id);
-CREATE INDEX IF NOT EXISTS idx_fk_w22_payments_rev_entry ON public.payments (reversal_entry_id);
+CREATE INDEX IF NOT EXISTS idx_fk_w22_piece_rate_worker ON public.piece_rate_logs (worker_id);
 
 COMMIT;

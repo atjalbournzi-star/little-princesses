@@ -10,7 +10,7 @@ EXPECTED_FKS = {
     "fk_w22_payroll_items_employee", "fk_w22_piece_rate_po",
     "fk_w22_custody_customer", "fk_w22_custody_order",
     "fk_w22_fitting_customer", "fk_w22_fitting_order",
-    "fk_w22_payments_rev_entry",
+    "fk_w22_piece_rate_worker",
 }
 EXPECTED_INDEXES = {
     "idx_fk_w22_tax_notes_orig_order", "idx_fk_w22_tax_notes_customer",
@@ -19,7 +19,7 @@ EXPECTED_INDEXES = {
     "idx_fk_w22_wh_stock_wh_id", "idx_fk_w22_payroll_items_emp",
     "idx_fk_w22_piece_rate_po", "idx_fk_w22_custody_customer",
     "idx_fk_w22_custody_order", "idx_fk_w22_fitting_customer",
-    "idx_fk_w22_fitting_order", "idx_fk_w22_payments_rev_entry",
+    "idx_fk_w22_fitting_order", "idx_fk_w22_piece_rate_worker",
 }
 
 
