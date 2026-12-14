@@ -35,6 +35,10 @@ const createProxyConfig = () => ({
     target: process.env.VITE_API_GATEWAY_URL || 'http://127.0.0.1:5000',
     changeOrigin: true,
   },
+  '/static/uploads': {
+    target: process.env.VITE_API_GATEWAY_URL || 'http://127.0.0.1:5000',
+    changeOrigin: true,
+  },
 });
 
 export default defineConfig({

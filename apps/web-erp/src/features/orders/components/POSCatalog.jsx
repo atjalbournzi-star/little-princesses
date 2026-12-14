@@ -1,3 +1,4 @@
+import AuthImage from '../../../components/ui/AuthImage';
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 // src/features/orders/components/POSCatalog.jsx
@@ -153,7 +154,7 @@ export function POSCatalog({
 
                 <div className="w-full aspect-[3/4] rounded-md bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 overflow-hidden relative flex items-center justify-center shrink-0">
                   {prod.image_url ? (
-                    <img src={prod.image_url} alt={modelTitle} className="w-full h-full object-cover object-top rounded-md group-hover:scale-105 transition-transform duration-300" />
+                    <AuthImage src={prod.image_url} alt={modelTitle} className="w-full h-full object-cover object-top rounded-md group-hover:scale-105 transition-transform duration-300" />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-1.5" style={{ backgroundColor: 'var(--lp-ws-surface-muted)', color: 'var(--lp-ws-medallion-fg)' }}>
                       <svg className="w-7 h-7 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
