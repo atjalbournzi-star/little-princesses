@@ -18,18 +18,23 @@ export function useSyncStatus(currentUser) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastActionMsg, setLastActionMsg] = useState('');
   const mountedRef = useRef(true);
+  const failStreakRef = useRef(0);
 
   const refresh = useCallback(async () => {
     try {
       const data = await syncAPI.getStatus();
       if (!mountedRef.current) return null;
+      failStreakRef.current = 0;
       setStatusData(data);
       setServerReachable(true);
       return data;
     } catch (err) {
       if (!mountedRef.current) return null;
-      if (err?.isNetworkError || err?.isTimeout || !navigator.onLine) {
+      if (!navigator.onLine) {
         setServerReachable(false);
+      } else if (err?.isNetworkError || err?.isTimeout) {
+        failStreakRef.current += 1;
+        if (failStreakRef.current >= 2) setServerReachable(false);
       }
       return null;
     }

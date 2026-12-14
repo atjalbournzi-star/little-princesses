@@ -11,6 +11,7 @@
   },
   "role_aliases": {
     "admin": "admin",
+    "owner": "admin",
     "المدير العام": "admin",
     "accountant": "accountant",
     "محاسب": "accountant",
@@ -19,10 +20,12 @@
     "مديرة الورشة": "workshop_manager",
     "data_entry": "data_entry",
     "مدخل بيانات": "data_entry",
+    "كاشير ومبيعات": "data_entry",
     "sales_rep": "sales_rep",
     "مندوب مبيعات": "sales_rep",
     "tailor": "tailor",
     "خياط": "tailor",
+    "خياط / فني تفصيل": "tailor",
     "platform_super_admin": "platform_super_admin",
     "مدير المنصة": "platform_super_admin"
   },
@@ -93,11 +96,13 @@
     ],
     "customers": [
       "admin",
+      "accountant",
       "data_entry",
       "sales_rep"
     ],
     "orders": [
       "admin",
+      "accountant",
       "data_entry",
       "sales_rep"
     ],
@@ -115,11 +120,11 @@
       "workshop_manager",
       "data_entry",
       "sales_rep",
-      "accountant",
       "tailor"
     ],
     "inventory": [
       "admin",
+      "accountant",
       "workshop_manager"
     ],
     "purchases": [
@@ -160,7 +165,8 @@
       "sales_rep"
     ],
     "hr": [
-      "admin"
+      "admin",
+      "accountant"
     ],
     "feedback": [
       "admin",
@@ -181,6 +187,60 @@
       "admin",
       "data_entry",
       "sales_rep"
+    ],
+    "orders:reverse": [
+      "admin",
+      "accountant"
+    ],
+    "measurements:write": [
+      "admin",
+      "workshop_manager",
+      "data_entry",
+      "sales_rep"
+    ],
+    "measurements:approve": [
+      "admin",
+      "workshop_manager"
+    ],
+    "inventory:adjust": [
+      "admin",
+      "accountant"
+    ],
+    "inventory:issue": [
+      "admin",
+      "accountant",
+      "workshop_manager"
+    ],
+    "settings:company": [
+      "admin"
+    ],
+    "settings:users": [
+      "admin"
+    ],
+    "settings:currencies": [
+      "admin",
+      "accountant"
+    ],
+    "settings:templates": [
+      "admin"
+    ],
+    "settings:integrations": [
+      "admin"
+    ],
+    "settings:backup": [
+      "admin"
+    ],
+    "settings:radar": [
+      "admin",
+      "accountant"
+    ],
+    "settings:size_matrices": [
+      "admin",
+      "workshop_manager"
+    ],
+    "settings:audit": [
+      "admin",
+      "accountant"
     ]
   }
 }

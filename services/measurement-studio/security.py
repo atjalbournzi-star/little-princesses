@@ -22,20 +22,29 @@ _JWKS_TTL_SECONDS = 300.0
 _CONTRACTS_FILE = Path(os.environ.get('ERP_CONTRACTS_PATH') or (Path(__file__).resolve().parents[2] / 'shared' / 'contracts' / 'erp_contracts.json'))
 _CONTRACTS_DOC = json.loads(_CONTRACTS_FILE.read_text(encoding='utf-8'))
 _CONTRACT_ROLES = _CONTRACTS_DOC['roles']
+ROLE_PLATFORM_SUPER_ADMIN = _CONTRACT_ROLES['PLATFORM_SUPER_ADMIN']
 ROLE_ADMIN = _CONTRACT_ROLES['ADMIN']
 ROLE_ACCOUNTANT = _CONTRACT_ROLES['ACCOUNTANT']
 ROLE_WORKSHOP_MANAGER = _CONTRACT_ROLES['WORKSHOP_MANAGER']
 ROLE_DATA_ENTRY = _CONTRACT_ROLES['DATA_ENTRY']
+ROLE_SALES_REP = _CONTRACT_ROLES['SALES_REP']
 ROLE_TAILOR = _CONTRACT_ROLES['TAILOR']
 
 ROLE_ALIASES = dict(_CONTRACTS_DOC.get('role_aliases') or {})
+_VALID_ROLES = frozenset(_CONTRACT_ROLES.values())
 
-STUDIO_ALLOWED_ROLES = (ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_TAILOR)
-STUDIO_APPROVE_ROLES = (ROLE_ADMIN, ROLE_WORKSHOP_MANAGER)
+STUDIO_READ_ROLES = tuple((_CONTRACTS_DOC.get('module_permissions') or {}).get('measurement') or (ROLE_ADMIN,))
+STUDIO_WRITE_ROLES = tuple((_CONTRACTS_DOC.get('action_permissions') or {}).get('measurements:write') or (ROLE_ADMIN,))
+STUDIO_APPROVE_ROLES = tuple((_CONTRACTS_DOC.get('action_permissions') or {}).get('measurements:approve') or (ROLE_ADMIN,))
+STUDIO_ALLOWED_ROLES = STUDIO_READ_ROLES
 
 
 def normalize_role(role_str: str) -> str:
-    return ROLE_ALIASES.get(str(role_str or '').strip(), ROLE_DATA_ENTRY)
+    raw = str(role_str or '').strip()
+    if not raw:
+        return ''
+    low = raw.lower()
+    return low if low in _VALID_ROLES else (ROLE_ALIASES.get(raw) or ROLE_ALIASES.get(low) or '')
 
 
 def _parse_jwks_keys(jwks_doc: dict) -> dict:
@@ -115,7 +124,7 @@ def bind_request_context():
 
 def require_studio_roles(*allowed_roles):
     """Re-verifies RS256 JWT via JWKS and enforces RBAC inside measurement-studio."""
-    allowed = {normalize_role(r) for r in (allowed_roles or STUDIO_ALLOWED_ROLES)}
+    allowed = {r for r in (normalize_role(x) for x in (allowed_roles or STUDIO_ALLOWED_ROLES)) if r}
 
     def decorator(fn):
         @wraps(fn)
@@ -140,7 +149,7 @@ def require_studio_roles(*allowed_roles):
                 'role': role,
                 'tenant_id': tid,
             }
-            if role != ROLE_ADMIN and role not in allowed:
+            if not role or (role not in (ROLE_ADMIN, ROLE_PLATFORM_SUPER_ADMIN) and role not in allowed):
                 return jsonify({'success': False, 'error': f'Forbidden role for measurement-studio: {role}'}), 403
             return fn(*args, **kwargs)
         return wrapper

@@ -3,22 +3,11 @@
 import contracts from '@contracts/erp_contracts.json';
 
 export const ROLES = Object.freeze({ ...contracts.roles });
+export const MODULE_PERMISSIONS = Object.freeze({ ...(contracts.module_permissions || {}) });
+export const ACTION_PERMISSIONS = Object.freeze({ ...(contracts.action_permissions || {}) });
 
 const VALID_ROLES = new Set(Object.values(ROLES));
-const ROLE_ALIASES = Object.freeze({
-  platform_super_admin: ROLES.PLATFORM_SUPER_ADMIN,
-  'مدير المنصة': ROLES.PLATFORM_SUPER_ADMIN,
-  owner: ROLES.ADMIN,
-  'المدير العام': ROLES.ADMIN,
-  'محاسب': ROLES.ACCOUNTANT,
-  'مدير ورشة': ROLES.WORKSHOP_MANAGER,
-  'مديرة الورشة': ROLES.WORKSHOP_MANAGER,
-  'مدخل بيانات': ROLES.DATA_ENTRY,
-  'كاشير ومبيعات': ROLES.DATA_ENTRY,
-  'مندوب مبيعات': ROLES.SALES_REP,
-  'خياط': ROLES.TAILOR,
-  'خياط / فني تفصيل': ROLES.TAILOR,
-});
+const ROLE_ALIASES = Object.freeze({ ...(contracts.role_aliases || {}) });
 
 export const ROLE_CATALOG = Object.freeze([
   {
@@ -31,61 +20,55 @@ export const ROLE_CATALOG = Object.freeze([
   },
   {
     value: ROLES.ADMIN,
-    label: 'المدير العام (وصول كامل) ',
+    label: 'المدير العام (وصول كامل)',
     shortLabel: 'المدير العام',
     desc: 'صلاحيات كاملة وغير مقيدة على كامل مفاصل النظام',
     badge: 'bg-[#FCE8F2] text-[#B0005A] border-[#F2A4CB]',
-    compactBadge: ' تنفيذي',
+    compactBadge: 'تنفيذي',
   },
   {
     value: ROLES.ACCOUNTANT,
-    label: 'المحاسب المالي (المالية، القيود، والتقارير) ',
+    label: 'المحاسب المالي (المالية، الرواتب، والتقارير)',
     shortLabel: 'المحاسب المالي',
-    desc: 'القيود، السندات، شجرة الحسابات، والتقارير المالية',
+    desc: 'القيود، السندات، المشتريات، المخزون، الرواتب، الضريبة، والفترات',
     badge: 'bg-[#E2F5F7] text-[#007F8C] border-[#C5ECF0]',
-    compactBadge: ' محاسب',
+    compactBadge: 'محاسب',
   },
   {
     value: ROLES.DATA_ENTRY,
-    label: 'مسؤول المعرض والمبيعات (الطلبات والعملاء) ',
+    label: 'مسؤول المعرض والمبيعات (الطلبات والعملاء)',
     shortLabel: 'مسؤول المعرض والمبيعات',
-    desc: 'إدارة الطلبات، نقاط البيع، العملاء، ومتابعة العربون',
+    desc: 'إدارة الطلبات، نقاط البيع، العملاء، المقاسات الأولية، ومتابعة العربون',
     badge: 'bg-[#FFF1DC] text-[#F28A00] border-[#FFE4B9]',
     compactBadge: 'مدخل',
   },
   {
     value: ROLES.SALES_REP,
-    label: 'مندوب المبيعات (العملاء والطلبات والتسويق) ',
+    label: 'مندوب المبيعات (العملاء والطلبات والتسويق)',
     shortLabel: 'مندوب مبيعات',
     desc: 'إدارة العملاء، إنشاء الطلبات، ومتابعة الحملات التسويقية',
     badge: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
-    compactBadge: ' مبيعات',
+    compactBadge: 'مبيعات',
   },
   {
     value: ROLES.WORKSHOP_MANAGER,
-    label: 'مدير الورشة والمعمل (الإنتاج والتفصيل) ',
+    label: 'مدير الورشة والمعمل (الإنتاج والتفصيل)',
     shortLabel: 'مدير الورشة والمعمل',
-    desc: 'أوامر التشغيل، مراحل التفصيل، المخزون، والخياطين',
+    desc: 'أوامر التشغيل، اعتماد المقاسات A4، صرف القماش، والجودة',
     badge: 'bg-[#F2E7F3] text-[#8F2A87] border-[#E5CEE7]',
-    compactBadge: ' تشغيل',
+    compactBadge: 'تشغيل',
   },
   {
     value: ROLES.TAILOR,
-    label: 'خياط / فني تفصيل (أوامر التشغيل والمقاسات) ',
+    label: 'خياط / فني تفصيل (أوامر التشغيل والمقاسات)',
     shortLabel: 'خياط / فني تفصيل',
-    desc: 'متابعة قطع التشغيل المسندة والمقاسات الفنية للطلبات',
+    desc: 'متابعة قطع التشغيل المسندة وعرض المقاسات الفنية للطلبات',
     badge: 'bg-[#EEF2FF] text-[#4338CA] border-[#C7D2FE]',
-    compactBadge: ' خياط',
+    compactBadge: 'خياط',
   },
 ]);
 
-export const ORDER_CREATOR_ROLES = Object.freeze([
-  ROLES.ADMIN,
-  ROLES.DATA_ENTRY,
-  ROLES.SALES_REP,
-]);
-
-export const MODULE_PERMISSIONS = Object.freeze({ ...(contracts.module_permissions || {}) });
+export const ORDER_CREATOR_ROLES = Object.freeze([...(ACTION_PERMISSIONS['orders:create'] || [])]);
 
 export function normalizeRole(role) {
   if (!role) return '';
@@ -124,31 +107,37 @@ export function canAccessTab(user, tabId) {
   const role = normalizeRole(user?.role);
   if (!role) return false;
   if (role === ROLES.ADMIN || role === ROLES.PLATFORM_SUPER_ADMIN) return true;
-  if (Array.isArray(user?.permissions) && user.permissions.includes(tabId)) return true;
   const allowed = MODULE_PERMISSIONS[tabId];
   return Array.isArray(allowed) ? allowed.includes(role) : false;
+}
+
+export function canPerformAction(user, actionId) {
+  const role = normalizeRole(user?.role);
+  if (!role) return false;
+  if (role === ROLES.ADMIN || role === ROLES.PLATFORM_SUPER_ADMIN) return true;
+  const allowed = ACTION_PERMISSIONS[actionId];
+  return Array.isArray(allowed) ? allowed.includes(role) : false;
+}
+
+export function canAccessSettingsTab(user, tabId) {
+  const norm = tabId === 'general' ? 'company' : String(tabId || '').trim();
+  return canPerformAction(user, `settings:${norm}`);
 }
 
 export function getAllowedTabs(user) {
   return Object.keys(MODULE_PERMISSIONS).filter((tabId) => canAccessTab(user, tabId));
 }
 
+export function getDefaultTabForUser(user) {
+  if (canAccessTab(user, 'dashboard')) return 'dashboard';
+  const tabs = getAllowedTabs(user);
+  return tabs[0] || 'dashboard';
+}
+
 export function canCreateCustomer(user) {
-  const role = normalizeRole(user?.role);
-  if (!role) return false;
-  if (role === ROLES.ADMIN || role === ROLES.PLATFORM_SUPER_ADMIN) return true;
-  if (Array.isArray(user.permissions)) {
-    return user.permissions.includes('customers:create');
-  }
-  return canAccessTab(user, 'customers');
+  return canPerformAction(user, 'customers:create');
 }
 
 export function canCreateOrder(user) {
-  const role = normalizeRole(user?.role);
-  if (!role) return false;
-  if (role === ROLES.ADMIN || role === ROLES.PLATFORM_SUPER_ADMIN) return true;
-  if (Array.isArray(user.permissions)) {
-    return user.permissions.includes('orders:create');
-  }
-  return canAccessTab(user, 'orders');
+  return canPerformAction(user, 'orders:create');
 }

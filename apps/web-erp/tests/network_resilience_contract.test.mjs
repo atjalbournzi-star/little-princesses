@@ -33,8 +33,24 @@ globalThis.window = {
   crypto: globalThis.crypto,
 };
 
-const { fetchWithTimeout, LP_TIMEOUT_MSG, LP_OFFLINE_MSG } = await import('../src/services/api/networkResilience.js');
+const { fetchWithTimeout, LP_TIMEOUT_MSG, LP_OFFLINE_MSG, LP_READ_TIMEOUT_MSG, LP_READ_OFFLINE_MSG } = await import('../src/services/api/networkResilience.js');
 const { installApiFetchInterceptor, formatApiError } = await import('../src/services/api/apiCore.js');
+
+test('Silent background polling suppresses lp:networkError toast and uses read messages', async () => {
+  dispatched.length = 0;
+  const hangingFetch = (_url, opts) => new Promise((_resolve, reject) => {
+    opts.signal.addEventListener('abort', () => {
+      const e = new Error('aborted');
+      e.name = 'AbortError';
+      reject(e);
+    }, { once: true });
+  });
+  await assert.rejects(
+    () => fetchWithTimeout(hangingFetch, '/api/v1/sync/status', { method: 'GET', skipDedup: true, silent: true, timeoutMs: 25 }),
+    (err) => err.isTimeout === true && err.silent === true && err.userMessage === LP_READ_TIMEOUT_MSG
+  );
+  assert.equal(dispatched.filter((e) => e.type === 'lp:networkError').length, 0);
+});
 
 test('Timeout aborts cleanly with Arabic LP_TIMEOUT_MSG and no hang', async () => {
   const hangingFetch = (_url, opts) => new Promise((_resolve, reject) => {
@@ -50,10 +66,14 @@ test('Timeout aborts cleanly with Arabic LP_TIMEOUT_MSG and no hang', async () =
   );
 });
 
-test('Network failure produces Arabic LP_OFFLINE_MSG without raw crash', async () => {
+test('Network failure uses LP_READ_OFFLINE_MSG for GET and LP_OFFLINE_MSG for mutations', async () => {
   const brokenFetch = async () => { throw new TypeError('Failed to fetch'); };
   await assert.rejects(
     () => fetchWithTimeout(brokenFetch, '/api/v1/orders', { method: 'GET', skipDedup: true }),
+    (err) => err.isNetworkError === true && err.isTimeout === false && err.userMessage === LP_READ_OFFLINE_MSG
+  );
+  await assert.rejects(
+    () => fetchWithTimeout(brokenFetch, '/api/v1/orders', { method: 'POST', body: '{}' }),
     (err) => err.isNetworkError === true && err.isTimeout === false && err.userMessage === LP_OFFLINE_MSG
   );
 });

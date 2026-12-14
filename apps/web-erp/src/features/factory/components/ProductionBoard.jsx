@@ -32,7 +32,7 @@ export function ProductionBoard({
   const safeList = Array.isArray(filteredFactory) ? filteredFactory.filter(Boolean) : [];
 
   const columns = [
-    { key: 'order', header: "<tr className=\"h-7.5\">\n            <th className=\"h-7.5 py-1.5 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tight whitespace-nowrap overflow-hidden w-[155px] text-right\">\n              الطلب ونوع الإنتاج", headerClassName: 'w-[155px] text-right' },
+    { key: 'order', header: "الطلب ونوع الإنتاج", headerClassName: 'w-[155px] text-right' },
     { key: 'model', header: "الموديل والتفاصيل", headerClassName: 'w-[19%] text-right' },
     { key: 'team', header: "فريق العمل والمراحل", headerClassName: 'w-[18%] text-right' },
     { key: 'stage', header: "مرحلة ونسبة الإنجاز", headerClassName: 'w-[165px] text-right' },

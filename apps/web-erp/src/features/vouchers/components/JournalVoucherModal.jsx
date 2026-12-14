@@ -127,7 +127,7 @@ export function JournalVoucherModal({
             thClassName="p-2.5"
             tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]"
             columns={[
-              { key: 'account', header: "<tr className=\"bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800\">\n                  <th className=\"p-2.5 w-[36%]\">الحساب في الدليل", headerClassName: 'w-[36%]' },
+              { key: 'account', header: "الحساب في الدليل", headerClassName: 'w-[36%]' },
               { key: 'party', header: "الجهة الفرعية", headerClassName: 'w-[22%]' },
               { key: 'debit', header: "المدين", headerClassName: 'w-[15%] text-center' },
               { key: 'credit', header: "الدائن", headerClassName: 'w-[15%] text-center' },

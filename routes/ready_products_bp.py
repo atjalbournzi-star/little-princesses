@@ -8,7 +8,7 @@ from werkzeug.utils import secure_filename
 import pg_service
 from services.security import (
     idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT,
-    ROLE_WORKSHOP_MANAGER, translate_shield_error, ROLES_STAFF, ROLES_SALES_FIN,
+    ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP, translate_shield_error, ROLES_STAFF, ROLES_SALES_FIN,
 )
 
 ready_products_bp = Blueprint('ready_products_bp', __name__)
@@ -155,7 +155,7 @@ def get_pos_order_items_route(order_ref):
 
 
 @ready_products_bp.route('/api/pos/exchange-size', methods=['POST'])
-@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP)
 @idempotent_op('pos_exchange_size')
 def exchange_pos_size_route():
     try:

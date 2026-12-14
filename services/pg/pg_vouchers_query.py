@@ -149,6 +149,9 @@ def get_vouchers(params=None, voucher_id=None):
 
 def get_voucher_card_data(voucher_id):
     """استعلام مباشر وفوري لبيانات بطاقة السند المطلوبة فقط للطباعة والمعاينة"""
+    import hashlib
+    from decimal import Decimal
+    from domains.accounting.tafqeet import tafqeet_arabic
     v_clean = clean_str(voucher_id)
     if not v_clean:
         return {'success': False, 'error': 'Voucher ID is required'}
@@ -156,15 +159,23 @@ def get_voucher_card_data(voucher_id):
     if not vouchers:
         return {'success': False, 'error': 'Voucher not found'}
     v = vouchers[0]
-    is_r, curr = v.get('isReceipt', True), clean_str(v.get('currency') or 'YER')
+    v_no, v_type = v.get('v_no') or '', v.get('v_type') or ''
+    is_r, curr = v.get('isReceipt', True), clean_str(v.get('currency') or 'YER').upper()
     curr_label = {'YER': 'ريال يمني', 'SAR': 'ريال سعودي', 'USD': 'دولار أمريكي'}.get(curr, curr)
+    amt_num = clean_num(v.get('amount'))
+    amt_dec = Decimal(str(amt_num))
+    fmt_amt = f"{amt_num:,.2f}".replace('.00', '')
+    date_str = v.get('date') or ''
+    verify_hash = hashlib.sha256(f"{v_no}|{amt_dec}|{curr}|{date_str}".encode('utf-8')).hexdigest()[:12].upper()
     return {
-        'success': True, 'voucher_no': v.get('v_no') or '', 'voucher_type': v.get('v_type') or '',
+        'success': True, 'voucher_no': v_no, 'voucher_type': v_type,
         'is_receipt': is_r, 'party_name': v.get('party') or '',
-        'party_title': 'المقبوض منه / وصل من' if is_r else 'المدفوع لأمره / صرف إلى',
-        'badge_label': f"إشعار معتمد / {v.get('v_type')}" if v.get('v_type') else 'إشعار معتمد',
-        'formatted_amount': f"{clean_num(v.get('amount')):,.2f}", 'currency': curr,
-        'currency_label': curr_label, 'pay_method': v.get('pay_method') or '',
-        'date': v.get('date') or '', 'notes': v.get('notes') or '',
-        'account': v.get('account') or '', 'target_account': v.get('target_account') or ''
+        'party_title': 'المقبوض منه' if is_r else 'المدفوع لأمره',
+        'badge_label': f"سند مالي معتمد  {v_type}" if v_type else 'سند مالي معتمد',
+        'amount': float(amt_dec), 'formatted_amount': fmt_amt, 'written_amount': tafqeet_arabic(amt_dec, curr),
+        'currency': curr, 'currency_label': curr_label, 'pay_method': v.get('pay_method') or '',
+        'date': date_str, 'notes': v.get('notes') or '',
+        'account': v.get('account') or '', 'target_account': v.get('target_account') or '',
+        'verify_hash': f"LP-{verify_hash}",
+        'qr_payload': f"LP-ERP:VERIFY|{v_no}|{v_type}|{amt_dec}|{curr}|{date_str}|{verify_hash}"
     }

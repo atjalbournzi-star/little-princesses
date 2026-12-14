@@ -5,14 +5,14 @@ from flask import Blueprint, request, jsonify
 import pg_service
 from services.security import (
     require_roles, translate_shield_error,
-    ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_TAILOR,
+    ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_TAILOR, ROLE_SALES_REP, ROLES_ALL,
 )
 
 size_matrices_bp = Blueprint('size_matrices_bp', __name__)
 
 
 @size_matrices_bp.route('/api/size-matrices', methods=['GET'])
-@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_TAILOR)
+@require_roles(*ROLES_ALL)
 def list_size_matrices():
     try:
         seg = request.args.get('segment_code') or request.args.get('segment')

@@ -94,9 +94,11 @@ def get_pool(mode=None):
     return _db_pool
 
 
-def reset_pool():
+def reset_pool(expected_pool=None):
     global _db_pool, _pool_semaphore, _last_fail_time, _last_fail_err
     with _pool_lock:
+        if expected_pool is not None and _db_pool is not expected_pool:
+            return
         if _db_pool is not None and not _db_pool.closed:
             try: _db_pool.closeall()
             except Exception: pass

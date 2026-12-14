@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { canAccessSettingsTab } from '../../../config/rbac.js';
 
 export const SETTINGS_HUBS = [
   { id: 'brand_fin', label: 'الهوية والمالية', tabs: [{ id: 'company', label: 'المؤسسة والمظهر' }, { id: 'currencies', label: 'العملات والصرف' }] },
@@ -7,9 +8,13 @@ export const SETTINGS_HUBS = [
   { id: 'int_dr', label: 'التكامل والنسخ الاحتياطي', tabs: [{ id: 'integrations', label: 'رسائل WhatsApp' }, { id: 'backup', label: 'النسخ الاحتياطي', badgeKey: 'backup' }] },
 ];
 
-export function SettingsHeader({ activeTab, setActiveTab, backupStatus, usersCount = 0, totalLogs = 0, onOpenAuditLogs }) {
-  const normTab = activeTab === 'audit' ? 'backup' : (activeTab === 'general' ? 'company' : activeTab);
-  const activeHub = SETTINGS_HUBS.find((h) => h.tabs.some((t) => t.id === normTab)) || SETTINGS_HUBS[0];
+export function SettingsHeader({ currentUser, activeTab, setActiveTab, backupStatus, usersCount = 0, totalLogs = 0, onOpenAuditLogs }) {
+  const visibleHubs = useMemo(() => (
+    SETTINGS_HUBS.map((h) => ({ ...h, tabs: h.tabs.filter((t) => !currentUser || canAccessSettingsTab(currentUser, t.id)) }))
+      .filter((h) => h.tabs.length > 0)
+  ), [currentUser]);
+  const normTab = activeTab === 'general' ? 'company' : activeTab;
+  const activeHub = visibleHubs.find((h) => h.tabs.some((t) => t.id === normTab)) || visibleHubs[0] || { id: '', tabs: [] };
   const getBadge = (k) => (k === 'users' && usersCount > 0 ? usersCount : (k === 'backup' && backupStatus?.db_size_formatted ? backupStatus.db_size_formatted : null));
 
   return (
@@ -40,7 +45,7 @@ export function SettingsHeader({ activeTab, setActiveTab, backupStatus, usersCou
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs">
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-full border border-slate-200 dark:border-slate-700 overflow-x-auto custom-scrollbar max-w-full">
-          {SETTINGS_HUBS.map((hub) => (
+          {visibleHubs.map((hub) => (
             <button key={hub.id} type="button" onClick={() => setActiveTab(hub.tabs[0].id)} className={`h-7 px-3.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer shrink-0 border ${hub.id === activeHub.id ? 'lp-brand-cta border-transparent shadow-xs' : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/70'}`}>
               {hub.label}
             </button>

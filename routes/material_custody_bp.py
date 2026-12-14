@@ -5,14 +5,14 @@ from flask import Blueprint, request, jsonify
 import pg_service
 from services.security import (
     require_roles, translate_shield_error,
-    ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_TAILOR,
+    ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_TAILOR, ROLE_SALES_REP, ROLES_ALL,
 )
 
 material_custody_bp = Blueprint('material_custody_bp', __name__)
 
 
 @material_custody_bp.route('/api/material-custody', methods=['GET'])
-@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_TAILOR)
+@require_roles(*ROLES_ALL)
 def list_material_custody():
     try:
         rows = pg_service.get_material_custody(dict(request.args))
@@ -23,7 +23,7 @@ def list_material_custody():
 
 
 @material_custody_bp.route('/api/material-custody', methods=['POST'])
-@require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY)
+@require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP)
 def create_material_custody():
     try:
         data = request.get_json(silent=True) or {}
@@ -39,7 +39,7 @@ def create_material_custody():
 
 
 @material_custody_bp.route('/api/material-custody/<custody_id>', methods=['PUT'])
-@require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY)
+@require_roles(ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP)
 def update_material_custody_route(custody_id):
     try:
         data = request.get_json(silent=True) or {}
