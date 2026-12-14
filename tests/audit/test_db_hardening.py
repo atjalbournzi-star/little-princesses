@@ -1,11 +1,12 @@
 # tests/audit/test_db_hardening.py
-# DB1: 10-Pillar PostgreSQL Schema Hygiene, Leading FK Indexes, MVCC Timeouts & Multi-Schema FORCE RLS
-# Architectural Standards: Strictly <= 140 lines, 100% Read-Only (Zero-Pollution)
+# DB1: 10-Pillar PostgreSQL Hygiene, Leading FK Indexes, MVCC Timeouts, Search Path Pinning & Multi-Schema FORCE RLS
+# Architectural Standards: Strictly <= 160 lines, 100% Read-Only (Zero-Pollution)
 
 from pathlib import Path
 from services.pg.db_pool import get_db_cursor
 
 MIG_DIR = Path(__file__).resolve().parents[2] / "migrations"
+SCHEMAS = ("public", "marketing", "studio")
 EXPECTED_FKS = {
     "fk_w22_payroll_items_employee", "fk_w22_piece_rate_po",
     "fk_w22_custody_customer", "fk_w22_custody_order",
@@ -22,40 +23,84 @@ EXPECTED_INDEXES = {
 }
 
 
-def _verify_session_mvcc_and_rls_role() -> tuple[str, str, str]:
+def _verify_session_mvcc_and_rls_role() -> tuple[str, str, str, str]:
     with get_db_cursor(commit=False) as cur:
         cur.execute(
             "SELECT current_user AS usr, current_setting('lock_timeout') AS lt, "
-            "current_setting('idle_in_transaction_session_timeout') AS it;"
+            "current_setting('idle_in_transaction_session_timeout') AS it, "
+            "current_setting('search_path') AS sp;"
         )
         row = cur.fetchone()
-    usr, lt, it = str(row["usr"]), str(row["lt"]), str(row["it"])
+    usr, lt, it, sp = str(row["usr"]), str(row["lt"]), str(row["it"]), str(row["sp"])
     assert usr == "lp_app_tenant", f"Expected lp_app_tenant role, got {usr}"
     assert lt not in ("0", "0ms", ""), f"lock_timeout not enforced: {lt}"
     assert it not in ("0", "0ms", ""), f"idle_in_transaction_session_timeout not enforced: {it}"
-    return usr, lt, it
+    assert sp == "public, pg_temp", f"Unexpected session search_path: {sp}"
+    return usr, lt, it, sp
 
 
 def _verify_migration_rollback_parity() -> int:
     ups = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_*.sql") if not p.name.endswith("_rollback.sql"))
     rbs = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_rollback.sql"))
     missing = sorted(set(ups) - set(rbs))
-    assert not missing and "029" in ups, f"Migration rollback parity broken: missing={missing}"
+    assert not missing and "029" in ups and "030" in ups, f"Migration rollback parity broken: missing={missing}"
     return len(ups)
 
 
+def _verify_pillar1_naming_searchpath_and_dedup(cur):
+    cur.execute("""
+        SELECT
+            (SELECT COUNT(*) FROM information_schema.columns
+             WHERE table_schema = ANY(%s) AND (table_name ~ '[A-Z[:space:]-]' OR column_name ~ '[A-Z[:space:]-]')) AS bad_cols,
+            (SELECT COUNT(*) FROM pg_indexes
+             WHERE schemaname = ANY(%s) AND indexname ~ '[A-Z[:space:]-]') AS bad_idx,
+            (SELECT COUNT(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace
+             WHERE n.nspname = ANY(%s) AND c.conname ~ '[A-Z[:space:]-]') AS bad_con,
+            (SELECT COUNT(*) FROM pg_get_keywords() kw
+             WHERE kw.catcode = 'R' AND (
+                 EXISTS (SELECT 1 FROM information_schema.tables t WHERE t.table_schema = ANY(%s) AND t.table_type = 'BASE TABLE' AND t.table_name = kw.word)
+                 OR EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = ANY(%s) AND c.column_name = kw.word)
+             )) AS reserved_r;
+    """, (list(SCHEMAS), list(SCHEMAS), list(SCHEMAS), list(SCHEMAS), list(SCHEMAS)))
+    nm = cur.fetchone()
+    assert all(int(nm[k]) == 0 for k in ("bad_cols", "bad_idx", "bad_con", "reserved_r")), f"Naming violation: {dict(nm)}"
+
+    cur.execute("""
+        SELECT n.nspname || '.' || p.proname AS fn
+        FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = ANY(%s) AND p.prokind IN ('f', 'p')
+          AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+          AND NOT EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) cfg WHERE cfg LIKE 'search_path=%');
+    """, (list(SCHEMAS),))
+    unpinned = [r["fn"] for r in cur.fetchall()]
+    assert not unpinned, f"Functions without pinned search_path: {unpinned[:10]}"
+
+    cur.execute("""
+        SELECT n.nspname || '.' || t.relname AS tbl, array_agg(c.relname ORDER BY c.relname) AS dups
+        FROM pg_index i JOIN pg_class t ON t.oid = i.indrelid JOIN pg_class c ON c.oid = i.indexrelid
+        JOIN pg_namespace n ON n.oid = t.relnamespace
+        WHERE n.nspname = ANY(%s) AND i.indisvalid
+        GROUP BY n.nspname, t.relname, i.indkey::text, COALESCE(pg_get_expr(i.indpred, i.indrelid), '')
+        HAVING COUNT(*) > 1;
+    """, (list(SCHEMAS),))
+    dups = [(r["tbl"], r["dups"]) for r in cur.fetchall()]
+    assert not dups, f"Exact duplicate indexes detected: {dups}"
+
+    cur.execute("""
+        SELECT nspname FROM pg_namespace WHERE nspname = ANY(%s)
+          AND (has_schema_privilege('public', oid, 'CREATE') OR has_schema_privilege('lp_app_tenant', oid, 'CREATE'));
+    """, (list(SCHEMAS),))
+    unsafe_acl = [r["nspname"] for r in cur.fetchall()]
+    assert not unsafe_acl, f"Unsafe CREATE privilege on schemas: {unsafe_acl}"
+
+
 def run_db1_schema_hygiene_indexes_and_timeouts():
-    usr, lt, it = _verify_session_mvcc_and_rls_role()
+    usr, lt, it, sp = _verify_session_mvcc_and_rls_role()
     mig_cnt = _verify_migration_rollback_parity()
 
     with get_db_cursor(commit=False, system_bypass=True) as cur:
         cur.execute("SET TRANSACTION READ ONLY;")
-
-        cur.execute("""
-            SELECT COUNT(*) AS bad_names FROM information_schema.columns
-            WHERE table_schema = 'public' AND (table_name ~ '[A-Z[:space:]-]' OR column_name ~ '[A-Z[:space:]-]');
-        """)
-        assert int(cur.fetchone()["bad_names"]) == 0, "Non-snake_case identifiers found in public"
+        _verify_pillar1_naming_searchpath_and_dedup(cur)
 
         cur.execute("""
             SELECT
@@ -81,8 +126,7 @@ def run_db1_schema_hygiene_indexes_and_timeouts():
         assert found_fks == EXPECTED_FKS, f"Missing/unvalidated W22 FKs: {sorted(EXPECTED_FKS - found_fks)}"
 
         cur.execute("""
-            SELECT c.relname FROM pg_index i
-            JOIN pg_class c ON c.oid = i.indexrelid
+            SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
             JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname = 'public' AND i.indisvalid = TRUE AND c.relname = ANY(%s);
         """, (list(EXPECTED_INDEXES),))
@@ -92,12 +136,12 @@ def run_db1_schema_hygiene_indexes_and_timeouts():
         cur.execute("""
             SELECT n.nspname || '.' || c.relname AS fq
             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE c.relkind = 'r' AND n.nspname IN ('public', 'marketing', 'studio')
+            WHERE c.relkind = 'r' AND n.nspname = ANY(%s)
               AND EXISTS (SELECT 1 FROM information_schema.columns col
                           WHERE col.table_schema = n.nspname AND col.table_name = c.relname AND col.column_name = 'tenant_id')
               AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity);
-        """)
+        """, (list(SCHEMAS),))
         weak_rls = [r["fq"] for r in cur.fetchall()]
         assert not weak_rls, f"Tables missing ENABLE+FORCE RLS: {weak_rls}"
 
-    return f"role={usr}(lock={lt},idle={it}), ts_notz=0, unbounded_num=0, fks=6/6, idx=13/13, force_rls=100%, migs={mig_cnt}/{mig_cnt}"
+    return f"role={usr}(lock={lt},idle={it},sp={sp}), fns_pinned=100%, dup_idx=0, fks=6/6, idx=13/13, force_rls=100%, migs={mig_cnt}/{mig_cnt}"
