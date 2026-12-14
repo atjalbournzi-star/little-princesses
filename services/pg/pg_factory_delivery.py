@@ -29,8 +29,12 @@ def _is_delivered_state(st, pst):
 
 
 def _fetch_order_for_delivery(cur, order_id):
-    cur.execute("SELECT * FROM orders WHERE id = %s OR order_no = %s OR id = 'ORD-' || %s OR order_no = 'ORD-' || %s LIMIT 1 FOR UPDATE;", (order_id, order_id, order_id, order_id))
+    cands = [order_id] if order_id.startswith("ORD-") else [order_id, f"ORD-{order_id}"]
+    cur.execute("SELECT * FROM orders WHERE id = ANY(%s) LIMIT 1 FOR UPDATE;", (cands,))
     order = cur.fetchone()
+    if not order:
+        cur.execute("SELECT * FROM orders WHERE order_no = ANY(%s) LIMIT 1 FOR UPDATE;", (cands,))
+        order = cur.fetchone()
     if not order:
         cur.execute("SELECT order_id FROM production_orders WHERE id = %s OR production_order_no = %s LIMIT 1;", (order_id, order_id))
         po_link = cur.fetchone()

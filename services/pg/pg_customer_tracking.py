@@ -186,19 +186,21 @@ def confirm_customer_fitting(order_target, notes=""):
         raise ValueError("رقم الطلب مطلوب لتأكيد موعد البروفة")
     stamp = ' |  تم تأكيد موعد البروفة من العميل عبر البوابة الإلكترونية' + (f' ({notes})' if notes else '')
     fit_pat = '%تم تأكيد موعد البروفة%'
+    ord_cands = [target] if target.startswith("ORD-") else [target, f"ORD-{target}"]
     with get_db_cursor(commit=True) as cur:
         cur.execute(
             "UPDATE orders SET notes = CASE WHEN COALESCE(notes, '') LIKE %s THEN notes ELSE COALESCE(notes, '') || %s END, "
-            "updated_at = CURRENT_TIMESTAMP WHERE id = %s OR order_no = %s OR order_no = 'ORD-' || %s OR id = 'ORD-' || %s RETURNING id, order_no;",
-            (fit_pat, stamp, target, target, target, target),
+            "updated_at = CURRENT_TIMESTAMP WHERE id = ANY(%s) OR order_no = ANY(%s) RETURNING id, order_no;",
+            (fit_pat, stamp, ord_cands, ord_cands),
         )
         ord_row = cur.fetchone()
         po_target_id = ord_row['id'] if ord_row else target
         po_target_no = ord_row['order_no'] if ord_row else target
+        po_cands = list(dict.fromkeys([target, f"PO-{po_target_no}", f"PROD-ORD-{po_target_no}"]))
         cur.execute(
             "UPDATE production_orders SET notes = CASE WHEN COALESCE(notes, '') LIKE %s THEN notes ELSE COALESCE(notes, '') || %s END, "
-            "updated_at = CURRENT_TIMESTAMP WHERE id = %s OR production_order_no = %s OR order_id = %s OR production_order_no = 'PO-' || %s OR production_order_no = 'PROD-ORD-' || %s RETURNING id, production_order_no, order_id;",
-            (fit_pat, stamp, target, target, po_target_id, po_target_no, po_target_no),
+            "updated_at = CURRENT_TIMESTAMP WHERE id = %s OR order_id = %s OR production_order_no = ANY(%s) RETURNING id, production_order_no, order_id;",
+            (fit_pat, stamp, target, po_target_id, po_cands),
         )
         po_row = cur.fetchone()
         if not ord_row and not po_row:
