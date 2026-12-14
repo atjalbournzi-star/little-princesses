@@ -4,11 +4,13 @@ import { salesAPI } from '../../../services/api/ordersApi.js';
 import AppModal from '../../../components/ui/AppModal.jsx';
 import DataTable from '../../../components/ui/DataTable';
 import { getLocalTodayIso } from '../../../config/constants.js';
+import { VAT_OPTIONS, VAT_REPORT_ORDER, vatRateFor } from '../../../utils/vatHelper.js';
 import { TaxNotePrintModal } from './TaxNotePrintModal.jsx';
 
+const DEFAULT_VAT_CAT = VAT_REPORT_ORDER[0];
 const EMPTY_FORM = () => ({
   original_order_id: '', note_type: 'CREDIT_NOTE', net_amount: '',
-  tax_category: 'STANDARD', tax_rate: '0.15', note_date: getLocalTodayIso(), reason: '',
+  tax_category: DEFAULT_VAT_CAT, tax_rate: String(vatRateFor(DEFAULT_VAT_CAT)), note_date: getLocalTodayIso(), reason: '',
 });
 
 export function TaxNotesSection({ dateRange = {}, fmtMoney, onNoteCreated }) {
@@ -58,7 +60,7 @@ export function TaxNotesSection({ dateRange = {}, fmtMoney, onNoteCreated }) {
     setErrMsg('');
     setSubmitting(true);
     try {
-      const rate = form.tax_category === 'STANDARD' ? form.tax_rate : '0';
+      const rate = vatRateFor(form.tax_category) > 0 ? form.tax_rate : '0';
       const created = await taxNotesAPI.create({ ...form, tax_rate: rate });
       setShowCreate(false);
       await loadNotes();
@@ -72,7 +74,8 @@ export function TaxNotesSection({ dateRange = {}, fmtMoney, onNoteCreated }) {
   };
 
   const netVal = Math.max(0, parseFloat(form.net_amount || 0) || 0);
-  const rateVal = form.tax_category === 'STANDARD' ? (parseFloat(form.tax_rate || 0.15) || 0) : 0;
+  const baseRate = vatRateFor(form.tax_category);
+  const rateVal = baseRate > 0 ? (parseFloat(form.tax_rate || baseRate) || 0) : 0;
   const taxPreview = netVal * rateVal;
   const totalPreview = netVal + taxPreview;
   const inputCls = 'w-full h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white outline-none focus:border-pink-400';
@@ -163,9 +166,9 @@ export function TaxNotesSection({ dateRange = {}, fmtMoney, onNoteCreated }) {
             <div>
               <label className="block text-[11px] font-bold mb-1">الشريحة الضريبية</label>
               <select className={inputCls} value={form.tax_category} onChange={(e) => setForm({ ...form, tax_category: e.target.value })}>
-                <option value="STANDARD">قياسية (15% VAT)</option>
-                <option value="ZERO_RATED">صفرية (0%)</option>
-                <option value="EXEMPT">معفاة (0%)</option>
+                {VAT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label || opt.short || opt.value}</option>
+                ))}
               </select>
             </div>
           </div>

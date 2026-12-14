@@ -28,7 +28,7 @@ export function TaxNotePrintModal({ isOpen, onClose, note, company }) {
     vatAmount: note.tax_amount,
   });
 
-  const handlePrint = () => {
+  const onPrintTaxNote = () => {
     const content = printRef.current?.innerHTML || '';
     const win = window.open('', '_blank', 'width=820,height=920');
     if (!win) return;
@@ -46,7 +46,7 @@ export function TaxNotePrintModal({ isOpen, onClose, note, company }) {
           <p className="text-[11px] text-slate-500">مستند ضريبي مرحّل ومقفل (ZATCA Phase 1)</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={handlePrint} className="lp-brand-cta h-8 px-4 rounded-full text-xs font-bold cursor-pointer"> طباعة الإشعار</button>
+          <button type="button" onClick={onPrintTaxNote} className="lp-brand-cta h-8 px-4 rounded-full text-xs font-bold cursor-pointer"> طباعة الإشعار</button>
           <button type="button" onClick={onClose} className="lp-crm-btn-secondary w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 text-xs cursor-pointer"></button>
         </div>
       </div>
