@@ -25,7 +25,11 @@ def _fetch_system_settings_uncached():
                 "email": "",
                 "fiscal_date": "",
                 "theme_mode": "light",
-                "base_currency": "YER"
+                "base_currency": "YER",
+                "tax_number": "",
+                "commercial_register": "",
+                "vat_enabled": False,
+                "default_vat_rate": 0.15
             }
 
         cur.execute("SELECT key, value, category, description FROM system_settings;")
@@ -44,7 +48,11 @@ def _fetch_system_settings_uncached():
                 "logo_url": cp.get('logo_url') or '',
                 "fiscal_date": cp.get('fiscal_date') or str(cp.get('establishment_date') or ''),
                 "theme_mode": cp.get('theme_mode') or 'light',
-                "base_currency": cp.get('base_currency') or 'YER'
+                "base_currency": cp.get('base_currency') or 'YER',
+                "tax_number": cp.get('tax_number') or '',
+                "commercial_register": cp.get('commercial_register') or '',
+                "vat_enabled": bool(cp.get('vat_enabled', False)),
+                "default_vat_rate": float(cp.get('default_vat_rate') if cp.get('default_vat_rate') is not None else 0.15)
             },
             "currency": {
                 "base_currency": cp.get('base_currency') or 'YER',
@@ -72,14 +80,21 @@ def save_system_settings(payload):
     theme = clean_str(data.get('theme_mode') or data.get('theme') or 'light')
     base_cur = clean_str(data.get('base_currency') or 'YER')
     logo_u = clean_str(data.get('logo_url') or data.get('logoUrl') or '')
+    tax_num = clean_str(data.get('tax_number') or data.get('taxNumber') or data.get('tax_id') or '')
+    cr_num = clean_str(data.get('commercial_register') or data.get('commercialRegister') or data.get('cr_number') or '')
+    raw_vat = data.get('vat_enabled', data.get('vatEnabled', False))
+    vat_en = raw_vat if isinstance(raw_vat, bool) else str(raw_vat).strip().lower() in ('1', 'true', 'yes', 'on')
+    def_vat = clean_num(data.get('default_vat_rate', data.get('defaultVatRate', 0.15)))
+    if def_vat < 0 or def_vat > 1:
+        def_vat = 0.15
     rates = data.get('rates') or {}
 
     old_settings = get_system_settings()
 
     with get_db_cursor(commit=True) as cur:
         cur.execute("""
-            INSERT INTO company_profile (id, company_name, phone, address, email, fiscal_date, theme_mode, base_currency, logo_url)
-            VALUES (1, %s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO company_profile (id, company_name, phone, address, email, fiscal_date, theme_mode, base_currency, logo_url, tax_number, commercial_register, vat_enabled, default_vat_rate)
+            VALUES (1, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (tenant_id, id) DO UPDATE SET
                 company_name = COALESCE(EXCLUDED.company_name, company_profile.company_name),
                 phone = COALESCE(EXCLUDED.phone, company_profile.phone),
@@ -88,8 +103,12 @@ def save_system_settings(payload):
                 fiscal_date = COALESCE(EXCLUDED.fiscal_date, company_profile.fiscal_date),
                 theme_mode = COALESCE(EXCLUDED.theme_mode, company_profile.theme_mode),
                 base_currency = COALESCE(EXCLUDED.base_currency, company_profile.base_currency),
-                logo_url = CASE WHEN EXCLUDED.logo_url IS NOT NULL AND EXCLUDED.logo_url != '' THEN EXCLUDED.logo_url ELSE company_profile.logo_url END;
-        """, (c_name, phone, address, email, f_date, theme, base_cur, logo_u))
+                logo_url = CASE WHEN EXCLUDED.logo_url IS NOT NULL AND EXCLUDED.logo_url != '' THEN EXCLUDED.logo_url ELSE company_profile.logo_url END,
+                tax_number = EXCLUDED.tax_number,
+                commercial_register = EXCLUDED.commercial_register,
+                vat_enabled = EXCLUDED.vat_enabled,
+                default_vat_rate = EXCLUDED.default_vat_rate;
+        """, (c_name, phone, address, email, f_date, theme, base_cur, logo_u, tax_num, cr_num, vat_en, def_vat))
 
         if rates and isinstance(rates, dict):
             for code, rate in rates.items():
@@ -100,7 +119,7 @@ def save_system_settings(payload):
     invalidate_ref('system_settings', 'currencies')
     log_audit_event('SETTINGS', 'SYSTEM', 'UPDATE',
                     old_values=old_settings.get('company'),
-                    new_values={"company_name": c_name, "phone": phone, "email": email, "rates": rates})
+                    new_values={"company_name": c_name, "phone": phone, "email": email, "tax_number": tax_num, "commercial_register": cr_num, "vat_enabled": vat_en, "rates": rates})
     return {"success": True, "message": "تم حفظ وتحديث إعدادات النظام بنجاح 👑"}
 
 

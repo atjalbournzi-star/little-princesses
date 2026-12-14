@@ -86,6 +86,7 @@ from tests.audit.test_observability_and_alerts import (
 )
 from tests.audit.test_sync_offline_resilience import run_sync1_offline_outbox_resilience
 from tests.audit.test_sync_cloud_inbox import run_sync2_cloud_inbox_pull_and_isolation
+from tests.audit.test_zatca_phase1_tlv import run_zatca1_tlv_qr_and_tax_profile
 
 
 def run_reconciliation_10(cur):
@@ -159,6 +160,7 @@ def main():
         ("OBS2_READINESS_PROBES_AND_ALERTS", run_obs2_readiness_probes_and_critical_alerts),
         ("SYNC1_OFFLINE_OUTBOX_RESILIENCE", run_sync1_offline_outbox_resilience),
         ("SYNC2_CLOUD_INBOX_PULL_AND_ISOLATION", run_sync2_cloud_inbox_pull_and_isolation),
+        ("ZATCA1_TLV_QR_AND_TAX_PROFILE", run_zatca1_tlv_qr_and_tax_profile),
     ]
     if args.list:
         for i, (tname, _) in enumerate(all_tests, 1):

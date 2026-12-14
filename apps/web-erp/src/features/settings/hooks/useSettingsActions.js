@@ -40,8 +40,9 @@ export function useSettingsActions({
       if (BrandService) {
         BrandService.saveProfile({
           name: formData.companyName, shortName: formData.shortName, tagline: formData.tagline,
-          commercialRegister: formData.commercialRegister, phone: formData.phone, address: formData.address,
-          email: formData.email, logoUrl: formData.logoUrl
+          commercialRegister: formData.commercialRegister || '', taxNumber: formData.taxNumber || '',
+          vatEnabled: Boolean(formData.vatEnabled), defaultVatRate: Number(formData.defaultVatRate ?? 0.15),
+          phone: formData.phone, address: formData.address, email: formData.email, logoUrl: formData.logoUrl
         });
       }
       ['erp_company_name', 'erp_phone', 'erp_address', 'erp_fiscal_date', 'erp_email'].forEach((k, idx) => {
@@ -55,8 +56,9 @@ export function useSettingsActions({
       }
       const payload = {
         company_name: formData.companyName, phone: formData.phone, address: formData.address,
-        fiscal_date: formData.fiscalDate, email: formData.email, theme_mode: themeMode,
-        logo_url: formData.logoUrl || '',
+        fiscal_date: formData.fiscalDate, email: formData.email, theme_mode: themeMode, logo_url: formData.logoUrl || '',
+        tax_number: formData.taxNumber || '', commercial_register: formData.commercialRegister || '',
+        vat_enabled: Boolean(formData.vatEnabled), default_vat_rate: Number(formData.defaultVatRate ?? 0.15),
         base_currency: localCurrency ? localCurrency.code : CurrencyService.BASE_CURRENCY,
         rates: { [CurrencyService.BASE_CURRENCY]: 1.0, SAR: parseFloat(sarRate) || 142.0, USD: parseFloat(usdRate) || 535.0 }
       };
@@ -72,7 +74,6 @@ export function useSettingsActions({
       setIsSaving(false);
     }
   }, [formData, themeMode, sarRate, usdRate, localCurrency, showToast]);
-
   // ── إدارة النسخ الاحتياطي ──
   const handleCreateSnapshot = useCallback(async (setLoadingBackup) => {
     setLoadingBackup(true);
@@ -151,7 +152,6 @@ export function useSettingsActions({
       setIsWiping(false);
     }
   }, [showToast]);
-
   // ── إدارة سجلات التدقيق ──
   const fetchAuditLogs = useCallback(async (filter) => {
     setLoadingAudit(true);

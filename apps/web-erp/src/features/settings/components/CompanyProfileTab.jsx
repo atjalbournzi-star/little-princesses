@@ -67,8 +67,8 @@ export function CompanyProfileTab({
               <input type="text" className={inputCls} value={formData.tagline} onChange={e => setFormData({...formData, tagline: e.target.value})} placeholder="أزياء وفساتين راقية للأميرات" />
             </div>
             <div>
-              <label className={labelCls}>رقم السجل التجاري / الضريبي</label>
-              <input type="text" className={inputCls + " font-mono tabular-nums"} value={formData.commercialRegister} onChange={e => setFormData({...formData, commercialRegister: e.target.value})} placeholder="1010-009283" dir="ltr" style={{textAlign:'right'}} />
+              <label className={labelCls}>رقم السجل التجاري (CR)</label>
+              <input type="text" className={inputCls + " font-mono tabular-nums"} value={formData.commercialRegister || ''} onChange={e => setFormData({...formData, commercialRegister: e.target.value})} placeholder="اختياري  مثال: 1010009283" dir="ltr" style={{textAlign:'right'}} />
             </div>
             <div>
               <label className={labelCls}>رقم الهاتف الرسمي *</label>
@@ -85,6 +85,19 @@ export function CompanyProfileTab({
             <div>
               <label className={labelCls}>بداية السنة المالية (0-9) *</label>
               <input type="date" lang="en-US" dir="ltr" required className={inputCls + " font-mono tabular-nums"} value={formData.fiscalDate} onChange={e => setFormData({...formData, fiscalDate: e.target.value})} />
+            </div>
+            <div>
+              <label className={labelCls}>الرقم الضريبي (VAT / ZATCA)</label>
+              <input type="text" className={inputCls + " font-mono tabular-nums"} value={formData.taxNumber || ''} onChange={e => setFormData({...formData, taxNumber: e.target.value})} placeholder="15 رقم للسعودية (300...003)" dir="ltr" style={{textAlign:'right'}} />
+            </div>
+            <div className="md:col-span-2 lg:col-span-3 flex items-center justify-between bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 mt-auto">
+              <label className="flex items-center gap-2 cursor-pointer text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                <input type="checkbox" className="w-4 h-4 accent-pink-600 rounded" checked={Boolean(formData.vatEnabled)} onChange={e => setFormData({...formData, vatEnabled: e.target.checked})} />
+                <span>تفعيل الفوترة الضريبية ورمز QR بترميز ZATCA Phase 1 (TLV Base64)</span>
+              </label>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                {formData.vatEnabled ? 'ZATCA QR مفعّل' : 'الوضع القياسي (اليمن)'}
+              </span>
             </div>
           </div>
 
