@@ -82,10 +82,19 @@ export function useReportExport({
       tableHtml = `<tr style="background-color:#007F8C;color:#ffffff;"><th colspan="4">قائمة التدفقات النقدية (IAS 7)</th></tr><tr><th>التاريخ</th><th>القيد</th><th>البيان</th><th>المبلغ (${esc(reportCurrency)})</th></tr>${secRows('الأنشطة التشغيلية', cashFlowData.operatingActivities, cashFlowData.netOperatingCash)}${secRows('الأنشطة الاستثمارية', cashFlowData.investingActivities, cashFlowData.netInvestingCash)}${secRows('الأنشطة التمويلية', cashFlowData.financingActivities, cashFlowData.netFinancingCash)}<tr style="background-color:#E2F5F7;font-weight:bold;"><td colspan="3">نقدية آخر المدة</td><td style="${numFmt}">${cashFlowData.closingCash || 0}</td></tr>`;
     } else if (activeTab === 'financial' && financialSubTab === 'journal_register') {
       filename = `سجل_القيود_اليومية_${reportCurrency.replace(/[^a-zA-Z]/g, '')}.xls`;
+      const fmtSide = (j, side, fb) => {
+        const ls = (Array.isArray(j.lines) ? j.lines : []).filter(l => (parseFloat(l?.[side]) || 0) > 0);
+        const resolve = (raw) => {
+          const a = (accounts || []).find(x => [x.id, x.code, x.acc_code, x.account_code].filter(Boolean).map(String).includes(String(raw || '').trim()));
+          return a ? `${a.code || a.account_code || a.acc_code} - ${a.name || a.account_name || a.acc_name || ''}` : String(raw || '');
+        };
+        if (ls.length > 1) return `مذكورين: ${ls.map(l => `${resolve(l.account_id)} (${(parseFloat(l[side]) || 0).toLocaleString('en-US')})`).join(' + ')}`;
+        return resolve(ls[0]?.account_id || fb);
+      };
       tableHtml = `
         <tr style="background-color:#007F8C;color:#ffffff;"><th colspan="6">سجل القيود اليومية المرحلة</th></tr>
         <tr><th>رقم القيد</th><th>التاريخ</th><th>مدين</th><th>دائن</th><th>البيان</th><th>المبلغ</th></tr>
-        ${(filteredJournal || []).map(j => `<tr><td>${esc(j.entry_no || j.id)}</td><td>${(j.date || j.entry_date || '').slice(0,10)}</td><td>${esc(j.debit || j.debit_code || '')}</td><td>${esc(j.credit || j.credit_code || '')}</td><td>${esc(j.notes || j.statement || '')}</td><td style="${numFmt}">${j.amount || 0}</td></tr>`).join('')}`;
+        ${(filteredJournal || []).map(j => `<tr><td>${esc(j.entry_no || j.id)}</td><td>${(j.date || j.entry_date || '').slice(0,10)}</td><td>${esc(fmtSide(j, 'debit', j.debit || j.debit_code))}</td><td>${esc(fmtSide(j, 'credit', j.credit || j.credit_code))}</td><td>${esc(j.notes || j.statement || '')}</td><td style="${numFmt}">${j.amount || 0}</td></tr>`).join('')}`;
     } else if (activeTab === 'orders') {
       filename = `حركة_المبيعات_وربحية_الموديلات_${reportCurrency.replace(/[^a-zA-Z]/g, '')}.xls`;
       tableHtml = `

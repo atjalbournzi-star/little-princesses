@@ -89,9 +89,12 @@ def update_order(payload):
         assert_period_open(cur, data.get('order_date') or existing.get('order_date'))
 
         updates, params = [], []
+        is_deliv = 'deliver' in str(existing.get('status') or '').lower() or 'deliver' in str(existing.get('production_status') or '').lower()
         status_raw = clean_str(data.get('status') or data.get('production_status')).lower()
         if status_raw:
             stage_ar, stage_db, progress = resolve_order_stage_update(status_raw)
+            if stage_db == 'Delivered' and not is_deliv:
+                raise ValueError("لا يمكن تحويل الطلب إلى (تم التسليم) مباشرة استخدم زر التسليم والتحصيل النهائي لإثبات الإيراد وقيد الخزينة وفق معايير IFRS.")
 
             updates.append("production_status = %s")
             params.append(stage_db)
@@ -141,7 +144,6 @@ def update_order(payload):
             updates.extend(["model_id = %s", "product_id = %s"])
             params.extend([m_val, m_val])
 
-        is_deliv = 'deliver' in str(existing.get('status') or '').lower() or 'deliver' in str(existing.get('production_status') or '').lower()
         if 'subtotal' in data:
             sub_v = clean_num(data.get('subtotal'))
             if sub_v < 0 or is_deliv: raise ValueError("لا يمكن تعديل المبالغ المالية للطلب بعد التسليم أو بقيمة سالبة")

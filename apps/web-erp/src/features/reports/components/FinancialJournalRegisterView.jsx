@@ -15,18 +15,59 @@ export function FinancialJournalRegisterView({
   const [showCompoundModal, setShowCompoundModal] = useState(false);
   const [reversingEntry, setReversingEntry] = useState(null);
 
+  const findAcc = (raw) => {
+    const s = String(raw || '').trim();
+    if (!s) return null;
+    const c = s.split(' - ')[0].trim();
+    return (accounts || []).find((a) =>
+      [a.id, a.code, a.acc_code, a.account_code].filter(Boolean).some((k) => String(k).trim() === c || String(k).trim() === s)
+    ) || null;
+  };
+
   const getAccLabel = (rawVal, rawCode) => {
     const s = String(rawCode || rawVal || '').trim();
     if (!s) return '';
-    const c = s.split(' - ')[0].trim();
-    const found = (accounts || []).find((a) =>
-      String(a.code || a.acc_code || a.id).trim() === c || String(a.code || a.acc_code || a.id).trim() === s
-    );
+    const found = findAcc(s);
     if (found) {
+      const code = found.code || found.account_code || found.acc_code || found.id;
       const n = found.name || found.account_name || found.acc_name || found.name_en || '';
-      return `${found.code || found.acc_code} - ${n}`;
+      return n ? `${code} - ${n}` : String(code);
     }
     return s;
+  };
+
+  const getSideLines = (j, side) => (Array.isArray(j?.lines) ? j.lines : [])
+    .filter((l) => (parseFloat(l?.[side]) || 0) > 0)
+    .map((l) => {
+      const acc = findAcc(l.account_id || l.account_code || l.code);
+      const code = acc ? String(acc.code || acc.account_code || acc.acc_code || acc.id) : String(l.account_code || l.account_id || '');
+      return { code, label: getAccLabel(l.account_id, l.account_code || l.code), amt: parseFloat(l[side]) || 0 };
+    })
+    .sort((a, b) => a.code.localeCompare(b.code, 'en'));
+
+  const renderSideCell = (j, side, badgeText, badgeCls, fallbackVal, fallbackCode) => {
+    const sideLines = getSideLines(j, side);
+    if (sideLines.length > 1) {
+      const codes = sideLines.map((x) => x.code).join(' + ');
+      return (
+        <div>
+          <div className="flex items-center flex-wrap gap-1">
+            <span className={`inline-block text-[9.5px] font-bold px-1.5 py-0.2 rounded-full border ${badgeCls}`}>{badgeText}</span>
+            <span className="font-bold text-slate-900 dark:text-slate-100">مذكورين ({codes})</span>
+          </div>
+          <div className="mt-1 space-y-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+            {sideLines.map((ln, i) => (
+              <div key={`${ln.code}-${i}`} className="flex items-center justify-between gap-2">
+                <span className="truncate">{ln.label}</span>
+                <span dir="ltr" className="font-mono font-bold text-slate-700 dark:text-slate-300 shrink-0">{ln.amt.toLocaleString('en-US')}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    const label = sideLines.length === 1 ? sideLines[0].label : getAccLabel(fallbackVal, fallbackCode);
+    return (<><span className={`inline-block text-[9.5px] font-bold px-1.5 py-0.2 rounded-full border ml-1.5 ${badgeCls}`}>{badgeText}</span><span className="font-semibold text-slate-900 dark:text-slate-100">{label}</span></>);
   };
 
   const refTypes = useMemo(() => {
@@ -42,7 +83,7 @@ export function FinancialJournalRegisterView({
       if (!q) return true;
       const hay = [
         j.entry_no, j.date, j.entry_date, j.notes, j.statement, j.ref_type, j.ref_id,
-        getAccLabel(j.debit, j.debit_code), getAccLabel(j.credit, j.credit_code)
+        getAccLabel(j.debit, j.debit_code), getAccLabel(j.credit, j.credit_code), ...(j.lines || []).map((l) => getAccLabel(l.account_id, l.account_code))
       ].filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
     });
@@ -109,8 +150,8 @@ export function FinancialJournalRegisterView({
           rowKey={(j, idx) => j.id || j.entry_no || idx}
           columns={[
             { key: 'entry', header: 'رقم القيد والتاريخ', align: 'right', headerClassName: 'w-[15%]', render: (j) => (<><div className="font-mono font-bold text-xs truncate" style={{ color: 'var(--lp-ws-medallion-fg)' }}>{j.entry_no || `JV-${j.id}`}</div><div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">{(j.date || j.entry_date || '').slice(0, 10)}</div></>) },
-            { key: 'debit', header: 'من حساب (المدين)', align: 'right', headerClassName: 'w-[24%]', render: (j) => (<><span className="inline-block text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800 ml-1.5">مدين</span><span className="font-semibold text-slate-900 dark:text-slate-100">{getAccLabel(j.debit, j.debit_code)}</span></>) },
-            { key: 'credit', header: 'إلى حساب (الدائن)', align: 'right', headerClassName: 'w-[24%]', render: (j) => (<><span className="inline-block text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 ml-1.5">دائن</span><span className="font-semibold text-slate-800 dark:text-slate-200">{getAccLabel(j.credit, j.credit_code)}</span></>) },
+            { key: 'debit', header: 'من حساب (المدين)', align: 'right', headerClassName: 'w-[25%]', render: (j) => renderSideCell(j, 'debit', 'مدين', 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800', j.debit, j.debit_code) },
+            { key: 'credit', header: 'إلى حساب (الدائن)', align: 'right', headerClassName: 'w-[25%]', render: (j) => renderSideCell(j, 'credit', 'دائن', 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800', j.credit, j.credit_code) },
             { key: 'notes', header: 'البيان والمرجع', align: 'right', headerClassName: 'w-[22%]', render: (j) => (<><div className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[240px]" title={j.notes || j.statement || ''}>{j.notes || j.statement || ''}</div><span className="lp-crm-kpi-chip text-[9.5px] px-2 py-0.2 rounded-full border border-slate-200 dark:border-slate-700 inline-block mt-0.5">{[j.ref_type, j.ref_id].filter(Boolean).join(' - ') || 'قيد محاسبي'}</span></>) },
             { key: 'amount', header: `المبلغ (${reportCurrency})`, numeric: true, headerClassName: 'w-[13%]', render: (j) => { const origAmt = parseFloat(j.amount) || 0; const curr = j.currency || 'YER'; const isForeign = !String(curr).includes('YER'); const rate = parseFloat(j.exchange_rate) || 1; const baseAmt = parseFloat(j.base_amount) || (isForeign ? origAmt * rate : origAmt); return (<><div className="font-extrabold text-slate-900 dark:text-white">{origAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-[10px] font-sans text-slate-400">{curr}</span></div>{isForeign && <div className="text-[10px] text-sky-700 dark:text-sky-400 font-bold">{baseAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} YER</div>}</>); } },
             { key: 'action', header: 'إجراء', align: 'center', nowrap: true, headerClassName: 'w-[9%]', cellClassName: 'px-2 py-2', render: (j) => (String(j.status || 'Posted').toLowerCase() === 'reversed' || String(j.entry_no || '').startsWith('REV-') ? <span className="text-[10px] font-bold text-slate-400">{String(j.entry_no || '').startsWith('REV-') ? 'قيد عكسي' : 'معكوس'}</span> : <button type="button" onClick={() => setReversingEntry(j)} className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 cursor-pointer">عكس القيد</button>) },

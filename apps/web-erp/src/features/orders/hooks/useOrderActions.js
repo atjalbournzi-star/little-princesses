@@ -139,6 +139,7 @@ export function useOrderActions({ orders, setOrders, showToast, currencyDisplay,
           paid: (parseFloat(o.paid || 0) + amt), paid_amount: (parseFloat(o.paid_amount || 0) + amt),
           remaining: Math.max(0, (parseFloat(o.total || o.total_amount || 0) - disc) - (parseFloat(o.paid || o.paid_amount || 0) + amt))
         } : o));
+        ['erp:ordersChanged', 'erp:vouchersChanged', 'erp:accountsChanged', 'erp:customersChanged'].forEach(ev => window.dispatchEvent(new CustomEvent(ev)));
         onSuccess && onSuccess(res.data || { order_no: orderNo, collected_amount: amt });
       } else {
         showToast(res.error || 'فشلت عملية التسليم والتحصيل ❌', 'error');

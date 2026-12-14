@@ -54,9 +54,9 @@ _ORDER_STATUS_RULES = (
     (('sew', 'خياط'), 'قيد الخياطة 🪡', 'Sewing', 40),
     (('embroid', 'تطريز'), 'التطريز والشك ✨', 'Embroidery', 60),
     (('inspect', 'فحص'), 'الفحص والتشطيب 🔍', 'Inspection', 80),
-    (('ready', 'جاهز'), 'جاهز للتسليم 🛍️', 'Ready', 90),
+    (('ready', 'جاهز'), 'جاهز للتسليم 🎁', 'Ready', 90),
     (('return', 'مرتجع'), 'مرتجع ↩️', None, None),
-    (('deliver', 'تسليم'), 'تم التسليم ✅', 'Delivered', 100),
+    (('deliver', 'تسليم'), 'تم التسليم للعميل ✔️', 'Delivered', 100),
 )
 
 
@@ -70,7 +70,7 @@ def resolve_order_status_label(raw_status):
     s = str(raw_status or '').strip()
     sl = s.lower()
     if s == 'Completed':
-        return 'تم التسليم ✅'
+        return 'تم التسليم للعميل ✔️'
     for keys, label, _, _ in _ORDER_STATUS_RULES:
         if any(k in sl for k in keys):
             return label
@@ -80,7 +80,7 @@ def resolve_order_status_label(raw_status):
 def resolve_order_stage_update(raw_status):
     sl = str(raw_status or '').strip().lower()
     if sl == 'completed':
-        return 'تم التسليم ✅', 'Delivered', 100
+        return 'تم التسليم للعميل ✔️', 'Delivered', 100
     for keys, label, db_val, prog in _ORDER_STATUS_RULES:
         if db_val not in (None, 'Sewing') and any(k in sl for k in keys):
             return label, db_val, prog
