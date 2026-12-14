@@ -36,6 +36,7 @@ DEFAULT_CHART_OF_ACCOUNTS = [
     ('ACC-4', '4', 'الإيرادات والمبيعات', 'Revenue & Sales', 'إيرادات', 'Revenue', None, None, 1, True, False, 'Credit', 'YER'),
     ('ACC-401', '401', 'إيرادات تفصيل وتصميم الفساتين والزي المدرسي', 'Tailoring & Dress Sales Revenue', 'إيرادات', 'Sales', 'ACC-4', '4', 2, False, True, 'Credit', 'YER'),
     ('ACC-402', '402', 'أرباح فروق أسعار الصرف', 'Foreign Exchange Gains', 'إيرادات', 'Exchange_Gain', 'ACC-4', '4', 2, False, True, 'Credit', 'YER'),
+    ('ACC-402-2', '402.2', 'أرباح فروق أسعار الصرف غير المحققة', 'Unrealized Foreign Exchange Gains (IAS 21)', 'إيرادات', 'Exchange_Gain_Unrealized', 'ACC-4', '4', 2, False, True, 'Credit', 'YER'),
     ('ACC-403', '403', 'أرباح استبعاد وبيع الأصول الثابتة', 'Gain on Disposal of Fixed Assets', 'إيرادات', 'Asset_Disposal_Gain', 'ACC-4', '4', 2, False, True, 'Credit', 'YER'),
 
     # ── 5. المصروفات وتكاليف الإنتاج (Expenses) ──
@@ -46,6 +47,7 @@ DEFAULT_CHART_OF_ACCOUNTS = [
     ('ACC-504', '504', 'تكلفة الأقمشة والخامات ومستلزمات الإنتاج', 'Fabric & Raw Materials Consumed (COGS)', 'تكلفة المبيعات', 'COGS', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
     ('ACC-505', '505', 'مصاريف الصيانة وقطع الغيار والتسويق والإدارة', 'Maintenance, Marketing & Admin', 'مصروفات', 'General_Expenses', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
     ('ACC-506', '506', 'خسائر فروق أسعار الصرف', 'Foreign Exchange Losses', 'مصروفات', 'Exchange_Loss', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
+    ('ACC-506-2', '506.2', 'خسائر فروق أسعار الصرف غير المحققة', 'Unrealized Foreign Exchange Losses (IAS 21)', 'مصروفات', 'Exchange_Loss_Unrealized', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
     ('ACC-507', '507', 'مصروف إهلاك الأصول الثابتة', 'Depreciation Expense', 'مصروفات', 'Depreciation_Expense', 'ACC-5', '5', 2, False, True, 'Debit', 'YER'),
     ('ACC-508', '508', 'خسائر استبعاد وبيع الأصول الثابتة', 'Loss on Disposal of Fixed Assets', 'مصروفات', 'Asset_Disposal_Loss', 'ACC-5', '5', 2, False, True, 'Debit', 'YER')
 ]

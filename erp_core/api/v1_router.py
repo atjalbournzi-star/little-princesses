@@ -23,6 +23,7 @@ BLUEPRINT_DOMAIN_MAP = {
     'accounting_bp': 'accounting',
     'accounting_reports_bp': 'accounting',
     'periods_bp': 'accounting',
+    'fx_revaluation_bp': 'accounting',
     'hr_bp': 'hr',
     'system_bp': 'system',
 }

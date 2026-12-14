@@ -21,7 +21,7 @@ CORE_FINANCIAL_TABLES = (
 )
 
 OPERATIONAL_TABLES = (
-    "tax_notes", "bank_statement_lines", "bank_reconciliations", "cheques", "asset_depreciation_entries", "fixed_assets", "journal_entry_lines", "journal_entries", "payments",
+    "fx_revaluation_runs", "tax_notes", "bank_statement_lines", "bank_reconciliations", "cheques", "asset_depreciation_entries", "fixed_assets", "journal_entry_lines", "journal_entries", "payments",
     "expense_transactions", "expenses",
     "payroll_items", "payroll_runs", "payroll", "employee_advances", "employees",
     "inventory_transactions", "stock_movements", "purchase_items", "purchases",
