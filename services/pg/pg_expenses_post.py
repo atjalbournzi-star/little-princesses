@@ -11,6 +11,7 @@ from .pg_audit import log_audit_event, get_active_user_context, resolve_active_u
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
 from services.security import assert_period_open, assert_sufficient_cash_balance
+from .pg_budget_engine import check_budget_control
 
 
 def post_expense_to_ledger(cur, exp_data, user_id=None):
@@ -65,6 +66,8 @@ def post_expense_to_ledger(cur, exp_data, user_id=None):
     source_acc = resolve_account_id(cur, src_in, currency=curr) or resolve_cash_account_by_currency(cur, curr)
     source_acc = resolve_leaf_account(cur, source_acc, curr)
     assert_sufficient_cash_balance(cur, source_acc, base_amt)
+    cost_center_id = clean_str(source_data.get('cost_center_id') or '') or None
+    budget_warning = check_budget_control(cur, acc_id, cost_center_id, exp_date, base_amt)
 
     pay_id, pay_no = f"PAY-{exp_id}", f"PV-{exp_no}"
     v_notes = f"سند صرف مصروف {exp_no}: {cat}  {cost_center}" + (f" (مرجع: {ref_no})" if ref_no else "")
@@ -94,7 +97,10 @@ def post_expense_to_ledger(cur, exp_data, user_id=None):
     cur.execute("UPDATE expenses SET status = 'posted', approved_at = CURRENT_TIMESTAMP WHERE id = %s AND LOWER(COALESCE(status, '')) != 'posted';", (exp_id,))
     cur.execute("UPDATE expense_transactions SET status = 'posted', approved_at = CURRENT_TIMESTAMP WHERE id = %s AND LOWER(COALESCE(status, '')) != 'posted';", (exp_id,))
     refresh_chart_balances_atomic(cur)
-    return {"status": "posted", "voucher_no": pay_no, "entry_no": auto_jv_no, "account_id": acc_id, "source_account_id": source_acc, "message": f"تم ترحيل المصروف {exp_no} وسند الصرف {pay_no} بنجاح "}
+    res = {"status": "posted", "voucher_no": pay_no, "entry_no": auto_jv_no, "account_id": acc_id, "source_account_id": source_acc, "message": f"تم ترحيل المصروف {exp_no} وسند الصرف {pay_no} بنجاح "}
+    if budget_warning:
+        res["budget_warning"] = budget_warning
+    return res
 
 
 def reverse_expense_atomic(payload):
