@@ -124,9 +124,11 @@ def get_marketing_cursor(commit: bool = False, tenant_id: str = None):
                       else (os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip())
             )
             cur.execute(
-                "SET LOCAL search_path TO marketing; "
                 "SET LOCAL ROLE lp_app_tenant; "
-                "SELECT set_config('app.current_tenant_id', %s, true);",
+                "SELECT set_config('app.current_tenant_id', %s, true), "
+                "set_config('search_path', 'marketing, pg_temp', true), "
+                "set_config('lock_timeout', '10s', true), "
+                "set_config('idle_in_transaction_session_timeout', '60s', true);",
                 (tid,),
             )
             yield cur

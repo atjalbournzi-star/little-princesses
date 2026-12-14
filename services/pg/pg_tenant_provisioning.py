@@ -113,7 +113,7 @@ def provision_tenant_atomic(payload: dict, actor_id: str = None) -> dict:
 
     wh_secret = clean_str(data.get('webhook_secret')) or secrets.token_hex(32)
     wh_verify = clean_str(data.get('verify_token')) or f"lp_verify_{secrets.token_hex(16)}"
-    pwd_hash = generate_password_hash(admin_pwd, method='pbkdf2:sha256', salt_length=16)
+    pwd_hash = generate_password_hash(admin_pwd, method='scrypt:32768:8:1', salt_length=16)
 
     with get_db_cursor(commit=True, system_bypass=True) as cur:
         cur.execute("SELECT id, subdomain FROM public.tenants WHERE id = %s OR LOWER(subdomain) = LOWER(%s) LIMIT 1;", (tid, subdomain))

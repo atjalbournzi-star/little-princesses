@@ -4,6 +4,7 @@
 
 from flask import Blueprint, request, jsonify, send_file
 import pg_service
+from services.contracts_loader import ROLE_PLATFORM_SUPER_ADMIN
 from services.security import (
     idempotent_op, require_roles, ROLE_ADMIN, ROLE_ACCOUNTANT,
     translate_shield_error, ROLES_ALL, ROLES_STAFF, ROLES_FINANCE,
@@ -193,7 +194,7 @@ def sync_status():
 
 @system_bp.route('/api/system/clear-all-data', methods=['POST'])
 @system_bp.route('/api/system/reset', methods=['POST'])
-@require_roles(ROLE_ADMIN)
+@require_roles(ROLE_PLATFORM_SUPER_ADMIN)
 def clear_all_operational_data():
     try:
         payload = request.get_json(silent=True) or {}

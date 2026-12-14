@@ -91,7 +91,7 @@ def ensure_base_system_seed():
     init_pwd_hash = None
     if init_pwd:
         from werkzeug.security import generate_password_hash
-        init_pwd_hash = generate_password_hash(str(init_pwd), method='pbkdf2:sha256', salt_length=16)
+        init_pwd_hash = generate_password_hash(str(init_pwd), method='scrypt:32768:8:1', salt_length=16)
     try:
         with get_db_cursor(commit=True) as cur:
             # 1. Company Profile

@@ -47,7 +47,7 @@ def get_dress_card_payload(target_id: str) -> dict:
 
     # Hash verification code for authenticity
     raw_hash = f"LP-DRESS-{order_no}-{tot}"
-    verify_hash = hashlib.md5(raw_hash.encode('utf-8')).hexdigest()[:8].upper()
+    verify_hash = hashlib.sha256(raw_hash.encode('utf-8')).hexdigest()[:8].upper()
 
     meas = merge_studio_measurements(d.get('measurements') or {}, d.get('studio_measurements_spec') or d.get('measurements_spec'))
     child_name = str(d.get('real_child_name') or d.get('child_name') or 'الأميرة الجميلة')
