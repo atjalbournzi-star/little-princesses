@@ -26,6 +26,7 @@ from routes.sync_bp import sync_bp
 from routes.fx_revaluation_bp import fx_revaluation_bp
 from routes.ar_credit_bp import ar_credit_bp
 from routes.mfg_bom_bp import mfg_bom_bp
+from routes.auditor_bp import auditor_bp
 
 ALL_BLUEPRINTS = [
     auth_bp,
@@ -53,6 +54,7 @@ ALL_BLUEPRINTS = [
     fx_revaluation_bp,
     ar_credit_bp,
     mfg_bom_bp,
+    auditor_bp,
 ]
 
 
