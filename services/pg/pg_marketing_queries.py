@@ -10,6 +10,15 @@ from .db_pool import get_db_cursor
 
 _PG_REC_STATES = {'approve_recommendation': 'approved', 'dismiss_recommendation': 'dismissed', 'reject_recommendation': 'rejected'}
 _PG_CAMP_STATES = {'pause_campaign': 'متوقف', 'activate_campaign': 'نشط', 'complete_campaign': 'مكتمل'}
+_SQL_LIST_CAMPAIGNS = (
+    "SELECT c.*, COALESCE(c.product_name_snapshot, '') AS product_name "
+    "FROM marketing.campaigns c ORDER BY c.created_at DESC;"
+)
+_SQL_LIST_CONTENT = (
+    "SELECT c.*, COALESCE(c.product_name_snapshot, '') AS product_name, cmp.campaign_name "
+    "FROM marketing.content c LEFT JOIN marketing.campaigns cmp ON c.campaign_id = cmp.campaign_id "
+    "ORDER BY c.created_at DESC;"
+)
 
 
 def _to_dec_pair(data: dict):
@@ -39,10 +48,7 @@ def get_capability_matrix_pg():
 
 
 def list_campaigns_pg():
-    return _fetch_all_rows(
-        "SELECT c.*, COALESCE(c.product_name_snapshot, '') AS product_name "
-        "FROM marketing.campaigns c ORDER BY c.created_at DESC;"
-    )
+    return _fetch_all_rows(_SQL_LIST_CAMPAIGNS)
 
 
 def save_campaign_pg(data, cur=None):
@@ -74,11 +80,7 @@ def save_campaign_pg(data, cur=None):
 
 
 def list_content_pg():
-    return _fetch_all_rows(
-        "SELECT c.*, COALESCE(c.product_name_snapshot, '') AS product_name, cmp.campaign_name "
-        "FROM marketing.content c LEFT JOIN marketing.campaigns cmp ON c.campaign_id = cmp.campaign_id "
-        "ORDER BY c.created_at DESC;"
-    )
+    return _fetch_all_rows(_SQL_LIST_CONTENT)
 
 
 def get_marketing_dashboard_pg():
