@@ -1,6 +1,6 @@
 # tests/audit/test_db_hardening.py
-# DB1: 10-Pillar PostgreSQL Hygiene, Leading FK Indexes, MVCC Timeouts, Search Path Pinning & Multi-Schema FORCE RLS
-# Architectural Standards: Strictly <= 160 lines, 100% Read-Only (Zero-Pollution)
+# DB1: PostgreSQL Hygiene, Leading FK Indexes, MVCC Timeouts, Search Path Pinning & Multi-Schema FORCE RLS
+# Architectural Standards: Strictly <= 220 lines, 100% Read-Only (Zero-Pollution)
 
 from pathlib import Path
 from services.pg.db_pool import get_db_cursor
@@ -20,6 +20,20 @@ EXPECTED_INDEXES = {
     "idx_fk_w22_piece_rate_po", "idx_fk_w22_custody_customer",
     "idx_fk_w22_custody_order", "idx_fk_w22_fitting_customer",
     "idx_fk_w22_fitting_order",
+}
+EXPECTED_W25_FKS = {
+    "fk_w25_inv_txns_variant", "fk_w25_order_items_variant", "fk_w25_orders_variant",
+    "fk_w25_orders_exchange_ref", "fk_w25_order_stages_order", "fk_w25_order_stages_order_item",
+    "fk_w25_po_customer", "fk_w25_po_variant", "fk_w25_custody_order_item",
+    "fk_w25_custody_prod_order", "fk_w25_measurements_product", "fk_w25_payroll_items_payment",
+    "fk_w25_tailor_comm_prod_order", "fk_w25_mkt_comments_parent",
+}
+EXPECTED_W25_INDEXES = {
+    "idx_fk_w25_orders_variant_id", "idx_fk_w25_orders_exchange_ref",
+    "idx_fk_w25_order_stages_order_id", "idx_fk_w25_order_stages_order_item_id",
+    "idx_fk_w25_po_customer_id", "idx_fk_w25_po_variant_id", "idx_fk_w25_custody_order_item",
+    "idx_fk_w25_measurements_product_id", "idx_fk_w25_payroll_items_payment_id",
+    "idx_fk_w25_mkt_comments_parent_id",
 }
 
 
@@ -43,7 +57,7 @@ def _verify_migration_rollback_parity() -> int:
     ups = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_*.sql") if not p.name.endswith("_rollback.sql"))
     rbs = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_rollback.sql"))
     missing = sorted(set(ups) - set(rbs))
-    assert not missing and {"029", "030", "031"}.issubset(ups), f"Migration rollback parity broken: missing={missing}"
+    assert not missing and {"029", "030", "031", "032"}.issubset(ups), f"Migration rollback parity broken: missing={missing}"
     return len(ups)
 
 
@@ -94,6 +108,31 @@ def _verify_pillar1_naming_searchpath_and_dedup(cur):
     assert not unsafe_acl, f"Unsafe CREATE privilege on schemas: {unsafe_acl}"
 
 
+def _verify_wave25_if_applied(cur) -> str:
+    cur.execute("SELECT to_regclass('public.schema_migrations_ledger') AS tbl;")
+    if not cur.fetchone()["tbl"]:
+        return "w25=pending"
+    cur.execute("SELECT 1 FROM public.schema_migrations_ledger WHERE version = '032';")
+    if not cur.fetchone():
+        return "w25=pending"
+    cur.execute(
+        "SELECT c.conname FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace "
+        "WHERE n.nspname = ANY(%s) AND c.contype = 'f' AND c.convalidated = TRUE AND c.conname = ANY(%s);",
+        (list(SCHEMAS), list(EXPECTED_W25_FKS)),
+    )
+    fks = {r["conname"] for r in cur.fetchall()}
+    assert fks == EXPECTED_W25_FKS, f"Missing/unvalidated W25 FKs: {sorted(EXPECTED_W25_FKS - fks)}"
+    cur.execute(
+        "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+        "JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = ANY(%s) AND i.indisvalid = TRUE AND c.relname = ANY(%s);",
+        (list(SCHEMAS), list(EXPECTED_W25_INDEXES)),
+    )
+    idxs = {r["relname"] for r in cur.fetchall()}
+    assert idxs == EXPECTED_W25_INDEXES, f"Missing/invalid W25 indexes: {sorted(EXPECTED_W25_INDEXES - idxs)}"
+    return f"w25_fks={len(fks)}/14, w25_idx={len(idxs)}/10"
+
+
 def run_db1_schema_hygiene_indexes_and_timeouts():
     usr, lt, it, sp = _verify_session_mvcc_and_rls_role()
     mig_cnt = _verify_migration_rollback_parity()
@@ -117,18 +156,20 @@ def run_db1_schema_hygiene_indexes_and_timeouts():
         st = cur.fetchone()
         assert all(int(st[k]) == 0 for k in ("floats", "ts_notz", "unbounded_num", "bpchar_cols")), f"Type hygiene regression: {dict(st)}"
 
-        cur.execute("""
-            SELECT conname FROM pg_constraint
-            WHERE connamespace = 'public'::regnamespace AND contype = 'f' AND convalidated = TRUE AND conname = ANY(%s);
-        """, (list(EXPECTED_FKS),))
+        cur.execute(
+            "SELECT conname FROM pg_constraint WHERE connamespace = 'public'::regnamespace "
+            "AND contype = 'f' AND convalidated = TRUE AND conname = ANY(%s);",
+            (list(EXPECTED_FKS),),
+        )
         found_fks = {r["conname"] for r in cur.fetchall()}
         assert found_fks == EXPECTED_FKS, f"Missing/unvalidated W22 FKs: {sorted(EXPECTED_FKS - found_fks)}"
 
-        cur.execute("""
-            SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
-            JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE n.nspname = 'public' AND i.indisvalid = TRUE AND c.relname = ANY(%s);
-        """, (list(EXPECTED_INDEXES),))
+        cur.execute(
+            "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'public' AND i.indisvalid = TRUE AND c.relname = ANY(%s);",
+            (list(EXPECTED_INDEXES),),
+        )
         found_idx = {r["relname"] for r in cur.fetchall()}
         assert found_idx == EXPECTED_INDEXES, f"Missing/invalid W22 indexes: {sorted(EXPECTED_INDEXES - found_idx)}"
 
@@ -143,4 +184,6 @@ def run_db1_schema_hygiene_indexes_and_timeouts():
         weak_rls = [r["fq"] for r in cur.fetchall()]
         assert not weak_rls, f"Tables missing ENABLE+FORCE RLS: {weak_rls}"
 
-    return f"role={usr}(lock={lt},idle={it},sp={sp}), fns_pinned=100%, dup_idx=0, fks=6/6, idx=13/13, force_rls=100%, migs={mig_cnt}/{mig_cnt}"
+        w25_tag = _verify_wave25_if_applied(cur)
+
+    return f"role={usr}(lock={lt},idle={it},sp={sp}), fns_pinned=100%, dup_idx=0, fks=6/6, idx=13/13, {w25_tag}, force_rls=100%, migs={mig_cnt}/{mig_cnt}"
