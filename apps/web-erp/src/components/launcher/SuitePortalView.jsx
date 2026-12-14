@@ -68,6 +68,7 @@ export function SuitePortalView({
         </button>
 
         <RadialUtilityControls
+        currentUser={currentUser}
           systemCurrency={systemCurrency}
           setSystemCurrency={setSystemCurrency}
           onOpenQuickJump={onOpenQuickJump}

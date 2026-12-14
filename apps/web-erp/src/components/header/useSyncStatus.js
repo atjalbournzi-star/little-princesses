@@ -1,13 +1,13 @@
 // useSyncStatus.js  Live Connectivity, Outbox Pending & Cloud Inbox Polling Hook
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { syncAPI } from '../../services/api/syncApi.js';
-import { normalizeRole } from '../../config/rbac.js';
+import { ROLES, normalizeRole } from '../../config/rbac.js';
 
 const POLL_MS = 45000;
 
 export function useSyncStatus(currentUser) {
   const role = normalizeRole(currentUser?.role);
-  const isAdmin = role === 'admin' || role === 'super_admin' || role === 'platform_admin';
+  const isAdmin = role === ROLES.ADMIN || role === ROLES.PLATFORM_SUPER_ADMIN || role === 'super_admin';
   const canViewInbox = isAdmin || role === 'accountant';
 
   const [browserOnline, setBrowserOnline] = useState(() =>
