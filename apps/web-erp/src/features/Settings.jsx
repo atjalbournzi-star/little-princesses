@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
+import { canAccessSettingsTab } from '../config/rbac.js';
 import { SizeMatricesTab } from '../components/tailoring/SizeMatricesTab.jsx';
 import { AuditLogsModal } from './settings/components/AuditLogsModal.jsx';
 import { BackupDatabaseTab } from './settings/components/BackupDatabaseTab.jsx';
@@ -12,37 +13,54 @@ import { UsersPermissionsTab } from './settings/components/UsersPermissionsTab.j
 import { useSettingsActions } from './settings/hooks/useSettingsActions.js';
 import { useSettingsData } from './settings/hooks/useSettingsData.js';
 
-export function Settings({ showToast, currency }) {
-  const [activeTab, setActiveTab] = useState('company');
+const ORDERED_TABS = ['company', 'currencies', 'users', 'radar', 'templates', 'size_matrices', 'integrations', 'backup'];
+
+export function Settings({ currentUser, showToast, currency }) {
+  const resolvedUser = useMemo(() => {
+    if (currentUser) return currentUser;
+    try { return JSON.parse(localStorage.getItem('erp_active_user') || 'null'); } catch { return null; }
+  }, [currentUser]);
+
+  const canTab = (id) => !resolvedUser || canAccessSettingsTab(resolvedUser, id);
+  const firstAllowedTab = ORDERED_TABS.find((id) => canTab(id)) || 'currencies';
+  const [activeTab, setActiveTab] = useState(firstAllowedTab);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
 
-  // ── استدعاء الـ Hooks المعمارية ──
+  useEffect(() => {
+    if (activeTab !== 'audit' && !canTab(activeTab)) {
+      setActiveTab(firstAllowedTab);
+    }
+  }, [activeTab, firstAllowedTab]);
+
   const useData = useSettingsData || (() => ({}));
   const useActions = useSettingsActions || (() => ({}));
 
-  const data = useData({ showToast });
+  const data = useData({
+    showToast,
+    canManageUsers: canTab('users'),
+    canManageBackup: canTab('backup'),
+  });
   const {
     formData, setFormData, themeMode, setThemeMode, sarRate, setSarRate,
     usdRate, setUsdRate, fallbackCurrencyOpts, localCurrency, setLocalCurrency,
     backupStatus, loadingBackup, setLoadingBackup, auditLogs, setAuditLogs,
     totalLogs, setTotalLogs, loadingAudit, setLoadingAudit, auditFilter,
     setAuditFilter, usersList, loadingUsers, printConfig, setPrintConfig,
-    messageTemplates, setMessageTemplates, fetchUsers, fetchBackupStatus
+    messageTemplates, setMessageTemplates, fetchUsers, fetchBackupStatus,
   } = data;
 
   const actions = useActions({
     formData, setFormData, themeMode, setThemeMode, sarRate, usdRate,
     localCurrency, fetchBackupStatus, fetchUsers, setAuditLogs, setTotalLogs,
-    setLoadingAudit, showToast
+    setLoadingAudit, showToast, canManageCompany: canTab('company'),
   });
 
   const {
     isSaving, isRestoring, isWiping, applyTheme, handleSaveProfile,
     handleCreateSnapshot, handleDownloadBackup, handleExecuteRestore,
-    handleFactoryReset, fetchAuditLogs, handleSaveUser, handleDeleteUser
+    handleFactoryReset, fetchAuditLogs, handleSaveUser, handleDeleteUser,
   } = actions;
 
-  // ── استدعاء المكونات الفرعية بأمان ──
   const HeaderComp = SettingsHeader;
   const CompanyTab = CompanyProfileTab;
   const UsersTab = UsersPermissionsTab;
@@ -55,36 +73,33 @@ export function Settings({ showToast, currency }) {
 
   return (
     <div className="space-y-2.5 animate-fadeIn select-none text-right" dir="rtl">
-      {/* الترويسة الرئيسية وشريط التبويبات */}
       {HeaderComp && (
         <HeaderComp
+          currentUser={resolvedUser}
           activeTab={activeTab === 'general' ? 'company' : activeTab}
           setActiveTab={setActiveTab}
           backupStatus={backupStatus}
           usersCount={usersList?.length || 0}
           totalLogs={totalLogs}
-          onOpenAuditLogs={() => setIsAuditModalOpen(true)}
+          onOpenAuditLogs={canTab('audit') ? () => setIsAuditModalOpen(true) : null}
         />
       )}
 
-      {/* 1. تبويب هوية المنشأة والمظهر */}
-      {(activeTab === 'company' || activeTab === 'general') && CompanyTab && (
+      {(activeTab === 'company' || activeTab === 'general') && canTab('company') && CompanyTab && (
         <CompanyTab
           formData={formData} setFormData={setFormData} themeMode={themeMode}
           applyTheme={applyTheme} onSave={handleSaveProfile} isSaving={isSaving} showToast={showToast}
         />
       )}
 
-      {/* 2. تبويب المستخدمين والصلاحيات (RBAC) */}
-      {activeTab === 'users' && UsersTab && (
+      {activeTab === 'users' && canTab('users') && UsersTab && (
         <UsersTab
           usersList={usersList} loadingUsers={loadingUsers}
           onSaveUser={handleSaveUser} onDeleteUser={handleDeleteUser} showToast={showToast}
         />
       )}
 
-      {/* 3. تبويب العملات وأسعار الصرف */}
-      {activeTab === 'currencies' && CurrenciesTab && (
+      {activeTab === 'currencies' && canTab('currencies') && CurrenciesTab && (
         <CurrenciesTab
           localCurrency={localCurrency} setLocalCurrency={setLocalCurrency}
           fallbackCurrencyOpts={fallbackCurrencyOpts} sarRate={sarRate} setSarRate={setSarRate}
@@ -93,44 +108,38 @@ export function Settings({ showToast, currency }) {
         />
       )}
 
-      {/* 4. تبويب قوالب الطباعة والفواتير */}
-      {activeTab === 'templates' && TemplatesTab && (
+      {activeTab === 'templates' && canTab('templates') && TemplatesTab && (
         <TemplatesTab
           printConfig={printConfig} setPrintConfig={setPrintConfig}
           formData={formData} showToast={showToast}
         />
       )}
 
-      {/* 5. تبويب تكاملات WhatsApp والإشعارات */}
-      {activeTab === 'integrations' && IntegrationsTab && (
+      {activeTab === 'integrations' && canTab('integrations') && IntegrationsTab && (
         <IntegrationsTab
           messageTemplates={messageTemplates} setMessageTemplates={setMessageTemplates} showToast={showToast}
         />
       )}
 
-      {/* 6. تبويب النسخ الاحتياطي والكوارث */}
-      {(activeTab === 'backup' || activeTab === 'audit') && BackupTab && (
+      {activeTab === 'backup' && canTab('backup') && BackupTab && (
         <BackupTab
           backupStatus={backupStatus} loadingBackup={loadingBackup} setLoadingBackup={setLoadingBackup}
           onCreateSnapshot={handleCreateSnapshot} onDownloadBackup={handleDownloadBackup}
           onExecuteRestore={handleExecuteRestore} onFactoryReset={handleFactoryReset}
           isRestoring={isRestoring} isWiping={isWiping} fetchBackupStatus={fetchBackupStatus}
-          onOpenAuditLogs={() => setIsAuditModalOpen(true)} showToast={showToast}
+          onOpenAuditLogs={canTab('audit') ? () => setIsAuditModalOpen(true) : null} showToast={showToast}
         />
       )}
 
-      {/* 7. تبويب رادار السلامة والمطابقة وقفل الفترات */}
-      {activeTab === 'radar' && RadarTab && (
+      {activeTab === 'radar' && canTab('radar') && RadarTab && (
         <RadarTab showToast={showToast} />
       )}
 
-      {/* 8. تبويب مصفوفة المقاسات القياسية */}
-      {activeTab === 'size_matrices' && SizeMatricesTab && (
+      {activeTab === 'size_matrices' && canTab('size_matrices') && SizeMatricesTab && (
         <SizeMatricesTab showToast={showToast} />
       )}
 
-      {/* نافذة سجلات التدقيق المنبثقة */}
-      {AuditModal && (
+      {AuditModal && canTab('audit') && (
         <AuditModal
           isOpen={isAuditModalOpen || activeTab === 'audit'} onClose={() => setIsAuditModalOpen(false)}
           auditLogs={auditLogs} totalLogs={totalLogs} loadingAudit={loadingAudit}

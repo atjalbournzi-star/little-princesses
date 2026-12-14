@@ -15,7 +15,7 @@ const parseResp = async (r, fallback) => {
 };
 
 const getJson = (url, fallback) =>
-  fetch(url).then((r) => parseResp(r, fallback)).catch(() => buildErr(fallback, 0, null));
+  fetch(url, { silent: true }).then((r) => parseResp(r, fallback)).catch(() => buildErr(fallback, 0, null));
 
 const sendJson = (url, method, body, fallback = {}) =>
   fetch(url, {

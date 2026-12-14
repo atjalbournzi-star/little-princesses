@@ -64,7 +64,7 @@ export function JournalCompoundModal({
           thClassName="px-3.5 py-3"
           tbodyClassName="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#111C38]"
           columns={[
-            { key: 'account', header: "<tr className=\"bg-slate-50 dark:bg-[#0F172A] text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800\">\n                <th className=\"px-3.5 py-3 text-right w-[30%]\">رمز واسم الحساب", headerClassName: 'text-right w-[30%]' },
+            { key: 'account', header: "رمز واسم الحساب", headerClassName: 'text-right w-[30%]' },
             { key: 'subparty', header: "ربط جهة فرعية", headerClassName: 'text-right w-[20%]' },
             { key: 'debit', header: "المدين", headerClassName: 'text-center w-[12%]' },
             { key: 'credit', header: "الدائن", headerClassName: 'text-center w-[12%]' },

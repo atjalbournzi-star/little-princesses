@@ -5,7 +5,7 @@
 import base64
 import os
 from flask import Blueprint, request, jsonify, g, send_from_directory
-from security import require_studio_roles, STUDIO_ALLOWED_ROLES, STUDIO_APPROVE_ROLES
+from security import require_studio_roles, STUDIO_ALLOWED_ROLES, STUDIO_APPROVE_ROLES, STUDIO_WRITE_ROLES
 from repository import (
     SessionLockedError, save_studio_session, get_session_by_order, get_recent_sessions, mark_session_approved,
 )
@@ -53,7 +53,7 @@ def serve_studio_media(storage_key):
 
 @studio_bp.route('/api/v1/studio/save', methods=['POST'])
 @studio_bp.route('/api/measurements/studio/save', methods=['POST'])
-@require_studio_roles(*STUDIO_ALLOWED_ROLES)
+@require_studio_roles(*STUDIO_WRITE_ROLES)
 def save_session():
     try:
         payload, err = _json_object_or_400()
@@ -155,7 +155,7 @@ def approve_session():
 
 @studio_bp.route('/api/v1/studio/detect-a4-subpixel', methods=['POST'])
 @studio_bp.route('/api/measurements/studio/detect-a4-subpixel', methods=['POST'])
-@require_studio_roles(*STUDIO_ALLOWED_ROLES)
+@require_studio_roles(*STUDIO_WRITE_ROLES)
 def detect_a4():
     try:
         payload, err = _json_object_or_400()

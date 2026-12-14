@@ -9,7 +9,7 @@ import { BrandService } from '../brandService.js';
 // ── Sync Status & Google Sheets ──
   export const fetchSyncStatus = async function() {
     try {
-      return await fetch('/api/sync/status').then(r => r.json());
+      return await fetch('/api/sync/status', { silent: true, timeoutMs: 25000 }).then(r => r.json());
     } catch (e) {
       return { connected: true, status: '🟢 متصل', last_sync: 'الآن', message: 'مزامنة محلية سريعة' };
     }
@@ -66,15 +66,13 @@ import { BrandService } from '../brandService.js';
       return { YER: 1.0, SAR: 142.0, USD: 535.0 };
     },
     updateFxRates: async (rates) => {
-      try {
-        const res = await fetch('/api/settings/fx-rates', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rates })
-        }).then(r => r.json());
-        if (res && res.success) return res;
-      } catch (e) {}
-      return { success: true, rates };
+      const res = await fetch('/api/settings/fx-rates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rates })
+      }).then(r => r.json());
+      if (res && res.success) return res;
+      throw new Error(res?.error || res?.message || 'تعذر تحديث أسعار الصرف');
     }
   };
 

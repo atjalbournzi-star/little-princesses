@@ -92,7 +92,8 @@ export function useAppData({ activeTab = 'dashboard', isAuthenticated = false, c
     const now = Date.now();
     if (ttlMs > 0 && lastFetchedRef.current[url] && now - lastFetchedRef.current[url] < ttlMs) return;
     lastFetchedRef.current[url] = now;
-    fetch(url)
+    const isSat = /\/(marketing|social|studio)(\/|$)/.test(String(url || ''));
+    fetch(url, isSat ? { silent: true } : undefined)
       .then((r) => r.json())
       .then((d) => {
         if (!isMountedRef.current) return;
@@ -103,19 +104,21 @@ export function useAppData({ activeTab = 'dashboard', isAuthenticated = false, c
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    fetchBackground('/api/accounts/list', setAccounts);
+    if (!isAuthenticated || !currentUser) return;
+    const isStaff = canAccessTab(currentUser, 'dashboard');
+    const isFin = canAccessTab(currentUser, 'journal') || canAccessTab(currentUser, 'vouchers');
+    if (isStaff) fetchBackground('/api/accounts/list', setAccounts);
     fetchBackground('/api/sales/orders', setOrders);
     fetchBackground('/api/factory', setFactory);
-    fetchBackground('/api/journal', setJournal);
-    const onCustChanged = () => fetchBackground('/api/customers', setCustomers, 0);
+    if (isFin) fetchBackground('/api/journal', setJournal);
+    const onCustChanged = () => { if (isStaff) fetchBackground('/api/customers', setCustomers, 0); };
     const onOrdChanged = () => {
       fetchBackground('/api/sales/orders', setOrders, 0);
-      fetchBackground('/api/customers', setCustomers, 0);
+      if (isStaff) fetchBackground('/api/customers', setCustomers, 0);
       fetchBackground('/api/factory', setFactory, 0);
-      fetchBackground('/api/accounts/list', setAccounts, 0);
-      fetchBackground('/api/vouchers', setVouchers, 0);
-      fetchBackground('/api/journal', setJournal, 0);
+      if (isStaff) fetchBackground('/api/accounts/list', setAccounts, 0);
+      if (isFin) fetchBackground('/api/vouchers', setVouchers, 0);
+      if (isFin) fetchBackground('/api/journal', setJournal, 0);
     };
     window.addEventListener('erp:customersChanged', onCustChanged);
     window.addEventListener('erp:ordersChanged', onOrdChanged);
@@ -125,7 +128,7 @@ export function useAppData({ activeTab = 'dashboard', isAuthenticated = false, c
       window.removeEventListener('erp:ordersChanged', onOrdChanged);
       window.removeEventListener('erp:financialsChanged', onOrdChanged);
     };
-  }, [isAuthenticated, fetchBackground, setAccounts, setOrders, setFactory, setJournal, setCustomers, setVouchers]);
+  }, [isAuthenticated, currentUser, fetchBackground, setAccounts, setOrders, setFactory, setJournal, setCustomers, setVouchers]);
 
   useEffect(() => {
     if (!isAuthenticated || !activeTab) return;
@@ -138,13 +141,13 @@ export function useAppData({ activeTab = 'dashboard', isAuthenticated = false, c
       case 'pos':
         fetchBackground('/api/customers', setCustomers);
         fetchBackground('/api/products', setProducts);
-        fetchBackground('/api/v1/marketing/campaigns', setCampaigns);
+        if (canAccessTab(currentUser, 'marketing')) fetchBackground('/api/v1/marketing/campaigns', setCampaigns);
         break;
       case 'factory':
       case 'quality':
-        fetchBackground('/api/customers', setCustomers);
+        if (canAccessTab(currentUser, 'dashboard')) fetchBackground('/api/customers', setCustomers);
         fetchBackground('/api/products', setProducts);
-        fetchBackground('/api/hr/employees', setEmployees);
+        if (canAccessTab(currentUser, 'dashboard')) fetchBackground('/api/hr/employees', setEmployees);
         break;
       case 'vouchers':
         fetchBackground('/api/vouchers', setVouchers);

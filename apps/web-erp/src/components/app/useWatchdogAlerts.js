@@ -13,7 +13,7 @@ export function useWatchdogAlerts(enabled = true) {
     const fetchWatchdog = async () => {
       if (typeof document !== 'undefined' && document.hidden) return;
       try {
-        const res = await apiFetch('/api/atelier/watchdog');
+        const res = await apiFetch('/api/atelier/watchdog', { silent: true, timeoutMs: 35000 });
         if (res.ok) {
           const data = await res.json();
           if (data && data.success && isMounted) {

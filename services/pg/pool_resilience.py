@@ -137,12 +137,14 @@ def acquire_healthy_connection(get_pool_fn, reset_pool_fn, mode=None, max_attemp
             conn = p.getconn()
         except Exception as err:
             last_err = err
-            pool_busy = isinstance(err, psycopg2.pool.PoolError) and "closed" not in str(err).lower()
+            is_closed = isinstance(err, psycopg2.pool.PoolError) and "closed" in str(err).lower()
+            pool_busy = isinstance(err, psycopg2.pool.PoolError) and not is_closed
             logger.warning("Pool getconn failed (attempt %d/%d): %s", attempt + 1, max_attempts, err)
-            if not pool_busy:
-                reset_pool_fn()
+            if not pool_busy and not is_closed:
+                try: reset_pool_fn(p)
+                except TypeError: reset_pool_fn()
             if attempt < max_attempts - 1:
-                time.sleep(0.4 * (attempt + 1))
+                time.sleep(0.15 if is_closed else 0.4 * (attempt + 1))
                 continue
             raise
 
@@ -160,7 +162,8 @@ def acquire_healthy_connection(get_pool_fn, reset_pool_fn, mode=None, max_attemp
                     pass
         logger.warning("Discarded stale DB connection (attempt %d/%d)", attempt + 1, max_attempts)
         if attempt >= 1:
-            reset_pool_fn()
+            try: reset_pool_fn(p)
+            except TypeError: reset_pool_fn()
         if attempt < max_attempts - 1:
             time.sleep(0.35 * (attempt + 1))
 

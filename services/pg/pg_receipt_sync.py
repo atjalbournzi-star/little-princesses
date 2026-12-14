@@ -6,10 +6,7 @@ from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .pg_sequences import get_next_sequence_number
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
-from .account_resolver import (
-    resolve_receiving_account, resolve_customer_advance_account,
-    resolve_exchange_rate, resolve_cash_account_by_currency,
-)
+from .account_resolver import resolve_receiving_account, resolve_customer_advance_account, resolve_exchange_rate, resolve_cash_account_by_currency
 from services.security import assert_period_open
 
 
@@ -32,26 +29,22 @@ def sync_advance_receipt(cur, data):
     if not cust_id and p_name and p_name != 'العميل':
         cur.execute("SELECT id FROM customers WHERE name = %s OR phone = %s LIMIT 1;", (p_name, p_name))
         c_row = cur.fetchone()
-        if c_row:
-            cust_id = c_row['id']
+        if c_row: cust_id = c_row['id']
     order_id = None
     if raw_ord and not raw_ord.startswith('ORD-CUST-'):
         cur.execute("SELECT id FROM orders WHERE id = %s OR order_no = %s LIMIT 1;", (raw_ord, raw_ord))
         o_r = cur.fetchone()
-        if o_r:
-            order_id = o_r['id']
+        if o_r: order_id = o_r['id']
     if not order_id and cust_id:
         cur.execute("SELECT id FROM orders WHERE customer_id = %s ORDER BY created_at DESC LIMIT 1;", (cust_id,))
         o_r = cur.fetchone()
-        if o_r:
-            order_id = o_r['id']
+        if o_r: order_id = o_r['id']
 
     base_curr = resolve_base_currency(cur)
     amt_dec = to_dec(data.get('amount') or data.get('deposit') or data.get('paid_amount') or 0)
     curr = clean_str(data.get('currency') or base_curr).replace('', '').replace('$', '').strip() or base_curr
     rate_dec = to_dec(data.get('exchange_rate') or resolve_exchange_rate(cur, curr))
-    if rate_dec <= DEC_0:
-        rate_dec = to_dec(1)
+    rate_dec = rate_dec if rate_dec > DEC_0 else to_dec(1)
     base_dec = to_dec(data.get('base_amount')) if data.get('base_amount') not in (None, '') else to_dec(amt_dec * rate_dec)
     pay_m = normalize_payment_method(data.get('payment_method') or data.get('pay_method'))
     p_date = clean_str(data.get('date') or data.get('order_date')) or today_str()
@@ -65,13 +58,13 @@ def sync_advance_receipt(cur, data):
 
     ex_pay = None
     if custom_id or custom_no:
-        cur.execute("SELECT * FROM payments WHERE (id = %s OR payment_no = %s) AND payment_type = 'Receipt' FOR UPDATE LIMIT 1;", (custom_id, custom_no))
+        cur.execute("SELECT * FROM payments WHERE (id = %s OR payment_no = %s) AND payment_type = 'Receipt' AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'reversed') FOR UPDATE LIMIT 1;", (custom_id, custom_no))
         ex_pay = cur.fetchone()
     if not ex_pay and order_id:
-        cur.execute("SELECT * FROM payments WHERE order_id = %s AND payment_type = 'Receipt' FOR UPDATE LIMIT 1;", (order_id,))
+        cur.execute("SELECT * FROM payments WHERE order_id = %s AND payment_type = 'Receipt' AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'reversed') FOR UPDATE LIMIT 1;", (order_id,))
         ex_pay = cur.fetchone()
-    if not ex_pay and cust_id and ('عربون' in notes or 'حجز' in notes):
-        cur.execute("SELECT * FROM payments WHERE customer_id = %s AND payment_type = 'Receipt' AND (notes ILIKE '%%عربون%%' OR notes ILIKE '%%حجز%%') ORDER BY created_at DESC FOR UPDATE LIMIT 1;", (cust_id,))
+    if not ex_pay and not order_id and cust_id and ('عربون' in notes or 'حجز' in notes):
+        cur.execute("SELECT * FROM payments WHERE customer_id = %s AND order_id IS NULL AND payment_type = 'Receipt' AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'reversed') AND (notes ILIKE '%%عربون%%' OR notes ILIKE '%%حجز%%') ORDER BY created_at DESC FOR UPDATE LIMIT 1;", (cust_id,))
         ex_pay = cur.fetchone()
 
     if amt_dec <= DEC_0:
@@ -82,9 +75,20 @@ def sync_advance_receipt(cur, data):
             refresh_chart_balances_atomic(cur)
         return None
 
+    assert_period_open(cur, p_date)
+    if ex_pay and str(ex_pay.get('status') or '').lower() in ('confirmed', 'posted'):
+        fin_same = (to_dec(ex_pay.get('amount') or 0) == amt_dec and to_dec(ex_pay.get('base_amount') or 0) == base_dec and clean_str(ex_pay.get('currency')) == curr
+                    and clean_str(ex_pay.get('account_id')) == cash_acc and clean_str(ex_pay.get('target_account_id')) == tgt_acc
+                    and str(ex_pay.get('date') or '')[:10] == str(p_date)[:10] and clean_str(ex_pay.get('order_id') or '') == clean_str(order_id or ex_pay.get('order_id') or ''))
+        if fin_same:
+            return dict(ex_pay)
+        from .pg_ifrs_reversal import reverse_journals_by_ref
+        reverse_journals_by_ref(cur, ex_pay['id'], rev_ref_type='Receipt_Reversal', desc_prefix=f"عكس لتعديل سند قبض {ex_pay.get('payment_no') or ex_pay['id']}", user_id=user_id)
+        cur.execute("UPDATE payments SET status = 'Reversed', notes = COALESCE(notes, '') || ' | [معكوس لإعادة الإصدار]' WHERE id = %s;", (ex_pay['id'],))
+        ex_pay = None
+
     if ex_pay:
-        pay_id = ex_pay['id']
-        pay_no = ex_pay.get('payment_no') or custom_no or get_next_sequence_number(cur, 'RV', fallback_prefix='RV-')
+        pay_id, pay_no = ex_pay['id'], ex_pay.get('payment_no') or custom_no or get_next_sequence_number(cur, 'RV', fallback_prefix='RV-')
         cur.execute("""UPDATE payments SET payment_no = %s, amount = %s, currency = %s, exchange_rate = %s, base_amount = %s,
             payment_method = %s, account_id = %s, target_account_id = %s, date = %s, notes = %s, party_name = %s,
             customer_id = COALESCE(%s, customer_id), order_id = COALESCE(%s, order_id), status = 'Confirmed'
@@ -95,14 +99,9 @@ def sync_advance_receipt(cur, data):
         pay_id = pay_no
         cur.execute("""INSERT INTO payments (id, payment_no, customer_id, order_id, payment_type, amount, currency,
             exchange_rate, base_amount, payment_method, account_id, target_account_id, date, status, notes, party_name, created_by)
-            VALUES (%s, %s, %s, %s, 'Receipt', %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', %s, %s, %s)
-            ON CONFLICT (id) DO UPDATE SET payment_no = EXCLUDED.payment_no, customer_id = COALESCE(EXCLUDED.customer_id, payments.customer_id),
-            order_id = COALESCE(EXCLUDED.order_id, payments.order_id), amount = EXCLUDED.amount, base_amount = EXCLUDED.base_amount,
-            account_id = EXCLUDED.account_id, target_account_id = EXCLUDED.target_account_id, payment_method = EXCLUDED.payment_method, notes = EXCLUDED.notes, party_name = EXCLUDED.party_name
-            RETURNING *;""", (pay_id, pay_no, cust_id, order_id, amt_dec, curr, rate_dec, base_dec, pay_m, cash_acc, tgt_acc, p_date, notes, p_name, user_id))
+            VALUES (%s, %s, %s, %s, 'Receipt', %s, %s, %s, %s, %s, %s, %s, %s, 'Confirmed', %s, %s, %s) RETURNING *;""",
+            (pay_id, pay_no, cust_id, order_id, amt_dec, curr, rate_dec, base_dec, pay_m, cash_acc, tgt_acc, p_date, notes, p_name, user_id))
         res = dict(cur.fetchone())
-
-    assert_period_open(cur, p_date)
     jv_no, jv_id = get_next_sequence_number(cur, 'JV', fallback_prefix='JV-'), f"JV-{pay_no}"
     jv_lines = [
         (cash_acc, f"مدين - عربون عميل {p_name} ({pay_no})", amt_dec, DEC_0, base_dec, DEC_0),

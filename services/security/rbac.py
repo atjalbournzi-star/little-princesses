@@ -1,6 +1,6 @@
 # services/security/rbac.py
 # Server-Side Role-Based Access Control (RBAC) & Sovereign Operations Guard
-# Architectural Standards: Strictly < 220 lines per file
+# Architectural Standards: Strictly <= 220 lines per file
 
 from functools import wraps
 import threading
@@ -11,7 +11,8 @@ from .token_auth import verify_auth_token
 from .tenant_context import DEFAULT_TENANT_ID, is_valid_tenant_id
 from db_client import get_db_cursor
 from services.contracts_loader import (
-    get_contract_roles, get_role_values, get_module_permissions, get_role_permissions_map,
+    get_contract_roles, get_role_aliases, get_role_values,
+    get_module_permissions, get_role_permissions_map,
 )
 
 _USER_AUTH_CACHE_TTL_SEC = 15.0
@@ -46,6 +47,7 @@ ROLE_DATA_ENTRY = _CONTRACT_ROLES['DATA_ENTRY']
 ROLE_SALES_REP = _CONTRACT_ROLES['SALES_REP']
 ROLE_TAILOR = _CONTRACT_ROLES['TAILOR']
 _VALID_ROLES = frozenset(get_role_values())
+_ROLE_ALIASES = get_role_aliases()
 
 # Reusable Role Groups for Concise Blueprint Enforcement
 ROLES_ALL = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER, ROLE_DATA_ENTRY, ROLE_SALES_REP, ROLE_TAILOR)
@@ -57,34 +59,29 @@ ROLES_WORKSHOP = (ROLE_ADMIN, ROLE_WORKSHOP_MANAGER)
 ROLES_WORKSHOP_TAILOR = (ROLE_ADMIN, ROLE_WORKSHOP_MANAGER, ROLE_TAILOR)
 ROLES_OPS = (ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_WORKSHOP_MANAGER)
 
-ROLE_MAP = {
+ROLE_LABELS = {
     ROLE_PLATFORM_SUPER_ADMIN: 'مدير المنصة',
-    'مدير المنصة': ROLE_PLATFORM_SUPER_ADMIN,
     ROLE_ADMIN: 'المدير العام',
     ROLE_ACCOUNTANT: 'محاسب',
     ROLE_WORKSHOP_MANAGER: 'مدير ورشة',
     ROLE_DATA_ENTRY: 'مدخل بيانات',
     ROLE_SALES_REP: 'مندوب مبيعات',
     ROLE_TAILOR: 'خياط / فني تفصيل',
-    'المدير العام': ROLE_ADMIN,
-    'محاسب': ROLE_ACCOUNTANT,
-    'مديرة الورشة': ROLE_WORKSHOP_MANAGER,
-    'مدير ورشة': ROLE_WORKSHOP_MANAGER,
-    'كاشير ومبيعات': ROLE_DATA_ENTRY,
-    'مدخل بيانات': ROLE_DATA_ENTRY,
-    'مندوب مبيعات': ROLE_SALES_REP,
-    'خياط': ROLE_TAILOR,
-    'خياط / فني تفصيل': ROLE_TAILOR,
 }
+ROLE_MAP = {**_ROLE_ALIASES, **ROLE_LABELS}
 
 
 def normalize_role(role_str):
+    """Fail-closed role normalization against SSOT erp_contracts.json."""
     if not role_str:
-        return ROLE_DATA_ENTRY
-    role_str = str(role_str).strip()
-    if role_str in _VALID_ROLES:
-        return role_str
-    return ROLE_MAP.get(role_str, ROLE_DATA_ENTRY)
+        return ''
+    raw = str(role_str).strip()
+    if not raw:
+        return ''
+    lower = raw.lower()
+    if lower in _VALID_ROLES:
+        return lower
+    return _ROLE_ALIASES.get(raw) or _ROLE_ALIASES.get(lower) or ''
 
 
 MODULE_PERMISSIONS = get_module_permissions()
@@ -97,11 +94,7 @@ def get_role_permissions(role_str):
 
 
 def resolve_request_user(req=None):
-    """
-    Extracts and cryptographically verifies the authenticated user from
-    the signed Authorization Bearer token against PostgreSQL public.users.
-    Returns None if token is missing, invalid, expired, or user is inactive.
-    """
+    """Extracts and cryptographically verifies the authenticated user from Bearer JWT."""
     if req is None:
         req = request
 
@@ -161,7 +154,7 @@ def resolve_request_user(req=None):
                 return None
             u['tenant_id'] = str(u.get('tenant_id') or tid).strip()
             u['role'] = normalize_role(u.get('role'))
-            u['role_label'] = ROLE_MAP.get(u['role'], u['role'])
+            u['role_label'] = ROLE_LABELS.get(u['role'], u['role'])
             u['permissions'] = get_role_permissions(u['role'])
             with _user_auth_cache_lock:
                 _user_auth_cache[cache_key] = (time.monotonic(), dict(u))
@@ -171,11 +164,8 @@ def resolve_request_user(req=None):
 
 
 def require_roles(*allowed_roles):
-    """
-    Decorator enforcing server-side authentication & RBAC for sensitive operations.
-    Admin / Owner role always retains full access to sovereign operations.
-    """
-    normalized_allowed = [normalize_role(r) for r in allowed_roles]
+    """Decorator enforcing fail-closed server-side authentication & RBAC."""
+    normalized_allowed = [r for r in (normalize_role(x) for x in allowed_roles) if r]
     strict_super = len(normalized_allowed) == 1 and normalized_allowed[0] == ROLE_PLATFORM_SUPER_ADMIN
 
     def decorator(fn):
@@ -191,10 +181,14 @@ def require_roles(*allowed_roles):
             g.user_id = user.get('id')
             g.tenant_id = user.get('tenant_id')
 
-            if user_role == ROLE_PLATFORM_SUPER_ADMIN or user_role in normalized_allowed or (user_role == ROLE_ADMIN and not strict_super):
+            if user_role and (
+                user_role == ROLE_PLATFORM_SUPER_ADMIN
+                or user_role in normalized_allowed
+                or (user_role == ROLE_ADMIN and not strict_super)
+            ):
                 return fn(*args, **kwargs)
 
-            label = user.get('role_label') or user_role
+            label = user.get('role_label') or user_role or 'غير مصنف'
             raise ForbiddenRoleError(f"عفواً، لا تملك صلاحية لتنفيذ هذه العملية السيادية (الدور الحالي: {label})")
 
         return wrapper

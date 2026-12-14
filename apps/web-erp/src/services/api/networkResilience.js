@@ -3,6 +3,9 @@
 export const LP_OFFLINE_MSG = 'تعذّر الاتصال بالخادم حالياً، بياناتك ما زالت محفوظة في النموذج — يرجى إعادة المحاولة';
 export const LP_TIMEOUT_MSG = 'انتهت مهلة الاتصال بالخادم، بياناتك ما زالت محفوظة في النموذج — يرجى إعادة المحاولة';
 
+export const LP_READ_OFFLINE_MSG = 'تعذّر الاتصال بالخادم حالياً  يرجى التحقق من الشبكة وإعادة المحاولة';
+export const LP_READ_TIMEOUT_MSG = 'انتهت مهلة تحميل البيانات من الخادم  يرجى إعادة المحاولة';
+
 const GET_DEDUP_MS = 4500;
 const _inFlightGets = new Map();
 const _recentGets = new Map();
@@ -25,15 +28,18 @@ function normalizeGetKey(url) {
     .replace(/[?&]$/, '');
 }
 
-function buildFetchError(origErr, isTimeout, url) {
-  const msg = isTimeout ? LP_TIMEOUT_MSG : LP_OFFLINE_MSG;
+function buildFetchError(origErr, isTimeout, url, isMutation = true, silent = false) {
+  const msg = isMutation
+    ? (isTimeout ? LP_TIMEOUT_MSG : LP_OFFLINE_MSG)
+    : (isTimeout ? LP_READ_TIMEOUT_MSG : LP_READ_OFFLINE_MSG);
   const err = new Error(msg);
   err.name = isTimeout ? 'TimeoutError' : 'NetworkError';
   err.isNetworkError = true;
   err.isTimeout = Boolean(isTimeout);
+  err.silent = Boolean(silent);
   err.userMessage = msg;
   err.cause = origErr;
-  notifyNetworkFailure(msg, isTimeout, url);
+  if (!silent) notifyNetworkFailure(msg, isTimeout, url);
   return err;
 }
 
@@ -44,12 +50,13 @@ export function clearGetDedupCache() {
 export function fetchWithTimeout(origFetch, url, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const isMutation = method !== 'GET' && method !== 'HEAD';
+  const isSilent = Boolean(options.silent);
   const reqUrl = String(url || '');
 
   if (isMutation) _recentGets.clear();
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false && reqUrl.includes('/api/')) {
-    return Promise.reject(buildFetchError(new Error('offline'), false, reqUrl));
+    return Promise.reject(buildFetchError(new Error('offline'), false, reqUrl, isMutation, isSilent));
   }
 
   const canDedupGet = method === 'GET' && reqUrl.includes('/api/') && !options.skipDedup && !reqUrl.includes('/api/backup/export');
@@ -74,6 +81,7 @@ export function fetchWithTimeout(origFetch, url, options = {}) {
   const fetchOpts = { ...options };
   delete fetchOpts.timeoutMs;
   delete fetchOpts.skipDedup;
+  delete fetchOpts.silent;
 
   if (controller) {
     if (options.signal) {
@@ -105,7 +113,7 @@ export function fetchWithTimeout(origFetch, url, options = {}) {
       const isAbort = err && (err.name === 'AbortError' || err.name === 'TimeoutError');
       if (isAbort && !timedOut && options.signal && options.signal.aborted) throw err;
       const isNet = timedOut || isAbort || (err && err.name === 'TypeError') || (typeof navigator !== 'undefined' && navigator.onLine === false);
-      if (isNet) throw buildFetchError(err, timedOut, reqUrl);
+      if (isNet) throw buildFetchError(err, timedOut, reqUrl, isMutation, isSilent);
       throw err;
     }
   );

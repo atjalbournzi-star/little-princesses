@@ -20,6 +20,10 @@ def get_contract_roles():
     return dict(get_erp_contracts().get("roles") or {})
 
 
+def get_role_aliases():
+    return dict(get_erp_contracts().get("role_aliases") or {})
+
+
 def get_role_values():
     return tuple(get_contract_roles().values())
 
@@ -32,6 +36,14 @@ def get_module_permissions():
 def get_action_permissions():
     raw = get_erp_contracts().get("action_permissions") or {}
     return {k: tuple(v) for k, v in raw.items() if isinstance(v, list)}
+
+
+def get_module_roles(module_id: str):
+    return tuple(get_module_permissions().get(module_id, (ROLE_ADMIN,)))
+
+
+def get_action_roles(action_id: str):
+    return tuple(get_action_permissions().get(action_id, (ROLE_ADMIN,)))
 
 
 def get_role_permissions_map():

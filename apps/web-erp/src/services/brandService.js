@@ -120,7 +120,7 @@ export async function syncFromBackend() {
   try {
     const token = typeof localStorage !== 'undefined' ? localStorage.getItem('erp_auth_token') : null;
     if (!token) return;
-    const res = await apiFetch('/api/settings', { headers: { Authorization: `Bearer ${token}` } });
+    const res = await apiFetch('/api/settings', { silent: true, headers: { Authorization: `Bearer ${token}` } });
     if (res.ok) {
       const d = await res.json();
       const comp = d.company || d.company_profile;

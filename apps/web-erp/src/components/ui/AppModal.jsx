@@ -189,7 +189,7 @@ export default function AppModal({
 
   const modalNode = (
     <div {...backdropProps} dir={dir} className={backdropCls} onClick={handleBackdropClick}>
-      {variant === 'bare' ? children : (
+      {variant === 'bare' && !panelClassName ? children : (
         <div className={panelCls}>
           {renderHeader()}
           {children}

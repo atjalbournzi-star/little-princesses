@@ -21,7 +21,7 @@ const postSync = (url, payload = {}) => reqSync(url, {
 
 export const syncAPI = {
   async getStatus() {
-    const res = await apiFetch('/api/v1/sync/status', { skipDedup: true, timeoutMs: 12000 });
+    const res = await apiFetch('/api/v1/sync/status', { skipDedup: true, silent: true, timeoutMs: 25000 });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json?.success === false) {
       const err = new Error(res.extractedError || json?.error || `تعذر قراءة حالة المزامنة (${res.status})`);

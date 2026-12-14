@@ -5,13 +5,7 @@
 from flask import Blueprint, request, jsonify
 from services.pg.pg_auth_ops import authenticate_user_tx, deactivate_user_tx
 from routes.http_utils import api_error as _err
-from domains.auth.db_init import (
-    verify_password,
-    hash_password,
-    is_legacy_password_hash,
-    ROLE_MAP,
-    normalize_role,
-)
+from domains.auth.db_init import verify_password, hash_password, is_legacy_password_hash
 from services.security import (
     generate_auth_token,
     get_jwks_document,
@@ -23,7 +17,7 @@ from services.security import (
     record_login_failure,
     reset_login_rate_limit,
 )
-from services.security.rbac import get_role_permissions, invalidate_user_auth_cache
+from services.security.rbac import ROLE_MAP, normalize_role, get_role_permissions, invalidate_user_auth_cache
 from services.pg.pg_audit import log_audit_event
 import pg_service
 
@@ -119,6 +113,8 @@ def save_user():
     username = str(data.get('username') or '').strip().lower()
     password = str(data.get('password') or '').strip()
     role = normalize_role(data.get('role') or 'data_entry')
+    if not role:
+        return jsonify({'success': False, 'message': 'الدور الوظيفي غير صالح'}), 400
     full_name = str(data.get('full_name') or username).strip()
     is_active = data.get('is_active', True) in (1, True, '1', 'true', 'True')
 

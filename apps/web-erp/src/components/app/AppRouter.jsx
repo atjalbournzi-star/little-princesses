@@ -2,7 +2,7 @@
 
 import React, { Suspense, lazy, useCallback } from 'react';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
-import { canAccessTab } from '../../config/rbac.js';
+import { canAccessTab, getDefaultTabForUser } from '../../config/rbac.js';
 
 const lazyPage = (loader, name) => lazy(() => loader().then((m) => ({ default: m.default || m[name] })));
 
@@ -75,6 +75,7 @@ export function AppRouter(props) {
   }, [setTargetProductionJob]);
 
   const isAllowed = canAccessTab(currentUser, activeTab);
+  const homeTab = getDefaultTabForUser(currentUser);
   const fullHeight = activeTab === 'orders' || activeTab === 'hr' || activeTab === 'measurement';
   const isCompactTab = activeTab === 'customers';
   const mainPadCls = fullHeight
@@ -85,11 +86,11 @@ export function AppRouter(props) {
 
   return (
     <main className={`flex-1 w-full ${mainPadCls}`}>
-      <ErrorBoundary key={activeTab} resetKey={activeTab} inline sectionTitle={activeTab} onGoHome={() => setActiveTab('dashboard')}>
+      <ErrorBoundary key={activeTab} resetKey={activeTab} inline sectionTitle={activeTab} onGoHome={() => setActiveTab(homeTab)}>
         {!isAllowed ? (
           <div className="flex flex-col items-center justify-center p-12 text-center min-h-[350px] animate-fadeIn">
             <p className="text-sm font-bold text-rose-500 mb-3">عفواً، لا تملك الصلاحية للوصول إلى هذا القسم ({activeTab}).</p>
-            <button type="button" onClick={() => setActiveTab('dashboard')} className="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-bold cursor-pointer">العودة للوحة التحكم</button>
+            <button type="button" onClick={() => setActiveTab(homeTab)} className="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-bold cursor-pointer">العودة للشاشة الرئيسية</button>
           </div>
         ) : (
           <Suspense fallback={<LazyFallback label={TAB_LABELS[activeTab] || activeTab} />}>
@@ -109,7 +110,7 @@ export function AppRouter(props) {
             {activeTab === 'reports' && <Reports orders={orders} expenses={expenses} vouchers={vouchers} journal={journal} setJournal={setJournal} accounts={accounts} setAccounts={setAccounts} purchases={purchases} customers={customers} inventory={inventory} products={products} employees={employees} showToast={showToast} currency={systemCurrency} />}
             {activeTab === 'hr' && <HR employees={employees} setEmployees={setEmployees} payroll={payroll} setPayroll={setPayroll} accounts={accounts} journal={journal} setJournal={setJournal} factory={factory} jobRoles={jobRoles} setJobRoles={setJobRoles} showToast={showToast} currency={systemCurrency} />}
             {activeTab === 'feedback' && <Feedback feedback={feedback} setFeedback={setFeedback} customers={customers} setCustomers={setCustomers} products={products} orders={orders} setOrders={setOrders} factory={factory} setFactory={setFactory} inventory={inventory} purchases={purchases} expenses={expenses} setExpenses={setExpenses} journal={journal} setJournal={setJournal} employees={employees} campaigns={campaigns} showToast={showToast} currency={systemCurrency} />}
-            {activeTab === 'settings' && <Settings showToast={showToast} currency={systemCurrency} />}
+            {activeTab === 'settings' && <Settings currentUser={currentUser} showToast={showToast} currency={systemCurrency} />}
             {activeTab === 'marketing' && <Marketing campaigns={campaigns} setCampaigns={setCampaigns} products={products} accounts={accounts} showToast={showToast} currency={systemCurrency} />}
             {activeTab === 'measurement' && <MeasurementStudio showToast={showToast} currency={systemCurrency} />}
           </Suspense>

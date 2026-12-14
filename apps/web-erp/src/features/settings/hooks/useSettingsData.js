@@ -5,7 +5,7 @@ import { backupAPI, settingsAPI } from '../../../services/api/systemApi.js';
 import { BrandService } from '../../../services/brandService.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 
-export function useSettingsData({ showToast }) {
+export function useSettingsData({ showToast, canManageUsers = true, canManageBackup = true }) {
   const initialProfile = (typeof window !== 'undefined' && BrandService)
     ? BrandService.getProfile()
     : {
@@ -184,9 +184,9 @@ export function useSettingsData({ showToast }) {
   }, []);
 
   useEffect(() => {
-    fetchBackupStatus();
-    fetchUsers();
-  }, [fetchBackupStatus, fetchUsers]);
+    if (canManageBackup) fetchBackupStatus();
+    if (canManageUsers) fetchUsers();
+  }, [canManageBackup, canManageUsers, fetchBackupStatus, fetchUsers]);
 
   return {
     formData, setFormData,
