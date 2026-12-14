@@ -49,3 +49,14 @@ DROP INDEX IF EXISTS public.idx_fk_w27_expenses_tenant_currency;
 DROP INDEX IF EXISTS public.idx_fk_w27_employees_tenant_currency;
 DROP INDEX IF EXISTS public.idx_fk_w27_cheques_tenant_currency;
 DROP INDEX IF EXISTS public.idx_fk_w27_coa_tenant_currency;
+
+-- 4B. Drop PG15 single-column FK indexes if created by Wave 27
+DROP INDEX IF EXISTS public.idx_fk_w27_tailor_comm_po_id;
+DROP INDEX IF EXISTS public.idx_fk_w27_fitting_tailor_id;
+DROP INDEX IF EXISTS public.idx_fk_w27_qi_prod_order_id;
+DROP INDEX IF EXISTS public.idx_fk_w27_payments_customer_id;
+DROP INDEX IF EXISTS public.idx_fk_w27_po_order_id;
+DROP INDEX IF EXISTS public.idx_fk_w27_orders_customer_id;
+DROP INDEX IF EXISTS public.idx_fk_w27_measurements_child_id;
+DROP INDEX IF EXISTS public.idx_fk_w27_measurements_customer_id;
+DROP INDEX IF EXISTS public.idx_fk_w27_children_customer_id;

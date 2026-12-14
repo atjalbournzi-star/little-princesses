@@ -30,6 +30,48 @@ CREATE INDEX IF NOT EXISTS idx_fk_w27_products_tenant_currency
 CREATE INDEX IF NOT EXISTS idx_fk_w27_purchases_tenant_currency
     ON public.purchases (tenant_id, currency);
 
+-- 1B. Ensure leading B-Tree indexes exist for 9 single-column FKs absent from fresh PG15 schema
+--     (skips automatically when a valid leading non-partial index already exists -> 0 duplicates on Supabase)
+DO $$
+DECLARE
+    rec RECORD;
+BEGIN
+    FOR rec IN
+        SELECT * FROM (VALUES
+            ('children',            'customer_id',         'idx_fk_w27_children_customer_id'),
+            ('measurements',        'customer_id',         'idx_fk_w27_measurements_customer_id'),
+            ('measurements',        'child_id',            'idx_fk_w27_measurements_child_id'),
+            ('orders',              'customer_id',         'idx_fk_w27_orders_customer_id'),
+            ('production_orders',   'order_id',            'idx_fk_w27_po_order_id'),
+            ('payments',            'customer_id',         'idx_fk_w27_payments_customer_id'),
+            ('quality_inspections', 'production_order_id', 'idx_fk_w27_qi_prod_order_id'),
+            ('fitting_alterations', 'assigned_tailor_id',  'idx_fk_w27_fitting_tailor_id'),
+            ('tailor_commissions',  'production_order_id', 'idx_fk_w27_tailor_comm_po_id')
+        ) AS t(tbl, col, iname)
+    LOOP
+        IF to_regclass(format('public.%I', rec.tbl)) IS NOT NULL
+           AND EXISTS (
+               SELECT 1 FROM pg_attribute a
+               JOIN pg_class cl ON cl.oid = a.attrelid
+               JOIN pg_namespace ns ON ns.oid = cl.relnamespace
+               WHERE ns.nspname = 'public' AND cl.relname = rec.tbl AND a.attname = rec.col AND NOT a.attisdropped
+           )
+           AND NOT EXISTS (
+               SELECT 1
+               FROM pg_index i
+               JOIN pg_class cl ON cl.oid = i.indrelid
+               JOIN pg_namespace ns ON ns.oid = cl.relnamespace
+               JOIN pg_attribute a ON a.attrelid = cl.oid AND a.attname = rec.col AND NOT a.attisdropped
+               WHERE ns.nspname = 'public' AND cl.relname = rec.tbl
+                 AND i.indisvalid AND i.indpred IS NULL
+                 AND (string_to_array(i.indkey::text, ' ')::int2[])[1] = a.attnum
+           )
+        THEN
+            EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON public.%I (%I)', rec.iname, rec.tbl, rec.col);
+        END IF;
+    END LOOP;
+END $$;
+
 -- 2. Targeted RLS-aligned composite, partial & Sargable expression indexes
 CREATE INDEX IF NOT EXISTS idx_w27_exp_tx_tenant_created
     ON public.expense_transactions (tenant_id, created_at DESC);
