@@ -159,8 +159,8 @@ def recalculate_advance_deposits(cur):
         cur.execute("SELECT id FROM journal_entries WHERE entry_no = %s LIMIT 1;", (jv_no,))
         j_id = cur.fetchone()['id']
         cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (j_id,))
-        cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, 0.0, %s, 0.0);", (generate_id("JVL"), j_id, cash_acc, f"مدين - عربون عميل {p_name}", amt, b_amt))
-        cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, 0.0, %s, 0.0, %s);", (generate_id("JVL"), j_id, tgt_acc, f"دائن - أمانات وعرابين فساتين ({p_name})", amt, b_amt))
+        for _acc, _ld, _dr, _cr, _drb, _crb in sorted([(cash_acc, f"مدين - عربون عميل {p_name}", amt, DEC_0, b_amt, DEC_0), (tgt_acc, f"دائن - أمانات وعرابين فساتين ({p_name})", DEC_0, amt, DEC_0, b_amt)], key=lambda r: str(r[0] or '')):
+            cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, %s, %s, %s);", (generate_id("JVL"), j_id, _acc, _ld, _dr, _cr, _drb, _crb))
 
     distinct_custs = {r['customer_id'] for r in rows if r.get('customer_id')}
     from .pg_financial_sync import sync_customer_order_from_voucher

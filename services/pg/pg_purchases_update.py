@@ -11,7 +11,7 @@ from services.security import assert_period_open
 def sync_account_balance(cur, account_id):
     """مزامنة رصيد الحساب المالي آلياً مع صافي قيود اليومية المحاسبية المعتمدة"""
     if not account_id: return
-    cur.execute("SELECT id, account_code, normal_balance, opening_balance FROM chart_of_accounts WHERE id = %s OR account_code = %s LIMIT 1;", (account_id, account_id))
+    cur.execute("SELECT id, account_code, normal_balance, opening_balance FROM chart_of_accounts WHERE id = %s OR account_code = %s LIMIT 1 FOR UPDATE;", (account_id, account_id))
     acc = cur.fetchone()
     if not acc: return
     aid, acode, norm, op_bal = acc['id'], acc['account_code'], acc.get('normal_balance') or 'Debit', float(acc.get('opening_balance') or 0.0)
@@ -93,12 +93,12 @@ def update_purchase(payload):
         supp_phone = clean_str(data.get('supplier_phone') or ex_pur.get('supplier_phone') or '')
 
         # 1. عكس أثر الكميات السابقة من warehouse_stock وتوثيقها في stock_movements
-        cur.execute("SELECT inventory_id, quantity FROM purchase_items WHERE purchase_id = %s;", (pur_id,))
+        cur.execute("SELECT inventory_id, quantity FROM purchase_items WHERE purchase_id = %s ORDER BY inventory_id ASC;", (pur_id,))
         for prev in cur.fetchall():
             prev_id, prev_q = prev.get('inventory_id'), float(prev.get('quantity') or 0.0)
             if prev_id and prev_q > 0:
-                cur.execute("UPDATE warehouse_stock SET quantity = GREATEST(0, quantity - %s), updated_at = CURRENT_TIMESTAMP WHERE warehouse_id = %s AND inventory_id = %s;", (prev_q, warehouse_id, prev_id))
                 cur.execute("UPDATE inventory SET quantity = GREATEST(0, quantity - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (prev_q, prev_id))
+                cur.execute("UPDATE warehouse_stock SET quantity = GREATEST(0, quantity - %s), updated_at = CURRENT_TIMESTAMP WHERE warehouse_id = %s AND inventory_id = %s;", (prev_q, warehouse_id, prev_id))
                 sm_rev_id = get_next_sequence_number(cur, 'SM', fallback_prefix='SM-')
                 cur.execute("""
                     INSERT INTO stock_movements (id, item_id, warehouse_id, movement_type, quantity, unit_cost, total_cost, reference_id, reference_type, notes, created_at)
@@ -127,7 +127,7 @@ def update_purchase(payload):
         # 3. إدراج بنود purchase_items وتطبيق الكميات الجديدة على warehouse_stock
         saved_items = []
         cost_ratio = (net_paid_orig / orig_amt) if orig_amt > 0 else 1.0
-        for idx, itm in enumerate(items):
+        for idx, itm in enumerate(sorted(items, key=lambda x: str(x.get('item_name') or ''))):
             net_u_cost = round(itm['unit_price'] * cost_ratio, 4)
             it_cost_yer = round(net_u_cost * rate, 4)
             cur.execute("SELECT id, quantity, unit_cost FROM inventory WHERE name = %s OR item_code = %s LIMIT 1 FOR UPDATE;", (itm['item_name'], itm['item_name']))
@@ -169,8 +169,8 @@ def update_purchase(payload):
             ON CONFLICT (tenant_id, entry_no) DO UPDATE SET entry_date = EXCLUDED.entry_date, debit_account_id = EXCLUDED.debit_account_id, credit_account_id = EXCLUDED.credit_account_id, amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount, currency = EXCLUDED.currency, exchange_rate = EXCLUDED.exchange_rate, notes = EXCLUDED.notes, created_by = COALESCE(journal_entries.created_by, EXCLUDED.created_by);
         """, (jv_id, jv_no, inv_date, f"فاتورة توريد مشتريات خامات {inv_no} - {supp_name}", inv_acc, supp_acc, net_paid_orig, net_paid_orig, net_paid_yer, pur_id, curr, rate, f"تعديل توريد مشتريات {inv_no}", resolved_user))
         cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (jv_id,))
-        cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, 0.0, %s, 0.0);", (f"JVL-{pur_id}-D", jv_id, inv_acc, f"مخزون الأقمشة والخامات - فاتورة {inv_no}", net_paid_orig, net_paid_yer))
-        cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, 0.0, %s, 0.0, %s);", (f"JVL-{pur_id}-C", jv_id, supp_acc, f"استحقاق فاتورة {inv_no} - {supp_name}", net_paid_orig, net_paid_yer))
+        for _lid, _acc, _ld, _dr, _cr, _drb, _crb in sorted([(f"JVL-{pur_id}-D", inv_acc, f"مخزون الأقمشة والخامات - فاتورة {inv_no}", net_paid_orig, 0.0, net_paid_yer, 0.0), (f"JVL-{pur_id}-C", supp_acc, f"استحقاق فاتورة {inv_no} - {supp_name}", 0.0, net_paid_orig, 0.0, net_paid_yer)], key=lambda r: str(r[1] or '')):
+            cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, %s, %s, %s);", (_lid, jv_id, _acc, _ld, _dr, _cr, _drb, _crb))
 
         # 5. تحديث سند الصرف وحفظ رقم السند الأصلي
         cur.execute("SELECT id, payment_no FROM payments WHERE invoice_id = %s OR id = %s LIMIT 1;", (pur_id, f"PAY-{pur_id}"))
@@ -193,14 +193,14 @@ def update_purchase(payload):
                 ON CONFLICT (tenant_id, entry_no) DO UPDATE SET entry_date = EXCLUDED.entry_date, amount = EXCLUDED.amount, total_amount = EXCLUDED.total_amount, base_amount = EXCLUDED.base_amount, status = 'Posted', created_by = COALESCE(journal_entries.created_by, EXCLUDED.created_by);
             """, (pjv_id, pjv_no, inv_date, f"سند صرف سداد فاتورة مشتريات {inv_no}: {supp_name}", supp_acc, cash_acc, net_paid_orig, net_paid_orig, net_paid_yer, pur_id, curr, rate, f"سداد فاتورة {inv_no}", resolved_user))
             cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (pjv_id,))
-            cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, 0.0, %s, 0.0);", (f"JVL-PAY-{pur_id}-D", pjv_id, supp_acc, f"مدين - سداد فاتورة {inv_no} ({supp_name})", net_paid_orig, net_paid_yer))
-            cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, 0.0, %s, 0.0, %s);", (f"JVL-PAY-{pur_id}-C", pjv_id, cash_acc, f"دائن - سداد فاتورة {inv_no} ({supp_name})", net_paid_orig, net_paid_yer))
+            for _lid, _acc, _ld, _dr, _cr, _drb, _crb in sorted([(f"JVL-PAY-{pur_id}-D", supp_acc, f"مدين - سداد فاتورة {inv_no} ({supp_name})", net_paid_orig, 0.0, net_paid_yer, 0.0), (f"JVL-PAY-{pur_id}-C", cash_acc, f"دائن - سداد فاتورة {inv_no} ({supp_name})", 0.0, net_paid_orig, 0.0, net_paid_yer)], key=lambda r: str(r[1] or '')):
+                cur.execute("INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base) VALUES (%s, %s, %s, %s, %s, %s, %s, %s);", (_lid, pjv_id, _acc, _ld, _dr, _cr, _drb, _crb))
         elif ex_pay:
             cur.execute("UPDATE payments SET status = 'Cancelled' WHERE id = %s;", (ex_pay['id'],))
             cur.execute("UPDATE journal_entries SET status = 'Cancelled' WHERE id = %s;", (f"JV-PAY-{pur_id}",))
 
         # 6. مزامنة أرصدة الحسابات وميزان المراجعة آلياً في chart_of_accounts
-        for a_code in [inv_acc, supp_acc, cash_acc, ex_pur.get('payment_account_code')]:
+        for a_code in sorted({a for a in [inv_acc, supp_acc, cash_acc, ex_pur.get('payment_account_code')] if a}):
             sync_account_balance(cur, a_code)
 
         # 7. توثيق سجل التدقيق الرقابي بموجب ميثاق الحوكمة

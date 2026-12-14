@@ -155,7 +155,7 @@ def add_purchase(payload):
         """, (pur_id, inv_no, supp_id, supp_name, supp_phone, inv_date, header_name, header_unit, total_qty, header_price, curr, rate, orig_amt, discount, items_amt_yer, shipping_cost, transfer_fee, tax_orig, grand_total_yer, pay_method, pay_acc_code, transfer_no, invoice_image_url, receipt_url, pay_status, resolved_user, notes, warehouse_id))
         res = dict(cur.fetchone())
 
-        cur.execute("SELECT inventory_id, quantity FROM purchase_items WHERE purchase_id = %s;", (pur_id,))
+        cur.execute("SELECT inventory_id, quantity FROM purchase_items WHERE purchase_id = %s ORDER BY inventory_id ASC;", (pur_id,))
         for prev in cur.fetchall():
             if prev.get('inventory_id') and float(prev.get('quantity') or 0) > 0:
                 cur.execute("UPDATE inventory SET quantity = GREATEST(0, quantity - %s), updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (float(prev['quantity']), prev['inventory_id']))
@@ -166,7 +166,7 @@ def add_purchase(payload):
 
         saved_items = []
         line_yer_shares = allocate_exact(inv_cap_yer, [i['total_price'] for i in items])
-        for idx, itm in enumerate(items):
+        for idx, itm in sorted(enumerate(items), key=lambda pair: str(pair[1].get('item_name') or '')):
             line_total_yer = line_yer_shares[idx]
             it_cost_yer = to_dec(line_total_yer / itm['quantity']) if itm['quantity'] > DEC_0 else DEC_0
             cur.execute("SELECT id, quantity, unit_cost FROM inventory WHERE name = %s OR item_code = %s LIMIT 1 FOR UPDATE;", (itm['item_name'], itm['item_name']))

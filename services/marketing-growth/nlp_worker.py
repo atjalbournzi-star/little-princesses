@@ -116,9 +116,9 @@ def process_webhook_event(event_id: str, platform: str, payload: dict, tenant_id
         cust_name, cust_id = extracted['customer_name'], extracted['customer_id']
         plat_msg_id = extracted['platform_message_id']
         with get_marketing_cursor(commit=True, tenant_id=tenant_id) as cur:
-            cur.execute("SELECT status, COALESCE(retry_count, 0) AS rc FROM marketing.raw_platform_events WHERE event_id = %s;", (event_id,))
+            cur.execute("SELECT status, COALESCE(retry_count, 0) AS rc FROM marketing.raw_platform_events WHERE event_id = %s FOR UPDATE SKIP LOCKED;", (event_id,))
             ev_st = cur.fetchone()
-            if ev_st and (ev_st.get('status') == 'dead_letter' or int(ev_st.get('rc') or 0) >= MAX_RETRIES):
+            if not ev_st or ev_st.get('status') in ('processed', 'dead_letter') or int(ev_st.get('rc') or 0) >= MAX_RETRIES:
                 return
             if text:
                 conv_id = f"CONV-{phone or now_ms}"

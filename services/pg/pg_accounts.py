@@ -84,7 +84,7 @@ def add_account(payload):
         assert_unique_account_code(cur, code, acc_id, is_upd)
         curr = curr_in or resolve_base_currency(cur)
         if p_code or p_id:
-            cur.execute("SELECT id, account_code, level FROM chart_of_accounts WHERE account_code = %s OR id = %s LIMIT 1;", (p_code or p_id, p_id or p_code))
+            cur.execute("SELECT id, account_code, level FROM chart_of_accounts WHERE account_code = %s OR id = %s LIMIT 1 FOR UPDATE;", (p_code or p_id, p_id or p_code))
             parent_row = cur.fetchone()
             if parent_row:
                 p_id = parent_row['id']
@@ -124,6 +124,7 @@ def delete_account(payload):
     acc_id = f"ACC-{clean_code}"
 
     with get_db_cursor(commit=True) as cur:
+        cur.execute("SELECT id FROM chart_of_accounts WHERE account_code IN (%s, %s) OR id IN (%s, %s) ORDER BY id ASC FOR UPDATE;", (raw_code, clean_code, raw_code, acc_id))
         cur.execute("SELECT COUNT(*) as count FROM chart_of_accounts WHERE parent_account_code IN (%s, %s) OR parent_account_id IN (%s, %s);", (raw_code, clean_code, raw_code, acc_id))
         row = cur.fetchone()
         if (row['count'] if row and 'count' in row else 0) > 0:

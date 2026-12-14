@@ -67,7 +67,7 @@ def add_fitting_alteration(payload):
                 LEFT JOIN children ch ON o.child_id = ch.id
                 LEFT JOIN production_orders po ON po.order_id = o.id OR po.production_order_no = 'PO-' || o.order_no
                 WHERE o.id = %s OR o.order_no = %s OR o.order_no = 'ORD-' || %s OR o.id = 'ORD-' || %s
-                LIMIT 1;
+                LIMIT 1 FOR UPDATE OF o;
             """, (order_target, order_target, order_target, order_target))
             ord_row = cur.fetchone()
             if ord_row:

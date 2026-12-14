@@ -75,6 +75,7 @@ def return_pos_items_partial(order_ref, payload=None):
         ret_doc_no = get_next_sequence_number(cur, "SRT", fallback_prefix="SRT-")
 
         wh_cogs_map, total_cogs, total_ret_rev, total_ret_tax = {}, DEC_0, DEC_0, DEC_0
+        matched_reqs = []
         for req in req_items:
             ret_qty = to_dec(req.get("quantity") or req.get("qty") or 0)
             if ret_qty <= DEC_0:
@@ -82,6 +83,9 @@ def return_pos_items_partial(order_ref, payload=None):
             tx = _find_sale_tx(sale_txns, req)
             if not tx:
                 raise ValueError("تعذر مطابقة الصنف المطلوب إرجاعه مع بنود الفاتورة الأصلية")
+            matched_reqs.append((ret_qty, tx))
+        matched_reqs.sort(key=lambda pair: (str(pair[1]["inventory_id"] or ""), str(pair[1].get("variant_id") or ""), str(pair[1]["warehouse_id"] or "")))
+        for ret_qty, tx in matched_reqs:
 
             inv_id, var_id, wh_id = tx["inventory_id"], tx.get("variant_id"), tx["warehouse_id"]
             sold_qty, orig_cost = to_dec(tx["sold_qty"]), to_dec(tx["unit_cost"])
