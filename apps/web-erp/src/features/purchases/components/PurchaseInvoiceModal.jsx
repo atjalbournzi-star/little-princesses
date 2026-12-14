@@ -3,6 +3,7 @@ import { PurchaseHeaderForm } from './PurchaseHeaderForm.jsx';
 import { PurchaseItemsTable } from './PurchaseItemsTable.jsx';
 import { calcLinesVat } from '../../../utils/vatHelper.js';
 import AppModal from '../../../components/ui/AppModal.jsx';
+import { useLocalDraft } from '../../../hooks/useLocalDraft.js';
 
 // src/features/purchases/components/PurchaseInvoiceModal.jsx
 // نافذة إصدار فاتورة مشتريات وتوريد جديدة (Purchases Invoice Orchestrator Modal)
@@ -20,6 +21,16 @@ export function PurchaseInvoiceModal(props) {
   } = props;
 
   const [activeTab, setActiveTab] = React.useState('header');
+  const { loadDraft, clearDraft } = useLocalDraft('purchase_invoice_new', { headerData, billItems }, {
+    enabled: Boolean(isOpen && !isEditMode),
+    isDirty: Boolean((billItems && billItems.length > 0) || headerData?.notes || headerData?.supplier),
+  });
+  React.useEffect(() => {
+    if (!isOpen || isEditMode || (billItems && billItems.length > 0)) return;
+    const d = loadDraft();
+    if (d?.billItems?.length && typeof setBillItems === 'function') setBillItems(d.billItems);
+    if (d?.headerData && typeof setHeaderData === 'function') setHeaderData((prev) => ({ ...prev, ...d.headerData, bill_no: prev.bill_no || d.headerData.bill_no || '' }));
+  }, [isOpen, isEditMode, loadDraft]);
 
   if (!isOpen) return null;
 
@@ -31,6 +42,7 @@ export function PurchaseInvoiceModal(props) {
     if (e) e.preventDefault();
     if (handleSaveFullBill) {
       handleSaveFullBill(() => {
+        clearDraft();
         if (typeof onClose === 'function') onClose();
       });
     }

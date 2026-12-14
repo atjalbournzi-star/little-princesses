@@ -32,6 +32,7 @@ from tests.audit.test_products_and_pos import (
 from tests.audit.test_uat_regressions import run_uat1_split_return_sec1_and_ui_contracts
 from tests.audit.test_db_hardening import run_db1_schema_hygiene_indexes_and_timeouts
 from tests.audit.wave28_concurrency_verifier import run_wave28_zero_pollution_race_proof
+from tests.audit.test_data1_zero_loss import run_data1_e2e_zero_data_loss_contract
 from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
@@ -176,4 +177,5 @@ ALL_AUDIT_TESTS = [
     ("TVAT_API1_CHEQUES_RECON_VAT_HTTP_E2E", _make_isolated_runner("tests.audit.test_treasury_vat_api_e2e"), True),
     ("SIM1_FULL_YEAR_STATEFUL_CHAOS_SIM", _make_isolated_runner("tests.audit.run_full_year_simulation", ["--ops", "72"]), True),
     ("CONC1_WAVE28_CONCURRENCY_AND_LOCK_ORDER", run_wave28_zero_pollution_race_proof, False),
+    ("DATA1_E2E_ZERO_DATA_LOSS_CONTRACT", run_data1_e2e_zero_data_loss_contract, False),
 ]

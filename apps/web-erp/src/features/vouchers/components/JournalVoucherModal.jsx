@@ -5,6 +5,7 @@ import AppModal from '../../../components/ui/AppModal.jsx';
 import { getLocalTodayIso } from '../../../config/constants.js';
 import { getNextSequenceNumber, previewNextSequenceNumber } from '../../../services/api/apiCore.js';
 import { CurrencyService } from '../../../services/currencyService.js';
+import { useLocalDraft, DB_FIELD_MAX_LENGTHS } from '../../../hooks/useLocalDraft.js';
 
 export function JournalVoucherModal({
   isOpen, onClose, accounts = [], customers = [], purchases = [],
@@ -34,6 +35,15 @@ export function JournalVoucherModal({
   ]);
   const lineCounter = React.useRef(3);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { loadDraft, clearDraft } = useLocalDraft('journal_voucher_new', { form, lines }, { enabled: isOpen, isDirty: Boolean(form.general_notes || lines.some((l) => l.debit || l.credit)) });
+  useEffect(() => {
+    if (!isOpen) return;
+    const d = loadDraft();
+    if (d?.form && Array.isArray(d?.lines) && d.lines.length >= 2) {
+      setForm((prev) => ({ ...prev, ...d.form, entry_no: prev.entry_no || d.form.entry_no || '' }));
+      setLines(d.lines);
+    }
+  }, [isOpen, loadDraft]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -85,6 +95,7 @@ export function JournalVoucherModal({
       if (setJournal && savedEntry.id) setJournal((prev) => [{ ...savedEntry, date: savedEntry.entry_date || form.date, lines: payloadLines }, ...(prev || []).filter((j) => j.id !== savedEntry.id)]);
       if (typeof setAccounts === 'function') apiFetch('/api/accounts/list').then((r) => r.json()).then((d) => { if (d?.success && Array.isArray(d.data)) setAccounts(d.data); }).catch(() => {});
       showToast?.(`تم ترحيل واعتماد القيد المركب (${savedEntry.entry_no || savedEntry.id || form.entry_no}) بنجاح`);
+      clearDraft();
       onClose();
     } catch (err) { showToast?.(err?.message || 'حدث خطأ أثناء اعتماد القيد المركب', 'error'); }
     finally { setIsSubmitting(false); }
@@ -112,7 +123,7 @@ export function JournalVoucherModal({
         </div>
 
         <div className="p-3.5 bg-slate-50/70 dark:bg-[#0B132B]/70 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs shrink-0">
-          <div><label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">رقم القيد</label><input type="text" value={form.entry_no} onChange={(e) => setForm({ ...form, entry_no: e.target.value })} className={`${inp} font-mono text-left`} dir="ltr" /></div>
+          <div><label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">رقم القيد</label><input type="text" maxLength={DB_FIELD_MAX_LENGTHS.entry_no} value={form.entry_no} onChange={(e) => setForm({ ...form, entry_no: e.target.value })} className={`${inp} font-mono text-left`} dir="ltr" /></div>
           <div><label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">تاريخ القيد</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={`${inp} font-mono text-left`} dir="ltr" /></div>
           <div><label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">العملة</label><select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} className={inp}>{['YER ', 'SAR ', 'USD $'].map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div><label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">سعر الصرف</label><input type="number" step="any" value={form.exchange_rate} onChange={(e) => setForm({ ...form, exchange_rate: e.target.value })} className={`${inp} font-mono font-bold text-left`} dir="ltr" /></div>

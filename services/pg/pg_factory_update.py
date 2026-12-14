@@ -4,6 +4,7 @@ from .db_pool import get_db_cursor, clean_num, clean_str, generate_id, today_str
 from .pg_factory_fabric import deduct_fabric, deduct_fabrics_batch, ensure_valid_product
 from .pg_factory_stage_sync import sync_production_order_commissions
 from .pg_tailoring_engine import guard_production_order_ready_for_work
+from .optimistic_lock import assert_optimistic_lock, safe_delete_factory_order
 
 logger = logging.getLogger("LittlePrincesses_PG_FactoryUpdate")
 
@@ -57,8 +58,10 @@ def update_factory(payload):
             if ord_ctx: order_no_in = ord_ctx['order_no']
         if prod_type not in ('ready_to_wear', 'stock') and not ord_ctx:
             raise ValueError(f"في وضع التفصيل الخاص، يجب ربط أمر التشغيل برقم طلب رسمي معتمد وموجود في جدول الطلبات ({target_ord or 'فارغ'}).")
-        cur.execute("SELECT id, status, sizing_mode FROM production_orders WHERE id = %s OR production_order_no = %s OR order_id = %s LIMIT 1 FOR UPDATE;", (po_id, po_id, (ord_ctx['ord_id'] if ord_ctx else order_no_in)))
-        guard_production_order_ready_for_work(cur.fetchone())
+        cur.execute("SELECT id, status, sizing_mode, updated_at FROM production_orders WHERE id = %s OR production_order_no = %s OR order_id = %s LIMIT 1 FOR UPDATE;", (po_id, po_id, (ord_ctx['ord_id'] if ord_ctx else order_no_in)))
+        po_lock_row = cur.fetchone()
+        assert_optimistic_lock(po_lock_row, data, 'أمر التشغيل')
+        guard_production_order_ready_for_work(po_lock_row)
         if ord_ctx:
             c_name, ch_name, c_id = ord_ctx.get('real_cname') or c_name, ord_ctx.get('real_chname') or ch_name, ord_ctx.get('customer_id') or c_id
             due_date = str(ord_ctx['ord_due']) if ord_ctx.get('ord_due') and not due_date else due_date
@@ -209,7 +212,4 @@ def delete_factory_order(payload):
     po_id = clean_str(data.get('id') or data.get('production_order_no') or data.get('order_no') or data.get('order_id'))
     if not po_id: return {"success": False, "error": "رقم أمر التشغيل مطلوب للحذف"}
     with get_db_cursor(commit=True) as cur:
-        for q in ("DELETE FROM production_orders WHERE id=%s OR production_order_no=%s OR order_id=%s OR id='PRD-'||%s OR production_order_no='PO-'||%s RETURNING id;",
-                  "DELETE FROM tailor_commissions WHERE (production_order_id=%s OR order_no=%s OR production_order_id='PRD-'||%s OR order_no='PO-'||%s) AND status != 'Paid';"):
-            cur.execute(q, (po_id, po_id, po_id, po_id, po_id))
-    return {"success": True, "message": f"تم حذف أمر التشغيل {po_id} بنجاح من سوبابيز 🗑️"}
+        return safe_delete_factory_order(cur, po_id)

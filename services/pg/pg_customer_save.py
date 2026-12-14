@@ -10,6 +10,7 @@ from .pg_audit import log_audit_event, flush_audit_events, get_active_user_conte
 from .pg_customer_financials import save_customer_financials as _save_customer_financials
 from .pg_customer_measurements import save_meas_and_children as _save_meas_and_children
 from services.security.input_validator import validate_phone, canonical_phone_key
+from .optimistic_lock import assert_optimistic_lock, preserve_partial_str
 
 
 from .pg_user_lookup import lookup_user_id
@@ -44,12 +45,12 @@ def add_customer(payload, cur=None):
         valid_user_id = _resolve_user_id(c, resolved_user)
         existing_c = None
         if cust_id and not cust_id.startswith('CUST-NEW'):
-            c.execute("SELECT id, name, phone FROM customers WHERE id = %s LIMIT 1 FOR UPDATE;", (cust_id,))
+            c.execute("SELECT id, name, phone, phone_alt, platform, handle, category, city, street, notes, updated_at FROM customers WHERE id = %s LIMIT 1 FOR UPDATE;", (cust_id,))
             existing_c = c.fetchone()
         phone_key = canonical_phone_key(phone)
         phone_hit = None
         if phone_key:
-            c.execute("SELECT id, name, phone FROM customers WHERE phone = %s LIMIT 1 FOR UPDATE;", (phone,))
+            c.execute("SELECT id, name, phone, phone_alt, platform, handle, category, city, street, notes, updated_at FROM customers WHERE phone = %s LIMIT 1 FOR UPDATE;", (phone,))
             phone_hit = c.fetchone()
             if not phone_hit:
                 c.execute("SELECT id, name, phone FROM customers WHERE phone IS NOT NULL AND phone != '';")
@@ -63,6 +64,14 @@ def add_customer(payload, cur=None):
                 raise ValueError(f"تعارض بيانات: رقم الهاتف ({phone}) مسجل مسبقاً للعميل ({phone_hit['name']})")
             existing_c = phone_hit
 
+        assert_optimistic_lock(existing_c, data, 'بيانات العميل')
+        eff_phone_alt = phone_alt if ('phone_alt' in data or 'alternative_phone' in data) else (existing_c.get('phone_alt') if existing_c else None)
+        eff_platform = preserve_partial_str(data, ('platform',), existing_c, 'platform', clean_str)
+        eff_handle = preserve_partial_str(data, ('handle',), existing_c, 'handle', clean_str)
+        eff_category = preserve_partial_str(data, ('category',), existing_c, 'category', clean_str)
+        eff_city = preserve_partial_str(data, ('city',), existing_c, 'city', clean_str)
+        eff_street = preserve_partial_str(data, ('street',), existing_c, 'street', clean_str)
+        eff_notes = preserve_partial_str(data, ('notes',), existing_c, 'notes', clean_str)
         final_cid = existing_c['id'] if existing_c else get_next_sequence_number(c, 'CUST', fallback_prefix='CUST-')
 
         c.execute("""
@@ -80,14 +89,14 @@ def add_customer(payload, cur=None):
                 notes = EXCLUDED.notes, created_by = COALESCE(customers.created_by, EXCLUDED.created_by),
                 created_at = COALESCE(%s::timestamptz, customers.created_at), updated_at = CURRENT_TIMESTAMP
             RETURNING *;
-        """, (final_cid, name, phone, phone_alt, platform, handle, category, city, street, children_cnt, notes, valid_user_id, reg_date, reg_date))
+        """, (final_cid, name, phone, eff_phone_alt, eff_platform, eff_handle, eff_category, eff_city, eff_street, children_cnt, eff_notes, valid_user_id, reg_date, reg_date))
         res = dict(c.fetchone())
         res['customer_name'] = res.get('name')
 
-        if platform or handle or phone:
+        if eff_platform or eff_handle or phone:
             c.execute("SELECT to_regclass('public.customer_platform_mappings') AS tbl;")
             if (c.fetchone() or {}).get('tbl'):
-                safe_platform, safe_handle, safe_phone = platform or '', handle or phone or '', phone or ''
+                safe_platform, safe_handle, safe_phone = eff_platform or '', eff_handle or phone or '', phone or ''
                 c.execute("SELECT mapping_id FROM customer_platform_mappings WHERE customer_id = %s LIMIT 1;", (final_cid,))
                 ex_map = c.fetchone()
                 if ex_map:

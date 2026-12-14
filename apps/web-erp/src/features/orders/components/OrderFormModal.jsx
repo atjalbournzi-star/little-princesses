@@ -5,6 +5,7 @@ import { getLocalTodayIso } from '../../../config/constants.js';
 import { OrderPricing as _ext_OrderPricing } from '../hooks/useOrderPricing.js';
 import { getCustomerName } from '../utils/orderUtils.js';
 import { marketingAPI } from '../../../services/api/marketingApi.js';
+import { useLocalDraft } from '../../../hooks/useLocalDraft.js';
 export function OrderFormModal({
   isOpen, onClose, isEditing, editingOrderId, editingOrder,
   customers = [], products = [], campaigns = [], currencyDisplay = '',
@@ -79,6 +80,16 @@ export function OrderFormModal({
     marketingAPI.getCampaigns().then((res) => { if (active && res?.success && Array.isArray(res.data)) setLiveCampaigns(res.data); }).catch(() => {});
     return () => { active = false; };
   }, [isOpen]);
+  const { loadDraft, clearDraft } = useLocalDraft('order_form_new', { customerName, childName, productName, selectedColor, qty, deliveryFee, total, paid, notes, orderDate, deliveryDate }, { enabled: isOpen && !isEditing, isDirty: Boolean(customerName || productName || total || notes) });
+  useEffect(() => {
+    if (!isOpen || isEditing) return;
+    const d = loadDraft();
+    if (d && (d.customerName || d.productName || d.notes)) {
+      if (d.customerName) setCustomerName(d.customerName); if (d.childName) setChildName(d.childName); if (d.productName) setProductName(d.productName);
+      if (d.selectedColor) setSelectedColor(d.selectedColor); if (d.qty) setQty(d.qty); if (d.deliveryFee) setDeliveryFee(d.deliveryFee);
+      if (d.total) setTotal(d.total); if (d.paid) setPaid(d.paid); if (d.notes) setNotes(d.notes); if (d.deliveryDate) setDeliveryDate(d.deliveryDate);
+    }
+  }, [isOpen, isEditing, loadDraft]);
   if (!isOpen) return null;
   const totalNum = Math.max(0, parseFloat(total) || 0), paidNum = Math.max(0, parseFloat(paid) || 0), remainingNum = Math.max(0, totalNum - paidNum);
   const isBespoke = itemMode === 'CUSTOM_BESPOKE';
@@ -104,9 +115,9 @@ export function OrderFormModal({
           item_mode: itemMode, material_source: materialSource, sizing_mode: sizingMode,
           custom_design_title: isBespoke ? customDesignTitle : '', size_matrix_id: sizingMode === 'STANDARD_SIZE' ? sizeMatrixId : '',
           size_adjustments_json: sizingMode === 'STANDARD_SIZE' ? sizeAdjustments : {}, standard_size_disclaimer: sizingMode === 'STANDARD_SIZE',
-          custody: materialSource === 'CUSTOMER_CMT' ? custody : null,
+          custody: materialSource === 'CUSTOMER_CMT' ? custody : null, expected_updated_at: isEditing ? (editingOrder?.updated_at || undefined) : undefined,
         },
-        resetForm: onClose,
+        resetForm: () => { clearDraft(); onClose && onClose(); },
       });
     } finally { setIsSubmitting(false); }
   };

@@ -85,6 +85,8 @@ def update_order(payload):
         cur.execute("SELECT * FROM orders WHERE id = %s LIMIT 1 FOR UPDATE;", (order_id,))
         existing = cur.fetchone()
         if not existing: return add_order(payload)
+        from .optimistic_lock import assert_optimistic_lock
+        assert_optimistic_lock(existing, data, 'الطلب')
 
         assert_period_open(cur, data.get('order_date') or existing.get('order_date'))
 
@@ -131,7 +133,7 @@ def update_order(payload):
         if c_val:
             updates.extend(["dress_color = %s", "selected_color = %s", "color = %s"])
             params.extend([c_val, c_val, c_val])
-            cur.execute("UPDATE production_orders SET dress_color = %s, selected_color = %s, color = %s WHERE order_id = %s;", (c_val, c_val, c_val, order_id))
+            cur.execute("UPDATE production_orders SET dress_color = %s, selected_color = %s, color = %s, updated_at = CURRENT_TIMESTAMP WHERE order_id = %s;", (c_val, c_val, c_val, order_id))
 
         raw_img = clean_str(data.get('model_image') or data.get('image_url') or data.get('image'))
         if raw_img:

@@ -39,15 +39,20 @@ export function useExpenseActions({ accounts = [], setAccounts, setExpenses, set
     const newAcc = utils && utils.buildNewCategoryAccount
       ? utils.buildNewCategoryAccount(newCatName, newCatCode, accounts)
       : { code: '608', account_code: '608', name: newCatName.trim(), account_name: newCatName.trim(), account_type: 'مصروفات', current_balance: 0.0 };
-    if (typeof setAccounts === 'function') setAccounts(prev => [...(prev || []), newAcc]);
     const fullLabel = `${newAcc.code} - ${newAcc.name}`;
-    setFormData(prev => ({ ...prev, exp_category: fullLabel }));
     try {
-      apiFetch('/api/accounts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newAcc) }).catch(() => {});
-      if (typeof window.callGAS === 'function') await Promise.resolve({ success: false });
-      showToast(`تمت إضافة بند المصروف (${fullLabel}) بنجاح 💸`);
-    } catch { showToast('تمت إضافة البند محلياً ⚡'); }
-    finally { setShowQuickAddCat(false); setNewCatName(''); setNewCatCode(''); }
+      const resp = await apiFetch('/api/accounts/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newAcc) });
+      const resData = await resp.json().catch(() => ({}));
+      if (!resp.ok || resData?.success === false) {
+        throw new Error(resp.extractedError || resData?.error || resData?.message || 'تعذر حفظ بند المصروف في الخادم');
+      }
+      if (typeof setAccounts === 'function') setAccounts(prev => [...(prev || []), resData?.data || newAcc]);
+      setFormData(prev => ({ ...prev, exp_category: fullLabel }));
+      setShowQuickAddCat(false); setNewCatName(''); setNewCatCode('');
+      showToast(`تمت إضافة بند المصروف (${fullLabel}) بنجاح`, 'success');
+    } catch (err) {
+      showToast(formatApiError ? formatApiError(err) : (err?.message || 'تعذر حفظ بند المصروف، يرجى إعادة المحاولة'), 'error');
+    }
   };
 
   const handleSubmit = async (e, forcedStatus = null) => {

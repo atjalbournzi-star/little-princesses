@@ -82,9 +82,12 @@ export function buildInvoiceTimestamp(order, fallbackDate) {
   if (raw && typeof raw === 'string' && raw.includes('T')) {
     return raw.endsWith('Z') ? raw.slice(0, 19) + 'Z' : raw.slice(0, 19) + 'Z';
   }
-  const nowTime = new Date().toISOString().slice(11, 19);
-  const datePart = (raw && String(raw).slice(0, 10)) || new Date().toISOString().slice(0, 10);
-  return `${datePart}T${nowTime}Z`;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const localDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const localTime = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const datePart = (raw && String(raw).slice(0, 10)) || localDate;
+  return `${datePart}T${localTime}Z`;
 }
 
 export function resolveInvoiceTaxSummary(order, itemsTotal, delFee, isPrepaid, brandProfile) {
