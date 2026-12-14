@@ -5,11 +5,13 @@
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from services.pg.db_pool import get_db_cursor
+from services.pg.journal_lines_helper import post_journal_entry_atomic
 from services.pg.pg_audit_chain import verify_audit_chain_integrity
 from services.pg.pg_budget_engine import (
     create_budget, activate_budget, update_budget_control_mode, transfer_budget_allocation,
 )
 from services.pg.pg_budget_queries import get_budget_detail, get_budget_vs_actual_report
+from services.pg.pg_delivery_cogs import refresh_chart_balances_atomic
 from services.pg.pg_expenses_post import post_expense_to_ledger
 
 _TEST_YEAR = 2031
@@ -23,13 +25,26 @@ def _resolve_test_refs(cur):
     assert len(exp_accs) >= 2, f"Need >=2 postable 5xx accounts, found {exp_accs}"
     cur.execute("SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND account_code LIKE '101%' ORDER BY current_balance DESC, account_code ASC LIMIT 1;")
     cash_acc = cur.fetchone()["id"]
+    cur.execute("SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND account_code LIKE '3%' ORDER BY account_code ASC LIMIT 1;")
+    eq_acc = cur.fetchone()["id"]
     cur.execute("SELECT id FROM public.cost_centers ORDER BY id ASC LIMIT 2;")
     ccs = [r["id"] for r in cur.fetchall()]
     assert len(ccs) >= 2, f"Need >=2 cost centers, found {ccs}"
     cur.execute("SELECT id FROM public.users ORDER BY id ASC LIMIT 1;")
     u_row = cur.fetchone()
-    uid = u_row["id"] if u_row else None
-    return exp_accs[0], exp_accs[1], cash_acc, ccs[0], ccs[1], uid
+    return exp_accs[0], exp_accs[1], cash_acc, eq_acc, ccs[0], ccs[1], (u_row["id"] if u_row else None)
+
+
+def _fund_rollback_cash(cur, cash_acc, eq_acc, entry_date, uid):
+    amt, zero = Decimal("500.0000"), Decimal("0")
+    post_journal_entry_atomic(
+        cur, entry_id="JV-BUD1-CASH-FUND", entry_no="JV-BUD1-CASH-FUND", entry_date=entry_date,
+        description="BUD1 rollback-only cash funding", debit_account_id=cash_acc, credit_account_id=eq_acc,
+        amount=amt, base_amount=amt, ref_type="OpeningBalance", ref_id="BUD1-FUND",
+        currency="YER", exchange_rate=Decimal("1"), notes="BUD1 CI zero-balance funding", created_by=uid,
+        lines=[(cash_acc, "BUD1 cash Dr", amt, zero, amt, zero), (eq_acc, "BUD1 equity Cr", zero, amt, zero, amt)],
+    )
+    refresh_chart_balances_atomic(cur)
 
 
 def _seed_draft_expense(cur, exp_id, amount, exp_date, acc_id, cash_acc, cc_id):
@@ -62,7 +77,7 @@ def _worker_transfer(args):
 def run_bud1_budgets_variance_and_cost_center_control():
     """Verifies single-active-year, concurrent zero-sum transfers, immutability, ADVISORY/HARD_BLOCK & variance."""
     with get_db_cursor(commit=False) as cur:
-        acc1, acc2, cash_acc, cc1, cc2, uid = _resolve_test_refs(cur)
+        acc1, acc2, cash_acc, eq_acc, cc1, cc2, uid = _resolve_test_refs(cur)
         pre_chain = verify_audit_chain_integrity(cur=cur)
         assert pre_chain["valid"], f"Pre-flight audit chain invalid: {pre_chain}"
         pre_total = int(pre_chain["total_count"])
@@ -73,7 +88,6 @@ def run_bud1_budgets_variance_and_cost_center_control():
 
     created_budgets = []
     try:
-        # 1. Create & activate budget for isolated test fiscal year (2031)
         b1 = create_budget({
             "budget_code": _TEST_CODE_1, "name": "Wave 37 Audit Budget A", "fiscal_year": _TEST_YEAR,
             "control_mode": "HARD_BLOCK",
@@ -86,7 +100,6 @@ def run_bud1_budgets_variance_and_cost_center_control():
         l1_id, l2_id = b1["lines"][0]["id"], b1["lines"][1]["id"]
         activate_budget({"budget_id": b1["id"], "control_mode": "HARD_BLOCK"}, actor="BUD1_AUDIT")
 
-        # 2. Enforce single ACTIVE budget per fiscal year
         b2 = create_budget({"budget_code": _TEST_CODE_2, "name": "Wave 37 Duplicate Active", "fiscal_year": _TEST_YEAR}, actor="BUD1_AUDIT")
         created_budgets.append(b2["id"])
         dup_blocked = False
@@ -96,7 +109,6 @@ def run_bud1_budgets_variance_and_cost_center_control():
             dup_blocked = True
         assert dup_blocked, "Allowed activating two budgets in the same fiscal year!"
 
-        # 3. Concurrent transfers (6 workers x 25 from 100 -> exactly 4 succeed, 2 rejected, zero-sum conserved)
         jobs = [(b1["id"], l1_id, l2_id, "25.0000", i) for i in range(6)]
         with ThreadPoolExecutor(max_workers=4) as pool:
             outcomes = list(pool.map(_worker_transfer, jobs))
@@ -108,10 +120,8 @@ def run_bud1_budgets_variance_and_cost_center_control():
         )
         detail = get_budget_detail(b1["id"])
         rev_map = {ln["id"]: Decimal(str(ln["revised_amount"])) for ln in detail["lines"]}
-        assert rev_map[l1_id] == Decimal("60.0") and rev_map[l2_id] == Decimal("90.0"), f"Wrong balances: {rev_map}"
-        assert sum(rev_map.values()) == Decimal("150.0"), "Budget transfer broke zero-sum conservation!"
+        assert rev_map[l1_id] == Decimal("60.0") and rev_map[l2_id] == Decimal("90.0") and sum(rev_map.values()) == Decimal("150.0")
 
-        # 4. Immutability trigger + ADVISORY & HARD_BLOCK expense posting inside rollback-only tx
         exp_date = f"{_TEST_YEAR}-06-15"
         with get_db_cursor(commit=False) as cur:
             immut_blocked = False
@@ -129,7 +139,8 @@ def run_bud1_budgets_variance_and_cost_center_control():
                 "ON CONFLICT DO NOTHING;",
                 (f"{_TEST_YEAR}-06", f"{_TEST_YEAR}-06-01", f"{_TEST_YEAR}-06-30", "BUD1 rollback-only period"),
             )
-            # ADVISORY: posting 70 against 60 succeeds with budget_warning (over=10)
+            _fund_rollback_cash(cur, cash_acc, eq_acc, f"{_TEST_YEAR}-06-01", uid)
+
             update_budget_control_mode({"budget_id": b1["id"], "control_mode": "ADVISORY"}, actor="BUD1_AUDIT", cur=cur)
             _seed_draft_expense(cur, "EXP-BUD1-001", "70.0000", exp_date, acc1, cash_acc, cc1)
             res1 = post_expense_to_ledger(cur, {"id": "EXP-BUD1-001"}, user_id=uid)
@@ -139,7 +150,6 @@ def run_bud1_budgets_variance_and_cost_center_control():
             row1 = next(r for r in rep1["rows"] if r["line_id"] == l1_id)
             assert row1["actual_amount"] == 70.0 and row1["variance_amount"] == -10.0 and row1["status"] == "EXCEEDED", f"Bad variance: {row1}"
 
-            # HARD_BLOCK: extra 10 must be rejected before posting
             update_budget_control_mode({"budget_id": b1["id"], "control_mode": "HARD_BLOCK"}, actor="BUD1_AUDIT", cur=cur)
             _seed_draft_expense(cur, "EXP-BUD1-002", "10.0000", exp_date, acc1, cash_acc, cc1)
             hard_blocked = False
@@ -151,7 +161,6 @@ def run_bud1_budgets_variance_and_cost_center_control():
                 cur.execute("ROLLBACK TO SAVEPOINT sp_hb;")
             assert hard_blocked, "HARD_BLOCK failed to reject over-budget expense!"
 
-            # Transfer +20 from L2 -> L1 (L1=80), then exp2 (70+10=80) MUST succeed cleanly
             transfer_budget_allocation({"budget_id": b1["id"], "from_line_id": l2_id, "to_line_id": l1_id, "amount": "20.0000", "reason": "cover exp2"}, actor="BUD1_AUDIT", cur=cur)
             res2 = post_expense_to_ledger(cur, {"id": "EXP-BUD1-002"}, user_id=uid)
             assert res2["status"] == "posted" and "budget_warning" not in res2, f"Expected clean post after transfer: {res2}"
