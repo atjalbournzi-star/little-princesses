@@ -38,7 +38,7 @@ export function POSCartPayment({
   ];
 
   const handleSplitCashChange = (raw) => {
-    const val = toAsciiDigits(raw);
+    const val = toAsciiDigits(raw).replace(/[^0-9.]/g, '');
     setPosSplitCash && setPosSplitCash(val);
     const num = Math.max(0, Math.min(posNetTotal, parseFloat(val) || 0));
     setPosSplitBank && setPosSplitBank(String(Math.max(0, posNetTotal - num)));
@@ -76,8 +76,8 @@ export function POSCartPayment({
         <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-1.5 h-6">
           <span className="text-slate-600 dark:text-slate-300 font-bold">خصم:</span>
           <input
-            type="number" min="0" inputMode="decimal" lang="en" value={toAsciiDigits(posDiscount)} dir="ltr"
-            onChange={e => setPosDiscount && setPosDiscount(toAsciiDigits(e.target.value))}
+            type="text" inputMode="decimal" lang="en" value={toAsciiDigits(posDiscount)} dir="ltr"
+            onChange={e => setPosDiscount && setPosDiscount(toAsciiDigits(e.target.value).replace(/[^0-9.]/g, ''))}
             className="w-14 h-5 bg-transparent text-[10.5px] font-mono font-bold text-center text-slate-900 dark:text-white outline-none tabular-nums"
           />
         </div>
@@ -94,8 +94,8 @@ export function POSCartPayment({
           </label>
           {posGiftWrap && (
             <input
-              type="number" min="0" inputMode="decimal" lang="en" value={toAsciiDigits(posGiftWrapFee)} dir="ltr" placeholder="0"
-              onChange={e => setPosGiftWrapFee && setPosGiftWrapFee(toAsciiDigits(e.target.value))}
+              type="text" inputMode="decimal" lang="en" value={toAsciiDigits(posGiftWrapFee)} dir="ltr" placeholder="0"
+              onChange={e => setPosGiftWrapFee && setPosGiftWrapFee(toAsciiDigits(e.target.value).replace(/[^0-9.]/g, ''))}
               className="w-12 h-5 bg-transparent text-[10.5px] font-mono font-bold text-center outline-none tabular-nums erp-slide-down"
               style={{ color: 'var(--lp-ws-medallion-fg)' }}
             />
@@ -136,12 +136,12 @@ export function POSCartPayment({
         <div className="grid grid-cols-2 gap-1.5 text-[10px] erp-slide-down">
           <div className="h-6 px-1.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
             <span className="text-slate-500">نقد:</span>
-            <input type="number" min="0" inputMode="decimal" lang="en" dir="ltr" value={toAsciiDigits(posSplitCash)} onChange={e => handleSplitCashChange(e.target.value)}
+            <input type="text" inputMode="decimal" lang="en" dir="ltr" value={toAsciiDigits(posSplitCash)} onChange={e => handleSplitCashChange(e.target.value)}
               className="w-16 h-5 text-center font-mono font-bold text-slate-800 dark:text-white bg-transparent outline-none tabular-nums" />
           </div>
           <div className="h-6 px-1.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
             <span className="text-slate-500">بنك:</span>
-            <input type="number" min="0" inputMode="decimal" lang="en" dir="ltr" value={toAsciiDigits(posSplitBank)} onChange={e => setPosSplitBank && setPosSplitBank(toAsciiDigits(e.target.value))}
+            <input type="text" inputMode="decimal" lang="en" dir="ltr" value={toAsciiDigits(posSplitBank)} onChange={e => setPosSplitBank && setPosSplitBank(toAsciiDigits(e.target.value).replace(/[^0-9.]/g, ''))}
               className="w-16 h-5 text-center font-mono font-bold text-slate-800 dark:text-white bg-transparent outline-none tabular-nums" />
           </div>
         </div>
@@ -154,7 +154,7 @@ export function POSCartPayment({
           </label>
           <div className="h-6.5 px-2 rounded-md bg-white dark:bg-slate-900 border flex items-center justify-between" style={{ borderColor: 'var(--lp-ws-input-border)' }}>
             <input
-              type="number" min="0" max={posNetTotal} step="any" inputMode="decimal" lang="en"
+              type="text" inputMode="decimal" lang="en"
               value={toAsciiDigits(posCashReceived)} dir="ltr" placeholder="0"
               onChange={e => handlePartialPaidChange(e.target.value)}
               className="w-full h-5 text-left font-mono font-bold text-slate-900 dark:text-white bg-transparent outline-none text-[11px] tabular-nums"
@@ -175,8 +175,8 @@ export function POSCartPayment({
           <span className="text-slate-500 dark:text-slate-400">المبلغ المستلم:</span>
           <div className="flex items-center gap-1">
             <input
-              type="number" inputMode="decimal" lang="en" value={toAsciiDigits(posCashReceived)} dir="ltr"
-              onChange={e => setPosCashReceived && setPosCashReceived(toAsciiDigits(e.target.value))}
+              type="text" inputMode="decimal" lang="en" value={toAsciiDigits(posCashReceived)} dir="ltr"
+              onChange={e => setPosCashReceived && setPosCashReceived(toAsciiDigits(e.target.value).replace(/[^0-9.]/g, ''))}
               className="w-20 h-4.5 text-center font-mono font-bold text-slate-800 dark:text-white bg-transparent outline-none text-[11px] tabular-nums"
             />
             <span className="text-[9.5px] text-slate-400">{activeCurrCode}</span>

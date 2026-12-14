@@ -2,6 +2,7 @@ import React from 'react';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 import { CurrencyService } from '../../../services/currencyService.js';
 import DataTable from '../../../components/ui/DataTable';
+import AuthImage from '../../../components/ui/AuthImage';
 
 // src/features/inventory/components/InventoryTable.jsx
 // جدول استعراض أصناف المخزون والأقمشة والمنتجات التامة المتطابق مع معيار جدول السندات
@@ -66,7 +67,7 @@ export function InventoryTable({
     { dir: 'ltr', nowrap: true, mono: true, cellClassName: 'w-[85px] text-right text-slate-500 dark:text-slate-400 text-[11px]', cellTitle: ({ code }) => String(code), render: ({ code }) => code },
     { cellClassName: 'w-[19%] text-right font-semibold text-slate-900 dark:text-white text-[11px]', cellTitle: ({ name }) => name, render: ({ i, name, outOfStock, lowStock }) => (
       <div className="flex items-center gap-1.5 min-w-0">
-        {i.image_url && <img src={i.image_url} alt={name} className="w-6 h-6 rounded object-cover object-top border border-slate-200 dark:border-slate-700 shrink-0" />}
+        {i.image_url && <AuthImage src={i.image_url} alt={name} className="w-6 h-6 rounded object-cover object-top border border-slate-200 dark:border-slate-700 shrink-0" />}
         <span className="truncate">{name}</span>
         {Array.isArray(i.variants) && i.variants.length > 0 && <span className="text-[9px] bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800/60 px-1 rounded font-bold shrink-0">{i.variants.length} مقاس</span>}
         {outOfStock ? <span className="text-[9px] bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 px-1 py-0.2 rounded font-bold shrink-0">نفد</span> : lowStock ? <span className="text-[9px] bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 px-1 py-0.2 rounded font-bold shrink-0">منخفض</span> : null}

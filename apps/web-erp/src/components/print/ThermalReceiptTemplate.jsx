@@ -28,6 +28,7 @@ export function ThermalReceiptTemplate({
   const delMode = order?.delivery_payment_mode || 'DIRECT_TO_COURIER';
   const isPrepaid = delMode === 'PREPAID_VIA_ATELIER' && delFee > 0;
   const isDirectToCourier = delMode === 'DIRECT_TO_COURIER' && delFee > 0;
+  const isPosSale = String(orderNo || order?.order_no || '').toUpperCase().startsWith('POS-') || String(order?.order_type || order?.source || '').toLowerCase() === 'pos';
 
   let itemsTotal = 0;
   if (order?.items && order.items.length > 0) {
@@ -159,7 +160,7 @@ export function ThermalReceiptTemplate({
           <span className="font-mono font-bold">{grandTotal.toLocaleString('en-US')} {cur}</span>
         </div>
         <div className="flex justify-between text-emerald-700 font-bold">
-          <span>المدفوع (العربون):</span>
+          <span>{isPosSale ? 'المدفوع:' : 'المدفوع (العربون):'}</span>
           <span className="font-mono">{paidAmount.toLocaleString('en-US')} {cur}</span>
         </div>
         <div className="flex justify-between text-base font-black border-t border-black pt-1">
@@ -168,12 +169,15 @@ export function ThermalReceiptTemplate({
         </div>
       </div>
 
-      <div className="dashed-line"></div>
-
-      <div className="bg-gray-100 p-2 rounded-lg text-center my-2">
-        <p className="text-[10px] text-gray-700"> موعد التسليم والبروفة المتوقع:</p>
-        <p className="text-xs font-black font-mono mt-0.5 text-black">{deliveryDate}</p>
-      </div>
+      {!isPosSale && (
+        <>
+          <div className="dashed-line"></div>
+          <div className="bg-gray-100 p-2 rounded-lg text-center my-2">
+            <p className="text-[10px] text-gray-700"> موعد التسليم والبروفة المتوقع:</p>
+            <p className="text-xs font-black font-mono mt-0.5 text-black">{deliveryDate}</p>
+          </div>
+        </>
+      )}
 
       {(order?.standard_size_disclaimer === true || (Array.isArray(order?.items) && order.items.some(i => i?.standard_size_disclaimer === true))) && (
         <div className="bg-amber-50 border border-amber-400 text-amber-950 rounded-lg p-2 text-center my-2 text-[9.5px] font-bold">
@@ -190,13 +194,19 @@ export function ThermalReceiptTemplate({
       <div className="my-3 flex flex-col items-center justify-center">
         <OfflineQrCode value={qrPayload} size={110} alt="Invoice QR Code" className="w-24 h-24 border border-black p-1 rounded-md" />
         <p className="text-[8.5px] text-gray-600 mt-1">
-          {isZatcaActive ? 'رمز الفاتورة الإلكترونية (ZATCA Phase 1 QR)' : 'امسحي الكود لمتابعة حالة تفصيل الفستان'}
+          {isZatcaActive ? 'رمز الفاتورة الإلكترونية (ZATCA Phase 1 QR)' : (isPosSale ? 'رمز التحقق من الفاتورة الإلكترونية' : 'امسحي الكود لمتابعة حالة تفصيل الفستان')}
         </p>
       </div>
 
       <div className="text-[8.5px] text-gray-600 space-y-0.5 border-t border-dashed border-gray-400 pt-2 text-center">
-        <p> العربون لا يُسترجع بعد بدء مرحلة القص والتفصيل.</p>
-        <p> نرجو إحضار أصل الإيصال عند موعد البروفة والاستلام.</p>
+        {isPosSale ? (
+          <p> الاستبدال خلال 3 أيام بأصل الفاتورة وبحالة الشراء الأصلية.</p>
+        ) : (
+          <>
+            <p> العربون لا يُسترجع بعد بدء مرحلة القص والتفصيل.</p>
+            <p> نرجو إحضار أصل الإيصال عند موعد البروفة والاستلام.</p>
+          </>
+        )}
         <p className="font-bold text-black mt-1">نسعد بخدمتكم وثقتكم بنا دائماً </p>
       </div>
     </div>

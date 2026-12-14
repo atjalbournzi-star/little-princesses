@@ -85,6 +85,8 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
 
   return (
     <AppModal
+      portal
+      zIndexClass="z-[100]"
       isOpen={isOpen}
       onClose={onClose}
       variant="ws"
@@ -141,7 +143,7 @@ export function POSExchangeModal({ isOpen, onClose, orders = [], posCatalog = []
         <div className="grid grid-cols-3 gap-2.5">
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">الكمية:</label>
-            <input type="number" min="1" max={oldItem?.quantity || 1} dir="ltr" className={inp + " font-mono"} value={qty} onChange={e => setQty(e.target.value)} />
+            <input type="text" inputMode="numeric" lang="en" dir="ltr" className={inp + " font-mono tabular-nums"} value={String(qty ?? '').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 1632))} onChange={e => setQty(e.target.value.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[^0-9]/g, ''))} />
           </div>
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">طريقة التسوية:</label>
