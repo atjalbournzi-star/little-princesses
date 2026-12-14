@@ -145,3 +145,30 @@ export const reportsAPI = {
     } catch (e) { return null; }
   },
 };
+
+export const taxNotesAPI = {
+  list: async (params = {}) => {
+    try {
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`/api/tax-notes${qs ? `?${qs}` : ''}`).then((r) => r.json());
+      return res && Array.isArray(res.data) ? res.data : [];
+    } catch (e) { return []; }
+  },
+  getDetail: async (noteId) => {
+    const res = await fetch(`/api/tax-notes/${encodeURIComponent(noteId)}`).then((r) => r.json());
+    if (!res || res.success === false) throw new Error(res?.error || 'تعذر تحميل تفاصيل الإشعار الضريبي');
+    return res.data;
+  },
+  create: async (payload) => {
+    const res = await fetch('/api/tax-notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json?.success === false) {
+      throw new Error(res.extractedError || json?.error || json?.message || `خطأ (${res.status})`);
+    }
+    return json.data;
+  },
+};

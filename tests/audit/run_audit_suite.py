@@ -87,6 +87,7 @@ from tests.audit.test_observability_and_alerts import (
 from tests.audit.test_sync_offline_resilience import run_sync1_offline_outbox_resilience
 from tests.audit.test_sync_cloud_inbox import run_sync2_cloud_inbox_pull_and_isolation
 from tests.audit.test_zatca_phase1_tlv import run_zatca1_tlv_qr_and_tax_profile
+from tests.audit.test_tax_notes_zatca import run_zatca2_tax_credit_debit_notes
 
 
 def run_reconciliation_10(cur):
@@ -161,6 +162,7 @@ def main():
         ("SYNC1_OFFLINE_OUTBOX_RESILIENCE", run_sync1_offline_outbox_resilience),
         ("SYNC2_CLOUD_INBOX_PULL_AND_ISOLATION", run_sync2_cloud_inbox_pull_and_isolation),
         ("ZATCA1_TLV_QR_AND_TAX_PROFILE", run_zatca1_tlv_qr_and_tax_profile),
+        ("ZATCA2_TAX_CREDIT_DEBIT_NOTES", run_zatca2_tax_credit_debit_notes),
     ]
     if args.list:
         for i, (tname, _) in enumerate(all_tests, 1):

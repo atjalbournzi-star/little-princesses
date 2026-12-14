@@ -4,10 +4,12 @@ import { CurrencyService } from '../../../services/currencyService.js';
 import { VAT_REPORT_ORDER, VAT_BOX_LABELS } from '../../../utils/vatHelper.js';
 import KpiCard from '../../../components/ui/KpiCard';
 import DataTable from '../../../components/ui/DataTable';
+import { TaxNotesSection } from './TaxNotesSection.jsx';
 
 export function FinancialVatReturnView({ dateRange = {}, reportCurrency, fmtMoney, targetCode }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -20,7 +22,7 @@ export function FinancialVatReturnView({ dateRange = {}, reportCurrency, fmtMone
       .catch(() => {})
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [dateRange?.start, dateRange?.end]);
+  }, [dateRange?.start, dateRange?.end, refreshKey]);
 
   const conv = (v) => CurrencyService.fromBase(Number(v || 0), targetCode, null, true);
 
@@ -68,6 +70,8 @@ export function FinancialVatReturnView({ dateRange = {}, reportCurrency, fmtMone
         <span>صافي ميزان المراجعة (204 - 109): <strong dir="ltr" className="font-mono">{fmtMoney(conv(s.trial_balance_net_vat))} {targetCode}</strong></span>
         <span>فرق المطابقة: <strong dir="ltr" className="font-mono text-emerald-600 dark:text-emerald-400">{fmtMoney(conv(s.reconciliation_diff))} {targetCode}</strong></span>
       </div>
+
+      <TaxNotesSection dateRange={dateRange} fmtMoney={fmtMoney} onNoteCreated={() => setRefreshKey((k) => k + 1)} />
     </div>
   );
 }

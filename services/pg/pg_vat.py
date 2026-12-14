@@ -7,13 +7,13 @@ from .coa_guards import find_active_postable_account
 from .decimal_math import DEC_0, to_dec, allocate_exact
 from .account_resolver import resolve_leaf_account
 from .pg_financial_reports import get_trial_balance_pg
+from .tax_note_vat_agg import apply_tax_notes_to_vat_boxes
 
 from services.contracts_loader import get_erp_contracts, VAT_CATEGORIES, VAT_STANDARD, VAT_EXEMPT
 
 _VAT_CONTRACT = get_erp_contracts()["vat"]
 STANDARD_VAT_RATE = Decimal(str(_VAT_CONTRACT["standard_rate"]))
 _CAT_ALIASES = dict(_VAT_CONTRACT["aliases"])
-
 
 def normalize_vat_spec(raw_cat=None, raw_rate=None):
     """Resolves authoritative (tax_category, tax_rate) for STANDARD (15%), EXEMPT (0%), ZERO_RATED (0%)."""
@@ -39,7 +39,6 @@ def normalize_vat_spec(raw_cat=None, raw_rate=None):
         return (VAT_STANDARD, r) if r > DEC_0 else (VAT_EXEMPT, DEC_0)
     return VAT_EXEMPT, DEC_0
 
-
 def apply_vat_to_lines(items, invoice_discount=DEC_0, price_key="total_price", out_prefix=""):
     """Applies proportional invoice discount and computes line-level VAT across STANDARD/EXEMPT/ZERO_RATED items."""
     if not items:
@@ -58,21 +57,17 @@ def apply_vat_to_lines(items, invoice_discount=DEC_0, price_key="total_price", o
         total_vat = to_dec(total_vat + vat_amt)
     return total_vat
 
-
 _VAT_ACCOUNT_SPECS = {
     "input": ("account_category = 'Input_VAT' OR account_code = '109'", "CASE WHEN account_category = 'Input_VAT' THEN 0 ELSE 1 END", "حساب ضريبة المدخلات (109) غير موجود في شجرة الحسابات؛ طبّق Migration 017."),
     "output": ("account_category = 'Output_VAT' OR account_code = '204'", "CASE WHEN account_category = 'Output_VAT' THEN 0 ELSE 1 END", "حساب ضريبة المخرجات (204) غير موجود في شجرة الحسابات؛ طبّق Migration 017."),
 }
 
-
 def _resolve_vat_account(cur, kind, base_curr="YER"):
     where_sql, order_sql, err_msg = _VAT_ACCOUNT_SPECS[kind]
     return resolve_leaf_account(cur, find_active_postable_account(cur, where_sql, order_sql, error_msg=err_msg), base_curr)
 
-
 def resolve_input_vat_account(cur, base_curr="YER"): return _resolve_vat_account(cur, "input", base_curr)
 def resolve_output_vat_account(cur, base_curr="YER"): return _resolve_vat_account(cur, "output", base_curr)
-
 
 def build_pos_return_debit_lines(cur, order_no, rev_acc, tot_amt, tax_amt, base_tot, rate, base_curr):
     """Builds balanced debit side for POS return separating Sales Revenue (401) and Output VAT (204)."""
@@ -87,7 +82,6 @@ def build_pos_return_debit_lines(cur, order_no, rev_acc, tot_amt, tax_amt, base_
         vat_acc = resolve_output_vat_account(cur, base_curr)
         lines.append((vat_acc, f"مدين - عكس ضريبة مخرجات مرتجع {order_no}", t_amt, DEC_0, base_tax, DEC_0))
     return lines
-
 
 def get_vat_return_report_pg(params=None):
     """Generates VAT Return Report (STANDARD/EXEMPT/ZERO_RATED) and reconciles Net VAT with Trial Balance."""
@@ -182,6 +176,8 @@ def get_vat_return_report_pg(params=None):
             pur_boxes[cat]["taxable_base"] = to_dec(pur_boxes[cat]["taxable_base"] + to_dec(r["base_amt"]))
             pur_boxes[cat]["vat_amount"] = to_dec(pur_boxes[cat]["vat_amount"] + to_dec(r["vat_amt"]))
 
+        cn_vat, dn_vat = apply_tax_notes_to_vat_boxes(cur, start_date, end_date, sales_boxes, VAT_EXEMPT)
+
     out_vat = sum((b["vat_amount"] for b in sales_boxes.values()), DEC_0)
     in_vat = sum((b["vat_amount"] for b in pur_boxes.values()), DEC_0)
     net_vat = to_dec(out_vat - in_vat)
@@ -204,7 +200,7 @@ def get_vat_return_report_pg(params=None):
         "success": True, "period": {"start_date": start_date, "end_date": end_date},
         "sales": {k: {"taxable_base": float(v["taxable_base"]), "vat_amount": float(v["vat_amount"])} for k, v in sales_boxes.items()},
         "purchases": {k: {"taxable_base": float(v["taxable_base"]), "vat_amount": float(v["vat_amount"])} for k, v in pur_boxes.items()},
-        "sales_returns_vat": float(sales_ret_vat),
+        "sales_returns_vat": float(sales_ret_vat), "credit_notes_vat": float(cn_vat), "debit_notes_vat": float(dn_vat),
         "output_vat": float(out_vat), "input_vat": float(in_vat), "net_vat_payable": float(net_vat),
         "trial_balance_output_vat": float(tb_out_vat), "trial_balance_input_vat": float(tb_in_vat),
         "trial_balance_net_vat": float(tb_net_vat), "reconciliation_diff": float(recon_diff),
