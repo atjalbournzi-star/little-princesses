@@ -11,6 +11,11 @@ from flask import g, has_request_context
 DEFAULT_TENANT_ID = (os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip() or 'TENANT-01'
 _TENANT_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
 _TENANT_CTX = ContextVar('lp_active_tenant_id', default=None)
+_PG_DURATION_RE = re.compile(r'^\d{1,5}(?:ms|s|min)$')
+_RAW_LOCK_TO = (os.environ.get('DB_LOCK_TIMEOUT') or '10s').strip()
+_RAW_IDLE_TO = (os.environ.get('DB_IDLE_IN_TX_TIMEOUT') or '60s').strip()
+DB_LOCK_TIMEOUT = _RAW_LOCK_TO if _PG_DURATION_RE.match(_RAW_LOCK_TO) else '10s'
+DB_IDLE_IN_TX_TIMEOUT = _RAW_IDLE_TO if _PG_DURATION_RE.match(_RAW_IDLE_TO) else '60s'
 
 
 def is_valid_tenant_id(value) -> bool:
@@ -61,7 +66,10 @@ def apply_tenant_rls(cur, tenant_id=None, system_bypass: bool = False) -> str:
         return ''
     tid = get_current_tenant_id(explicit=tenant_id)
     cur.execute(
-        "SET LOCAL ROLE lp_app_tenant; SELECT set_config('app.current_tenant_id', %s, true);",
-        (tid,),
+        "SET LOCAL ROLE lp_app_tenant; "
+        "SELECT set_config('app.current_tenant_id', %s, true), "
+        "set_config('lock_timeout', %s, true), "
+        "set_config('idle_in_transaction_session_timeout', %s, true);",
+        (tid, DB_LOCK_TIMEOUT, DB_IDLE_IN_TX_TIMEOUT),
     )
     return tid
