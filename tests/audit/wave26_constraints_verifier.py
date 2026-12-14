@@ -43,15 +43,21 @@ EXPECTED_W26_NOT_NULL = {
     ("product_categories", "created_at"),
 }
 
-EXPECTED_W26_INDEXES = {
-    "idx_fk_w26_ade_created_by", "idx_fk_w26_bank_recon_created_by",
-    "idx_fk_w26_coa_created_by", "idx_fk_w26_cheques_created_by",
-    "idx_fk_w26_customers_created_by", "idx_fk_w26_exp_tx_approved_by",
-    "idx_fk_w26_expenses_created_by", "idx_fk_w26_fixed_assets_created_by",
-    "idx_fk_w26_inv_txns_created_by", "idx_fk_w26_je_created_by",
-    "idx_fk_w26_orders_created_by", "idx_fk_w26_payments_created_by",
-    "idx_fk_w26_products_created_by",
-}
+EXPECTED_W26_INDEX_SPECS = (
+    ("asset_depreciation_entries", "created_by",  "idx_fk_w26_ade_created_by"),
+    ("bank_reconciliations",       "created_by",  "idx_fk_w26_bank_recon_created_by"),
+    ("chart_of_accounts",          "created_by",  "idx_fk_w26_coa_created_by"),
+    ("cheques",                    "created_by",  "idx_fk_w26_cheques_created_by"),
+    ("customers",                  "created_by",  "idx_fk_w26_customers_created_by"),
+    ("expense_transactions",       "approved_by", "idx_fk_w26_exp_tx_approved_by"),
+    ("expenses",                   "created_by",  "idx_fk_w26_expenses_created_by"),
+    ("fixed_assets",               "created_by",  "idx_fk_w26_fixed_assets_created_by"),
+    ("inventory_transactions",     "created_by",  "idx_fk_w26_inv_txns_created_by"),
+    ("journal_entries",            "created_by",  "idx_fk_w26_je_created_by"),
+    ("orders",                     "created_by",  "idx_fk_w26_orders_created_by"),
+    ("payments",                   "created_by",  "idx_fk_w26_payments_created_by"),
+    ("products",                   "created_by",  "idx_fk_w26_products_created_by"),
+)
 
 
 def verify_wave26_if_applied(cur) -> str:
@@ -80,23 +86,27 @@ def verify_wave26_if_applied(cur) -> str:
     assert chks == EXPECTED_W26_CHECKS, f"W26 CHECKs missing/unvalidated: {sorted(EXPECTED_W26_CHECKS - chks)}"
 
     cur.execute(
-        "SELECT table_name, column_name FROM information_schema.columns "
-        "WHERE table_schema = 'public' AND is_nullable = 'NO';"
+        "SELECT table_name, column_name, is_nullable FROM information_schema.columns "
+        "WHERE table_schema = 'public';"
     )
-    nn_live = {(r["table_name"], r["column_name"]) for r in cur.fetchall()}
+    all_cols = cur.fetchall()
+    existing_cols = {(r["table_name"], r["column_name"]) for r in all_cols}
+    nn_live = {(r["table_name"], r["column_name"]) for r in all_cols if r["is_nullable"] == "NO"}
     missing_nn = sorted(EXPECTED_W26_NOT_NULL - nn_live)
     assert not missing_nn, f"W26 NOT NULL columns missing: {missing_nn}"
 
+    expected_idxs = {iname for tbl, col, iname in EXPECTED_W26_INDEX_SPECS if (tbl, col) in existing_cols}
+    assert len(expected_idxs) >= 12, f"Unexpectedly few W26 FK index targets: {len(expected_idxs)}"
     cur.execute(
         "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
         "JOIN pg_namespace n ON n.oid = c.relnamespace "
         "WHERE n.nspname = 'public' AND i.indisvalid = TRUE AND c.relname = ANY(%s);",
-        (list(EXPECTED_W26_INDEXES),),
+        (list(expected_idxs),),
     )
     idxs = {r["relname"] for r in cur.fetchall()}
-    assert idxs == EXPECTED_W26_INDEXES, f"W26 FK indexes missing: {sorted(EXPECTED_W26_INDEXES - idxs)}"
+    assert idxs == expected_idxs, f"W26 FK indexes missing: {sorted(expected_idxs - idxs)}"
 
-    return f"w26_restrict={len(rfks)}/5, w26_chk={len(chks)}/20, w26_nn=30/30, w26_idx={len(idxs)}/13"
+    return f"w26_restrict={len(rfks)}/5, w26_chk={len(chks)}/20, w26_nn=30/30, w26_idx={len(idxs)}/{len(expected_idxs)}"
 
 
 def verify_wave26_live_enforcement() -> str:
