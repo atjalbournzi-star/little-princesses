@@ -225,8 +225,8 @@ jobs:
     name: Gate 6 (Playwright E2E)
     needs: [static-and-frontend-gates, db-architecture-and-audit-suite]
     if: ${{ !cancelled() && needs.static-and-frontend-gates.result == 'success' && (needs.db-architecture-and-audit-suite.result == 'success' || needs.db-architecture-and-audit-suite.result == 'skipped') && (github.event_name != 'workflow_dispatch' || (!inputs.security_only && !inputs.migration_gate_only && (inputs.only == '' || inputs.e2e_spec != ''))) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:15
@@ -290,7 +290,8 @@ jobs:
         run: |
           npm ci
           npm run build
-          npx playwright install --with-deps chromium webkit
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-retries >/dev/null
+          DEBIAN_FRONTEND=noninteractive npx playwright install --with-deps chromium webkit
 
       - name: Provision Isolated E2E Tenant (TENANT-E2E-UI)
         run: python -u tests/e2e/e2e_tenant_fixture.py --action provision --out apps/web-erp/tests/e2e/.e2e_ctx.json
