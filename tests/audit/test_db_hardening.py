@@ -70,7 +70,7 @@ def _verify_pillar1_naming_searchpath_and_dedup(cur):
         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = ANY(%s) AND p.prokind IN ('f', 'p')
           AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
-          AND NOT EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) cfg WHERE cfg LIKE 'search_path=%');
+          AND NOT EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) cfg WHERE starts_with(cfg, 'search_path='));
     """, (list(SCHEMAS),))
     unpinned = [r["fn"] for r in cur.fetchall()]
     assert not unpinned, f"Functions without pinned search_path: {unpinned[:10]}"
