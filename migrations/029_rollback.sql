@@ -2,7 +2,6 @@
 -- Reversible Rollback for Wave 22 Enterprise PostgreSQL Audit Hardening
 BEGIN;
 
-DROP INDEX IF EXISTS public.idx_fk_w22_piece_rate_worker;
 DROP INDEX IF EXISTS public.idx_fk_w22_fitting_order;
 DROP INDEX IF EXISTS public.idx_fk_w22_fitting_customer;
 DROP INDEX IF EXISTS public.idx_fk_w22_custody_order;
@@ -18,7 +17,6 @@ DROP INDEX IF EXISTS public.idx_fk_w22_tax_notes_jv;
 DROP INDEX IF EXISTS public.idx_fk_w22_tax_notes_customer;
 DROP INDEX IF EXISTS public.idx_fk_w22_tax_notes_orig_order;
 
-ALTER TABLE IF EXISTS public.piece_rate_logs DROP CONSTRAINT IF EXISTS fk_w22_piece_rate_worker;
 ALTER TABLE IF EXISTS public.fitting_alterations DROP CONSTRAINT IF EXISTS fk_w22_fitting_order;
 ALTER TABLE IF EXISTS public.fitting_alterations DROP CONSTRAINT IF EXISTS fk_w22_fitting_customer;
 ALTER TABLE IF EXISTS public.customer_material_custody DROP CONSTRAINT IF EXISTS fk_w22_custody_order;

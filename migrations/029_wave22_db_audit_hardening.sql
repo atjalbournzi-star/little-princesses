@@ -1,6 +1,6 @@
 -- migrations/029_wave22_db_audit_hardening.sql
 -- Wave 22: Enterprise PostgreSQL Audit Hardening (PG15 CI & PG17 Supabase compatible)
--- Covers: 100% TIMESTAMPTZ, Bounded Financial NUMERIC(18,4), 7 Verified Financial FKs, 14 Leading FK Indexes
+-- Covers: 100% TIMESTAMPTZ, Bounded Financial NUMERIC(18,4), 6 Verified Financial/Operational FKs, 13 Leading FK Indexes
 -- Architectural Note: Low-cardinality reference FKs (created_by / currency) are intentionally not indexed to avoid write amplification.
 BEGIN;
 
@@ -57,7 +57,7 @@ BEGIN
     END LOOP;
 END $$;
 
--- 3) Pillar 3 & 4: Add 7 verified financial/operational Foreign Keys (NOT VALID then VALIDATE)
+-- 3) Pillar 3 & 4: Add 6 verified financial/operational Foreign Keys (NOT VALID then VALIDATE)
 DO $$
 DECLARE
     fk RECORD;
@@ -68,8 +68,7 @@ BEGIN
         ('customer_material_custody', 'fk_w22_custody_customer', 'customer_id', 'customers', 'id', 'RESTRICT'),
         ('customer_material_custody', 'fk_w22_custody_order', 'order_id', 'orders', 'id', 'RESTRICT'),
         ('fitting_alterations', 'fk_w22_fitting_customer', 'customer_id', 'customers', 'id', 'RESTRICT'),
-        ('fitting_alterations', 'fk_w22_fitting_order', 'order_id', 'orders', 'id', 'RESTRICT'),
-        ('piece_rate_logs', 'fk_w22_piece_rate_worker', 'worker_id', 'employees', 'id', 'RESTRICT')
+        ('fitting_alterations', 'fk_w22_fitting_order', 'order_id', 'orders', 'id', 'RESTRICT')
     ) AS t(tbl, conname, col, ref_tbl, ref_col, on_del) LOOP
         IF EXISTS (
             SELECT 1 FROM information_schema.columns
@@ -90,7 +89,7 @@ BEGIN
     END LOOP;
 END $$;
 
--- 4) Pillar 5: Create 14 leading B-Tree FK indexes (7 existing unindexed operational FKs + 7 new FKs)
+-- 4) Pillar 5: Create 13 leading B-Tree FK indexes (7 existing unindexed operational FKs + 6 new FKs)
 CREATE INDEX IF NOT EXISTS idx_fk_w22_tax_notes_orig_order ON public.tax_notes (original_order_id);
 CREATE INDEX IF NOT EXISTS idx_fk_w22_tax_notes_customer ON public.tax_notes (customer_id);
 CREATE INDEX IF NOT EXISTS idx_fk_w22_tax_notes_jv ON public.tax_notes (journal_entry_id);
@@ -105,6 +104,5 @@ CREATE INDEX IF NOT EXISTS idx_fk_w22_custody_customer ON public.customer_materi
 CREATE INDEX IF NOT EXISTS idx_fk_w22_custody_order ON public.customer_material_custody (order_id);
 CREATE INDEX IF NOT EXISTS idx_fk_w22_fitting_customer ON public.fitting_alterations (customer_id);
 CREATE INDEX IF NOT EXISTS idx_fk_w22_fitting_order ON public.fitting_alterations (order_id);
-CREATE INDEX IF NOT EXISTS idx_fk_w22_piece_rate_worker ON public.piece_rate_logs (worker_id);
 
 COMMIT;

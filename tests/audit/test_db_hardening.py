@@ -10,7 +10,6 @@ EXPECTED_FKS = {
     "fk_w22_payroll_items_employee", "fk_w22_piece_rate_po",
     "fk_w22_custody_customer", "fk_w22_custody_order",
     "fk_w22_fitting_customer", "fk_w22_fitting_order",
-    "fk_w22_piece_rate_worker",
 }
 EXPECTED_INDEXES = {
     "idx_fk_w22_tax_notes_orig_order", "idx_fk_w22_tax_notes_customer",
@@ -19,7 +18,7 @@ EXPECTED_INDEXES = {
     "idx_fk_w22_wh_stock_wh_id", "idx_fk_w22_payroll_items_emp",
     "idx_fk_w22_piece_rate_po", "idx_fk_w22_custody_customer",
     "idx_fk_w22_custody_order", "idx_fk_w22_fitting_customer",
-    "idx_fk_w22_fitting_order", "idx_fk_w22_piece_rate_worker",
+    "idx_fk_w22_fitting_order",
 }
 
 
@@ -101,4 +100,4 @@ def run_db1_schema_hygiene_indexes_and_timeouts():
         weak_rls = [r["fq"] for r in cur.fetchall()]
         assert not weak_rls, f"Tables missing ENABLE+FORCE RLS: {weak_rls}"
 
-    return f"role={usr}(lock={lt},idle={it}), ts_notz=0, unbounded_num=0, fks=7/7, idx=14/14, force_rls=100%, migs={mig_cnt}/{mig_cnt}"
+    return f"role={usr}(lock={lt},idle={it}), ts_notz=0, unbounded_num=0, fks=6/6, idx=13/13, force_rls=100%, migs={mig_cnt}/{mig_cnt}"
