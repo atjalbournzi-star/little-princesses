@@ -83,7 +83,7 @@ def get_vouchers(params=None, voucher_id=None):
             COUNT(*) FILTER (WHERE jl.credit > 0) AS cr_cnt,
             STRING_AGG(COALESCE(ca.account_code, jl.account_id), ' + ' ORDER BY COALESCE(ca.account_code, jl.account_id)) FILTER (WHERE jl.debit > 0) AS dr_codes,
             STRING_AGG(COALESCE(ca.account_code, jl.account_id), ' + ' ORDER BY COALESCE(ca.account_code, jl.account_id)) FILTER (WHERE jl.credit > 0) AS cr_codes
-        FROM journal_lines jl
+        FROM journal_entry_lines jl
         JOIN j_base jb ON jb.id = jl.entry_id
         LEFT JOIN chart_of_accounts ca ON ca.id = jl.account_id
         GROUP BY jl.entry_id
