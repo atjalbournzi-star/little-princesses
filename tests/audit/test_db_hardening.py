@@ -43,7 +43,7 @@ def _verify_migration_rollback_parity() -> int:
     ups = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_*.sql") if not p.name.endswith("_rollback.sql"))
     rbs = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_rollback.sql"))
     missing = sorted(set(ups) - set(rbs))
-    assert not missing and "029" in ups and "030" in ups, f"Migration rollback parity broken: missing={missing}"
+    assert not missing and {"029", "030", "031"}.issubset(ups), f"Migration rollback parity broken: missing={missing}"
     return len(ups)
 
 
@@ -104,19 +104,18 @@ def run_db1_schema_hygiene_indexes_and_timeouts():
 
         cur.execute("""
             SELECT
-                (SELECT COUNT(*) FROM information_schema.columns c
-                 JOIN information_schema.tables t USING (table_schema, table_name)
-                 WHERE c.table_schema='public' AND t.table_type='BASE TABLE' AND c.data_type IN ('real','double precision')) AS floats,
-                (SELECT COUNT(*) FROM information_schema.columns c
-                 JOIN information_schema.tables t USING (table_schema, table_name)
-                 WHERE c.table_schema='public' AND t.table_type='BASE TABLE' AND c.data_type='timestamp without time zone') AS ts_notz,
-                (SELECT COUNT(*) FROM information_schema.columns c
-                 JOIN information_schema.tables t USING (table_schema, table_name)
-                 WHERE c.table_schema='public' AND t.table_type='BASE TABLE' AND c.data_type='numeric'
-                   AND (c.numeric_precision IS NULL OR c.numeric_scale IS NULL)) AS unbounded_num;
-        """)
+                (SELECT COUNT(*) FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name)
+                 WHERE c.table_schema = ANY(%s) AND t.table_type='BASE TABLE' AND c.data_type IN ('real','double precision')) AS floats,
+                (SELECT COUNT(*) FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name)
+                 WHERE c.table_schema = ANY(%s) AND t.table_type='BASE TABLE' AND c.data_type='timestamp without time zone') AS ts_notz,
+                (SELECT COUNT(*) FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name)
+                 WHERE c.table_schema = ANY(%s) AND t.table_type='BASE TABLE' AND c.data_type='numeric'
+                   AND (c.numeric_precision IS NULL OR c.numeric_scale IS NULL)) AS unbounded_num,
+                (SELECT COUNT(*) FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name)
+                 WHERE c.table_schema = ANY(%s) AND t.table_type='BASE TABLE' AND c.data_type='character') AS bpchar_cols;
+        """, (list(SCHEMAS), list(SCHEMAS), list(SCHEMAS), list(SCHEMAS)))
         st = cur.fetchone()
-        assert int(st["floats"]) == 0 and int(st["ts_notz"]) == 0 and int(st["unbounded_num"]) == 0, f"Type hygiene regression: {dict(st)}"
+        assert all(int(st[k]) == 0 for k in ("floats", "ts_notz", "unbounded_num", "bpchar_cols")), f"Type hygiene regression: {dict(st)}"
 
         cur.execute("""
             SELECT conname FROM pg_constraint
