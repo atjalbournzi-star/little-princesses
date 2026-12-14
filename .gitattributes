@@ -1,0 +1,7 @@
+# Enforce LF line endings for SQL migrations, scripts, and CI workflows
+# Guarantees identical SHA-256 hashes between Windows, Linux CI, and Supabase.
+*.sql text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.py text eol=lf

@@ -42,3 +42,5 @@ Thumbs.db
 apps/web-erp/playwright-report/
 apps/web-erp/test-results/
 apps/web-erp/tests/e2e/.e2e_ctx.json
+# Local customer media (never commit)
+storage/
