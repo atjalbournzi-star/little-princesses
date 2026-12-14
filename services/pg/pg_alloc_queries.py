@@ -100,18 +100,19 @@ def select_fifo_candidate_ids(cur, inv_type, party_id):
 def list_payment_allocations_query(params=None, cur=None):
     """Lists payment allocations filtered by optional payment_id, invoice_type, or invoice_id."""
     p = params or {}
-    where, args = ["1=1"], []
-    for col in ("payment_id", "invoice_type", "invoice_id"):
-        val = clean_str(p.get(col) or "")
-        if val:
-            where.append(f"{col} = %s")
-            args.append(val)
+    pay_id = clean_str(p.get("payment_id") or "") or None
+    inv_type = clean_str(p.get("invoice_type") or "") or None
+    inv_id = clean_str(p.get("invoice_id") or "") or None
 
     def _run(c):
         c.execute(
-            f"SELECT id, payment_id, invoice_type, invoice_id, allocated_amount, allocated_base_amount, notes, created_by, created_at "
-            f"FROM public.payment_allocations WHERE {' AND '.join(where)} ORDER BY created_at DESC, id ASC;",
-            tuple(args),
+            "SELECT id, payment_id, invoice_type, invoice_id, allocated_amount, allocated_base_amount, notes, created_by, created_at "
+            "FROM public.payment_allocations "
+            "WHERE (%s::text IS NULL OR payment_id = %s) "
+            "AND (%s::text IS NULL OR invoice_type = %s) "
+            "AND (%s::text IS NULL OR invoice_id = %s) "
+            "ORDER BY created_at DESC, id ASC;",
+            (pay_id, pay_id, inv_type, inv_type, inv_id, inv_id),
         )
         return [
             {

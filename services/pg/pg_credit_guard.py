@@ -6,6 +6,29 @@ from .db_pool import get_db_cursor, clean_str
 from .decimal_math import DEC_0, DEC_6, to_dec
 from .pg_audit import log_audit_event, resolve_active_user_id
 
+_SELECT_PARTY_SQL = {
+    "customer": (
+        "SELECT id, name, current_balance, credit_limit, payment_terms_days "
+        "FROM public.customers WHERE id = %s LIMIT 1 FOR UPDATE;"
+    ),
+    "supplier": (
+        "SELECT id, name, current_balance, credit_limit, payment_terms_days "
+        "FROM public.suppliers WHERE id = %s LIMIT 1 FOR UPDATE;"
+    ),
+}
+_UPDATE_PARTY_SQL = {
+    "customer": (
+        "UPDATE public.customers "
+        "SET credit_limit = %s, payment_terms_days = %s, updated_at = CURRENT_TIMESTAMP "
+        "WHERE id = %s RETURNING id, name, current_balance, credit_limit, payment_terms_days;"
+    ),
+    "supplier": (
+        "UPDATE public.suppliers "
+        "SET credit_limit = %s, payment_terms_days = %s, updated_at = CURRENT_TIMESTAMP "
+        "WHERE id = %s RETURNING id, name, current_balance, credit_limit, payment_terms_days;"
+    ),
+}
+
 
 def assert_customer_credit_limit(
     cur,
@@ -110,23 +133,14 @@ def update_party_credit_settings(party_type, party_id, payload, actor=None, cur=
 
     def _run(c):
         uid = resolve_active_user_id(c, clean_str(actor or data.get("user_id") or ""))
-        c.execute(
-            f"SELECT id, name, current_balance, credit_limit, payment_terms_days "
-            f"FROM public.{table_name} WHERE id = %s LIMIT 1 FOR UPDATE;",
-            (pid,),
-        )
+        c.execute(_SELECT_PARTY_SQL[ptype], (pid,))
         old_row = c.fetchone()
         if not old_row:
             raise ValueError(f"السجل ({pid}) غير موجود في جدول {table_name}")
 
         final_limit = new_limit if has_limit else old_row.get("credit_limit")
         final_terms = new_terms if has_terms else int(old_row.get("payment_terms_days") or 0)
-        c.execute(
-            f"UPDATE public.{table_name} "
-            f"SET credit_limit = %s, payment_terms_days = %s, updated_at = CURRENT_TIMESTAMP "
-            f"WHERE id = %s RETURNING id, name, current_balance, credit_limit, payment_terms_days;",
-            (final_limit, final_terms, pid),
-        )
+        c.execute(_UPDATE_PARTY_SQL[ptype], (final_limit, final_terms, pid))
         updated = dict(c.fetchone())
         log_audit_event(
             entity_type=table_name,

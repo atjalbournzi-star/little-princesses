@@ -10,18 +10,18 @@ BUCKETS = ("current", "days_1_30", "days_31_60", "days_61_90", "days_90_plus")
 
 
 def _fetch_gl_balance(cur, account_id, as_of_date, is_debit_normal):
-    sign_expr = "l.debit_base - l.credit_base" if is_debit_normal else "l.credit_base - l.debit_base"
     cur.execute(
-        f"SELECT COALESCE(coa.opening_balance, 0.0000) "
-        f"+ COALESCE(SUM({sign_expr}), 0.0000) AS gl_balance "
-        f"FROM public.chart_of_accounts coa "
-        f"LEFT JOIN ("
-        f"  public.journal_entry_lines l "
-        f"  JOIN public.journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no) "
-        f"   AND j.status IN ('Posted', 'Reversed') AND j.entry_date <= %s::date"
-        f") ON l.account_id = coa.id "
-        f"WHERE coa.id = %s GROUP BY coa.id, coa.opening_balance;",
-        (as_of_date, account_id),
+        "SELECT COALESCE(coa.opening_balance, 0.0000) "
+        "+ COALESCE(SUM(CASE WHEN %s THEN l.debit_base - l.credit_base "
+        "ELSE l.credit_base - l.debit_base END), 0.0000) AS gl_balance "
+        "FROM public.chart_of_accounts coa "
+        "LEFT JOIN ("
+        "  public.journal_entry_lines l "
+        "  JOIN public.journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no) "
+        "   AND j.status IN ('Posted', 'Reversed') AND j.entry_date <= %s::date"
+        ") ON l.account_id = coa.id "
+        "WHERE coa.id = %s GROUP BY coa.id, coa.opening_balance;",
+        (bool(is_debit_normal), as_of_date, account_id),
     )
     row = cur.fetchone()
     return to_dec(row["gl_balance"]) if row else DEC_0
