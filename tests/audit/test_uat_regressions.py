@@ -31,62 +31,79 @@ UI_CONTRACTS = [
 def _verify_split_pos_return_rls() -> str:
     _clean_ops()
     today = datetime.date.today().isoformat()
-    with get_db_cursor(commit=False) as cur:
-        fx = get_live_fixtures(cur)
+    pkey = today[:7]
+    locked_snap = None
+    with get_db_cursor(commit=True, system_bypass=True) as cur:
+        cur.execute("SELECT is_locked, locked_by, locked_at, notes FROM public.fiscal_periods WHERE period_key = %s;", (pkey,))
+        p_row = cur.fetchone()
+        if p_row and p_row["is_locked"]:
+            locked_snap = dict(p_row)
+            cur.execute("UPDATE public.fiscal_periods SET is_locked = FALSE, locked_by = NULL, locked_at = NULL WHERE period_key = %s;", (pkey,))
 
-    prod = create_ready_product_with_variants({
-        "name": "فستان اختبار المرتجع المقسم", "warehouse_id": fx["warehouse_id"],
-        "entry_date": today, "user_id": fx["user_id"],
-        "variants": [{"age_size": "6-8Y", "color_name": "أبيض", "cost_price": 5000, "selling_price": 10000, "stock_qty": 5}],
-    })
-    with get_db_cursor(commit=False) as cur:
-        cur.execute("SELECT account_id FROM public.warehouses WHERE id = %s;", (fx["warehouse_id"],))
-        wh_row = cur.fetchone() or {}
-        inv_acc = str(resolve_leaf_account(cur, wh_row.get("account_id") or resolve_inventory_account(cur, fx["warehouse_id"]), fx["base_curr"]))
-        cogs_acc = str(_resolve_account_dynamic(cur, "cogs"))
-    v = prod["variants"][0]
-    sale = add_order({
-        "is_pos": True, "order_date": today, "user_id": fx["user_id"],
-        "split_payment_details": {"cash_amount": 5000, "bank_amount": 5000, "bank_account_id": fx["bank_acc"]},
-        "items": [{"variant_id": v["id"], "quantity": 1, "unit_price": 10000}],
-    })
-    ret = return_pos_order_atomic(sale["id"], {"reason": "اختبار عكس مرتجع مقسم", "return_date": today, "user_id": fx["user_id"]})
-    assert ret.get("success") is True and Decimal(str(ret.get("cogs_reversed", 0))) == Decimal("5000.0000")
+    try:
+        with get_db_cursor(commit=False) as cur:
+            fx = get_live_fixtures(cur)
 
-    with get_db_cursor(commit=False) as cur:
-        cur.execute("""
-            SELECT l.account_id,
-                   COALESCE(SUM(COALESCE(l.debit_base, l.debit, 0)), 0) AS dr,
-                   COALESCE(SUM(COALESCE(l.credit_base, l.credit, 0)), 0) AS cr
-            FROM public.journal_entry_lines l
-            JOIN public.journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no)
-            WHERE j.status IN ('Posted', 'Reversed')
-            GROUP BY l.account_id;
-        """)
-        ledger = {str(r["account_id"]): (Decimal(str(r["dr"])), Decimal(str(r["cr"]))) for r in cur.fetchall()}
-        cur.execute("SELECT stock_qty FROM public.product_variants WHERE id = %s;", (v["id"],))
-        qty_after = Decimal(str(cur.fetchone()["stock_qty"]))
+        prod = create_ready_product_with_variants({
+            "name": "فستان اختبار المرتجع المقسم", "warehouse_id": fx["warehouse_id"],
+            "entry_date": today, "user_id": fx["user_id"],
+            "variants": [{"age_size": "6-8Y", "color_name": "أبيض", "cost_price": 5000, "selling_price": 10000, "stock_qty": 5}],
+        })
+        with get_db_cursor(commit=False) as cur:
+            cur.execute("SELECT account_id FROM public.warehouses WHERE id = %s;", (fx["warehouse_id"],))
+            wh_row = cur.fetchone() or {}
+            inv_acc = str(resolve_leaf_account(cur, wh_row.get("account_id") or resolve_inventory_account(cur, fx["warehouse_id"]), fx["base_curr"]))
+            cogs_acc = str(_resolve_account_dynamic(cur, "cogs"))
 
-    tot_dr = sum((p[0] for p in ledger.values()), Decimal("0"))
-    tot_cr = sum((p[1] for p in ledger.values()), Decimal("0"))
-    assert tot_dr == tot_cr, f"RLS journal_entry_lines imbalanced: dr={tot_dr} cr={tot_cr}"
+        v = prod["variants"][0]
+        sale = add_order({
+            "is_pos": True, "order_date": today, "user_id": fx["user_id"],
+            "split_payment_details": {"cash_amount": 5000, "bank_amount": 5000, "bank_account_id": fx["bank_acc"]},
+            "items": [{"variant_id": v["id"], "quantity": 1, "unit_price": 10000}],
+        })
+        ret = return_pos_order_atomic(sale["id"], {"reason": "اختبار عكس مرتجع مقسم", "return_date": today, "user_id": fx["user_id"]})
+        assert ret.get("success") is True and Decimal(str(ret.get("cogs_reversed", 0))) == Decimal("5000.0000")
 
-    cash_dr, cash_cr = ledger.get(str(fx["cash_acc"]), (Decimal("0"), Decimal("0")))
-    bank_dr, bank_cr = ledger.get(str(fx["bank_acc"]), (Decimal("0"), Decimal("0")))
-    rev_dr, rev_cr = ledger.get(str(fx["rev_acc"]), (Decimal("0"), Decimal("0")))
-    cogs_dr, cogs_cr = ledger.get(cogs_acc, (Decimal("0"), Decimal("0")))
-    inv_dr, inv_cr = ledger.get(inv_acc, (Decimal("0"), Decimal("0")))
+        with get_db_cursor(commit=False) as cur:
+            cur.execute("""
+                SELECT l.account_id,
+                       COALESCE(SUM(COALESCE(l.debit_base, l.debit, 0)), 0) AS dr,
+                       COALESCE(SUM(COALESCE(l.credit_base, l.credit, 0)), 0) AS cr
+                FROM public.journal_entry_lines l
+                JOIN public.journal_entries j ON (l.entry_id = j.id OR l.entry_id = j.entry_no)
+                WHERE j.status IN ('Posted', 'Reversed')
+                GROUP BY l.account_id;
+            """)
+            ledger = {str(r["account_id"]): (Decimal(str(r["dr"])), Decimal(str(r["cr"]))) for r in cur.fetchall()}
+            cur.execute("SELECT stock_qty FROM public.product_variants WHERE id = %s;", (v["id"],))
+            qty_after = Decimal(str(cur.fetchone()["stock_qty"]))
 
-    assert cash_dr == cash_cr == Decimal("5000"), f"Cash reversal mismatch: {cash_dr}/{cash_cr}"
-    assert bank_dr == bank_cr == Decimal("5000"), f"Bank reversal mismatch: {bank_dr}/{bank_cr}"
-    assert rev_dr == rev_cr == Decimal("10000"), f"Revenue reversal mismatch: {rev_dr}/{rev_cr}"
-    assert cogs_dr == cogs_cr == Decimal("5000"), f"COGS reversal mismatch: {cogs_dr}/{cogs_cr}"
-    assert (inv_dr - inv_cr) == Decimal("25000") and qty_after == Decimal("5"), f"Inventory mismatch: net={inv_dr - inv_cr} qty={qty_after}"
+        tot_dr = sum((p[0] for p in ledger.values()), Decimal("0"))
+        tot_cr = sum((p[1] for p in ledger.values()), Decimal("0"))
+        assert tot_dr == tot_cr, f"RLS journal_entry_lines imbalanced: dr={tot_dr} cr={tot_cr}"
 
-    radar = check_accounting_integrity()
-    assert radar.get("overall_status") == "HEALTHY" and all(eq["diff"] == 0.0 for eq in radar.get("equations", []))
-    return "split_return_rls(101.1=5k,102.01=5k,401=10k,504=5k,105.03=25k,qty=5)=OK"
+        cash_dr, cash_cr = ledger.get(str(fx["cash_acc"]), (Decimal("0"), Decimal("0")))
+        bank_dr, bank_cr = ledger.get(str(fx["bank_acc"]), (Decimal("0"), Decimal("0")))
+        rev_dr, rev_cr = ledger.get(str(fx["rev_acc"]), (Decimal("0"), Decimal("0")))
+        cogs_dr, cogs_cr = ledger.get(cogs_acc, (Decimal("0"), Decimal("0")))
+        inv_dr, inv_cr = ledger.get(inv_acc, (Decimal("0"), Decimal("0")))
 
+        assert cash_dr == cash_cr == Decimal("5000"), f"Cash reversal mismatch: {cash_dr}/{cash_cr}"
+        assert bank_dr == bank_cr == Decimal("5000"), f"Bank reversal mismatch: {bank_dr}/{bank_cr}"
+        assert rev_dr == rev_cr == Decimal("10000"), f"Revenue reversal mismatch: {rev_dr}/{rev_cr}"
+        assert cogs_dr == cogs_cr == Decimal("5000"), f"COGS reversal mismatch: {cogs_dr}/{cogs_cr}"
+        assert (inv_dr - inv_cr) == Decimal("25000") and qty_after == Decimal("5"), f"Inventory mismatch: net={inv_dr - inv_cr} qty={qty_after}"
+
+        radar = check_accounting_integrity()
+        assert radar.get("overall_status") == "HEALTHY" and all(eq["diff"] == 0.0 for eq in radar.get("equations", []))
+        return "split_return_rls(101.1=5k,102.01=5k,401=10k,504=5k,105.03=25k,qty=5)=OK"
+    finally:
+        if locked_snap:
+            with get_db_cursor(commit=True, system_bypass=True) as cur:
+                cur.execute(
+                    "UPDATE public.fiscal_periods SET is_locked = %s, locked_by = %s, locked_at = %s, notes = %s WHERE period_key = %s;",
+                    (locked_snap["is_locked"], locked_snap["locked_by"], locked_snap["locked_at"], locked_snap["notes"], pkey),
+                )
 
 def _verify_sec1_and_vendor() -> str:
     from app import app
