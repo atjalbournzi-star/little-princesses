@@ -12,7 +12,7 @@ export function useSettingsData({ showToast }) {
         name: 'نظام الإدارة المتكامل الذكي',
         shortName: 'ERP Master',
         tagline: 'نظام تخطيط موارد المؤسسات المتكامل',
-        commercialRegister: '1010-009283',
+        commercialRegister: '', taxNumber: '', vatEnabled: false, defaultVatRate: 0.15,
         phone: '',
         address: 'اليمن - الإدارة العامة',
         email: 'info@erp-master.com',
@@ -24,7 +24,10 @@ export function useSettingsData({ showToast }) {
     companyName:        initialProfile.name,
     shortName:          initialProfile.shortName || 'ERP Master',
     tagline:            initialProfile.tagline || 'نظام تخطيط موارد المؤسسات المتكامل',
-    commercialRegister: initialProfile.commercialRegister || '1010-009283',
+    commercialRegister: initialProfile.commercialRegister || '',
+    taxNumber:          initialProfile.taxNumber || '',
+    vatEnabled:         Boolean(initialProfile.vatEnabled),
+    defaultVatRate:     Number(initialProfile.defaultVatRate ?? 0.15),
     phone:              initialProfile.phone || '',
     address:            initialProfile.address || 'اليمن - الإدارة العامة',
     fiscalDate:         localStorage.getItem('erp_fiscal_date') || '2026-01-01',
@@ -130,7 +133,11 @@ export function useSettingsData({ showToast }) {
               address: res.company.address || prev.address,
               fiscalDate: res.company.fiscal_date || prev.fiscalDate,
               email: res.company.email || prev.email,
-              logoUrl: res.company.logo_url || prev.logoUrl
+              logoUrl: res.company.logo_url || prev.logoUrl,
+              commercialRegister: res.company.commercial_register ?? prev.commercialRegister,
+              taxNumber: res.company.tax_number ?? prev.taxNumber,
+              vatEnabled: res.company.vat_enabled !== undefined ? Boolean(res.company.vat_enabled) : prev.vatEnabled,
+              defaultVatRate: res.company.default_vat_rate !== undefined ? Number(res.company.default_vat_rate) : prev.defaultVatRate
             }));
             if (res.currency && res.currency.rates) {
               if (res.currency.rates.SAR) setSarRate(parseFloat(res.currency.rates.SAR));

@@ -1,4 +1,5 @@
 import React from 'react';
+import { OfflineQrCode } from './OfflineQrCode.jsx';
 
 /**
  * ============================================================================
@@ -46,8 +47,9 @@ export function MeasurementInvoiceTemplate({
 
         <div className="text-center my-1">
           <div className="w-20 h-20 mx-auto p-1 bg-white border border-purple-200 rounded-xl shadow-xs">
-            <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(originUrl + '/track.html?order=' + orderNo)}`}
+            <OfflineQrCode
+              value={`${originUrl}/track.html?order=${orderNo}`}
+              size={120}
               alt="Customer Live Tracking QR"
               className="w-full h-full object-contain"
             />
@@ -148,8 +150,9 @@ export function MeasurementInvoiceTemplate({
         <div className="mt-3 pt-2 border-t-2 border-dashed border-gray-200 flex items-center justify-between gap-3">
           <div className="text-center shrink-0">
             <div className="w-16 h-16 p-0.5 bg-white border border-gray-300 rounded-lg shadow-2xs">
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(originUrl + '/track.html?order=' + orderNo)}`}
+              <OfflineQrCode
+                value={`${originUrl}/track.html?order=${orderNo}`}
+                size={100}
                 alt="QR Scan"
                 className="w-full h-full object-contain"
               />
