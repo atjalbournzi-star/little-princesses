@@ -59,6 +59,10 @@ def get_employees(params=None):
             raw_st = str(r.get('status') or 'نشط')
             r['status'] = 'نشط' if raw_st in ('Active', 'active', 'نشط') else 'موقوف'
             r['active_tasks_count'] = int(r.get('active_tasks_count') or 0)
+            r['annual_leave_days'] = float(r.get('annual_leave_days') if r.get('annual_leave_days') is not None else 30.0)
+            r['eosb_accrued_balance'] = float(r.get('eosb_accrued_balance') or 0.0)
+            r['leave_accrued_days'] = float(r.get('leave_accrued_days') or 0.0)
+            r['leave_accrued_balance'] = float(r.get('leave_accrued_balance') or 0.0)
         return rows
 
 
@@ -91,6 +95,7 @@ def add_employee(payload):
     salary = clean_num(data.get('salary') or data.get('baseSalary') or data.get('base_salary'))
     currency = clean_str(data.get('currency') or 'YER')
     hire_date = clean_str(data.get('hire_date') or data.get('hireDate')) or today_str()
+    annual_leave_days = clean_num(data.get('annual_leave_days')) if data.get('annual_leave_days') is not None else 30.0
     status = clean_str(data.get('status') or 'نشط')
     notes = clean_str(data.get('notes') or '')
 
@@ -123,15 +128,15 @@ def add_employee(payload):
             emp_id = get_next_sequence_number(cur, 'EMP', fallback_prefix='EMP-')
 
         cur.execute("""
-            INSERT INTO employees (id, name, full_name, role, type, employment_type, phone, salary, currency, hire_date, status, notes, updated_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+            INSERT INTO employees (id, name, full_name, role, type, employment_type, phone, salary, currency, hire_date, annual_leave_days, status, notes, updated_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
             ON CONFLICT (id) DO UPDATE SET
                 name = EXCLUDED.name, full_name = EXCLUDED.full_name, role = EXCLUDED.role,
                 type = EXCLUDED.type, employment_type = EXCLUDED.employment_type, phone = EXCLUDED.phone,
                 salary = EXCLUDED.salary, currency = EXCLUDED.currency, hire_date = EXCLUDED.hire_date,
-                status = EXCLUDED.status, notes = EXCLUDED.notes, updated_at = CURRENT_TIMESTAMP
+                annual_leave_days = EXCLUDED.annual_leave_days, status = EXCLUDED.status, notes = EXCLUDED.notes, updated_at = CURRENT_TIMESTAMP
             RETURNING *;
-        """, (emp_id, name, full_name, role, emp_type, employment_type, phone, salary, currency, hire_date, status, notes))
+        """, (emp_id, name, full_name, role, emp_type, employment_type, phone, salary, currency, hire_date, annual_leave_days, status, notes))
         res = dict(cur.fetchone())
 
         user_ctx = get_active_user_context('admin')

@@ -2,6 +2,7 @@
 # Atomic monthly payroll run disbursement with Decimal precision & Migration 011 compliance
 
 import datetime
+import json
 import logging
 import uuid
 from .db_pool import get_db_cursor, clean_str, generate_id
@@ -9,6 +10,7 @@ from .decimal_math import DEC_0, to_dec, resolve_base_currency
 from .account_resolver import resolve_account_id
 from .pg_payroll_post import disburse_employee_payroll_entry
 from .pg_delivery_cogs import refresh_chart_balances_atomic
+from .pg_hr_payslip_queries import build_payslip_snapshot_and_hash
 from services.security import assert_period_open
 
 logger = logging.getLogger("LittlePrincesses_PG_PayrollRuns")
@@ -55,16 +57,22 @@ def disburse_payroll_run_atomic(payload):
                 continue
 
             item_id = generate_id("PITEM")
+            snap, p_hash = build_payslip_snapshot_and_hash(
+                item_id=item_id, payroll_run_id=run_id, month=month, employee_id=res['emp_id'], employee_name=res['emp_name'],
+                base_amount=res['base_salary'], piece_rate_total=res['piece_rate_part'], incentives=res['extra_bonus'],
+                deductions=res['raw_deductions'], advances_recovered=res['deductions'], net_payable=res['net'],
+                currency=res['currency'], voucher_no=res['payment_no'], entry_no=res['entry_no'], pieces_count=res['pieces_count'],
+            )
             cur.execute("""
                 INSERT INTO payroll_items (
                     id, payroll_run_id, employee_id, base_amount, piece_rate_total,
                     incentives, deductions, advances_recovered, net_payable,
-                    payment_status, payment_id, voucher_no, entry_no, pieces_count
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'تم الصرف ', %s, %s, %s, %s)
+                    payment_status, payment_id, voucher_no, entry_no, pieces_count, payslip_hash, payslip_snapshot
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'تم الصرف ', %s, %s, %s, %s, %s, %s::jsonb)
                 ON CONFLICT (id) DO NOTHING;
             """, (item_id, run_id, res['emp_id'], to_dec(res['base_salary']), to_dec(res['piece_rate_part']),
                   to_dec(res['extra_bonus']), to_dec(res['raw_deductions']), to_dec(res['deductions']), to_dec(res['net']),
-                  res['payment_id'], res['payment_no'], res['entry_no'], res['pieces_count']))
+                  res['payment_id'], res['payment_no'], res['entry_no'], res['pieces_count'], p_hash, json.dumps(snap, ensure_ascii=False)))
 
             total_batch_gross = to_dec(total_batch_gross + to_dec(res['gross']))
             total_batch_deductions = to_dec(total_batch_deductions + to_dec(res['deductions']))

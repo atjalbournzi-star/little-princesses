@@ -29,6 +29,7 @@ from routes.mfg_bom_bp import mfg_bom_bp
 from routes.auditor_bp import auditor_bp
 from routes.budgets_bp import budgets_bp
 from routes.auth_mfa_bp import auth_mfa_bp
+from routes.hr_accruals_bp import hr_accruals_bp
 
 ALL_BLUEPRINTS = [
     auth_bp,
@@ -59,6 +60,7 @@ ALL_BLUEPRINTS = [
     auditor_bp,
     budgets_bp,
     auth_mfa_bp,
+    hr_accruals_bp,
 ]
 
 
