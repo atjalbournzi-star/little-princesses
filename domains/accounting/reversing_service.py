@@ -62,7 +62,7 @@ def reverse_voucher(voucher_id_or_no: str, reason: str, user_id: str = None) -> 
                    status, party_name, notes
             FROM payments
             WHERE id = %s OR payment_no = %s
-            LIMIT 1;
+            LIMIT 1 FOR UPDATE;
         """, (target, target))
         v_row = cur.fetchone()
 
@@ -122,15 +122,15 @@ def reverse_voucher(voucher_id_or_no: str, reason: str, user_id: str = None) -> 
             actual_entry_id = entry_row['id'] if entry_row else rev_jv_id
 
             cur.execute("DELETE FROM journal_entry_lines WHERE entry_id = %s;", (actual_entry_id,))
-            cur.execute("""
-                INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base)
-                VALUES (%s, %s, %s, %s, %s, 0.0, %s, 0.0);
-            """, (pg_service.generate_id("JVL"), actual_entry_id, rev_deb, f"مدين عكسي - إلغاء {pay_no}", float(amt), float(base_amt)))
-
-            cur.execute("""
-                INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base)
-                VALUES (%s, %s, %s, %s, 0.0, %s, 0.0, %s);
-            """, (pg_service.generate_id("JVL"), actual_entry_id, rev_crd, f"دائن عكسي - إلغاء {pay_no}", float(amt), float(base_amt)))
+            rev_lines = sorted([
+                (rev_deb, f"مدين عكسي - إلغاء {pay_no}", float(amt), 0.0, float(base_amt), 0.0),
+                (rev_crd, f"دائن عكسي - إلغاء {pay_no}", 0.0, float(amt), 0.0, float(base_amt)),
+            ], key=lambda r: str(r[0] or ''))
+            for acc_id, l_desc, dr, cr, dr_b, cr_b in rev_lines:
+                cur.execute("""
+                    INSERT INTO journal_entry_lines (id, entry_id, account_id, line_description, debit, credit, debit_base, credit_base)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
+                """, (pg_service.generate_id("JVL"), actual_entry_id, acc_id, l_desc, dr, cr, dr_b, cr_b))
 
         # 3. عكس رصيد العميل أو المورد ذرياً
         if amt > 0:

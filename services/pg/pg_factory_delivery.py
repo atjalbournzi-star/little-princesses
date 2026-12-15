@@ -84,7 +84,7 @@ def deliver_and_settle_order(payload):
             real_order_id, order_no = order['id'], order.get('order_no') or order['id']
             if _is_delivered_state(order.get('status'), order.get('production_status')):
                 return {"success": False, "error": f"الطلب [{order_no}] تم تسليمه مسبقاً ولا يمكن تكرار التسليم"}
-            cur.execute("SELECT stage, status FROM production_orders WHERE order_id = %s OR production_order_no = %s OR id = %s LIMIT 1;", (real_order_id, f"PO-{order_no}", real_order_id))
+            cur.execute("SELECT stage, status FROM production_orders WHERE order_id = %s OR production_order_no = %s OR id = %s LIMIT 1 FOR UPDATE;", (real_order_id, f"PO-{order_no}", real_order_id))
             po_chk = cur.fetchone()
             if po_chk and ('deliver' in str(po_chk.get('status') or '').lower() or 'تم التسليم' in str(po_chk.get('stage') or '')):
                 return {"success": False, "error": f"الطلب [{order_no}] تم تسليمه مسبقاً ولا يمكن تكرار التسليم"}

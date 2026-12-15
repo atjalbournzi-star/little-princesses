@@ -40,6 +40,7 @@ def generate_sequential_order_no(cur, order_date_str=None):
     dt = clean_str(order_date_str) or today_str()
     parts = dt.split('-')
     prefix = f"ORD-{parts[0]}-{parts[1]}{parts[2]}-" if len(parts) >= 3 else f"ORD-{today_str().replace('-', '')[:8]}-"
+    cur.execute("SELECT pg_advisory_xact_lock(hashtext('lp_order_no:' || %s));", (prefix,))
     cur.execute("SELECT order_no FROM orders WHERE order_no LIKE %s ORDER BY LENGTH(order_no) DESC, order_no DESC LIMIT 1;", (f"{prefix}%",))
     row = cur.fetchone()
     if row and row.get('order_no'):
@@ -86,6 +87,11 @@ def ensure_base_system_seed():
     if _SEED_INITIALIZED:
         return
     _SEED_INITIALIZED = True
+    init_pwd = os.environ.get('INITIAL_ADMIN_PASSWORD') or ''
+    init_pwd_hash = None
+    if init_pwd:
+        from werkzeug.security import generate_password_hash
+        init_pwd_hash = generate_password_hash(str(init_pwd), method='pbkdf2:sha256', salt_length=16)
     try:
         with get_db_cursor(commit=True) as cur:
             # 1. Company Profile
@@ -102,16 +108,13 @@ def ensure_base_system_seed():
                 ('USD', 'دولار أمريكي', '$', 535.00, FALSE)
                 ON CONFLICT (tenant_id, code) DO NOTHING;
             """)
-            # 3. Default Admin User (only if users table has no admin; never store plaintext password)
-            cur.execute("SELECT 1 FROM users WHERE username = 'admin' LIMIT 1;")
-            if not cur.fetchone():
-                from werkzeug.security import generate_password_hash
-                hash_password = lambda p: generate_password_hash(str(p), method='pbkdf2:sha256', salt_length=16)
-                init_pwd = os.environ.get('INITIAL_ADMIN_PASSWORD') or ''
-                if init_pwd:
+            # 3. Default Admin User (pre-hashed outside tx; never store plaintext password)
+            if init_pwd_hash:
+                cur.execute("SELECT 1 FROM users WHERE username = 'admin' LIMIT 1;")
+                if not cur.fetchone():
                     cur.execute(
                         "INSERT INTO users (id, username, password_hash, full_name, role, is_active) VALUES ('USR-000001', 'admin', %s, 'المدير العام', 'admin', TRUE) ON CONFLICT (tenant_id, username) DO NOTHING;",
-                        (hash_password(init_pwd),)
+                        (init_pwd_hash,)
                     )
             # 4. System Settings
             cur.execute("""

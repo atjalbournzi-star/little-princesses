@@ -151,7 +151,8 @@ def cancel_order(payload):
         cur.execute("""
             SELECT inventory_id, warehouse_id, quantity, unit_cost
             FROM inventory_transactions
-            WHERE reference_type = 'orders' AND reference_id = %s AND transaction_type != 'ORDER_CANCEL';
+            WHERE reference_type = 'orders' AND reference_id = %s AND transaction_type != 'ORDER_CANCEL'
+            ORDER BY inventory_id ASC, warehouse_id ASC;
         """, (actual_id,))
         for txn in cur.fetchall():
             inv_id = txn.get('inventory_id')

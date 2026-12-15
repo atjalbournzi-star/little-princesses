@@ -105,7 +105,7 @@ def cancel_purchase(payload):
         auto_rev_no = f"REV-JV-PUR-{clean_ref}"
 
         wh_id = p_row.get('warehouse_id') or 'WH-MAIN'
-        cur.execute("SELECT * FROM purchase_items WHERE purchase_id = %s;", (actual_id,))
+        cur.execute("SELECT * FROM purchase_items WHERE purchase_id = %s ORDER BY inventory_id ASC;", (actual_id,))
         for itm in cur.fetchall():
             inv_id = itm.get('inventory_id')
             it_qty = to_decimal(itm.get('quantity'))
@@ -156,7 +156,7 @@ def delete_purchase(payload):
 
 def reconcile_inventory_governance(payload=None):
     with get_db_cursor(commit=True) as cur:
-        cur.execute("SELECT id, item_code, name, quantity, unit_cost, total_value, status FROM inventory FOR UPDATE;")
+        cur.execute("SELECT id, item_code, name, quantity, unit_cost, total_value, status FROM inventory ORDER BY id ASC FOR UPDATE;")
         items = cur.fetchall()
         reconciled_count = 0
         details = []

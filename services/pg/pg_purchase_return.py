@@ -94,15 +94,14 @@ def return_purchase_items(payload):
         total_ret_yer, total_inv_credit_yer = DEC_0, DEC_0
         returned_lines = []
 
+        matched_reqs = []
         for req in req_items:
-            matched = next((
-                pi for pi in pur_items
-                if (req["purchase_item_id"] and pi["id"] == req["purchase_item_id"])
-                or (req["inventory_id"] and pi["inventory_id"] == req["inventory_id"])
-                or (req["item_name"] and pi["item_name"] == req["item_name"])
-            ), None)
+            matched = next((pi for pi in pur_items if (req["purchase_item_id"] and pi["id"] == req["purchase_item_id"]) or (req["inventory_id"] and pi["inventory_id"] == req["inventory_id"]) or (req["item_name"] and pi["item_name"] == req["item_name"])), None)
             if not matched:
                 raise ValueError(f"الصنف المطلوب إرجاعه غير موجود ضمن بنود الفاتورة ({inv_no})")
+            matched_reqs.append((req, matched))
+        matched_reqs.sort(key=lambda pair: str(pair[1].get("inventory_id") or ""))
+        for req, matched in matched_reqs:
 
             inv_id = matched["inventory_id"]
             orig_qty = to_dec(matched["quantity"])
