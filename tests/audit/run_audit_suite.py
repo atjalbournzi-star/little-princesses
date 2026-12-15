@@ -34,6 +34,7 @@ from tests.audit.test_products_and_pos import (
     run_s1_ready_products_pos_and_exchange,
     run_s2_pos_immutability_return_and_product_archive,
 )
+from tests.audit.test_uat_regressions import run_uat1_split_return_sec1_and_ui_contracts
 from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
@@ -163,6 +164,7 @@ def main():
         ("SYNC2_CLOUD_INBOX_PULL_AND_ISOLATION", run_sync2_cloud_inbox_pull_and_isolation),
         ("ZATCA1_TLV_QR_AND_TAX_PROFILE", run_zatca1_tlv_qr_and_tax_profile),
         ("ZATCA2_TAX_CREDIT_DEBIT_NOTES", run_zatca2_tax_credit_debit_notes),
+        ("UAT1_SPLIT_RETURN_SEC1_AND_UI_CONTRACTS", run_uat1_split_return_sec1_and_ui_contracts),
     ]
     if args.list:
         for i, (tname, _) in enumerate(all_tests, 1):
