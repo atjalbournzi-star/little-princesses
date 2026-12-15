@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { ReadyProductMatrixTable } from './ReadyProductMatrixTable.jsx';
+import { ReadyProductMatrixTable, toNum } from './ReadyProductMatrixTable.jsx';
 import { READY_PRODUCT_AGE_PRESETS, compressAndUploadProductImage, submitReadyProduct } from '../utils/imageCompressUtils.js';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 import AppModal from '../../../components/ui/AppModal';
@@ -59,13 +59,13 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
     const colKey = (batchColorName || '').trim();
     const idx = variants.findIndex(v => v.age_size === age && (v.color_name || '').trim() === colKey);
     if (idx > -1) setVariants(prev => prev.filter((_, i) => i !== idx));
-    else setVariants(prev => [...prev, { _key: `${age}-${colKey}-${Date.now()}-${Math.random()}`, age_size: age, color_name: colKey, color_hex: batchColorHex, stock_qty: 1, cost_price: baseCost || 0, selling_price: baseSell || 0, min_stock: 1 }]);
+    else setVariants(prev => [...prev, { _key: `${age}-${colKey}-${Date.now()}-${Math.random()}`, age_size: age, color_name: colKey, color_hex: batchColorHex, stock_qty: '', cost_price: baseCost || '', selling_price: baseSell || '', min_stock: '' }]);
   };
 
   const addAllAges = () => {
     const colKey = (batchColorName || '').trim();
     const existing = new Set(variants.filter(v => (v.color_name || '').trim() === colKey).map(v => v.age_size));
-    const toAdd = agePresets.filter(a => !existing.has(a)).map((age, idx) => ({ _key: `${age}-${colKey}-${Date.now()}-${idx}`, age_size: age, color_name: colKey, color_hex: batchColorHex, stock_qty: 1, cost_price: baseCost || 0, selling_price: baseSell || 0, min_stock: 1 }));
+    const toAdd = agePresets.filter(a => !existing.has(a)).map((age, idx) => ({ _key: `${age}-${colKey}-${Date.now()}-${idx}`, age_size: age, color_name: colKey, color_hex: batchColorHex, stock_qty: '', cost_price: baseCost || '', selling_price: baseSell || '', min_stock: '' }));
     if (toAdd.length) setVariants(prev => [...prev, ...toAdd]);
   };
 
@@ -91,7 +91,7 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
         name: name.trim(), style_code: styleCode.trim(), category, season_collection: seasonCollection.trim(),
         care_notes: careNotes.trim(), warehouse_id: warehouseId || 'WH-SHOWROOM', currency: currCode,
         cost_price: parseFloat(baseCost) || 0, selling_price: parseFloat(baseSell) || 0, image_url: imageUrl,
-        variants: variants.map(v => ({ age_size: v.age_size, color_name: v.color_name, color_hex: v.color_hex, stock_qty: parseFloat(v.stock_qty) || 0, cost_price: parseFloat(v.cost_price) || 0, selling_price: parseFloat(v.selling_price) || 0, min_stock: parseFloat(v.min_stock) || 1 }))
+        variants: variants.map(v => ({ age_size: v.age_size, color_name: v.color_name, color_hex: v.color_hex, stock_qty: parseFloat(v.stock_qty) || 0, cost_price: parseFloat(v.cost_price) || 0, selling_price: parseFloat(v.selling_price) || 0, min_stock: parseFloat(v.min_stock) || 0 }))
       });
       showToast?.(res.message || 'تم تسجيل الفستان الجاهز ومصفوفة الأعمار بنجاح 👗✨');
       onProductCreated?.(res.data);
@@ -140,11 +140,11 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
             <div className="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="sm:col-span-2">
                 <label className={lbl}>اسم الفستان / الموديل الجاهز *</label>
-                <input required className={inp} value={name} onChange={e => setName(e.target.value)} placeholder="مثال: فستان سندريلا دانتيل لؤلؤي" />
+                <input required className={inp} value={name} onChange={e => setName(e.target.value)} />
               </div>
               <div>
                 <label className={lbl}>رمز الموديل (تلقائي إذا فُرغ)</label>
-                <input className={inp + " font-mono"} dir="ltr" value={styleCode} onChange={e => setStyleCode(e.target.value)} placeholder="LP-RD-0001" />
+                <input className={inp + " font-mono"} dir="ltr" value={styleCode} onChange={e => setStyleCode(e.target.value)} />
               </div>
               <div>
                 <label className={lbl}>التصنيف</label>
@@ -152,7 +152,7 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
               </div>
               <div>
                 <label className={lbl}>الموسم / الكولكشن</label>
-                <input className={inp} value={seasonCollection} onChange={e => setSeasonCollection(e.target.value)} placeholder="مثال: كولكشن العيد 2026" />
+                <input className={inp} value={seasonCollection} onChange={e => setSeasonCollection(e.target.value)} />
               </div>
               <div>
                 <label className={lbl}>المستودع / المعرض</label>
@@ -162,15 +162,15 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
               </div>
               <div>
                 <label className={lbl}>التكلفة الافتراضية ({currCode})</label>
-                <input type="number" min="0" step="0.01" dir="ltr" className={inp + " font-mono tabular-nums"} value={baseCost} onChange={e => setBaseCost(e.target.value)} />
+                <input type="text" inputMode="decimal" lang="en" dir="ltr" className={inp + " font-mono tabular-nums"} value={baseCost} onChange={e => setBaseCost(toNum(e.target.value, true))} />
               </div>
               <div>
                 <label className={lbl}>سعر البيع الافتراضي ({currCode})</label>
-                <input type="number" min="0" step="0.01" dir="ltr" className={inp + " font-mono tabular-nums"} value={baseSell} onChange={e => setBaseSell(e.target.value)} />
+                <input type="text" inputMode="decimal" lang="en" dir="ltr" className={inp + " font-mono tabular-nums"} value={baseSell} onChange={e => setBaseSell(toNum(e.target.value, true))} />
               </div>
               <div>
                 <label className={lbl}>ملاحظات العناية / القماش</label>
-                <input className={inp} value={careNotes} onChange={e => setCareNotes(e.target.value)} placeholder="تنظيف جاف فقط" />
+                <input className={inp} value={careNotes} onChange={e => setCareNotes(e.target.value)} />
               </div>
             </div>
           </div>
@@ -192,7 +192,7 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
               </div>
               <div className="flex items-center gap-1.5">
                 <input type="color" value={batchColorHex} onChange={e => setBatchColorHex(e.target.value)} className="w-7 h-7 rounded border border-slate-300 cursor-pointer p-0" />
-                <input type="text" value={batchColorName} onChange={e => setBatchColorName(e.target.value)} placeholder="اللون (اختياري)" className="w-28 h-7 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[11px]" />
+                <input type="text" value={batchColorName} onChange={e => setBatchColorName(e.target.value)} className="w-28 h-7 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[11px]" />
               </div>
             </div>
             {MatrixTableComp && <MatrixTableComp variants={variants} onUpdateRow={updateRow} onRemoveRow={removeRow} styleCodePreview={styleCode || 'LP-RD'} currencyCode={currCode} />}
