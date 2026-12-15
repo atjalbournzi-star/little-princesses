@@ -22,7 +22,7 @@ def check_accounting_integrity():
                     ELSE current_balance
                 END
             ), 0) as total
-            FROM public.accounts WHERE is_group = false GROUP BY account_type;
+            FROM public.chart_of_accounts WHERE is_group = false GROUP BY account_type;
         """)
         bal_map = {str(r['account_type']).strip(): Decimal(str(r['total'])) for r in cur.fetchall()}
         assets = bal_map.get('أصول', Decimal('0'))
@@ -57,7 +57,7 @@ def check_accounting_integrity():
 
         cur.execute("""
             SELECT COALESCE(SUM(current_balance), 0) as inv_acc_balance
-            FROM public.accounts
+            FROM public.chart_of_accounts
             WHERE (account_category = 'Inventory' OR account_code LIKE '105%' OR account_code = '105')
               AND account_code NOT IN ('105.05', 'ACC-105-05') AND id != 'ACC-105-05' AND is_group = false;
         """)
@@ -69,7 +69,7 @@ def check_accounting_integrity():
         cur.execute("SELECT COALESCE(SUM(piece_rate_amount * pieces_count), 0) as unpaid_piece_rates FROM public.piece_rate_logs WHERE payment_status IN ('unpaid', 'pending', 'approved', 'Accrued');")
         unpaid_pr = Decimal(str(cur.fetchone().get('unpaid_piece_rates') or 0))
 
-        cur.execute("SELECT COALESCE(current_balance, 0) as acc_203_balance FROM public.accounts WHERE account_code IN ('203', 'ACC-203') LIMIT 1;")
+        cur.execute("SELECT COALESCE(current_balance, 0) as acc_203_balance FROM public.chart_of_accounts WHERE account_code IN ('203', 'ACC-203') LIMIT 1;")
         acc_203_bal = Decimal(str((cur.fetchone() or {}).get('acc_203_balance') or 0))
         diff_piece_rates = abs(unpaid_pr - acc_203_bal)
         status_piece_rates = 'HEALTHY' if diff_piece_rates <= Decimal('0.01') else ('WARNING' if diff_piece_rates <= Decimal('10') else 'CRITICAL')
@@ -84,7 +84,7 @@ def check_accounting_integrity():
         """)
         active_wip = Decimal(str(cur.fetchone().get('total_active_wip') or 0))
 
-        cur.execute("SELECT COALESCE(current_balance, 0) as wip_acc_balance FROM public.accounts WHERE account_code IN ('105.05', 'ACC-105-05') OR id = 'ACC-105-05' LIMIT 1;")
+        cur.execute("SELECT COALESCE(current_balance, 0) as wip_acc_balance FROM public.chart_of_accounts WHERE account_code IN ('105.05', 'ACC-105-05') OR id = 'ACC-105-05' LIMIT 1;")
         wip_acc_bal = Decimal(str((cur.fetchone() or {}).get('wip_acc_balance') or 0))
         diff_wip = abs(active_wip - wip_acc_bal)
         status_wip = 'HEALTHY' if diff_wip <= Decimal('0.01') else ('WARNING' if diff_wip <= Decimal('10') else 'CRITICAL')

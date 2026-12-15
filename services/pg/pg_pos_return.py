@@ -24,11 +24,11 @@ DEC_4 = Decimal('0.0001')
 
 
 def _resolve_account_dynamic(cur, kind):
-    """Resolves revenue/returns, receivables, or COGS account dynamically from public.accounts."""
+    """Resolves revenue/returns, receivables, or COGS account dynamically from public.chart_of_accounts."""
     queries = {
-        'rev': "SELECT id FROM public.accounts WHERE is_postable = TRUE AND is_active = TRUE AND (account_code LIKE '4%%' OR account_type IN ('إيرادات', 'Revenue')) ORDER BY CASE WHEN account_name ILIKE '%%مرتجع%%' THEN 0 WHEN account_code = '401' OR account_category ILIKE 'Sales' THEN 1 ELSE 2 END, level DESC, account_code ASC LIMIT 1;",
-        'ar': "SELECT id FROM public.accounts WHERE is_postable = TRUE AND is_active = TRUE AND (account_category ILIKE 'Receivables' OR account_code = '104' OR account_name ILIKE '%%ذمم العملاء%%' OR account_name ILIKE '%%عملاء%%') ORDER BY CASE WHEN account_code = '104' THEN 0 ELSE 1 END, level DESC, account_code ASC LIMIT 1;",
-        'cogs': "SELECT id FROM public.accounts WHERE is_postable = TRUE AND is_active = TRUE AND (account_code LIKE '504%%' OR account_category ILIKE '%%COGS%%' OR account_name ILIKE '%%تكلفة%%') ORDER BY CASE WHEN account_code = '504' THEN 0 ELSE 1 END, level DESC, account_code ASC LIMIT 1;"
+        'rev': "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE AND (account_code LIKE '4%%' OR account_type IN ('إيرادات', 'Revenue')) ORDER BY CASE WHEN account_name ILIKE '%%مرتجع%%' THEN 0 WHEN account_code = '401' OR account_category ILIKE 'Sales' THEN 1 ELSE 2 END, level DESC, account_code ASC LIMIT 1;",
+        'ar': "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE AND (account_category ILIKE 'Receivables' OR account_code = '104' OR account_name ILIKE '%%ذمم العملاء%%' OR account_name ILIKE '%%عملاء%%') ORDER BY CASE WHEN account_code = '104' THEN 0 ELSE 1 END, level DESC, account_code ASC LIMIT 1;",
+        'cogs': "SELECT id FROM public.chart_of_accounts WHERE is_postable = TRUE AND is_active = TRUE AND (account_code LIKE '504%%' OR account_category ILIKE '%%COGS%%' OR account_name ILIKE '%%تكلفة%%') ORDER BY CASE WHEN account_code = '504' THEN 0 ELSE 1 END, level DESC, account_code ASC LIMIT 1;"
     }
     cur.execute(queries[kind])
     row = cur.fetchone()

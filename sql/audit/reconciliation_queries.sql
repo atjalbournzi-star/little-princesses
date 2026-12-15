@@ -22,7 +22,7 @@ WITH sums AS (
         COALESCE(SUM(CASE WHEN TRIM(account_type) = 'حقوق ملكية' THEN (CASE WHEN LOWER(COALESCE(normal_balance, 'Credit')) IN ('debit', 'مدين') THEN -current_balance ELSE current_balance END) ELSE 0 END), 0) AS equity,
         COALESCE(SUM(CASE WHEN TRIM(account_type) = 'إيرادات' THEN (CASE WHEN LOWER(COALESCE(normal_balance, 'Credit')) IN ('debit', 'مدين') THEN -current_balance ELSE current_balance END) ELSE 0 END), 0) AS revenue,
         COALESCE(SUM(CASE WHEN TRIM(account_type) IN ('مصروفات', 'تكلفة المبيعات') THEN (CASE WHEN LOWER(COALESCE(normal_balance, 'Debit')) IN ('credit', 'دائن') THEN -current_balance ELSE current_balance END) ELSE 0 END), 0) AS expenses
-    FROM public.accounts
+    FROM public.chart_of_accounts
     WHERE is_group = FALSE
 )
 SELECT

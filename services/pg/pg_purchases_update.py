@@ -19,8 +19,6 @@ def sync_account_balance(cur, account_id):
     sums = cur.fetchone() or {'tot_debit': 0.0, 'tot_credit': 0.0}
     curr_bal = op_bal + (float(sums['tot_credit']) - float(sums['tot_debit'])) if norm == 'Credit' else op_bal + (float(sums['tot_debit']) - float(sums['tot_credit']))
     cur.execute("UPDATE chart_of_accounts SET current_balance = %s WHERE id = %s;", (round(curr_bal, 4), aid))
-    try: cur.execute("UPDATE accounts SET current_balance = %s WHERE id = %s OR account_code = %s;", (round(curr_bal, 4), aid, acode))
-    except Exception: pass
 
 
 def update_purchase(payload):
