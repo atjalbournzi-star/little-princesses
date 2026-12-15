@@ -83,9 +83,14 @@ def get_studio_cursor(commit=False, tenant_id=None):
                 tid = str(getattr(g, 'tenant_id', None) or '').strip()
             else:
                 tid = (os.environ.get('DEFAULT_TENANT_ID') or 'TENANT-01').strip()
-            cur.execute("SET LOCAL search_path TO studio;")
-            cur.execute("SET LOCAL ROLE lp_app_tenant;")
-            cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tid,))
+            cur.execute(
+                "SET LOCAL ROLE lp_app_tenant; "
+                "SELECT set_config('app.current_tenant_id', %s, true), "
+                "set_config('search_path', 'studio, pg_temp', true), "
+                "set_config('lock_timeout', '10s', true), "
+                "set_config('idle_in_transaction_session_timeout', '60s', true);",
+                (tid,),
+            )
             yield cur
         if commit:
             conn.commit()

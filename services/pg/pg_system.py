@@ -147,9 +147,13 @@ def clear_all_transactional_data(payload=None):
         with get_db_cursor(commit=True) as cur:
             cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")
             existing_tables = {r['table_name'] for r in cur.fetchall()}
-            valid_truncates = [f'"{t}"' for t in tables_to_truncate if t in existing_tables]
-            if valid_truncates:
-                cur.execute(f"TRUNCATE TABLE {', '.join(valid_truncates)} RESTART IDENTITY CASCADE;")
+            import os as _os
+            if (_os.environ.get("ALLOW_DANGEROUS_SYSTEM_RESET") or "").strip().lower() != "true":
+                raise PermissionError("محظور أمنياً: عملية تصفير البيانات مقفلة افتراضياً (يتطلب تفعيل ALLOW_DANGEROUS_SYSTEM_RESET=true).")
+            from psycopg2 import sql as pg_sql
+            for tbl in tables_to_truncate:
+                if tbl in existing_tables:
+                    cur.execute(pg_sql.SQL("DELETE FROM {};").format(pg_sql.Identifier(tbl)))
 
             cur.execute("DELETE FROM customers WHERE id != 'CUST-GENERAL';")
             cur.execute("""

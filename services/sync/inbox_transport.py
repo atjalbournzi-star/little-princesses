@@ -62,7 +62,8 @@ def fetch_remote_inbox_via_cloud_pg(tenant_id: str, limit: int = 25) -> list:
     conn = psycopg2.connect(cloud_dsn, connect_timeout=10)
     try:
         with conn.cursor(cursor_factory=extras.RealDictCursor) as cur:
-            cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tenant_id,))
+            from services.security.tenant_context import apply_tenant_rls
+            apply_tenant_rls(cur, tenant_id=tenant_id, system_bypass=False)
             cur.execute(
                 """
                 SELECT cloud_ref_id, source_node_id, record_type, idempotency_key,

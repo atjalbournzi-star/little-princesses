@@ -18,13 +18,15 @@ def _legacy_sha256(password: str) -> str:
 
 
 def hash_password(password: str) -> str:
-    return generate_password_hash(str(password), method='pbkdf2:sha256', salt_length=16)
+    return generate_password_hash(str(password), method='scrypt:32768:8:1', salt_length=16)
 
 
 def is_legacy_password_hash(stored_hash: str) -> bool:
     if not stored_hash or not isinstance(stored_hash, str):
         return False
     h = stored_hash.strip()
+    if h.startswith('pbkdf2:'):
+        return True
     return len(h) == 64 and all(c in '0123456789abcdefABCDEF' for c in h)
 
 
