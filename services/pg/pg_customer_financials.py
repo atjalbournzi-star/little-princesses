@@ -165,7 +165,7 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
                     m_meas_id, m_notes = latest_m_fallback['id'], (m_notes or clean_str(latest_m_fallback.get('notes')))
                 elif m_meas_id and not m_notes: m_notes = meas_notes_map.get(m_meas_id, '')
                 if m_meas_id:
-                    cur.execute("UPDATE measurements SET fabrics_data = %s::jsonb, total_amount = %s, price = %s WHERE id = %s;", (json.dumps(raw_fb_list, ensure_ascii=False, default=_json_default), m_pr, m_pr, m_meas_id))
+                    cur.execute("UPDATE measurements SET fabrics_data = %s::jsonb, total_amount = %s, price = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (json.dumps(raw_fb_list, ensure_ascii=False, default=_json_default), m_pr, m_pr, m_meas_id))
                 m_fb = json.dumps(raw_fb_list, ensure_ascii=False, default=_json_default)
                 m_sp_dict = {k: m_item[k] for k in ['dress_length', 'dress_len', 'total_height', 'total_len', 'chest_length', 'chest_len', 'skirt_length', 'skirt_len', 'sleeve_length', 'sleeve_len', 'chest_circ', 'waist_circ', 'hips_circ', 'hip_circ', 'shoulder_width', 'shoulder_w', 'armhole_circ', 'armpit_circ', 'arm_circ', 'neck_circ', 'bust_drop', 'unit', 'comfort_profile', 'wearer_type', 'target_segment', 'raw_measurements_mm', 'studio_session_id'] if m_item.get(k) is not None and m_item.get(k) != ''}
                 if m_notes: m_sp_dict['notes'] = m_notes

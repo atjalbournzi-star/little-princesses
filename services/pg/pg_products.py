@@ -9,6 +9,7 @@ from .pg_sequences import get_next_sequence_number, preview_next_sequence_number
 from .pg_audit import log_audit_event, get_active_user_context, resolve_active_user_id
 from .pg_products_query import get_products, get_product_by_id, get_bom_models, get_product_categories
 from .pg_products_delete import delete_product, delete_bom_model
+from .optimistic_lock import assert_optimistic_lock
 
 PRODUCT_SEGMENT_PREFIXES = {'women_adults': ('PROD-WMN', 'PRD-WMN-'), 'custom_free': ('PROD-CST', 'PRD-GEN-'), 'school_uniform': ('PROD-UNI', 'PRD-UNI-'), 'kids': ('PROD-KID', 'PRD-GRL-')}
 VALID_PRODUCT_SEGMENTS = ('kids', 'women_adults', 'custom_free')
@@ -49,7 +50,7 @@ def add_product(payload):
     name = clean_str(data.get('name') or data.get('model_name') or '')
     sku = clean_str(data.get('sku') or data.get('barcode'))
     barcode = clean_str(data.get('barcode') or sku)
-    target_segment = normalize_product_segment(data.get('target_segment'))
+    target_segment, fulfillment_mode = normalize_product_segment(data.get('target_segment')), (clean_str(data.get('fulfillment_mode')) or 'CATALOG_MTO')
     model_no, design_code = clean_str(data.get('model_no') or sku), clean_str(data.get('design_code') or sku)
     category, subcategory = clean_str(data.get('category') or ''), clean_str(data.get('subcategory') or '')
     collection, desc = clean_str(data.get('collection')) or None, clean_str(data.get('description') or '')
@@ -118,8 +119,9 @@ def add_product(payload):
         ensure_number_sequences_schema(cur)
         existing_p = None
         if prod_id and not prod_id.startswith('PROD-NEW') and not prod_id.startswith('PRD-NEW'):
-            cur.execute("SELECT id, sku, model_no, barcode FROM products WHERE id = %s OR sku = %s LIMIT 1 FOR UPDATE;", (prod_id, prod_id))
+            cur.execute("SELECT id, sku, model_no, barcode, updated_at FROM products WHERE id = %s OR sku = %s LIMIT 1 FOR UPDATE;", (prod_id, prod_id))
             existing_p = cur.fetchone()
+            assert_optimistic_lock(existing_p, data, 'الموديل')
 
         if existing_p:
             prod_id = existing_p['id']
@@ -147,20 +149,19 @@ def add_product(payload):
             bm_meta['barcode'] = barcode
             bm_json = json.dumps({"items": bm_items if isinstance(bm_items, list) else [], "meta": bm_meta}, ensure_ascii=False)
 
-        query = """INSERT INTO products (id, sku, model_name, model_no, category, subcategory, collection, design_code, base_price, cost_price, currency, image_url, image, image_data, colors, approved_colors, description, min_stock, status, labor_cost, packaging_cost, fabric_cost, bom, price_matrix, age_chart, target_segment, barcode, created_by, updated_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NULL, NULL, %s::jsonb, NULL, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, CURRENT_TIMESTAMP)
+        query = """INSERT INTO products (id, sku, model_name, model_no, category, subcategory, collection, design_code, base_price, cost_price, currency, image_url, image, image_data, colors, approved_colors, description, min_stock, status, labor_cost, packaging_cost, fabric_cost, bom, price_matrix, age_chart, target_segment, barcode, fulfillment_mode, created_by, updated_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NULL, NULL, %s::jsonb, NULL, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s, CURRENT_TIMESTAMP)
             ON CONFLICT (id) DO UPDATE SET model_name = EXCLUDED.model_name, sku = products.sku, model_no = EXCLUDED.model_no, category = EXCLUDED.category,
                 subcategory = EXCLUDED.subcategory, collection = EXCLUDED.collection, design_code = EXCLUDED.design_code, base_price = EXCLUDED.base_price, cost_price = EXCLUDED.cost_price,
                 currency = EXCLUDED.currency, image_url = EXCLUDED.image_url, image = NULL, image_data = NULL, colors = EXCLUDED.colors, approved_colors = NULL,
                 description = EXCLUDED.description, min_stock = EXCLUDED.min_stock, status = EXCLUDED.status, labor_cost = EXCLUDED.labor_cost, packaging_cost = EXCLUDED.packaging_cost,
                 fabric_cost = EXCLUDED.fabric_cost, bom = EXCLUDED.bom, price_matrix = EXCLUDED.price_matrix, age_chart = EXCLUDED.age_chart, target_segment = EXCLUDED.target_segment,
-                barcode = EXCLUDED.barcode, created_by = COALESCE(products.created_by, EXCLUDED.created_by), updated_at = CURRENT_TIMESTAMP
+                barcode = EXCLUDED.barcode, fulfillment_mode = EXCLUDED.fulfillment_mode, created_by = COALESCE(products.created_by, EXCLUDED.created_by), updated_at = CURRENT_TIMESTAMP
             RETURNING *, model_name as name, base_price as price, cost_price as cost;"""
         user_uuid = lookup_user_id(cur, resolved_user)
-
         params = (
             prod_id, sku, name, model_no, category, subcategory, collection, design_code, sell_price, total_cost, currency, image_url,
-            colors_json, desc, min_stock, status, labor_cost, pkg_cost, fab_cost, bm_json, pm_json, ac_json, target_segment, barcode, user_uuid
+            colors_json, desc, min_stock, status, labor_cost, pkg_cost, fab_cost, bm_json, pm_json, ac_json, target_segment, barcode, fulfillment_mode, user_uuid
         )
         cur.execute(query, params)
         res = dict(cur.fetchone())

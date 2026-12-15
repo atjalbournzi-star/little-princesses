@@ -26,28 +26,27 @@ const calculateDynamicProgress = (stage) => {
   return Math.round((idx / (FACTORY_STAGES.length - 1)) * 100);
 };
 
-const addDays = (dateStr, days) => {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().split('T')[0];
+const _utcYmd = (ms) => { const d = new Date(ms); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; };
+const _parseYmdUtcMs = (s) => {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const d = new Date(s), base = Number.isNaN(d.getTime()) ? new Date() : d;
+  return Date.UTC(base.getFullYear(), base.getMonth(), base.getDate());
 };
+const addDays = (dateStr, days) => (dateStr ? _utcYmd(_parseYmdUtcMs(dateStr) + Number(days || 0) * 86400000) : '');
 
 const autoDistributeMilestones = (startDateStr, dueDateStr) => {
   const todayIso = getLocalTodayIso();
-  const startIso = startDateStr || todayIso, start = new Date(startIso);
-  let endIso = dueDateStr || startIso;
-  const end = new Date(endIso);
-  const startMs = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
-  const endMs = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  const startIso = startDateStr || todayIso, endIso = dueDateStr || startIso;
+  const startMs = _parseYmdUtcMs(startIso), endMs = _parseYmdUtcMs(endIso);
   const actualEndMs = Math.max(startMs, endMs);
   const totalDays = Math.max(0, Math.round((actualEndMs - startMs) / 86400000));
-  const actualEndIso = new Date(actualEndMs).toISOString().split('T')[0];
+  const actualEndIso = _utcYmd(actualEndMs);
   const isUrgent = totalDays <= 3;
 
   const formatDate = (days) => {
     const clamped = Math.max(0, Math.min(totalDays, days));
-    const iso = new Date(startMs + clamped * 86400000).toISOString().split('T')[0];
+    const iso = _utcYmd(startMs + clamped * 86400000);
     return iso > actualEndIso ? actualEndIso : iso;
   };
 

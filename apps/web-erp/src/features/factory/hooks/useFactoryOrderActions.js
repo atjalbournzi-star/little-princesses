@@ -165,7 +165,7 @@ export function useFactoryOrderActions(props) {
       if (curIdx >= stages.length - 1) return showToast('الطلب في مرحلته النهائية بالفعل (جاهز للتسليم 📦)', 'info');
       const nextStage = stages[curIdx + 1];
       const nextProg = utils.calculateDynamicProgress ? utils.calculateDynamicProgress(nextStage) : (utils.STAGE_PROGRESS?.[nextStage] ?? 100);
-      const updatedF = { ...f, stage: nextStage, progress: nextProg, order_no: orderId };
+      const updatedF = { ...f, stage: nextStage, progress: nextProg, order_no: orderId, expected_updated_at: f.updated_at || undefined };
       const res = await (service.updateStage ? service.updateStage(updatedF) : { success: false, error: 'خدمة التحديث غير متوفرة' });
       if (res && (res.success === false || res.status === 'error')) throw new Error(res.error || res.message || 'فشل ترقية المرحلة');
       setFactory(p => p.map(i => (i.order_no === f.order_no || i.id === f.id) ? { ...i, stage: nextStage, progress: nextProg } : i));
@@ -185,7 +185,9 @@ export function useFactoryOrderActions(props) {
     const payload = { order_no: cleanNo, orderId: cleanNo, status: 'passed', quality_score: 5.0, stage: 'جاهز للتسليم 📦', tailor_status: 'approved', customer_name: f.customer || f.customer_name || '', child_name: f.child_name || '', product_name: f.product || f.product_name || '', tailor_name: f.tailor || f.tailor_name || '' };
     try {
       if (service.updateStage) await service.updateStage({ ...f, ...readyState, order_no: cleanNo });
-      try { await apiFetch('/api/factory/job-card/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch (_e) {}
+      const appRes = await apiFetch('/api/factory/job-card/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const appJson = await appRes.json().catch(() => ({}));
+      if (!appRes.ok || appJson?.success === false) throw new Error(appRes.extractedError || appJson?.error || appJson?.message || 'فشل اعتماد بطاقة الجودة في الخادم');
       setFactory(p => (p || []).map(i => [i.order_no, i.id].some(v => String(v || '').replace(/^#/, '').trim().toLowerCase() === cleanNo.toLowerCase()) ? { ...i, ...readyState } : i));
       if (typeof setOrders === 'function') setOrders(p => (p || []).map(i => [i.order_no, i.id].some(v => String(v || '').replace(/^#/, '').trim().toLowerCase() === cleanNo.toLowerCase()) ? { ...i, ...readyState } : i));
       ['order_qc_updated', 'orders-updated', 'erp:factoryChanged', 'erp:ordersChanged'].forEach(ev => window.dispatchEvent(new CustomEvent(ev, { detail: payload })));

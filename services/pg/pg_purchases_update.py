@@ -2,6 +2,8 @@
 # Atomic update transaction for purchase invoices with strict sequence & audit governance
 
 from .db_pool import get_db_cursor, clean_str, clean_num, today_str
+from .decimal_math import DEC_0, to_dec, allocate_exact
+from .pg_vat import normalize_vat_spec
 from .account_resolver import resolve_exchange_rate, resolve_account_id, resolve_cash_account_by_currency, resolve_payables_account
 from .pg_audit import log_audit_event, get_active_user_context
 from .pg_sequences import get_next_sequence_number
@@ -28,27 +30,25 @@ def update_purchase(payload):
 
     raw_items = data.get('items')
     items = []
-    if isinstance(raw_items, list) and len(raw_items) > 0:
-        for itm in raw_items:
-            i_name = clean_str(itm.get('item_name') or itm.get('item') or itm.get('name') or '')
-            if not i_name: continue
-            i_qty, i_cost = max(0.0001, clean_num(itm.get('qty') or itm.get('quantity') or 1.0)), max(0.0, clean_num(itm.get('cost') or itm.get('price') or itm.get('unit_price') or 0.0))
-            items.append({'item_name': i_name, 'unit': clean_str(itm.get('unit') or 'متر'), 'quantity': i_qty, 'unit_price': i_cost, 'total_price': round(i_qty * i_cost, 2), 'notes': clean_str(itm.get('notes') or '')})
-    else:
-        s_name = clean_str(data.get('item_name') or data.get('item') or '')
-        if s_name:
-            s_qty, s_cost = max(0.0001, clean_num(data.get('quantity') or data.get('qty') or 1.0)), max(0.0, clean_num(data.get('unit_price') or data.get('price') or 0.0))
-            items.append({'item_name': s_name, 'unit': clean_str(data.get('unit') or 'متر'), 'quantity': s_qty, 'unit_price': s_cost, 'total_price': round(s_qty * s_cost, 2), 'notes': clean_str(data.get('notes') or '')})
-
+    src_list = raw_items if (isinstance(raw_items, list) and raw_items) else ([data] if clean_str(data.get('item_name') or data.get('item')) else [])
+    for itm in src_list:
+        i_name = clean_str(itm.get('item_name') or itm.get('item') or itm.get('name') or '')
+        if not i_name: continue
+        i_qty, i_cost = max(to_dec('0.0001'), to_dec(itm.get('qty') or itm.get('quantity') or 1)), max(DEC_0, to_dec(itm.get('cost') or itm.get('price') or itm.get('unit_price') or 0))
+        i_tot = to_dec(i_qty * i_cost)
+        raw_tcat = itm.get('tax_category') if itm.get('tax_category') is not None else itm.get('vat_category')
+        raw_trate = itm.get('tax_rate') if itm.get('tax_rate') is not None else itm.get('vat_rate')
+        t_cat, t_rate = normalize_vat_spec(raw_tcat, raw_trate)
+        t_amt = to_dec(itm.get('tax_amount')) if itm.get('tax_amount') is not None else to_dec(i_tot * t_rate)
+        items.append({'item_name': i_name, 'unit': clean_str(itm.get('unit') or 'متر'), 'quantity': i_qty, 'unit_price': i_cost, 'total_price': i_tot, 'tax_category': t_cat, 'tax_rate': t_rate, 'tax_amount': t_amt, 'notes': clean_str(itm.get('notes') or '')})
     if not items: raise ValueError("بنود فاتورة المشتريات فارغة! يرجى إضافة صنف واحد على الأقل")
-    total_qty, items_total = sum(i['quantity'] for i in items), sum(i['total_price'] for i in items)
-    orig_amt = clean_num(data.get('original_amount') or items_total)
-    header_name = items[0]['item_name'] if len(items) == 1 else " + ".join([i['item_name'] for i in items])[:245]
+    total_qty, items_total, tax_orig = sum((i['quantity'] for i in items), DEC_0), sum((i['total_price'] for i in items), DEC_0), sum((i['tax_amount'] for i in items), DEC_0)
+    orig_amt = to_dec(data.get('original_amount') or items_total)
+    header_name = items[0]['item_name'] if len(items) == 1 else " + ".join([i['item_name'] for i in items])[:145]
     header_unit = items[0]['unit'] if all(i.get('unit') == items[0].get('unit') for i in items) else 'مشكل'
-    header_price = round(orig_amt / total_qty, 2) if total_qty > 0 else 0.0
-
-    discount, shipping_cost = clean_num(data.get('discount') or 0.0), clean_num(data.get('shipping_cost') or data.get('freight_cost') or 0.0)
-    transfer_fee, pay_method = clean_num(data.get('transfer_fee') or data.get('transfer_fees') or 0.0), clean_str(data.get('payment_method') or data.get('pay_type') or 'نقدي')
+    header_price = to_dec(orig_amt / total_qty) if total_qty > DEC_0 else DEC_0
+    discount, shipping_cost = to_dec(data.get('discount') or 0), to_dec(data.get('shipping_cost') or data.get('freight_cost') or 0)
+    transfer_fee, pay_method = to_dec(data.get('transfer_fee') or data.get('transfer_fees') or 0), clean_str(data.get('payment_method') or data.get('pay_type') or 'نقدي')
     pay_source_raw, transfer_no = clean_str(data.get('payment_account_code') or data.get('payment_source') or ''), clean_str(data.get('transaction_ref') or data.get('transfer_no') or '')
     notes, inv_date = clean_str(data.get('notes') or ''), clean_str(data.get('invoice_date') or data.get('date')) or today_str()
     receipt_url, invoice_image_url = clean_str(data.get('receipt_attachment') or data.get('receipt_url') or ''), clean_str(data.get('invoice_attachment') or data.get('invoice_image_url') or '')
@@ -65,11 +65,10 @@ def update_purchase(payload):
         pur_id, inv_no = ex_pur['id'], (ex_pur.get('invoice_no') or ex_pur['id'])
         curr_raw = clean_str(data.get('currency') or ex_pur.get('currency') or 'YER')
         curr = 'SAR' if 'SAR' in curr_raw.upper() else ('USD' if 'USD' in curr_raw.upper() else 'YER')
-        rate = resolve_exchange_rate(cur, curr, clean_num(data.get('exchange_rate') or ex_pur.get('exchange_rate') or 1.0))
-
-        net_paid_orig = max(0.0, (orig_amt + shipping_cost + transfer_fee) - discount)
-        items_amt_yer = round(orig_amt * rate, 2)
-        net_paid_yer = round(net_paid_orig * rate, 2)
+        rate = to_dec(resolve_exchange_rate(cur, curr, clean_num(data.get('exchange_rate') or ex_pur.get('exchange_rate') or 1.0)))
+        inv_cap_orig = max(DEC_0, (orig_amt + shipping_cost + transfer_fee) - discount)
+        net_paid_orig = inv_cap_orig + tax_orig
+        items_amt_yer, inv_cap_yer, net_paid_yer = to_dec(orig_amt * rate), to_dec(inv_cap_orig * rate), to_dec(net_paid_orig * rate)
 
         from .pg_audit import resolve_active_user_id
         resolved_user = resolve_active_user_id(cur, clean_str(data.get('user_id') or data.get('updated_by') or data.get('created_by')))
@@ -116,27 +115,28 @@ def update_purchase(payload):
                 supplier_id = %s, supplier_name = %s, supplier_phone = %s, invoice_date = %s,
                 item_name = %s, unit = %s, quantity = %s, unit_price = %s, currency = %s,
                 exchange_rate = %s, original_amount = %s, discount = %s, amount_yer = %s,
-                shipping_cost = %s, transfer_fee = %s, grand_total_yer = %s, payment_method = %s,
+                shipping_cost = %s, transfer_fee = %s, tax_amount = %s, grand_total_yer = %s, payment_method = %s,
                 payment_account_code = %s, transaction_ref = %s, invoice_attachment = %s,
                 receipt_attachment = %s, receipt_status = 'Received', payment_status = %s,
                 notes = %s, warehouse_id = %s
             WHERE id = %s RETURNING *;
-        """, (supp_id, supp_name, supp_phone, inv_date, header_name, header_unit, total_qty, header_price, curr, rate, orig_amt, discount, items_amt_yer, shipping_cost, transfer_fee, net_paid_yer, pay_method, pay_acc_code, transfer_no, invoice_image_url, receipt_url, pay_status, notes, warehouse_id, pur_id))
+        """, (supp_id, supp_name, supp_phone, inv_date, header_name, header_unit, total_qty, header_price, curr, rate, orig_amt, discount, items_amt_yer, shipping_cost, transfer_fee, tax_orig, net_paid_yer, pay_method, pay_acc_code, transfer_no, invoice_image_url, receipt_url, pay_status, notes, warehouse_id, pur_id))
         res = dict(cur.fetchone())
 
         # 3. إدراج بنود purchase_items وتطبيق الكميات الجديدة على warehouse_stock
         saved_items = []
-        cost_ratio = (net_paid_orig / orig_amt) if orig_amt > 0 else 1.0
-        for idx, itm in enumerate(sorted(items, key=lambda x: str(x.get('item_name') or ''))):
-            net_u_cost = round(itm['unit_price'] * cost_ratio, 4)
-            it_cost_yer = round(net_u_cost * rate, 4)
+        sorted_items = sorted(items, key=lambda x: str(x.get('item_name') or ''))
+        line_yer_shares = allocate_exact(inv_cap_yer, [i['total_price'] for i in sorted_items])
+        for idx, itm in enumerate(sorted_items):
+            line_yer = line_yer_shares[idx]
+            it_cost_yer = to_dec(line_yer / itm['quantity']) if itm['quantity'] > DEC_0 else DEC_0
             cur.execute("SELECT id, quantity, unit_cost FROM inventory WHERE name = %s OR item_code = %s LIMIT 1 FOR UPDATE;", (itm['item_name'], itm['item_name']))
             inv_row = cur.fetchone()
             if inv_row:
                 inv_id = inv_row['id']
-                old_q, old_c = float(inv_row['quantity'] or 0.0), float(inv_row['unit_cost'] or 0.0)
+                old_q, old_c = to_dec(inv_row['quantity']), to_dec(inv_row['unit_cost'])
                 new_q = old_q + itm['quantity']
-                new_c = round(((old_q * old_c) + (itm['quantity'] * it_cost_yer)) / new_q, 4) if new_q > 0 else it_cost_yer
+                new_c = to_dec(((old_q * old_c) + line_yer) / new_q) if new_q > DEC_0 else it_cost_yer
                 cur.execute("UPDATE inventory SET quantity = %s, unit_cost = %s, location = %s, status = 'Available', updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (new_q, new_c, warehouse_id, inv_id))
             else:
                 inv_id = get_next_sequence_number(cur, 'MAT', fallback_prefix='MAT-')
@@ -152,10 +152,10 @@ def update_purchase(payload):
             cur.execute("""
                 INSERT INTO stock_movements (id, item_id, warehouse_id, movement_type, quantity, unit_cost, total_cost, reference_id, reference_type, notes, created_at)
                 VALUES (%s, %s, %s, 'PURCHASE_IN', %s, %s, %s, %s, 'purchases', %s, CURRENT_TIMESTAMP);
-            """, (sm_id, inv_id, warehouse_id, itm['quantity'], it_cost_yer, round(itm['quantity'] * it_cost_yer, 4), pur_id, f"توريد معدل لفاتورة {inv_no}"))
+            """, (sm_id, inv_id, warehouse_id, itm['quantity'], it_cost_yer, line_yer, pur_id, f"توريد معدل لفاتورة {inv_no}"))
 
             p_item_id = f"{pur_id}-ITM-{idx + 1}"
-            cur.execute("INSERT INTO purchase_items (id, purchase_id, inventory_id, item_name, unit, quantity, unit_price, total_price, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);", (p_item_id, pur_id, inv_id, itm['item_name'], itm['unit'], itm['quantity'], itm['unit_price'], itm['total_price'], itm.get('notes') or f"صنف معدل {inv_no}"))
+            cur.execute("INSERT INTO purchase_items (id, purchase_id, inventory_id, item_name, unit, quantity, unit_price, total_price, tax_category, tax_rate, tax_amount, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);", (p_item_id, pur_id, inv_id, itm['item_name'], itm['unit'], itm['quantity'], itm['unit_price'], itm['total_price'], itm['tax_category'], itm['tax_rate'], itm['tax_amount'], itm.get('notes') or f"صنف معدل {inv_no}"))
             saved_items.append({"id": p_item_id, "item_name": itm['item_name'], "unit": itm['unit'], "quantity": itm['quantity'], "unit_price": itm['unit_price'], "total_price": itm['total_price'], "warehouse_id": warehouse_id})
 
         # 4. تحديث القيد المحاسبي المزدوج مع حفظ رقم القيد الأصلي بدون توليد رقم جديد

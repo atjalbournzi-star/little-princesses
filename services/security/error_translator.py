@@ -35,6 +35,11 @@ class WorkflowGuardError(Exception):
     pass
 
 
+class OptimisticLockError(WorkflowGuardError):
+    """Raised when a stale updated_at token indicates a concurrent modification (409 Conflict)."""
+    pass
+
+
 def translate_shield_error(exc):
     """
     Translates PostgreSQL trigger exceptions and security errors into
@@ -52,9 +57,13 @@ def translate_shield_error(exc):
     if isinstance(exc, UnauthorizedError):
         return 401, msg or "يرجى تسجيل الدخول للوصول إلى هذا المورد"
 
-    # 0b. Workflow State Guard (409 Conflict)
+    # 0b. Optimistic Lock & Workflow State Guard (409 Conflict)
+    if isinstance(exc, OptimisticLockError) or "تعارض تحديث متزامن" in msg:
+        return 409, msg or "تعارض تحديث متزامن: تم تعديل السجل من مستخدم آخر، يرجى تحديث الصفحة."
     if isinstance(exc, WorkflowGuardError) or "AWAITING_MEASUREMENTS" in msg or "بانتظار تأكيد المقاسات" in msg:
         return 409, msg or "محظور تشغيلياً: حالة أمر التشغيل لا تسمح بهذه العملية"
+    if getattr(exc, "pgcode", None) == "22001" or exc.__class__.__name__ == "StringDataRightTruncation" or "value too long for type character varying" in msg.lower():
+        return 400, "تجاوز الحد الأقصى لطول النص المسموح به في أحد الحقول، يرجى اختصار النص وإعادة المحاولة."
 
     # 1. Fiscal Period Lock
     if isinstance(exc, FiscalPeriodLockedError) or "الفترة المحاسبية مغلقة" in msg or "period_locked" in msg:

@@ -34,14 +34,28 @@ export function useSettingsActions({
     setIsSaving(true);
     try {
       const rates = { [CurrencyService.BASE_CURRENCY]: 1.0, SAR: parseFloat(sarRate) || 142.0, USD: parseFloat(usdRate) || 535.0 };
+      if (!canManageCompany) {
+        const res = await settingsAPI.updateFxRates(rates);
+        if (res && res.success === false) throw new Error(res.error || res.message || 'تعذر تحديث أسعار الصرف');
+        if (CurrencyService) {
+          if (parseFloat(sarRate) > 0) CurrencyService.setRate('SAR', parseFloat(sarRate));
+          if (parseFloat(usdRate) > 0) CurrencyService.setRate('USD', parseFloat(usdRate));
+        }
+        showToast && showToast(res?.message || 'تم تحديث أسعار الصرف بنجاح');
+        return;
+      }
+      const payload = {
+        company_name: formData.companyName, phone: formData.phone, address: formData.address,
+        fiscal_date: formData.fiscalDate, email: formData.email, theme_mode: themeMode, logo_url: formData.logoUrl || '',
+        tax_number: formData.taxNumber || '', commercial_register: formData.commercialRegister || '',
+        vat_enabled: Boolean(formData.vatEnabled), default_vat_rate: Number(formData.defaultVatRate ?? 0.15),
+        base_currency: localCurrency ? localCurrency.code : CurrencyService.BASE_CURRENCY, rates,
+      };
+      const res = settingsAPI?.saveSettings ? await settingsAPI.saveSettings(payload) : null;
+      if (res && res.success === false) throw new Error(res.error || res.message || 'تعذر حفظ إعدادات المنشأة في الخادم');
       if (CurrencyService) {
         if (parseFloat(sarRate) > 0) CurrencyService.setRate('SAR', parseFloat(sarRate));
         if (parseFloat(usdRate) > 0) CurrencyService.setRate('USD', parseFloat(usdRate));
-      }
-      if (!canManageCompany) {
-        const res = await settingsAPI.updateFxRates(rates);
-        showToast && showToast(res?.message || ' تم تحديث أسعار الصرف بنجاح');
-        return;
       }
       if (BrandService) {
         BrandService.saveProfile({
@@ -56,15 +70,7 @@ export function useSettingsActions({
         if (v) localStorage.setItem(k, v);
       });
       localStorage.setItem('lp_theme', themeMode);
-      const payload = {
-        company_name: formData.companyName, phone: formData.phone, address: formData.address,
-        fiscal_date: formData.fiscalDate, email: formData.email, theme_mode: themeMode, logo_url: formData.logoUrl || '',
-        tax_number: formData.taxNumber || '', commercial_register: formData.commercialRegister || '',
-        vat_enabled: Boolean(formData.vatEnabled), default_vat_rate: Number(formData.defaultVatRate ?? 0.15),
-        base_currency: localCurrency ? localCurrency.code : CurrencyService.BASE_CURRENCY, rates,
-      };
-      const res = settingsAPI?.saveSettings ? await settingsAPI.saveSettings(payload) : null;
-      showToast && showToast(res?.message || ' تم حفظ إعدادات المنشأة والمظهر بنجاح ');
+      showToast && showToast(res?.message || 'تم حفظ إعدادات المنشأة والمظهر بنجاح');
     } catch (err) {
       showToast && showToast(err?.message || 'تعذر حفظ الإعدادات', 'warning');
     } finally {

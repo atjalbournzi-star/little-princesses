@@ -96,7 +96,7 @@ export function CustomerHistoryModal({
         base_price: decStr(netOrderAmount), total_paid: decStr(paidAmt), total_order_amount: decStr(totalOrderAmount),
         deposit: decStr(depAmt), delivery: decStr(deliveryFeeNum), delivery_fee: decStr(deliveryFeeNum), delivery_payment_mode: deliveryPaymentMode,
         remaining: decStr(effRemaining), currency: voucherCurr, pay_method: payMethod, account_id: selectedAccount || undefined,
-        latest_voucher_no: vNo, receipt_b64: receiptFile || '', updated_at: getLocalTodayIso()
+        latest_voucher_no: vNo, receipt_b64: receiptFile || '', expected_updated_at: customer?.updated_at || undefined
       };
       if (onSaveLedger) {
         const saved = await onSaveLedger(customer, ledgerPayload, { voucherNo: vNo, confirmOrder: shouldConfirm });

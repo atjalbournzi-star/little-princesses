@@ -29,26 +29,28 @@ export const salesAPI = {
       return await Promise.resolve({ success: false });
     },
     updateOrder: async (id, data) => {
-      try {
-        const res = await fetch('/api/sales/orders/update', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id, ...data })
-        }).then(r => r.json());
-        if (res && res.success) return res;
-      } catch (e) {}
-      return await salesAPI.createOrder({ id, ...data });
+      const resp = await fetch('/api/sales/orders/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, ...data })
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.ok && res && res.success) return res;
+      const err = new Error(resp.extractedError || res?.error || res?.message || `فشل تحديث الطلب (${resp.status})`);
+      err.status = resp.status;
+      throw err;
     },
     deleteOrder: async (id) => {
-      try {
-        const res = await fetch('/api/sales/orders/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id })
-        }).then(r => r.json());
-        if (res && res.success) return res;
-      } catch (e) {}
-      return await Promise.resolve({ success: false });
+      const resp = await fetch('/api/sales/orders/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.ok && res && res.success) return res;
+      const err = new Error(resp.extractedError || res?.error || res?.message || `تعذر إلغاء الطلب (${resp.status})`);
+      err.status = resp.status;
+      throw err;
     },
     returnPosOrder: async (orderId, payload = {}) => {
       const res = await fetch(`/api/pos/orders/${encodeURIComponent(orderId)}/return`, {
@@ -80,7 +82,7 @@ export const salesAPI = {
       return await salesAPI.createOrder(data);
     },
     updateOrder: async (id, data) => {
-      return await salesAPI.createOrder({ id, ...data });
+      return await salesAPI.updateOrder(id, data);
     },
     deleteOrder: async (id) => {
       return await salesAPI.deleteOrder(id);

@@ -58,7 +58,7 @@ const isDateInHorizon = (dateVal, horizon = 'all', referenceDate = new Date()) =
     year: referenceDate.getFullYear(),
     month: referenceDate.getMonth() + 1,
     day: referenceDate.getDate(),
-    dateStr: referenceDate.toISOString().split('T')[0],
+    dateStr: `${referenceDate.getFullYear()}-${String(referenceDate.getMonth() + 1).padStart(2, '0')}-${String(referenceDate.getDate()).padStart(2, '0')}`,
     timestamp: referenceDate.getTime()
   };
 
