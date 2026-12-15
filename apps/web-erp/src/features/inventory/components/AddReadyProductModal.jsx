@@ -3,8 +3,7 @@ import { ReadyProductMatrixTable } from './ReadyProductMatrixTable.jsx';
 import { READY_PRODUCT_AGE_PRESETS, compressAndUploadProductImage, submitReadyProduct } from '../utils/imageCompressUtils.js';
 import { inventoryUtils } from '../utils/inventoryUtils.js';
 import AppModal from '../../../components/ui/AppModal';
-// src/features/inventory/components/AddReadyProductModal.jsx
-// نافذة مستقلة لإضافة فستان / منتج جاهز مع رفع صورة مضغوطة ومصفوفة الأعمار والألوان
+import AuthImage from '../../../components/ui/AuthImage';
 export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCreated, currency }) {
   const u = inventoryUtils || {};
   const MatrixTableComp = ReadyProductMatrixTable || null;
@@ -109,7 +108,7 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
   const lbl = "block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1";
 
   return (
-    <AppModal onClose={onClose} variant="card" size="4xl" hideHeader backdropClassName="bg-slate-950/75 backdrop-blur-sm p-3" panelClassName="max-h-[92vh] dark:bg-[#111C38] border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden" backdropProps={{ onPaste: handlePaste }}>
+    <AppModal portal zIndexClass="z-[100]" onClose={onClose} variant="card" size="4xl" hideHeader backdropClassName="bg-slate-950/75 backdrop-blur-sm p-3" panelClassName="max-h-[92vh] dark:bg-[#111C38] border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden" backdropProps={{ onPaste: handlePaste }}>
         <div className="px-5 py-3.5 bg-gradient-to-l from-pink-700 via-fuchsia-700 to-purple-800 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg">👗</span>
@@ -121,14 +120,15 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
           <button type="button" onClick={onClose} className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm cursor-pointer">✕</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-start">
             <div onDrop={e => { e.preventDefault(); setIsDragging(false); if (e.dataTransfer.files?.[0]) handleImageFile(e.dataTransfer.files[0]); }}
               onDragOver={e => { e.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)}
               onClick={() => fileInputRef.current?.click()}
               className={`aspect-[3/4] max-h-44 w-full rounded-xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer overflow-hidden transition ${isDragging ? 'border-pink-500 bg-pink-50/30' : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 hover:border-pink-500'}`}>
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleImageFile(e.target.files[0])} />
-              {imageUrl ? <img src={imageUrl} alt="صورة الفستان" className="w-full h-full object-cover object-top" /> : (
+              {imageUrl ? <AuthImage src={imageUrl} alt="صورة الفستان" className="w-full h-full object-cover object-top" /> : (
                 <div className="p-2 text-center space-y-1 text-slate-500 dark:text-slate-400">
                   <span className="text-2xl block">{isUploadingImg ? '⏳' : '📸'}</span>
                   <span className="text-[11px] font-bold block">{isUploadingImg ? 'جاري الضغط والرفع...' : 'اسحب / تصفح / الصق الصورة'}</span>
@@ -198,7 +198,8 @@ export function AddReadyProductModal({ isOpen, onClose, showToast, onProductCrea
             {MatrixTableComp && <MatrixTableComp variants={variants} onUpdateRow={updateRow} onRemoveRow={removeRow} styleCodePreview={styleCode || 'LP-RD'} currencyCode={currCode} />}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          </div>
+          <div className="shrink-0 px-4 py-3 bg-white dark:bg-[#111C38] flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800">
             <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-3">
               <span>إجمالي القطع: <b dir="ltr" className="font-mono tabular-nums text-pink-600">{totals.pieces}</b></span>
               <span>إجمالي التكلفة: <b dir="ltr" className="font-mono tabular-nums text-slate-900 dark:text-white">{totals.costSum.toLocaleString('en-US')} {currCode}</b></span>

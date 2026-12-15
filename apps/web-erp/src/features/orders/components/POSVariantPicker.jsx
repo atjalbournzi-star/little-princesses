@@ -1,3 +1,4 @@
+import AuthImage from '../../../components/ui/AuthImage';
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
 import AppModal from '../../../components/ui/AppModal.jsx';
@@ -22,7 +23,7 @@ export function POSVariantPicker({
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-12 h-14 rounded-lg bg-white/10 overflow-hidden border border-white/20 shrink-0 flex items-center justify-center">
           {product.image_url ? (
-            <img src={product.image_url} alt={product.name} className="w-full h-full object-cover object-top" />
+            <AuthImage src={product.image_url} alt={product.name} className="w-full h-full object-cover object-top" />
           ) : (
             <svg className="w-6 h-6 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" d="M9 4l3 2 3-2 2 4-2.5 2.5L17 20H7l2.5-9.5L7 8l2-4z" />
