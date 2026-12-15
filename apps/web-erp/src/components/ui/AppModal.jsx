@@ -46,7 +46,7 @@ export default function AppModal({
   portal = false,
   closeOnBackdrop = true,
   closeOnEscape = true,
-  closeIcon = '',
+  closeIcon = '✕',
   backdropClassName = '',
   panelClassName = '',
   headerClassName = '',

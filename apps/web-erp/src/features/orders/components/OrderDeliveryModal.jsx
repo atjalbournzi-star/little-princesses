@@ -12,7 +12,8 @@ export function OrderDeliveryModal({
   currencyDisplay = CurrencyService.getActiveCurrencyDef().display,
   onConfirmDelivery,
   submittingDelivery,
-  accounts = []
+  accounts = [],
+  onPrintInvoice
 }) {
   const tot = parseFloat(order?.total ?? order?.total_amount ?? 0);
   const pd = parseFloat(order?.paid ?? order?.paid_amount ?? 0);
@@ -96,9 +97,14 @@ export function OrderDeliveryModal({
               <span className="text-4xl block animate-bounce">🎉</span>
               <h4 className="text-sm font-black text-emerald-900 dark:text-emerald-300">تم تسليم الفستان الملكي بنجاح!</h4>
               <p className="text-xs text-emerald-800 dark:text-emerald-400">
-                تم تحصيل مبلغ <strong>{parseFloat(successData.collected_amount || deliveryForm.amount_collected).toLocaleString()} {currencyDisplay}</strong> وقيد الخزينة بنجاح.
+                تم تحصيل مبلغ <strong dir="ltr" className="inline-block font-mono">{parseFloat(successData.amount_collected ?? successData.collected_amount ?? deliveryForm.amount_collected ?? 0).toLocaleString('en-US')} {currencyDisplay}</strong> وقيد الخزينة بنجاح.
               </p>
             </div>
+            {onPrintInvoice && (
+              <button type="button" onClick={() => onPrintInvoice({ ...order, status: 'تم التسليم للعميل ✔️', total: successData.total_amount ?? tot, paid: successData.paid_amount ?? (pd + parseFloat(deliveryForm.amount_collected || 0)), remaining: successData.remaining_amount ?? 0 })} className="lp-brand-cta no-lift w-full h-10 px-4 rounded-xl font-black text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>🖨️</span><span>طباعة الفاتورة النهائية (80mm)</span>
+              </button>
+            )}
             <button type="button" onClick={sendWhatsAppDeliveryGreeting} className="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-black text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
               <span>📲</span><span>إرسال بطاقة تهنئة التسليم للأميرة عبر واتساب 🌸</span>
             </button>

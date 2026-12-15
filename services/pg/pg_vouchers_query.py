@@ -76,14 +76,26 @@ def get_vouchers(params=None, voucher_id=None):
         ORDER BY j.created_at DESC
         LIMIT %s
     ),
+    j_lines_agg AS (
+        SELECT
+            jl.entry_id,
+            COUNT(*) FILTER (WHERE jl.debit > 0) AS dr_cnt,
+            COUNT(*) FILTER (WHERE jl.credit > 0) AS cr_cnt,
+            STRING_AGG(COALESCE(ca.account_code, jl.account_id), ' + ' ORDER BY COALESCE(ca.account_code, jl.account_id)) FILTER (WHERE jl.debit > 0) AS dr_codes,
+            STRING_AGG(COALESCE(ca.account_code, jl.account_id), ' + ' ORDER BY COALESCE(ca.account_code, jl.account_id)) FILTER (WHERE jl.credit > 0) AS cr_codes
+        FROM journal_entry_lines jl
+        JOIN j_base jb ON jb.id = jl.entry_id
+        LEFT JOIN chart_of_accounts ca ON ca.id = jl.account_id
+        GROUP BY jl.entry_id
+    ),
     j_data AS (
         SELECT
             j.id::text,
             j.entry_no::text AS v_no,
             j.entry_no::text AS voucher_no,
             j.entry_no::text AS payment_no,
-            'قيد يومية'::text AS v_type,
-            'قيد يومية'::text AS voucher_type,
+            CASE WHEN COALESCE(jla.dr_cnt, 0) > 1 OR COALESCE(jla.cr_cnt, 0) > 1 THEN 'قيد مركب' ELSE 'قيد يومية' END AS v_type,
+            CASE WHEN COALESCE(jla.dr_cnt, 0) > 1 OR COALESCE(jla.cr_cnt, 0) > 1 THEN 'قيد مركب' ELSE 'قيد يومية' END AS voucher_type,
             FALSE AS "isReceipt",
             FALSE AS "isPayment",
             COALESCE(NULLIF(j.description, ''), 'طرف عام') AS party,
@@ -93,12 +105,14 @@ def get_vouchers(params=None, voucher_id=None):
             j.entry_date::text AS date, j.entry_date::text AS date_created,
             COALESCE(j.notes, j.description, '') AS notes,
             CASE
+                WHEN COALESCE(jla.dr_cnt, 0) > 1 THEN CONCAT('مذكورين (', jla.dr_codes, ')')
                 WHEN j_leaf.account_name IS NOT NULL THEN CONCAT(j_leaf.account_code, ' - ', j_leaf.account_name)
                 WHEN COALESCE(deb.account_name, deb_c.account_name) IS NOT NULL THEN CONCAT(COALESCE(deb.account_code, deb_c.account_code), ' - ', COALESCE(deb.account_name, deb_c.account_name))
                 ELSE COALESCE(j.debit_account_id::text, '')
             END AS account,
             COALESCE(j_leaf.id, j.debit_account_id::text) AS account_id,
             CASE
+                WHEN COALESCE(jla.cr_cnt, 0) > 1 THEN CONCAT('مذكورين (', jla.cr_codes, ')')
                 WHEN COALESCE(crd.account_name, crd_c.account_name) IS NOT NULL THEN CONCAT(COALESCE(crd.account_code, crd_c.account_code), ' - ', COALESCE(crd.account_name, crd_c.account_name))
                 ELSE COALESCE(j.credit_account_id::text, '')
             END AS target_account,
@@ -106,6 +120,7 @@ def get_vouchers(params=None, voucher_id=None):
             COALESCE(j.status, 'Posted') AS status,
             j.created_at
         FROM j_base j
+        LEFT JOIN j_lines_agg jla ON jla.entry_id = j.id
         LEFT JOIN chart_of_accounts deb ON deb.id = j.debit_account_id
         LEFT JOIN chart_of_accounts deb_c ON deb.id IS NULL AND deb_c.account_code = j.debit_account_id
         LEFT JOIN chart_of_accounts j_leaf ON (COALESCE(deb.is_group, deb_c.is_group) = TRUE AND j_leaf.parent_account_id = COALESCE(deb.id, deb_c.id) AND j_leaf.is_postable = TRUE AND (j_leaf.currency = j.currency OR j_leaf.account_code LIKE '101.1%%'))

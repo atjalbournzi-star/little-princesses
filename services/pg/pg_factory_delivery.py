@@ -118,8 +118,10 @@ def deliver_and_settle_order(payload):
             ord_curr, ord_rate, base_new_total, base_old_paid, base_collected, base_discount, base_remaining = _compute_fx_delivery_amounts(
                 order, base_curr, new_total, old_paid, collected_amt, discount_amt, new_remaining
             )
-            if cust_id and cust_id != 'CUST-GENERAL' and (base_collected > DEC_0 or base_discount > DEC_0):
-                cur.execute("UPDATE customers SET current_balance = COALESCE(current_balance, 0.0) - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (to_dec(base_collected + base_discount), cust_id))
+            if cust_id and cust_id != 'CUST-GENERAL':
+                if base_collected > DEC_0 or base_discount > DEC_0:
+                    cur.execute("UPDATE customers SET current_balance = COALESCE(current_balance, 0.0) - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (to_dec(base_collected + base_discount), cust_id))
+                cur.execute("UPDATE customers SET category = 'دائم', updated_at = CURRENT_TIMESTAMP WHERE id = %s AND COALESCE(category, 'جديد') = 'جديد' AND (SELECT COUNT(*) FROM orders WHERE customer_id = %s AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'ملغي', 'ملغى', 'returned')) >= 2;", (cust_id, cust_id))
 
             auto_credit_all_stages_commissions(cur, real_order_id, order_no, child_name)
             pay_id, jv_id = None, None
@@ -159,9 +161,11 @@ def deliver_and_settle_order(payload):
 
         if camp_id:
             notify_marketing_attribution_async(real_order_id, order_no, camp_id, float(new_total), ord_curr, float(base_new_total), 'order_delivered', cust_id)
+        amt_fmt = f"{float(collected_amt):,.2f}".replace('.00', '')
+        child_part = f" للأميرة [{child_name}]" if child_name else ""
         return {
             "success": True,
-            "message": f"مبروك! تم تسليم فستان الأميرة [{child_name or 'الجميلة'}] للعميل [{cust_name or 'الكريمة'}] بنجاح، وتحصيل {float(collected_amt)} {ord_curr}",
+            "message": f"مبروك! تم تسليم الطلب [{order_no}]{child_part} للعميل [{cust_name or 'الكريمة'}] بنجاح وتحصيل {amt_fmt} {ord_curr}",
             "data": {"order_id": real_order_id, "order_no": order_no, "customer_name": cust_name, "child_name": child_name, "total_amount": float(new_total), "paid_amount": float(new_paid), "remaining_amount": float(new_remaining), "amount_collected": float(collected_amt), "delivery_fee": float(del_fee), "delivery_payment_mode": del_mode, "payment_id": pay_id, "journal_entry_id": jv_id, "status": "تم التسليم"},
         }
     except Exception as err:
