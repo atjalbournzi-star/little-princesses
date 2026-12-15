@@ -53,14 +53,12 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
     m_img, prod_id = clean_str(first_m.get('model_image') or first_m.get('model_img') or first_m.get('image_url') or data.get('model_image') or ''), clean_str(first_m.get('model_id') or first_m.get('product_id') or data.get('product_id') or data.get('model_id')) or None
     p_bom_row = None
     if first_model or prod_id:
-        cur.execute("SELECT * FROM products WHERE id = %s OR model_name = %s OR model_name ILIKE %s LIMIT 1;", (prod_id or first_model, first_model, f"%{first_model}%"))
+        cur.execute("SELECT id, model_name, base_price, cost_price, currency, image_url, bom, price_matrix, age_chart, target_segment, packaging_cost FROM products WHERE id = %s OR model_name = %s OR model_name ILIKE %s LIMIT 1;", (prod_id or first_model, first_model, f"%{first_model}%"))
         p_row = cur.fetchone()
         if p_row:
-            p_bom_row = p_row
-            prod_id = p_row['id']
+            p_bom_row, prod_id = p_row, p_row['id']
             if not m_img or (m_img.startswith('data:image/') and len(m_img) > 500): m_img = p_row.get('image_url') or ''
-        else:
-            prod_id = None
+        else: prod_id = None
     req_ord_id = clean_str(data.get('order_id') or data.get('id_order') or ledger_data.get('order_id'))
     req_ord_no = clean_str(data.get('order_no') or ledger_data.get('order_no'))
     ex_order = None
@@ -132,13 +130,21 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
 
         if meas_list:
             if not p_bom_row and (prod_id or first_model):
-                cur.execute("SELECT * FROM products WHERE id = %s OR model_name = %s LIMIT 1;", (prod_id or first_model, first_model))
+                cur.execute("SELECT id, model_name, base_price, cost_price, currency, image_url, bom, price_matrix, age_chart, target_segment, packaging_cost FROM products WHERE id = %s OR model_name = %s LIMIT 1;", (prod_id or first_model, first_model))
                 p_bom_row = cur.fetchone()
             from .pg_dynamic_matching import match_measurements_to_tier, get_tier_pricing, get_tier_bom
             b_meta = (p_bom_row['bom'].get('meta') or {}) if (p_bom_row and isinstance(p_bom_row.get('bom'), dict)) else {}
             c_w, t_w, e_w, f_w = clean_num(b_meta.get('cutter_wage') or 0.0), clean_num(b_meta.get('tailor_wage') or 0.0), clean_num(b_meta.get('embroiderer_wage') or 0.0), clean_num(b_meta.get('finisher_wage') or 0.0)
             p_w = clean_num(b_meta.get('packaging_cost') or (p_bom_row.get('packaging_cost') if p_bom_row else 0.0))
 
+            req_mids = [mid for x in meas_list if (mid := clean_str(x.get('measurement_id') or x.get('id')))]
+            meas_notes_map, latest_m_fallback = {}, None
+            if req_mids:
+                cur.execute("SELECT id, notes FROM measurements WHERE id = ANY(%s);", (req_mids,))
+                meas_notes_map = {r['id']: clean_str(r.get('notes')) for r in cur.fetchall()}
+            if cust_id and len(req_mids) < len(meas_list):
+                cur.execute("SELECT id, notes FROM measurements WHERE customer_id = %s ORDER BY created_at DESC LIMIT 1;", (cust_id,))
+                latest_m_fallback = cur.fetchone()
             total_dyn_sales = 0.0
             for idx_m, m_item in enumerate(meas_list):
                 m_mod, m_ch = clean_str(m_item.get('model_name') or m_item.get('selected_model') or first_model), clean_str(m_item.get('child_name') or first_chld_name)
@@ -155,16 +161,9 @@ def save_customer_financials(cur, cust_id, name, data, meas_list, is_existing=Fa
                 total_dyn_sales += m_pr
 
                 m_notes = clean_str(m_item.get('notes') or m_item.get('sewing_notes') or '')
-                if not m_meas_id and cust_id:
-                    cur.execute("SELECT id, notes FROM measurements WHERE customer_id = %s ORDER BY created_at DESC LIMIT 1;", (cust_id,))
-                    mr = cur.fetchone()
-                    if mr:
-                        m_meas_id = mr['id']
-                        if not m_notes and mr.get('notes'): m_notes = clean_str(mr['notes'])
-                elif m_meas_id and not m_notes:
-                    cur.execute("SELECT notes FROM measurements WHERE id = %s;", (m_meas_id,))
-                    mr = cur.fetchone()
-                    if mr and mr.get('notes'): m_notes = clean_str(mr['notes'])
+                if not m_meas_id and latest_m_fallback:
+                    m_meas_id, m_notes = latest_m_fallback['id'], (m_notes or clean_str(latest_m_fallback.get('notes')))
+                elif m_meas_id and not m_notes: m_notes = meas_notes_map.get(m_meas_id, '')
                 if m_meas_id:
                     cur.execute("UPDATE measurements SET fabrics_data = %s::jsonb, total_amount = %s, price = %s WHERE id = %s;", (json.dumps(raw_fb_list, ensure_ascii=False, default=_json_default), m_pr, m_pr, m_meas_id))
                 m_fb = json.dumps(raw_fb_list, ensure_ascii=False, default=_json_default)

@@ -5,6 +5,7 @@
 from pathlib import Path
 from services.pg.db_pool import get_db_cursor
 from tests.audit.wave26_constraints_verifier import verify_wave26_if_applied
+from tests.audit.wave27_perf_verifier import verify_wave27_if_applied
 
 MIG_DIR = Path(__file__).resolve().parents[2] / "migrations"
 SCHEMAS = ("public", "marketing", "studio")
@@ -58,7 +59,7 @@ def _verify_migration_rollback_parity() -> int:
     ups = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_*.sql") if not p.name.endswith("_rollback.sql"))
     rbs = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_rollback.sql"))
     missing = sorted(set(ups) - set(rbs))
-    assert not missing and {"029", "030", "031", "032", "033"}.issubset(ups), f"Migration rollback parity broken: missing={missing}"
+    assert not missing and {"029", "030", "031", "032", "033", "034"}.issubset(ups), f"Migration rollback parity broken: missing={missing}"
     return len(ups)
 
 
@@ -187,5 +188,6 @@ def run_db1_schema_hygiene_indexes_and_timeouts():
 
         w25_tag = _verify_wave25_if_applied(cur)
         w26_tag = verify_wave26_if_applied(cur)
+        w27_tag = verify_wave27_if_applied(cur)
 
-    return f"role={usr}(lock={lt},idle={it},sp={sp}), fns_pinned=100%, dup_idx=0, fks=6/6, idx=13/13, {w25_tag}, {w26_tag}, force_rls=100%, migs={mig_cnt}/{mig_cnt}"
+    return f"role={usr}(lock={lt},idle={it},sp={sp}), fns_pinned=100%, dup_idx=0, fks=6/6, idx=13/13, {w25_tag}, {w26_tag}, {w27_tag}, force_rls=100%, migs={mig_cnt}/{mig_cnt}"
