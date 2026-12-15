@@ -69,7 +69,8 @@ def apply_tenant_rls(cur, tenant_id=None, system_bypass: bool = False) -> str:
         "SET LOCAL ROLE lp_app_tenant; "
         "SELECT set_config('app.current_tenant_id', %s, true), "
         "set_config('lock_timeout', %s, true), "
-        "set_config('idle_in_transaction_session_timeout', %s, true);",
+        "set_config('idle_in_transaction_session_timeout', %s, true), "
+        "set_config('search_path', 'public, pg_temp', true);",
         (tid, DB_LOCK_TIMEOUT, DB_IDLE_IN_TX_TIMEOUT),
     )
     return tid
