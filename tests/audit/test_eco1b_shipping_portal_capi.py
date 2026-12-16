@@ -38,7 +38,7 @@ def _assert_ui_contracts():
     main_js = (root / "apps/web-erp/src/main.jsx").read_text(encoding="utf-8")
     assert "apiFetch" in api_js and "/api/public/track/" in api_js and "fetch(" not in api_js
     assert "<table" not in jsx and "fixed inset-0" not in jsx and "dangerouslySetInnerHTML" not in jsx
-    assert "fetch(" not in jsx and "CustomerTrackingPortal" in main_js and "/track/" in main_js
+    assert "fetch(" not in jsx and "CustomerTrackingPortal" in main_js and r"\/track\/" in main_js
 
 
 def _assert_jv_balanced(cur, jv_id: str):
