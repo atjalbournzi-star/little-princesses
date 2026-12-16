@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   cloud-backup-and-restore-drill:
-    name: Daily PG17 Dump (3 Schemas) + SHA-256 + Isolated Restore Drill
+    name: Daily PG17 Dump (3 Schemas) + AES-256 + Isolated Restore Drill & RTO Check
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -31,7 +31,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install PostgreSQL 17 client tools
         run: |
@@ -64,25 +64,7 @@ jobs:
           sha256sum -c "${DUMP}.sha256"
           echo "DUMP_FILE=$DUMP" >> "$GITHUB_ENV"
 
-      - name: Execute Automated Restore Drill on Isolated PG17
-        env:
-          PGPASSWORD: dr_verifier_password
-        run: |
-          psql -h 127.0.0.1 -p 5439 -U dr_verifier -d dr_restore_drill -v ON_ERROR_STOP=1 -c "
-            CREATE EXTENSION IF NOT EXISTS pgcrypto;
-            CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";
-            CREATE EXTENSION IF NOT EXISTS pg_trgm;
-          "
-          pg_restore -h 127.0.0.1 -p 5439 -U dr_verifier -d dr_restore_drill \
-            --no-owner --no-privileges --exit-on-error "$DUMP_FILE"
-          psql -h 127.0.0.1 -p 5439 -U dr_verifier -d dr_restore_drill -v ON_ERROR_STOP=1 -c "
-            SELECT
-              (SELECT count(*) FROM public.schema_migrations_ledger) AS migrations_applied,
-              (SELECT COALESCE(SUM(debit) - SUM(credit), 0) FROM public.journal_entry_lines) AS gl_diff,
-              (SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('public','marketing','studio')) AS total_tables;
-          "
-
-      - name: Encrypt dump with AES-256 before artifact storage
+      - name: Encrypt dump with AES-256 & verify roundtrip decryption before restore
         env:
           DR_ENCRYPTION_PASSPHRASE: ${{ secrets.DR_ENCRYPTION_PASSPHRASE }}
         run: |
@@ -90,10 +72,47 @@ jobs:
             --passphrase "$DR_ENCRYPTION_PASSPHRASE" \
             --output "${DUMP_FILE}.gpg" "$DUMP_FILE"
           sha256sum "${DUMP_FILE}.gpg" > "${DUMP_FILE}.gpg.sha256"
+          sha256sum -c "${DUMP_FILE}.gpg.sha256"
           rm -f "$DUMP_FILE"
+          gpg --batch --yes --decrypt \
+            --passphrase "$DR_ENCRYPTION_PASSPHRASE" \
+            --output "${DUMP_FILE}.verified" "${DUMP_FILE}.gpg"
+          EXPECTED_SHA=$(awk '{print $1}' "${DUMP_FILE}.sha256")
+          ACTUAL_SHA=$(sha256sum "${DUMP_FILE}.verified" | awk '{print $1}')
+          test "$EXPECTED_SHA" = "$ACTUAL_SHA" || { echo "Decrypted SHA-256 mismatch!"; exit 1; }
+
+      - name: Execute Automated Restore Drill on Isolated PG17 & Measure RTO
+        env:
+          PGPASSWORD: dr_verifier_password
+          RTO_TARGET_SECONDS: ${{ vars.RTO_TARGET_SECONDS || '600' }}
+        run: |
+          T0=$(date +%s)
+          psql -h 127.0.0.1 -p 5439 -U dr_verifier -d dr_restore_drill -v ON_ERROR_STOP=1 -c "
+            CREATE EXTENSION IF NOT EXISTS pgcrypto;
+            CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";
+            CREATE EXTENSION IF NOT EXISTS pg_trgm;
+          "
+          pg_restore -h 127.0.0.1 -p 5439 -U dr_verifier -d dr_restore_drill \
+            --no-owner --no-privileges --exit-on-error "${DUMP_FILE}.verified"
+          rm -f "${DUMP_FILE}.verified"
+          psql -h 127.0.0.1 -p 5439 -U dr_verifier -d dr_restore_drill -v ON_ERROR_STOP=1 -c "
+            DO \$\$
+            DECLARE v_diff NUMERIC; v_migs INT; v_tbls INT;
+            BEGIN
+              SELECT count(*) INTO v_migs FROM public.schema_migrations_ledger;
+              SELECT COALESCE(SUM(debit_base) - SUM(credit_base), 0) INTO v_diff FROM public.journal_entry_lines;
+              SELECT count(*) INTO v_tbls FROM information_schema.tables WHERE table_schema IN ('public','marketing','studio');
+              RAISE NOTICE 'DR_DRILL_METRICS migrations=% gl_diff=% tables=%', v_migs, v_diff, v_tbls;
+              IF v_diff <> 0 THEN RAISE EXCEPTION 'DR restore GL imbalance: %', v_diff; END IF;
+            END \$\$;
+          "
+          T1=$(date +%s)
+          ELAPSED=$((T1 - T0))
+          echo "RESTORE_DRILL_RTO_SECONDS=${ELAPSED}s (target<=${RTO_TARGET_SECONDS}s)"
+          test "$ELAPSED" -le "$RTO_TARGET_SECONDS" || { echo "RTO SLO breached: ${ELAPSED}s > ${RTO_TARGET_SECONDS}s"; exit 1; }
 
       - name: Upload Encrypted Off-site Backup Artifact (30-day retention)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
         with:
           name: lp-erp-encrypted-backup-${{ github.run_id }}
           path: |

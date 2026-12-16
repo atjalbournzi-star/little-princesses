@@ -1,0 +1,68 @@
+name: Staging Promotion & Production Readiness Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging_url:
+        description: "Staging deployment base URL (e.g. https://staging-erp.example.com)"
+        required: true
+        type: string
+      web_url:
+        description: "Optional decoupled Staging SPA URL"
+        required: false
+        default: ""
+        type: string
+      target_tenant_id:
+        description: "Target Tenant ID for read-only pre-flight audit"
+        required: false
+        default: "TENANT-01"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  staging-promotion-gate:
+    name: Verify Staging /ready, DB1 Hygiene & Integrity Radar
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install backend dependencies
+        run: pip install --disable-pip-version-check -q -r requirements.txt
+
+      - name: Run Read-Only Staging Smoke & Integrity Radar Check
+        env:
+          STAGING_URL: ${{ inputs.staging_url }}
+          SMOKE_WEB_URL: ${{ inputs.web_url }}
+          SMOKE_USERNAME: ${{ secrets.STAGING_SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.STAGING_SMOKE_PASSWORD }}
+          SMOKE_TENANT_SLUG: ${{ secrets.STAGING_SMOKE_TENANT_SLUG }}
+        run: |
+          set -euo pipefail
+          EXTRA=""
+          if [ -n "${SMOKE_USERNAME:-}" ] && [ -n "${SMOKE_PASSWORD:-}" ]; then
+            EXTRA="--require-integrity"
+          fi
+          python -X utf8 scripts/smoke_post_deploy.py --base-url "${STAGING_URL}" ${EXTRA}
+
+      - name: Run Read-Only DB Pre-Flight Checks (when STAGING_DATABASE_URL configured)
+        if: ${{ secrets.STAGING_DATABASE_URL != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          DB_MODE: cloud
+          NODE_ROLE: cloud
+          APP_ENV: staging
+          TARGET_TENANT_ID: ${{ inputs.target_tenant_id }}
+        run: |
+          set -euo pipefail
+          python -X utf8 scripts/run_migrations.py --dry-run
+          python -X utf8 scripts/golive_cutover_tool.py --tenant-id "${TARGET_TENANT_ID}"
