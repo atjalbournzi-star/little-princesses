@@ -150,7 +150,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: lp_ci_ephemeral_pw
@@ -229,7 +229,7 @@ jobs:
     timeout-minutes: 35
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: lp_ci_ephemeral_pw
@@ -370,7 +370,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: lp_wave16_ephemeral_pw
