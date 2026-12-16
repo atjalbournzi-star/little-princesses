@@ -17,6 +17,15 @@ from .pg_shipping_cod import _Q2, _dec2, resolve_carrier_accounts
 
 _RATE_ONE = Decimal("1.000000")
 
+def _resolve_actor_fk(cur, actor: str | None) -> str | None:
+    key = str(actor or "").strip()
+    if not key:
+        return None
+    cur.execute("SELECT id FROM public.users WHERE id = %s OR username = %s LIMIT 1;", (key, key))
+    row = cur.fetchone()
+    return row["id"] if row else None
+
+
 
 def post_cod_delivery_clearing(cur, tenant_id: str, shipment: dict, carrier: dict, actor: str | None = None) -> str | None:
     cod_amt = to_dec(shipment["cod_amount"])
@@ -36,7 +45,7 @@ def post_cod_delivery_clearing(cur, tenant_id: str, shipment: dict, carrier: dic
         debit_account_id=accs["cod_clearing"], credit_account_id=accs["ar"],
         amount=cod_amt, total_amount=cod_amt, base_amount=cod_amt,
         ref_type="SHIPMENT_COD", ref_id=str(shipment["id"]),
-        currency=shipment["currency"], exchange_rate=_RATE_ONE, created_by=actor, lines=lines,
+        currency=shipment["currency"], exchange_rate=_RATE_ONE, created_by=_resolve_actor_fk(cur, actor), lines=lines,
     )
     refresh_chart_balances_atomic(cur)
     cur.execute(
@@ -65,7 +74,7 @@ def post_rto_accounting_and_restock(cur, tenant_id: str, shipment: dict, carrier
             debit_account_id=accs["shipping_expense"], credit_account_id=ap_acc,
             amount=rto_fee, total_amount=rto_fee, base_amount=rto_fee,
             ref_type="SHIPMENT_RTO", ref_id=str(shipment["id"]),
-            currency=shipment["currency"], exchange_rate=_RATE_ONE, created_by=actor, lines=lines,
+            currency=shipment["currency"], exchange_rate=_RATE_ONE, created_by=_resolve_actor_fk(cur, actor), lines=lines,
         )
         refresh_chart_balances_atomic(cur)
     restock_tx_id = None
@@ -77,7 +86,7 @@ def post_rto_accounting_and_restock(cur, tenant_id: str, shipment: dict, carrier
             cur, inventory_id=inv_id, warehouse_id=wh_id, transaction_type="RTO_RETURN",
             quantity=qty, unit_cost=_dec2(payload.get("unit_cost"), "0"),
             reference_type="SHIPMENT_RTO", reference_id=str(shipment["id"]),
-            notes=f"RTO restock {shipment['tracking_no']}", created_by=actor,
+            notes=f"RTO restock {shipment['tracking_no']}", created_by=_resolve_actor_fk(cur, actor),
         )
     cn_ref = str(payload.get("credit_note_id") or "").strip() or None
     cur.execute(
@@ -133,7 +142,7 @@ def settle_cod_batch(tenant_id: str, payload: dict, *, actor: str | None = None,
             debit_account_id=bank_acc, credit_account_id=accs["cod_clearing"],
             amount=tot_cod, total_amount=tot_cod, base_amount=tot_cod,
             ref_type="COD_BATCH", ref_id=batch_no, currency=curr, exchange_rate=_RATE_ONE,
-            created_by=actor, lines=lines,
+            created_by=_resolve_actor_fk(cur, actor), lines=lines,
         )
         refresh_chart_balances_atomic(c)
         c.execute(
