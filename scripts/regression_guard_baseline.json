@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_utc": "2026-12-16T18:15:53Z",
+  "updated_utc": "2026-12-16T17:52:54Z",
   "frozen_migrations": {
     "migrations/001_luxury_apparel_pos_matrix.sql": "c4249ca3d9962e6f9bd356b94a545ba558b65c3813f1f13e03dae124677b83f9",
     "migrations/001_rollback.sql": "b1b10be5c128ce102375cc5a942237f6981ec09c507810faa169c0c3b67b0913",
@@ -95,7 +95,9 @@
     "migrations/046_rollback.sql": "4a5f5aa8958919d4f5a28f066e0a6faca07cfcbe8b2062ebad1ba0b85ad798b8",
     "migrations/046_wave42_intercompany_branches.sql": "e1da3a24eb5243c2fd45f29b223e63350f0bba8b891b85ae9a19888084978d93",
     "migrations/047_rollback.sql": "d7c80017fda5ce5184f94540910cfaf49f0c2dfd6f850a44fac599bd4c4314dd",
-    "migrations/047_wave43_distributed_rate_limits.sql": "5fd7371f1b0746d13e83b970a248f349307bf1c305c97a80d001e66a31d42f64"
+    "migrations/047_wave43_distributed_rate_limits.sql": "5fd7371f1b0746d13e83b970a248f349307bf1c305c97a80d001e66a31d42f64",
+    "migrations/048_rollback.sql": "322bdc67ddb70e413bd14573b22a2420b9210f2a78f4deff73fa66710704b494",
+    "migrations/048_scale1_partitioning_retention_views.sql": "496c87be7e34ac2b5d2e90b550540d86b0b1bb2652d7aef5706b645686bc8d48"
   },
   "frozen_audit_tests": [
     "T1_PRECISION_AND_REPEATING_DECIMALS",
@@ -163,7 +165,8 @@
     "API1_OPENAPI_SCHEMA_CONTRACT_AND_COMPATIBILITY",
     "IC1_MULTI_BRANCH_INTERCOMPANY_AND_CONSOLIDATION",
     "PERF4_SUSTAINED_SOAK_LOAD_AND_DISTRIBUTED_LIMIT",
-    "DR2_PITR_WAL_RECOVERY_AND_ZERO_DOWNTIME_MIG"
+    "DR2_PITR_WAL_RECOVERY_AND_ZERO_DOWNTIME_MIG",
+    "SCALE1_LONG_TERM_PARTITIONING_AND_BENCHMARK"
   ],
   "frozen_governance_ceilings": {
     "max_top_level_cycles": 0,

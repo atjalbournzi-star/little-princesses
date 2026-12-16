@@ -1,11 +1,8 @@
 # tests/audit/audit_registry.py
-# Unified 52-Point Permanent DBA, CPA, AppSec, Perf, Sync, ZATCA, Treasury, VAT & Concurrency Registry
+# Unified 67-Point Permanent DBA, CPA, AppSec, Perf, Sync, ZATCA, Treasury, VAT, Scale & Concurrency Registry
 # Architectural Standards: Strictly <= 220 lines per file
 
-import contextlib
-import importlib
-import io
-import sys
+from tests.audit.audit_runner_utils import make_isolated_runner as _make_isolated_runner
 
 from tests.audit.test_precision_and_constraints import (
     run_t1_precision_and_repeating_decimals,
@@ -46,6 +43,7 @@ from tests.audit.test_api1_openapi_contract import run_api1_openapi_schema_contr
 from tests.audit.test_ic1_intercompany import run_ic1_multi_branch_intercompany_and_consolidation
 from tests.audit.test_perf4_soak_and_limit import run_perf4_sustained_soak_load_and_distributed_limit
 from tests.audit.test_dr2_pitr_zero_downtime import run_dr2_pitr_wal_recovery_and_zero_downtime_mig
+from tests.audit.test_scale1_partitioning_benchmark import run_scale1_long_term_partitioning_and_benchmark
 from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
@@ -98,42 +96,6 @@ from tests.audit.test_sync_offline_resilience import run_sync1_offline_outbox_re
 from tests.audit.test_sync_cloud_inbox import run_sync2_cloud_inbox_pull_and_isolation
 from tests.audit.test_zatca_phase1_tlv import run_zatca1_tlv_qr_and_tax_profile
 from tests.audit.test_tax_notes_zatca import run_zatca2_tax_credit_debit_notes
-
-
-def _invalidate_ref_caches():
-    try:
-        from services.pg import ref_cache
-        for key in ('currencies', 'accounts', 'warehouses', 'settings'):
-            if hasattr(ref_cache, 'invalidate_ref'):
-                ref_cache.invalidate_ref(key)
-    except Exception:
-        pass
-
-
-def _make_isolated_runner(module_path: str, cli_args=None):
-    """Runs an existing standalone zero-pollution audit script in-process without altering its CLI contract."""
-    def _runner():
-        _invalidate_ref_caches()
-        mod = importlib.import_module(module_path)
-        buf = io.StringIO()
-        old_argv = sys.argv
-        exit_code = 0
-        sys.argv = [module_path, *(cli_args or [])]
-        try:
-            with contextlib.redirect_stdout(buf):
-                mod.main()
-        except SystemExit as exc:
-            exit_code = int(exc.code) if isinstance(exc.code, int) else (0 if not exc.code else 1)
-        finally:
-            sys.argv = old_argv
-            _invalidate_ref_caches()
-        lines = [ln.strip() for ln in buf.getvalue().splitlines() if ln.strip()]
-        verdict = next((ln for ln in reversed(lines) if 'FINAL VERDICT' in ln), lines[-1] if lines else 'OK')
-        if exit_code != 0:
-            fails = [ln for ln in lines if '[FAIL]' in ln or '[FATAL' in ln][-4:]
-            raise AssertionError(' | '.join(fails or [verdict]))
-        return verdict.replace('=== ', '').replace(' ===', '')
-    return _runner
 
 
 # Tuple format: (test_name, callable, needs_clean_isolation)
@@ -204,4 +166,5 @@ ALL_AUDIT_TESTS = [
     ("IC1_MULTI_BRANCH_INTERCOMPANY_AND_CONSOLIDATION", run_ic1_multi_branch_intercompany_and_consolidation, False),
     ("PERF4_SUSTAINED_SOAK_LOAD_AND_DISTRIBUTED_LIMIT", run_perf4_sustained_soak_load_and_distributed_limit, False),
     ("DR2_PITR_WAL_RECOVERY_AND_ZERO_DOWNTIME_MIG", run_dr2_pitr_wal_recovery_and_zero_downtime_mig, False),
+    ("SCALE1_LONG_TERM_PARTITIONING_AND_BENCHMARK", run_scale1_long_term_partitioning_and_benchmark, False),
 ]
