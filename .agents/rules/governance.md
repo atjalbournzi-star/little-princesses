@@ -1,4 +1,4 @@
-﻿---
+---
 trigger: always_on
 description: Mandatory software and financial governance guardrails for Little Princesses ERP.
 ---
@@ -15,3 +15,4 @@ description: Mandatory software and financial governance guardrails for Little P
 8. **Definition of Done:** Never declare a task complete without running empirical tests and checking runtime health.
 9. **Strict Zero Hardcode Policy:** Never hardcode financial, business, or operational data (amounts, codes, currencies, warehouses, roles, mock data). All data must come dynamically from PostgreSQL/Supabase.
 10. **Transaction Atomicity & Schema Verification:** Always execute multi-table writes inside atomic backend transactions (`All-or-Nothing`) with audit logs. Inspect real DB schema before editing. Never guess columns.
+11. **Anti-Regression & Frozen Core Shield (Gate 2b):** Never modify frozen historical migrations (`001..NNN`), never remove/skip permanent checks in `tests/audit/audit_registry.py`, never raise `scripts/governance_baseline.json` ceilings, and never touch protected core files in `scripts/regression_guard_baseline.json` without explicit owner approval via `python -X utf8 scripts/audit_regression_guard.py --approve-core <file> --reason "..."`.

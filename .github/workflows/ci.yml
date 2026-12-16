@@ -119,6 +119,9 @@ jobs:
         shell: pwsh
         run: ./scripts/audit_governance.ps1
 
+      - name: Gate 2b - Anti-Regression & Frozen Core Shield
+        run: python -X utf8 scripts/audit_regression_guard.py
+
       - name: Gate 4 - Standards & <=220 Line Guard
         shell: pwsh
         run: ./scripts/audit_standards.ps1
