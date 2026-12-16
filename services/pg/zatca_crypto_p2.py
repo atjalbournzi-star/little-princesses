@@ -53,9 +53,16 @@ def get_or_create_csid(curve_name: str = "secp256k1") -> tuple:
     return priv, cert
 
 
+def _parse_xml_safe(xml_str: str) -> ET.Element:
+    upper = (xml_str or '').upper()
+    if '<!DOCTYPE' in upper or '<!ENTITY' in upper:
+        raise ValueError('DTD and XML entity declarations are forbidden.')
+    return ET.fromstring(xml_str)  # nosec B314
+
+
 def strip_signature_nodes_and_c14n(xml_str: str) -> str:
     """Removes UBLExtensions, cac:Signature and QR AdditionalDocumentReference then applies C14N."""
-    root = ET.fromstring(xml_str)
+    root = _parse_xml_safe(xml_str)
     for child in list(root):
         if child.tag in (f"{{{NS_EXT}}}UBLExtensions", f"{{{NS_CAC}}}Signature"):
             root.remove(child)
@@ -161,7 +168,7 @@ def sign_ubl_invoice(xml_unsigned: str, meta: dict, curve_name: str = "secp256k1
         inv_hash_b64, sig_b64, pub_der, cert.signature,
     )
 
-    root = ET.fromstring(xml_unsigned)
+    root = _parse_xml_safe(xml_unsigned)
     root.insert(0, _build_ubl_extensions(inv_hash_b64, sig_b64, cert_b64, cert_hash_b64, meta["timestamp_iso"]))
     qr_ref = ET.Element(f"{{{NS_CAC}}}AdditionalDocumentReference")
     ET.SubElement(qr_ref, f"{{{NS_CBC}}}ID").text = "QR"
@@ -185,7 +192,7 @@ def sign_ubl_invoice(xml_unsigned: str, meta: dict, curve_name: str = "secp256k1
 
 def verify_signed_invoice_xml(xml_signed: str, expected_hash: str = None, expected_qr: str = None) -> dict:
     """Verifies C14N SHA-256 digest, embedded X.509 ECDSA signature and QR Tags 1..9 parity."""
-    root = ET.fromstring(xml_signed)
+    root = _parse_xml_safe(xml_signed)
     digest_bytes, computed_hash = compute_invoice_hash(xml_signed)
     sig_val = root.findtext(f".//{{{NS_DS}}}SignatureValue") or ""
     cert_b64 = root.findtext(f".//{{{NS_DS}}}X509Certificate") or ""

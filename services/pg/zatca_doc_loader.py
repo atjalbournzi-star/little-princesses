@@ -126,19 +126,16 @@ def apply_gateway_result(cur, chain_id: str, gw: dict) -> dict:
 
 def list_zatca_chain_records(params: dict = None) -> list:
     p = params or {}
-    clauses, vals = ["1=1"], []
-    if clean_str(p.get("status")):
-        clauses.append("zatca_status = %s")
-        vals.append(clean_str(p.get("status")).upper())
-    if clean_str(p.get("doc_type")):
-        clauses.append("doc_type = %s")
-        vals.append(clean_str(p.get("doc_type")))
+    st_val = clean_str(p.get("status")).upper() or None
+    dt_val = clean_str(p.get("doc_type")) or None
     with get_db_cursor(commit=False) as cur:
         cur.execute(
             "SELECT id, icv, invoice_uuid, doc_type, doc_id, doc_no, invoice_hash, previous_invoice_hash, "
             "submission_mode, zatca_status, retry_count, next_retry_at, submitted_at, last_error, created_at "
-            f"FROM public.zatca_invoice_chain WHERE {' AND '.join(clauses)} ORDER BY icv DESC LIMIT 200;",
-            tuple(vals),
+            "FROM public.zatca_invoice_chain "
+            "WHERE (%s IS NULL OR zatca_status = %s) AND (%s IS NULL OR doc_type = %s) "
+            "ORDER BY icv DESC LIMIT 200;",
+            (st_val, st_val, dt_val, dt_val),
         )
         return [serialize_chain_row(r) for r in cur.fetchall()]
 

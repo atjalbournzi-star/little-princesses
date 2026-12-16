@@ -1,11 +1,14 @@
 # services/pg/zatca_gateway_client.py
-# Wave 40 (ZATCA3): Flexible ZATCA Clearance/Reporting Gateway Adapter (Sandbox/Mock + Production HTTP)
-# Architectural Standards: Strictly <= 220 lines, Zero DB Access Inside HTTP Transport, Retry & Dead-Letter
+# Wave 40 (ZATCA3): Flexible ZATCA Clearance/Reporting Gateway Adapter (Sandbox/Mock + Production HTTPS)
+# Architectural Standards: Strictly <= 220 lines, Zero External HTTP Deps, Zero DB Hold, Retry & Dead-Letter
 
 import base64
 from datetime import datetime, timedelta, timezone
+import http.client
+import json
 import os
-import httpx
+import ssl
+from urllib.parse import urlsplit
 
 DEFAULT_MAX_RETRIES = 5
 _ENDPOINT_MAP = {"CLEARANCE": "/invoices/clearance/single", "REPORTING": "/invoices/reporting/single"}
@@ -74,6 +77,24 @@ def _build_success(mode: str, http_status: int, body: dict, xml_signed: str, ret
     }
 
 
+def _post_https_json(url: str, payload: dict, headers: dict, timeout: float = 15.0) -> tuple[int, dict]:
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname:
+        raise ValueError("ZATCA gateway URL must use https://")
+    path = parts.path + (f"?{parts.query}" if parts.query else "")
+    conn = http.client.HTTPSConnection(
+        parts.hostname, parts.port or 443, timeout=timeout, context=ssl.create_default_context()
+    )
+    try:
+        conn.request("POST", path, body=json.dumps(payload).encode("utf-8"), headers=headers)
+        resp = conn.getresponse()
+        raw = resp.read()
+        body = json.loads(raw.decode("utf-8")) if raw else {}
+        return resp.status, body
+    finally:
+        conn.close()
+
+
 def submit_to_zatca_gateway(
     *, submission_mode: str, invoice_hash: str, invoice_uuid: str, xml_signed: str,
     current_retry_count: int = 0, max_retries: int = DEFAULT_MAX_RETRIES,
@@ -119,10 +140,9 @@ def submit_to_zatca_gateway(
         headers["Authorization"] = auth_hdr
 
     try:
-        resp = httpx.post(url, json=payload, headers=headers, timeout=15.0)
-        body = resp.json() if resp.content else {}
-        if resp.status_code in (200, 202):
-            return _build_success(mode, resp.status_code, body, xml_signed, current_retry_count)
-        return _classify_failure(f"ZATCA HTTP {resp.status_code}", current_retry_count, max_retries, resp.status_code, body)
+        status_code, body = _post_https_json(url, payload, headers, timeout=15.0)
+        if status_code in (200, 202):
+            return _build_success(mode, status_code, body, xml_signed, current_retry_count)
+        return _classify_failure(f"ZATCA HTTP {status_code}", current_retry_count, max_retries, status_code, body)
     except Exception as exc:
         return _classify_failure(str(exc), current_retry_count, max_retries, 503)
