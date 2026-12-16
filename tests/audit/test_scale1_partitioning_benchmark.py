@@ -34,6 +34,8 @@ def _clone_tenant_row(cur, tid: str):
     base["id"] = tid
     if "slug" in base:
         base["slug"] = "scale1-bench"
+    if "subdomain" in base:
+        base["subdomain"] = "scale1-bench"
     if "name" in base:
         base["name"] = "Scale1 Benchmark Tenant"
     if "code" in base and base["code"]:
