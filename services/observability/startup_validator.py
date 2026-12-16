@@ -2,6 +2,7 @@
 # Strict Production & Staging Startup Configuration Validator (Fail-Closed in Production)
 # Architectural Standards: Strictly <= 220 lines per file
 
+import ipaddress
 import os
 from urllib.parse import parse_qs, urlparse
 
@@ -13,7 +14,14 @@ _WEAK_TOKENS = (
     'example', 'placeholder', 'secret123', 'password123', 'little-princesses-dev',
     'set_in_vault', 'min_32_chars',
 )
-_LOCAL_HOSTS = {'localhost', '127.0.0.1', '::1', '0.0.0.0'}
+def _is_local_host(host: str) -> bool:
+    if host in ('localhost', 'localhost.localdomain'):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        return ip.is_loopback or ip.is_unspecified
+    except ValueError:
+        return False
 
 
 def resolve_runtime_env(env: dict = None, environment: str = None) -> str:
@@ -53,7 +61,7 @@ def _validate_database_dsn(dsn: str, env_name: str, node_role: str, errors: list
     if parsed.scheme not in ('postgres', 'postgresql'):
         errors.append(f'DATABASE_URL must use postgresql:// scheme (got {parsed.scheme!r}).')
     host = (parsed.hostname or '').strip().lower()
-    if env_name == 'production' and node_role != 'local' and host in _LOCAL_HOSTS:
+    if env_name == 'production' and node_role != 'local' and _is_local_host(host):
         errors.append('DATABASE_URL must not target localhost in cloud production mode.')
     qs = parse_qs(parsed.query or '')
     sslmode = (qs.get('sslmode', [''])[0] or '').strip().lower()
