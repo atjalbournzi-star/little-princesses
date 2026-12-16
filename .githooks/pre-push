@@ -1,9 +1,20 @@
 #!/usr/bin/env sh
 # Little Princesses ERP - Automatic Pre-Push Anti-Regression & Governance Gate
 set -e
-PY="python"
-if [ -x ".venv/Scripts/python.exe" ]; then PY=".venv/Scripts/python.exe"; elif [ -x ".venv/bin/python" ]; then PY=".venv/bin/python"; elif command -v python3 >/dev/null 2>&1; then PY="python3"; fi
-echo "[pre-push] Running local governance & anti-regression shield..."
+export PYTHONUTF8=1
+export PYTHONIOENCODING=utf-8
+PY=""
+for cand in ".venv/Scripts/python.exe" ".venv/bin/python" "python" "python3"; do
+  if "$cand" -c "import sys" >/dev/null 2>&1; then
+    PY="$cand"
+    break
+  fi
+done
+if [ -z "$PY" ]; then
+  echo "[pre-push] ERROR: No working Python interpreter found." >&2
+  exit 1
+fi
+echo "[pre-push] Running local governance & anti-regression shield ($PY)..."
 "$PY" -X utf8 scripts/audit_secrets.py
 "$PY" -X utf8 scripts/audit_regression_guard.py
 "$PY" -X utf8 scripts/audit_duplication_core.py
