@@ -414,5 +414,8 @@ jobs:
           pip install -r services/marketing-growth/requirements.txt
           pip install -r services/measurement-studio/requirements.txt
 
+      - name: Gate 7a - Zero-Downtime Expand-Contract Migration Policy Audit
+        run: python -X utf8 scripts/audit_zero_downtime_migrations.py
+
       - name: Gate 7 - Ephemeral PG15 Migration, Reconciliation, RLS, Rollback & Re-Upgrade
         run: python -u tests/migration_gate/run_migration_rollback_gate.py
