@@ -4,6 +4,8 @@
 
 from flask import Blueprint, request, jsonify
 from services.pg.pg_auth_ops import authenticate_user_tx, deactivate_user_tx
+from services.pg.pg_mfa_service import verify_mfa_challenge_for_user
+from services.security.token_auth import verify_mfa_challenge_token
 from routes.http_utils import api_error as _err
 from domains.auth.db_init import verify_password, hash_password, is_legacy_password_hash
 from services.security import (
@@ -74,6 +76,36 @@ def login():
         return jsonify(body), code
     except Exception as e:
         return _err(e)
+
+
+@auth_bp.route('/api/auth/mfa/verify', methods=['POST'])
+def verify_mfa_login():
+    data = request.get_json(silent=True) or {}
+    mfa_tok = str(data.get('mfa_token') or '').strip()
+    totp_code = str(data.get('code') or data.get('totp_code') or '').strip() or None
+    backup_code = str(data.get('backup_code') or '').strip() or None
+    ip_addr = request.remote_addr or '127.0.0.1'
+    claims = verify_mfa_challenge_token(mfa_tok)
+    if not claims:
+        return jsonify({'success': False, 'message': 'رمز جلسة المصادقة الثنائية غير صالح أو منتهي الصلاحية'}), 401
+    uname = str(claims.get('u') or claims.get('uid') or '')
+    allowed, retry_after = check_login_rate_limit(ip_addr, f'mfa:{uname}')
+    if not allowed:
+        resp = jsonify({'success': False, 'message': 'تم تجاوز محاولات المصادقة الثنائية، يرجى المحاولة لاحقاً', 'retry_after': retry_after})
+        resp.headers['Retry-After'] = str(retry_after)
+        return resp, 429
+    ok, msg, user_dict = verify_mfa_challenge_for_user(
+        claims.get('uid'), claims.get('tid'), totp_code=totp_code, backup_code=backup_code,
+        expected_token_version=claims.get('ver'), ip_addr=ip_addr,
+    )
+    if not ok:
+        record_login_failure(ip_addr, f'mfa:{uname}')
+        return jsonify({'success': False, 'message': msg}), 401
+    reset_login_rate_limit(ip_addr, f'mfa:{uname}')
+    user_dict['role'] = normalize_role(user_dict.get('role'))
+    user_dict['role_label'] = ROLE_MAP.get(user_dict['role'], user_dict['role'])
+    user_dict['permissions'] = get_role_permissions(user_dict['role'])
+    return jsonify({'success': True, 'user': user_dict, 'token': generate_auth_token(user_dict)}), 200
 
 
 @auth_bp.route('/api/auth/me', methods=['GET'])

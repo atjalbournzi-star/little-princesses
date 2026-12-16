@@ -9,7 +9,7 @@ from flask import request, g
 from .error_translator import ForbiddenRoleError, UnauthorizedError
 from .token_auth import verify_auth_token
 from .tenant_context import DEFAULT_TENANT_ID, is_valid_tenant_id
-from db_client import get_db_cursor
+from .session_guard import fetch_verified_session_user
 from services.contracts_loader import (
     get_contract_roles, get_role_aliases, get_role_values,
     get_module_permissions, get_role_permissions_map,
@@ -122,43 +122,17 @@ def resolve_request_user(req=None):
     if not user_id and not username:
         return None
 
-    cache_key = (tid, user_id, username)
-    now = time.monotonic()
-    with _user_auth_cache_lock:
-        cached_entry = _user_auth_cache.get(cache_key)
-        if cached_entry and (now - cached_entry[0]) < _USER_AUTH_CACHE_TTL_SEC:
-            return dict(cached_entry[1])
-
+    jti = str(payload.get('jti') or '').strip() or None
+    tok_ver = payload.get('ver')
     try:
-        with get_db_cursor(commit=False, tenant_id=tid) as cur:
-            if user_id and username:
-                cur.execute(
-                    "SELECT id, username, role, full_name, is_active, tenant_id FROM public.users WHERE (id = %s OR username = %s) AND is_active = TRUE LIMIT 1;",
-                    (user_id, username)
-                )
-            elif username:
-                cur.execute(
-                    "SELECT id, username, role, full_name, is_active, tenant_id FROM public.users WHERE username = %s AND is_active = TRUE LIMIT 1;",
-                    (username,)
-                )
-            else:
-                cur.execute(
-                    "SELECT id, username, role, full_name, is_active, tenant_id FROM public.users WHERE id = %s AND is_active = TRUE LIMIT 1;",
-                    (user_id,)
-                )
-            row = cur.fetchone()
-            if not row:
-                return None
-            u = dict(row)
-            if not u.get('is_active'):
-                return None
-            u['tenant_id'] = str(u.get('tenant_id') or tid).strip()
-            u['role'] = normalize_role(u.get('role'))
-            u['role_label'] = ROLE_LABELS.get(u['role'], u['role'])
-            u['permissions'] = get_role_permissions(u['role'])
-            with _user_auth_cache_lock:
-                _user_auth_cache[cache_key] = (time.monotonic(), dict(u))
-            return u
+        u = fetch_verified_session_user(tid, user_id, username, jti=jti, token_version=tok_ver)
+        if not u:
+            return None
+        u['tenant_id'] = str(u.get('tenant_id') or tid).strip()
+        u['role'] = normalize_role(u.get('role'))
+        u['role_label'] = ROLE_LABELS.get(u['role'], u['role'])
+        u['permissions'] = get_role_permissions(u['role'])
+        return u
     except Exception:
         return None
 

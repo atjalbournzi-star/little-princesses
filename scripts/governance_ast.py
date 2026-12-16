@@ -11,7 +11,7 @@ PUBLIC_EXEMPT_PATHS = frozenset({
     "/ready",
     "/api/ready",
     "/api/v1/ready",
-    "/api/auth/login",
+    "/api/auth/login", "/api/auth/mfa/verify",
     "/api/login",
     "/api/auth/me",
     "/api/v1/auth/.well-known/jwks.json",

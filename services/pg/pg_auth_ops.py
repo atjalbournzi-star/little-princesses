@@ -5,6 +5,7 @@ from .db_pool import get_db_cursor
 from .pg_audit import log_audit_event
 from .domain_predicates import is_primary_admin_user
 from services.security.tenant_context import DEFAULT_TENANT_ID
+from services.security.token_auth import generate_mfa_challenge_token
 
 
 def resolve_active_tenant(tenant_ref=None):
@@ -31,7 +32,7 @@ def authenticate_user_tx(username, password, ip_addr, *, verify_fn, is_legacy_fn
     tid = str(tenant['id']).strip()
     with get_db_cursor(commit=True, tenant_id=tid) as cur:
         cur.execute(
-            "SELECT id, username, password_hash, role, full_name, is_active, tenant_id "
+            "SELECT id, username, password_hash, role, full_name, is_active, tenant_id, COALESCE(mfa_enabled, FALSE) AS mfa_enabled, COALESCE(token_version, 1) AS token_version "
             "FROM public.users WHERE LOWER(username) = LOWER(%s) LIMIT 1;",
             (username,),
         )
@@ -57,6 +58,10 @@ def authenticate_user_tx(username, password, ip_addr, *, verify_fn, is_legacy_fn
         user_dict.pop('password_hash', None)
         user_dict['tenant_id'] = str(user_dict.get('tenant_id') or tid).strip()
         user_dict['tenant_subdomain'] = tenant.get('subdomain') or ''
+        if user_dict.get('mfa_enabled'):
+            mfa_tok = generate_mfa_challenge_token(user_dict)
+            log_audit_event('AUTH', user_dict['id'], 'MFA_CHALLENGE', user_id=user_dict['id'], ip_address=ip_addr, details=f"MFA challenge issued for {user_dict['username']}", cur=cur)
+            return 200, {'success': True, 'mfa_required': True, 'mfa_token': mfa_tok, 'message': 'يرجى إدخال رمز المصادقة الثنائية لإكمال تسجيل الدخول'}
         user_dict, token = enrich_fn(user_dict)
         log_audit_event('AUTH', user_dict['id'], 'LOGIN_SUCCESS', user_id=user_dict['id'], ip_address=ip_addr, details=f"تسجيل دخول ناجح للمستخدم {user_dict['username']}", cur=cur)
         return 200, {
@@ -76,6 +81,6 @@ def deactivate_user_tx(user_id, actor_id=None):
             return 404, {'success': False, 'message': 'المستخدم غير موجود'}, None
         if is_primary_admin_user(row):
             return 400, {'success': False, 'message': 'لا يمكن تعطيل حساب المدير العام الرئيسي (admin)'}, None
-        cur.execute("UPDATE public.users SET is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (row['id'],))
+        cur.execute("UPDATE public.users SET is_active = FALSE, token_version = COALESCE(token_version, 1) + 1, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (row['id'],))
         log_audit_event('USERS', row['id'], 'DEACTIVATE', user_id=actor_id, details=f"تعطيل حساب المستخدم {row['username']}", cur=cur)
         return 200, {'success': True, 'message': 'تم تعطيل حساب المستخدم بنجاح مع الحفاظ على سجل التدقيق'}, dict(row)

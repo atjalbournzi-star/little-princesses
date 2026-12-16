@@ -13,6 +13,7 @@ SENSITIVE_KEY_TOKENS = (
     "api_key", "apikey", "hmac", "signature", "private_key", "database_url",
     "dsn", "card_number", "card_no", "credit_card", "pan", "cvv", "cvc",
     "iban", "phone", "mobile", "national_id", "ssn", "cookie", "set-cookie",
+    "mfa_secret", "totp", "otp_code", "backup_code", "recovery_code", "mfa_token",
 )
 
 _RE_DB_URI = re.compile(r"postgres(?:ql)?://[^\s'\"`]+", re.IGNORECASE)
@@ -24,6 +25,8 @@ _RE_INLINE_SECRET = re.compile(
 )
 _RE_CARD_CANDIDATE = re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
 _RE_PHONE_LABELED = re.compile(r"(?i)\b(phone|mobile|tel)\b(\s*[:=]\s*)(['\"]?)(\+?\d[\d\s\-]{7,15})\3")
+_RE_OTPAUTH = re.compile(r"otpauth://[^\s'\"`]+", re.IGNORECASE)
+_RE_ENC_PII = re.compile(r"enc:v1:[A-Za-z0-9_-]+:[A-Za-z0-9_=-]+")
 
 _STANDARD_RECORD_ATTRS = frozenset({
     "name", "msg", "args", "levelname", "levelno", "pathname", "filename",
@@ -73,6 +76,8 @@ def redact_text(text: Any) -> str:
     s = _RE_BEARER.sub("Bearer [REDACTED_TOKEN]", s)
     s = _RE_INLINE_SECRET.sub(r"\1\2[REDACTED]", s)
     s = _RE_PHONE_LABELED.sub(r"\1\2[REDACTED_PHONE]", s)
+    s = _RE_OTPAUTH.sub("otpauth://[REDACTED_MFA_URI]", s)
+    s = _RE_ENC_PII.sub("[REDACTED_ENC_PII]", s)
     s = _RE_CARD_CANDIDATE.sub(_mask_card_match, s)
     return s
 
