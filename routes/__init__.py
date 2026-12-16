@@ -24,6 +24,7 @@ from routes.treasury_ops_bp import treasury_ops_bp
 from routes.tenants_bp import tenants_bp
 from routes.sync_bp import sync_bp
 from routes.fx_revaluation_bp import fx_revaluation_bp
+from routes.ar_credit_bp import ar_credit_bp
 
 ALL_BLUEPRINTS = [
     auth_bp,
@@ -49,6 +50,7 @@ ALL_BLUEPRINTS = [
     tenants_bp,
     sync_bp,
     fx_revaluation_bp,
+    ar_credit_bp,
 ]
 
 

@@ -102,7 +102,7 @@ def add_voucher(payload):
             cur.execute("SELECT id FROM orders WHERE id = %s OR order_no = %s LIMIT 1;", (order_ref, order_ref))
             o_row = cur.fetchone()
             if o_row: resolved_order_id = o_row['id']
-        if not resolved_order_id and cust_id:
+        if not resolved_order_id and cust_id and not data.get('unallocated'):
             cur.execute("SELECT id FROM orders WHERE customer_id = %s ORDER BY created_at DESC LIMIT 1;", (cust_id,))
             o_row = cur.fetchone()
             if o_row: resolved_order_id = o_row['id']
@@ -138,7 +138,8 @@ def add_voucher(payload):
 
         if p_type == 'Receipt' and cust_id:
             cur.execute("UPDATE customers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (base_dec, cust_id))
-            sync_customer_order_from_voucher(cur, cust_id, voucher_amount=float(base_dec), voucher_id=pay_id, voucher_no=pay_no, notes=notes, pay_method=pay_method, p_date=p_date)
+            if not data.get('unallocated'):
+                sync_customer_order_from_voucher(cur, cust_id, voucher_amount=float(base_dec), voucher_id=pay_id, voucher_no=pay_no, notes=notes, pay_method=pay_method, p_date=p_date)
         elif p_type == 'Payment' and supp_id:
             cur.execute("UPDATE suppliers SET current_balance = current_balance - %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s;", (fx_info['ap_clear_base'], supp_id))
         if resolved_invoice_id:

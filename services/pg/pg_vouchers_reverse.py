@@ -5,6 +5,7 @@ import uuid
 from .db_pool import get_db_cursor, clean_str, generate_id
 from .pg_financial_sync import sync_customer_order_from_voucher
 from .pg_purchase_settlement import sync_purchase_payment_status
+from .pg_payment_allocations import release_allocations_for_payment
 from .pg_audit import log_audit_event, resolve_active_user_id
 from .pg_delivery_cogs import refresh_chart_balances_atomic
 from .journal_lines_helper import insert_sorted_journal_lines, post_journal_entry_atomic
@@ -58,6 +59,7 @@ def reverse_voucher(payload):
             rev_entry_no = f"REV-{v_no}-{uuid.uuid4().hex[:4].upper()}"
 
         if p_row:
+            release_allocations_for_payment(cur, p_row['id'])
             cur.execute("""
                 UPDATE payments
                 SET status = 'reversed', reversed_by = %s, reversed_at = CURRENT_TIMESTAMP,
