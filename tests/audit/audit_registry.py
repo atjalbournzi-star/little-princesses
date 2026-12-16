@@ -40,6 +40,7 @@ from tests.audit.test_mfg_bom_variance import run_mfg3_bom_standard_vs_actual_va
 from tests.audit.test_audit_hash_chain import run_aud2_hash_chained_audit_log_and_export
 from tests.audit.test_budgets_variance import run_bud1_budgets_variance_and_cost_center_control
 from tests.audit.test_sec6_soc2_controls import run_sec6_mfa_jwt_revocation_and_pii_encryption
+from tests.audit.test_hr3_accruals_payslip import run_hr3_eosb_leave_accruals_and_payslip_immutability
 from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
@@ -192,4 +193,5 @@ ALL_AUDIT_TESTS = [
     ("AUD2_HASH_CHAINED_AUDIT_LOG_AND_AUDITOR_EXPORT", run_aud2_hash_chained_audit_log_and_export, False),
     ("BUD1_BUDGETS_VARIANCE_AND_COST_CENTER_CONTROL", run_bud1_budgets_variance_and_cost_center_control, False),
     ("SEC6_MFA_JWT_REVOCATION_AND_PII_ENCRYPTION", run_sec6_mfa_jwt_revocation_and_pii_encryption, False),
+    ("HR3_EOSB_LEAVE_ACCRUALS_AND_PAYSLIP_IMMUTABILITY", run_hr3_eosb_leave_accruals_and_payslip_immutability, False),
 ]
