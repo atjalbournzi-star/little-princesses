@@ -3,79 +3,12 @@
 # Architectural Standards: Strictly <= 220 lines per file
 
 from tests.audit.audit_runner_utils import make_isolated_runner as _make_isolated_runner
-
-from tests.audit.test_precision_and_constraints import (
-    run_t1_precision_and_repeating_decimals,
-    run_t2_orphans_and_hard_delete_block,
-    run_t3_db_and_api_imbalance_break,
-)
 from tests.audit.test_acid_and_concurrency import (
     run_t4_mid_posting_failure_rollback,
     run_t5_concurrent_double_post_race,
 )
-from tests.audit.test_coa_and_periods import (
-    run_f1_coa_hierarchy_and_guards,
-    run_f2_fiscal_periods_and_locks,
-)
-from tests.audit.test_opening_balances import run_f3_opening_balances_and_trial_balance
-from tests.audit.test_p2p_cycle import (
-    run_p1_landed_cost_and_settlement,
-    run_p2_immutability_and_debit_note_return,
-)
-from tests.audit.test_products_and_pos import (
-    run_s1_ready_products_pos_and_exchange,
-    run_s2_pos_immutability_return_and_product_archive,
-)
-from tests.audit.test_uat_regressions import run_uat1_split_return_sec1_and_ui_contracts
-from tests.audit.test_db_hardening import run_db1_schema_hygiene_indexes_and_timeouts
-from tests.audit.wave28_concurrency_verifier import run_wave28_zero_pollution_race_proof
-from tests.audit.test_data1_zero_loss import run_data1_e2e_zero_data_loss_contract
-from tests.audit.test_sec5_db_security_hardening import run_sec5_db_rbac_rls_and_crypto_hardening
-from tests.audit.test_fx_revaluation import run_fx2_unrealized_revaluation_ias21
-from tests.audit.test_ar_aging_credit_alloc import run_ar1_aging_credit_limits_and_alloc
-from tests.audit.test_mfg_bom_variance import run_mfg3_bom_standard_vs_actual_variance_and_scrap
-from tests.audit.test_audit_hash_chain import run_aud2_hash_chained_audit_log_and_export
-from tests.audit.test_budgets_variance import run_bud1_budgets_variance_and_cost_center_control
-from tests.audit.test_sec6_soc2_controls import run_sec6_mfa_jwt_revocation_and_pii_encryption
-from tests.audit.test_hr3_accruals_payslip import run_hr3_eosb_leave_accruals_and_payslip_immutability
-from tests.audit.test_zatca_phase2 import run_zatca3_phase2_ubl_xml_ecdsa_and_clearance
-from tests.audit.test_api1_openapi_contract import run_api1_openapi_schema_contract_and_compatibility
-from tests.audit.test_ic1_intercompany import run_ic1_multi_branch_intercompany_and_consolidation
-from tests.audit.test_perf4_soak_and_limit import run_perf4_sustained_soak_load_and_distributed_limit
-from tests.audit.test_dr2_pitr_zero_downtime import run_dr2_pitr_wal_recovery_and_zero_downtime_mig
-from tests.audit.test_scale1_partitioning_benchmark import run_scale1_long_term_partitioning_and_benchmark
-from tests.audit.test_sre1_ops_backup_alerts import run_sre1_ops_backup_alerts_cutover_ready
-from tests.audit.test_ops_ux1_pagination_pos_whatsapp import run_ops_ux1_pagination_pos_print_whatsapp
-from tests.audit.test_eco1a_zatca_ksa_pricing import run_eco1a_live_zatca_onboarding_and_ksa_pricing
-from tests.audit.test_orders_and_manufacturing import (
-    run_m1_order_wip_delivery_and_reversals,
-    run_m2_mfg_guards_and_tailor_liquidation,
-)
-from tests.audit.test_hr_expenses_and_vouchers import (
-    run_e1_expenses_vouchers_and_reversals,
-    run_e2_advances_payroll_fifo_and_guards,
-)
-from tests.audit.test_inventory_transfers_and_adjustments import (
-    run_i1_warehouse_transfers_gl_and_reversal,
-    run_i2_adjustments_immutability_and_stock_guards,
-)
-from tests.audit.test_inventory_costing_and_backdate import run_i3_weighted_avg_costing_and_backdate_guard
-from tests.audit.test_financial_statements_and_closing import (
-    run_r1_adjusting_entries_cost_centers_and_reversal,
-    run_r2_financial_statements_cashflow_and_year_end_closing,
-)
-from tests.audit.test_internal_controls_and_pentest import (
-    run_c1_audit_trail_lifecycle_and_immutability,
-    run_c2_sod_rbac_api_bypass_penetration,
-    run_c3_boundaries_concurrent_sequences_and_overflow,
-)
-from tests.audit.test_fixed_assets import (
-    run_fa1_acquisition_straight_line_depreciation_and_cap,
-    run_fa2_disposal_gain_loss_and_statement_reconciliation,
-)
-from tests.audit.test_multitenancy_adversarial import (
-    run_mt1_erp_core_idor_spoofing_sqli_and_rls,
-    run_mt2_satellites_storage_backup_and_concurrency,
+from tests.audit.test_api1_openapi_contract import (
+    run_api1_openapi_schema_contract_and_compatibility,
 )
 from tests.audit.test_appsec_pentest import (
     run_sec1_media_idor_auth_and_traversal,
@@ -83,23 +16,127 @@ from tests.audit.test_appsec_pentest import (
     run_sec3_sqli_uploads_and_error_masking,
     run_sec4_xss_sinks_and_formula_injection,
 )
-from tests.audit.test_performance_audit import (
-    run_perf1_composite_rls_indexes_and_explain_plans,
-    run_perf2_concurrent_api_sla_pool_and_memory_guard,
+from tests.audit.test_ar_aging_credit_alloc import run_ar1_aging_credit_limits_and_alloc
+from tests.audit.test_audit_hash_chain import run_aud2_hash_chained_audit_log_and_export
+from tests.audit.test_budgets_variance import (
+    run_bud1_budgets_variance_and_cost_center_control,
 )
-from tests.audit.test_modules_performance_audit import run_perf3_all_modules_indexes_and_single_trip
-from tests.audit.test_integration_faults import run_int1_integration_faults_and_resilience
-from tests.audit.test_integration_webhooks_contracts import run_int2_webhook_hardening_and_contracts
-from tests.audit.test_disaster_recovery_drill import run_dr1_disaster_recovery_and_crash_drill
+from tests.audit.test_coa_and_periods import (
+    run_f1_coa_hierarchy_and_guards,
+    run_f2_fiscal_periods_and_locks,
+)
+from tests.audit.test_data1_zero_loss import run_data1_e2e_zero_data_loss_contract
+from tests.audit.test_db_hardening import run_db1_schema_hygiene_indexes_and_timeouts
+from tests.audit.test_disaster_recovery_drill import (
+    run_dr1_disaster_recovery_and_crash_drill,
+)
+from tests.audit.test_dr2_pitr_zero_downtime import (
+    run_dr2_pitr_wal_recovery_and_zero_downtime_mig,
+)
+from tests.audit.test_eco1a_zatca_ksa_pricing import (
+    run_eco1a_live_zatca_onboarding_and_ksa_pricing,
+)
+from tests.audit.test_eco1b_shipping_portal_capi import (
+    run_eco1b_shipping_cod_portal_capi,
+)
+from tests.audit.test_financial_statements_and_closing import (
+    run_r1_adjusting_entries_cost_centers_and_reversal,
+    run_r2_financial_statements_cashflow_and_year_end_closing,
+)
+from tests.audit.test_fixed_assets import (
+    run_fa1_acquisition_straight_line_depreciation_and_cap,
+    run_fa2_disposal_gain_loss_and_statement_reconciliation,
+)
+from tests.audit.test_fx_revaluation import run_fx2_unrealized_revaluation_ias21
+from tests.audit.test_hr3_accruals_payslip import (
+    run_hr3_eosb_leave_accruals_and_payslip_immutability,
+)
+from tests.audit.test_hr_expenses_and_vouchers import (
+    run_e1_expenses_vouchers_and_reversals,
+    run_e2_advances_payroll_fifo_and_guards,
+)
+from tests.audit.test_ic1_intercompany import (
+    run_ic1_multi_branch_intercompany_and_consolidation,
+)
+from tests.audit.test_integration_faults import (
+    run_int1_integration_faults_and_resilience,
+)
+from tests.audit.test_integration_webhooks_contracts import (
+    run_int2_webhook_hardening_and_contracts,
+)
+from tests.audit.test_internal_controls_and_pentest import (
+    run_c1_audit_trail_lifecycle_and_immutability,
+    run_c2_sod_rbac_api_bypass_penetration,
+    run_c3_boundaries_concurrent_sequences_and_overflow,
+)
+from tests.audit.test_inventory_costing_and_backdate import (
+    run_i3_weighted_avg_costing_and_backdate_guard,
+)
+from tests.audit.test_inventory_transfers_and_adjustments import (
+    run_i1_warehouse_transfers_gl_and_reversal,
+    run_i2_adjustments_immutability_and_stock_guards,
+)
+from tests.audit.test_mfg_bom_variance import (
+    run_mfg3_bom_standard_vs_actual_variance_and_scrap,
+)
+from tests.audit.test_modules_performance_audit import (
+    run_perf3_all_modules_indexes_and_single_trip,
+)
+from tests.audit.test_multitenancy_adversarial import (
+    run_mt1_erp_core_idor_spoofing_sqli_and_rls,
+    run_mt2_satellites_storage_backup_and_concurrency,
+)
 from tests.audit.test_observability_and_alerts import (
     run_obs1_structured_logs_tracing_and_pii_masking,
     run_obs2_readiness_probes_and_critical_alerts,
 )
-from tests.audit.test_sync_offline_resilience import run_sync1_offline_outbox_resilience
+from tests.audit.test_opening_balances import run_f3_opening_balances_and_trial_balance
+from tests.audit.test_ops_ux1_pagination_pos_whatsapp import (
+    run_ops_ux1_pagination_pos_print_whatsapp,
+)
+from tests.audit.test_orders_and_manufacturing import (
+    run_m1_order_wip_delivery_and_reversals,
+    run_m2_mfg_guards_and_tailor_liquidation,
+)
+from tests.audit.test_p2p_cycle import (
+    run_p1_landed_cost_and_settlement,
+    run_p2_immutability_and_debit_note_return,
+)
+from tests.audit.test_perf4_soak_and_limit import (
+    run_perf4_sustained_soak_load_and_distributed_limit,
+)
+from tests.audit.test_performance_audit import (
+    run_perf1_composite_rls_indexes_and_explain_plans,
+    run_perf2_concurrent_api_sla_pool_and_memory_guard,
+)
+from tests.audit.test_precision_and_constraints import (
+    run_t1_precision_and_repeating_decimals,
+    run_t2_orphans_and_hard_delete_block,
+    run_t3_db_and_api_imbalance_break,
+)
+from tests.audit.test_products_and_pos import (
+    run_s1_ready_products_pos_and_exchange,
+    run_s2_pos_immutability_return_and_product_archive,
+)
+from tests.audit.test_scale1_partitioning_benchmark import (
+    run_scale1_long_term_partitioning_and_benchmark,
+)
+from tests.audit.test_sec5_db_security_hardening import (
+    run_sec5_db_rbac_rls_and_crypto_hardening,
+)
+from tests.audit.test_sec6_soc2_controls import (
+    run_sec6_mfa_jwt_revocation_and_pii_encryption,
+)
+from tests.audit.test_sre1_ops_backup_alerts import (
+    run_sre1_ops_backup_alerts_cutover_ready,
+)
 from tests.audit.test_sync_cloud_inbox import run_sync2_cloud_inbox_pull_and_isolation
-from tests.audit.test_zatca_phase1_tlv import run_zatca1_tlv_qr_and_tax_profile
+from tests.audit.test_sync_offline_resilience import run_sync1_offline_outbox_resilience
 from tests.audit.test_tax_notes_zatca import run_zatca2_tax_credit_debit_notes
-
+from tests.audit.test_uat_regressions import run_uat1_split_return_sec1_and_ui_contracts
+from tests.audit.test_zatca_phase1_tlv import run_zatca1_tlv_qr_and_tax_profile
+from tests.audit.test_zatca_phase2 import run_zatca3_phase2_ubl_xml_ecdsa_and_clearance
+from tests.audit.wave28_concurrency_verifier import run_wave28_zero_pollution_race_proof
 
 # Tuple format: (test_name, callable, needs_clean_isolation)
 ALL_AUDIT_TESTS = [
@@ -173,4 +210,5 @@ ALL_AUDIT_TESTS = [
     ("SRE1_OPS_BACKUP_ALERTS_CUTOVER_READY", run_sre1_ops_backup_alerts_cutover_ready, False),
     ("OPS_UX1_PAGINATION_POS_PRINT_WHATSAPP", run_ops_ux1_pagination_pos_print_whatsapp, False),
     ("ECO1A_LIVE_ZATCA_ONBOARDING_AND_KSA_PRICING", run_eco1a_live_zatca_onboarding_and_ksa_pricing, False),
+    ("ECO1B_SHIPPING_COD_PORTAL_AND_CAPI", run_eco1b_shipping_cod_portal_capi, False),
 ]

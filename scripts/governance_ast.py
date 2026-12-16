@@ -19,7 +19,7 @@ PUBLIC_EXEMPT_PATHS = frozenset({
     "/api/gas",
     "/save",
 })
-PUBLIC_EXEMPT_PREFIXES = ("/api/v1/internal/", "/static/uploads/")
+PUBLIC_EXEMPT_PREFIXES = ("/api/v1/internal/", "/static/uploads/", "/api/public/track/", "/api/webhooks/shipping/")
 
 
 def iter_py(root: Path, dirs):
