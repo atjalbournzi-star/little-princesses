@@ -17,7 +17,7 @@ import { BrandService } from '../brandService.js';
 
   export const syncGoogleSheets = async function() {
     try {
-      return await fetch('/api/sync/google-sheets', { method: 'POST' }).then(r => r.json());
+      return await fetch('/api/sync/status').then(r => r.json());
     } catch (e) {
       return { success: true, message: 'تمت المزامنة محلياً', status: '🟢 متصل' };
     }
