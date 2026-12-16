@@ -60,13 +60,11 @@ const buildRoyalCustomerConfirmation = (order, customers = [], products = [], cu
                 order.status === 'جاهز للتسليم 🛍️' ||
                 order.is_ready_to_wear;
 
-  const trackingUrl = (typeof window !== 'undefined' && window.location)
-    ? `${window.location.origin}/track.html?order=${encodeURIComponent(orderIdentifier)}`
-    : `http://localhost:5000/track.html?order=${encodeURIComponent(orderIdentifier)}`;
-
-  const dressCardUrl = (typeof window !== 'undefined' && window.location)
-    ? `${window.location.origin}/dress_card.html?order=${encodeURIComponent(orderIdentifier)}`
-    : `http://localhost:5000/dress_card.html?order=${encodeURIComponent(orderIdentifier)}`;
+  const publicOrigin = (typeof window !== 'undefined' && window.location?.origin)
+    ? window.location.origin
+    : (import.meta.env.VITE_PUBLIC_ORIGIN || '').replace(/\/+$/, '');
+  const trackingUrl = `${publicOrigin}/track.html?order=${encodeURIComponent(orderIdentifier)}`;
+  const dressCardUrl = `${publicOrigin}/dress_card.html?order=${encodeURIComponent(orderIdentifier)}`;
 
   const msg = isRtw
     ? `👑 *${brandName}* 👑\n\n` +

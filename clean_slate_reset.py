@@ -37,7 +37,11 @@ __all__ = [
 ]
 
 # ── نقطة الدخول الرئيسية ──────────────────────────────────────────────────────
+import os
 if __name__ == "__main__":
+    _db_url = os.getenv("DATABASE_URL", "").lower()
+    if ("supabase.co" in _db_url or "supabase.com" in _db_url or os.getenv("DB_MODE", "").lower() == "cloud") and os.getenv("ALLOW_CLOUD_WIPE") != "YES_I_AM_SURE":
+        raise SystemExit("BLOCKED: clean_slate_reset cannot wipe Supabase Cloud without ALLOW_CLOUD_WIPE=YES_I_AM_SURE.")
     print("👑 Little Princesses ERP — تشغيل محرك التصفير الشامل والبدء النظيف...")
     backup_file = step1_create_full_backup()
     step2_wipe_and_reset_supabase()
