@@ -47,21 +47,23 @@ def _clone_tenant_row(cur, tid: str):
 
 def _seed_scale_dataset(cur, tid: str) -> dict:
     _clone_tenant_row(cur, tid)
+    cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tid,))
     cur.execute(
         "INSERT INTO public.currencies (code, name, symbol, exchange_rate, is_base, tenant_id) "
         "VALUES ('YER', 'Yemeni Rial', 'YR', 1.0000, TRUE, %s) ON CONFLICT (tenant_id, code) DO NOTHING;", (tid,)
     )
     whs = [(f"S1-WH-{i:02d}", f"S1-WH-{i:02d}", f"Scale WH {i}", "Sanaa", True, tid) for i in range(1, 11)]
     execute_values(cur, "INSERT INTO public.warehouses (id, code, name, location, is_active, tenant_id) VALUES %s ON CONFLICT DO NOTHING;", whs)
-    accts = [(f"S1-ACC-{i:03d}", f"9{i:03d}", f"Scale Acct {i}", "Assets" if i % 2 else "Revenue", "Debit" if i % 2 else "Credit", False, True, True, "YER", tid) for i in range(1, 21)]
-    execute_values(cur, "INSERT INTO public.chart_of_accounts (id, account_code, account_name, account_type, normal_balance, is_group, is_postable, is_active, currency, tenant_id) VALUES %s ON CONFLICT DO NOTHING;", accts)
+    accts = [(f"S1-ACC-{i:03d}", f"9{i:03d}", f"Scale Acct {i}", "Assets" if i % 2 else "Revenue", "Cash" if i % 2 else "Sales", "Debit" if i % 2 else "Credit", False, True, True, "YER", tid) for i in range(1, 21)]
+    execute_values(cur, "INSERT INTO public.chart_of_accounts (id, account_code, account_name, account_type, account_category, normal_balance, is_group, is_postable, is_active, currency, tenant_id) VALUES %s ON CONFLICT DO NOTHING;", accts)
     custs = [(f"S1-CUST-{i:03d}", f"Scale Cust {i}", f"7799{i:05d}", "Active", tid, 30) for i in range(1, 101)]
     execute_values(cur, "INSERT INTO public.customers (id, name, phone, status, tenant_id, payment_terms_days) VALUES %s ON CONFLICT DO NOTHING;", custs)
-    invs = [(f"S1-INV-{i:03d}", f"S1-SKU-{i:03d}", f"Scale Item {i}", "fabric", "meter", 100, 10, "Active", "YER", tid) for i in range(1, 51)]
-    execute_values(cur, "INSERT INTO public.inventory (id, item_code, name, type, unit, quantity, unit_cost, status, currency, tenant_id) VALUES %s ON CONFLICT DO NOTHING;", invs)
-    ws_rows = [(f"S1-WS-{w:02d}-{i:03d}", f"S1-WH-{w:02d}", f"S1-INV-{i:03d}", 50, 0, 50, tid) for w in range(1, 11) for i in range(1, 31)]
-    execute_values(cur, "INSERT INTO public.warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, available_qty, tenant_id) VALUES %s ON CONFLICT DO NOTHING;", ws_rows)
+    invs = [(f"S1-INV-{i:03d}", f"S1-SKU-{i:03d}", f"Scale Item {i}", "fabric", "meter", 100, 10, "Active", tid) for i in range(1, 51)]
+    execute_values(cur, "INSERT INTO public.inventory (id, item_code, name, type, unit, quantity, unit_cost, status, tenant_id) VALUES %s ON CONFLICT DO NOTHING;", invs)
+    ws_rows = [(f"S1-WS-{w:02d}-{i:03d}", f"S1-WH-{w:02d}", f"S1-INV-{i:03d}", 50, 0, tid) for w in range(1, 11) for i in range(1, 31)]
+    execute_values(cur, "INSERT INTO public.warehouse_stock (id, warehouse_id, inventory_id, quantity, reserved_qty, tenant_id) VALUES %s ON CONFLICT DO NOTHING;", ws_rows)
 
+    cur.execute("INSERT INTO public.fiscal_periods (period_key, start_date, end_date, is_locked, tenant_id) VALUES ('S1-2022-2025', DATE '2022-01-01', DATE '2025-12-31', FALSE, %s) ON CONFLICT DO NOTHING;", (tid,))
     base_d = date(2022, 1, 1)
     je_rows, jel_rows = [], []
     for i in range(1, 2001):
@@ -76,11 +78,11 @@ def _seed_scale_dataset(cur, tid: str) -> dict:
     ord_rows = []
     for i in range(1, 2001):
         dt = base_d + timedelta(days=(i % 1460))
-        ord_rows.append((f"S1-ORD-{i:05d}", f"S1O-{i:05d}", f"S1-CUST-{(i % 100) + 1:03d}", 1, dt, dt + timedelta(days=30), "YER", 1, 250, 0, 0, 250, 50, 200, 250, "Delivered", "Delivered", tid))
-    execute_values(cur, "INSERT INTO public.orders (id, order_no, customer_id, quantity, order_date, due_date, currency, exchange_rate, subtotal, discount, tax, total_amount, paid_amount, remaining_amount, base_amount, status, production_status, tenant_id) VALUES %s;", ord_rows, page_size=500)
+        ord_rows.append((f"S1-ORD-{i:05d}", f"S1O-{i:05d}", f"S1-CUST-{(i % 100) + 1:03d}", 1, dt, dt + timedelta(days=30), "YER", 1, 250, 0, 0, 250, 50, 250, "Delivered", "Delivered", tid))
+    execute_values(cur, "INSERT INTO public.orders (id, order_no, customer_id, quantity, order_date, due_date, currency, exchange_rate, subtotal, discount, tax, total_amount, paid_amount, base_amount, status, production_status, tenant_id) VALUES %s;", ord_rows, page_size=500)
 
-    it_rows = [(f"S1-IT-{i:05d}", f"S1-INV-{(i % 50) + 1:03d}", f"S1-WH-{(i % 10) + 1:02d}", "IN", 2, 10, 20, "SCALE1", f"S1-REF-{i:05d}", date.today(), tid) for i in range(1, 2001)]
-    execute_values(cur, "INSERT INTO public.inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, total_cost, reference_type, reference_id, transaction_date, tenant_id) VALUES %s;", it_rows, page_size=500)
+    it_rows = [(f"S1-IT-{i:05d}", f"S1-INV-{(i % 50) + 1:03d}", f"S1-WH-{(i % 10) + 1:02d}", "IN", 2, 10, "SCALE1", f"S1-REF-{i:05d}", date.today(), tid) for i in range(1, 2001)]
+    execute_values(cur, "INSERT INTO public.inventory_transactions (id, inventory_id, warehouse_id, transaction_type, quantity, unit_cost, reference_type, reference_id, transaction_date, tenant_id) VALUES %s;", it_rows, page_size=500)
 
     al_rows = [("SCALE1", f"S1-ENT-{i:04d}", "BENCH_EVENT", f"S1-DOC-{i:04d}", "Scale1 audit chain row", tid) for i in range(1, 601)]
     execute_values(cur, "INSERT INTO public.audit_logs (entity_type, entity_id, action, document_no, details, tenant_id) VALUES %s;", al_rows, page_size=300)
@@ -109,8 +111,8 @@ def _verify_retention_and_security(cur, tid: str):
             assert "SCALE1_IMMUTABLE_TABLE_DENIED" in str(exc), f"Unexpected error for {bad_tbl}: {exc}"
             cur.execute("ROLLBACK TO SAVEPOINT sp_deny;")
 
-    exp_rows = [(f"S1-IDEMP-{i:02d}", "/api/v1/orders", "DONE", tid) for i in range(1, 16)]
-    execute_values(cur, "INSERT INTO public.idempotency_keys (idempotency_key, endpoint, state, tenant_id, created_at) VALUES %s;", exp_rows, template="(%s, %s, %s, %s, CURRENT_TIMESTAMP - interval '120 days')")
+    exp_rows = [(f"S1-IDEMP-{i:02d}", "/api/v1/orders", f"s1-req-hash-{i:02d}", "completed", tid) for i in range(1, 16)]
+    execute_values(cur, "INSERT INTO public.idempotency_keys (idempotency_key, endpoint, request_hash, state, tenant_id, created_at) VALUES %s;", exp_rows, template="(%s, %s, %s, %s, %s, CURRENT_TIMESTAMP - interval '120 days')")
     cur.execute("SELECT archived_count, deleted_count FROM public.fn_run_retention_maintenance(%s, 'public.idempotency_keys', 10, 90, FALSE);", (tid,))
     res = cur.fetchone()
     assert int(res["archived_count"]) == 10 and int(res["deleted_count"]) == 10, f"Bounded batch mismatch: {dict(res)}"
