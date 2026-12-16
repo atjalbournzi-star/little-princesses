@@ -43,6 +43,7 @@ from tests.audit.test_sec6_soc2_controls import run_sec6_mfa_jwt_revocation_and_
 from tests.audit.test_hr3_accruals_payslip import run_hr3_eosb_leave_accruals_and_payslip_immutability
 from tests.audit.test_zatca_phase2 import run_zatca3_phase2_ubl_xml_ecdsa_and_clearance
 from tests.audit.test_api1_openapi_contract import run_api1_openapi_schema_contract_and_compatibility
+from tests.audit.test_ic1_intercompany import run_ic1_multi_branch_intercompany_and_consolidation
 from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
@@ -198,4 +199,5 @@ ALL_AUDIT_TESTS = [
     ("HR3_EOSB_LEAVE_ACCRUALS_AND_PAYSLIP_IMMUTABILITY", run_hr3_eosb_leave_accruals_and_payslip_immutability, False),
     ("ZATCA3_PHASE2_UBL_XML_ECDSA_AND_CLEARANCE", run_zatca3_phase2_ubl_xml_ecdsa_and_clearance, False),
     ("API1_OPENAPI_SCHEMA_CONTRACT_AND_COMPATIBILITY", run_api1_openapi_schema_contract_and_compatibility, False),
+    ("IC1_MULTI_BRANCH_INTERCOMPANY_AND_CONSOLIDATION", run_ic1_multi_branch_intercompany_and_consolidation, False),
 ]
