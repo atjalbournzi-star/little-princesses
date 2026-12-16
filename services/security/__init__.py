@@ -47,6 +47,7 @@ from .idempotency import idempotent_op
 from .input_validator import validate_phone, normalize_digits, sanitize_spreadsheet_cell, sanitize_spreadsheet_row
 from .cash_guard import assert_sufficient_cash_balance
 from .rate_limiter import check_login_rate_limit, record_login_failure, reset_login_rate_limit, clear_all_rate_limits
+from .distributed_rate_limit import init_distributed_rate_limiter, check_distributed_rate_limit, purge_expired_rate_limits
 
 __all__ = [
     "FiscalPeriodLockedError",
@@ -89,4 +90,7 @@ __all__ = [
     "record_login_failure",
     "reset_login_rate_limit",
     "clear_all_rate_limits",
+    "init_distributed_rate_limiter",
+    "check_distributed_rate_limit",
+    "purge_expired_rate_limits",
 ]

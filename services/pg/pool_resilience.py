@@ -90,6 +90,10 @@ class NonBlockingPgPool:
             except Exception:
                 pass
 
+    def stats(self):
+        with self._lock:
+            return {"active": len(self._in_use), "idle": len(self._idle), "maxconn": self.maxconn, "closed": self.closed}
+
     def closeall(self):
         with self._lock:
             self.closed = True
