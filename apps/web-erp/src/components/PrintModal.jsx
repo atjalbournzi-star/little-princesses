@@ -3,6 +3,7 @@ import AppModal from './ui/AppModal.jsx';
 import { JobTicketTemplate } from './print/JobTicketTemplate.jsx';
 import { MeasurementInvoiceTemplate } from './print/MeasurementInvoiceTemplate.jsx';
 import { ThermalReceiptTemplate } from './print/ThermalReceiptTemplate.jsx';
+import { TaxInvoiceA4Template } from './print/TaxInvoiceA4Template.jsx';
 import { POS } from '../features/orders/components/POS.jsx';
 import { escapeHtml } from '../services/api/apiCore.js';
 import { BrandService } from '../services/brandService.js';
@@ -171,7 +172,10 @@ export function PrintModal({ order, customer, measurements, product, products, i
           ))}
         </div>
         <div className="p-6 bg-[#F0EEF2] overflow-y-auto flex-1 flex justify-center items-start custom-scrollbar">
-          <div ref={printAreaRef} className="bg-white shadow-xl rounded-2xl p-6 transition-all border border-[#CCC]" style={{ width: activeTemplate === 'thermal' ? '340px' : (activeTemplate === 'hangtag' ? '300px' : (activeTemplate === 'garment_bag' ? '410px' : '100%')), maxWidth: (activeTemplate === 'job_ticket' || activeTemplate === 'dress_card') ? '720px' : 'none' }}>
+          <div ref={printAreaRef} className="bg-white shadow-xl rounded-2xl p-6 transition-all border border-[#CCC]" style={{ width: activeTemplate === 'thermal' ? '340px' : (activeTemplate === 'hangtag' ? '300px' : (activeTemplate === 'garment_bag' ? '410px' : '100%')), maxWidth: (activeTemplate === 'job_ticket' || activeTemplate === 'dress_card' || activeTemplate === 'tax_a4') ? '760px' : 'none' }}>
+            {activeTemplate === 'tax_a4' && (
+              <TaxInvoiceA4Template brandProfile={brandProfile} orderNo={orderNo} orderDate={orderDate} custName={custName} phone={phone} order={order} prodName={prodName} qty={qty} total={total} paid={paid} remaining={remaining} cur={cur} />
+            )}
             {activeTemplate === 'thermal' && (
               <ThermalComp brandProfile={brandProfile} orderNo={orderNo} orderDate={orderDate} custName={custName} phone={phone} childName={childName} order={order} prodName={prodName} qty={qty} total={total} paid={paid} remaining={remaining} cur={cur} deliveryDate={deliveryDate} />
             )}

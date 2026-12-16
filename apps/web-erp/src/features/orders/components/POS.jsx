@@ -7,6 +7,7 @@ import { POSExchangeModal } from './POSExchangeModal.jsx';
 import { POSHeader } from './POSHeader.jsx';
 import { POSVariantPicker } from './POSVariantPicker.jsx';
 import { CurrencyService } from '../../../services/currencyService.js';
+import { usePosFastOps } from '../hooks/usePosFastOps.js';
 
 // src/features/orders/components/POS.jsx
 // المنسق الرئيسي لشاشة نقاط البيع والكاشير السريع (POS Orchestrator)
@@ -43,12 +44,7 @@ export function POS({
 
   const currCode = CurrencyService.getActiveCurrencyDef(currencyDisplay).code || '';
 
-  const HeaderComp = POSHeader || (typeof POSHeader !== 'undefined' ? POSHeader : null);
-  const CatalogComp = POSCatalog || (typeof POSCatalog !== 'undefined' ? POSCatalog : null);
-  const CartComp = POSCart || (typeof POSCart !== 'undefined' ? POSCart : null);
-  const PickerComp = POSVariantPicker || (typeof POSVariantPicker !== 'undefined' ? POSVariantPicker : null);
-  const HangtagComp = HangtagPrintModal || (typeof HangtagPrintModal !== 'undefined' ? HangtagPrintModal : null);
-  const ExchangeComp = POSExchangeModal || (typeof POSExchangeModal !== 'undefined' ? POSExchangeModal : null);
+  const [HeaderComp, CatalogComp, CartComp, PickerComp, HangtagComp, ExchangeComp] = [POSHeader, POSCatalog, POSCart, POSVariantPicker, HangtagPrintModal, POSExchangeModal];
 
   const loadPosCatalog = useCallback(() => {
     apiFetch('/api/pos/catalog')
@@ -128,9 +124,9 @@ export function POS({
     }
   };
 
-  const handleBarcodeSubmit = async (e) => {
+  const handleBarcodeSubmit = async (e, rawCode = null) => {
     if (e) e.preventDefault();
-    const code = (barcodeInput || '').trim();
+    const code = String(rawCode ?? barcodeInput ?? '').trim();
     if (!code) return;
     try {
       const res = await apiFetch(`/api/pos/barcode/${encodeURIComponent(code)}`);
@@ -158,6 +154,13 @@ export function POS({
     }
   };
 
+  const { heldCount, holdOrResumeCart } = usePosFastOps({
+    enabled: activeMode === 'pos', cart, setCart, barcodeInputRef, showToast,
+    onBarcodeScanned: (code) => handleBarcodeSubmit(null, code),
+    onTriggerCheckout: () => { if (!isSubmittingPOS && typeof onCheckout === 'function') onCheckout(); },
+    onEscape: () => { setPickerProduct(null); setHangtagData(null); setExchangeModalOpen(false); setPosSearch(''); setBarcodeInput(''); },
+  });
+
   return (
     <div className="w-full h-full max-h-full overflow-hidden flex flex-col px-3 md:px-5 py-2.5 space-y-2 select-none" dir="rtl">
       {HeaderComp && (
@@ -166,7 +169,7 @@ export function POS({
           cartCount={(cart || []).reduce((s, i) => s + (i.qty || 1), 0)}
           ordersCount={ordersCount} onOpenScanDeliver={onOpenScanDeliver}
           onOpenSizeExchange={() => setExchangeModalOpen(true)}
-          stats={stats} currencyDisplay={currencyDisplay}
+          stats={stats} currencyDisplay={currencyDisplay} heldCount={heldCount} onHoldOrResumeCart={holdOrResumeCart}
         />
       )}
 

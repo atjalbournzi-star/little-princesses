@@ -81,3 +81,8 @@
     display: none !important;
   }
 }
+
+/* Wave OPS_UX1: Standardized Print Templates (80mm, A4 Tax Invoice, 50x30mm Hangtag) */
+.print-western-digits { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: 'lnum' 1, 'tnum' 1; }
+.print-a4-grid { display: grid; gap: 6px; }
+.print-label-50x30 { width: 50mm; min-height: 30mm; padding: 2.5mm; box-sizing: border-box; }

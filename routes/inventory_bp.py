@@ -20,6 +20,9 @@ from routes.http_utils import api_error as _err, json_counted_list
 @inventory_bp.route('/api/inventory/list', methods=['GET'])
 @require_roles(*ROLES_STAFF)
 def list_inventory():
+    from services.pg.pg_paginated_queries import try_paginated_response
+    pg_resp = try_paginated_response('inventory', request.args.to_dict())
+    if pg_resp is not None: return jsonify(pg_resp[0]), pg_resp[1]
     try:
         data = pg_service.get_inventory(request.args.to_dict())
         tot_val = round(sum(float(r.get('total_value') or 0.0) for r in data), 4)
@@ -111,6 +114,9 @@ def list_purchases(purchase_id=None):
         if purchase_id and purchase_id not in ('list', 'create', 'update', 'delete'):
             pur = pg_service.get_purchase_by_id(purchase_id)
             return (jsonify({'success': True, 'data': pur}), 200) if pur else (jsonify({'success': False, 'error': 'فاتورة المشتريات غير موجودة'}), 404)
+        from services.pg.pg_paginated_queries import try_paginated_response
+        pg_resp = try_paginated_response('purchases', request.args.to_dict())
+        if pg_resp is not None: return jsonify(pg_resp[0]), pg_resp[1]
         purchases = pg_service.get_purchases()
     except Exception: purchases = []
     return jsonify({'success': True, 'data': purchases, 'count': len(purchases)}), 200

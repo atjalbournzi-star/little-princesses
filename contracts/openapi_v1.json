@@ -13323,6 +13323,354 @@
         "x-blueprint": "system_bp"
       }
     },
+    "/api/ops/atelier/sla-summary": {
+      "get": {
+        "operationId": "get_ops_ux_bp_ops_atelier_sla_summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardSuccessEnvelope"
+                }
+              }
+            },
+            "description": "Successful JSON response (Decimal values serialized as exact strings)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation or accounting invariant error"
+          }
+        },
+        "summary": "GET /api/ops/atelier/sla-summary",
+        "tags": [
+          "ops_ux"
+        ],
+        "x-blueprint": "ops_ux_bp"
+      }
+    },
+    "/api/ops/notifications/dispatch": {
+      "post": {
+        "operationId": "post_ops_ux_bp_ops_dispatch_notification",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardSuccessEnvelope"
+                }
+              }
+            },
+            "description": "Successful JSON response (Decimal values serialized as exact strings)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation or accounting invariant error"
+          }
+        },
+        "summary": "POST /api/ops/notifications/dispatch",
+        "tags": [
+          "ops_ux"
+        ],
+        "x-blueprint": "ops_ux_bp"
+      }
+    },
+    "/api/ops/notifications/logs": {
+      "get": {
+        "operationId": "get_ops_ux_bp_ops_list_notification_logs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardSuccessEnvelope"
+                }
+              }
+            },
+            "description": "Successful JSON response (Decimal values serialized as exact strings)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation or accounting invariant error"
+          }
+        },
+        "summary": "GET /api/ops/notifications/logs",
+        "tags": [
+          "ops_ux"
+        ],
+        "x-blueprint": "ops_ux_bp"
+      }
+    },
+    "/api/ops/notifications/templates": {
+      "get": {
+        "operationId": "get_ops_ux_bp_ops_list_notification_templates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardSuccessEnvelope"
+                }
+              }
+            },
+            "description": "Successful JSON response (Decimal values serialized as exact strings)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation or accounting invariant error"
+          }
+        },
+        "summary": "GET /api/ops/notifications/templates",
+        "tags": [
+          "ops_ux"
+        ],
+        "x-blueprint": "ops_ux_bp"
+      },
+      "post": {
+        "operationId": "post_ops_ux_bp_ops_save_notification_template",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardSuccessEnvelope"
+                }
+              }
+            },
+            "description": "Successful JSON response (Decimal values serialized as exact strings)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation or accounting invariant error"
+          }
+        },
+        "summary": "POST /api/ops/notifications/templates",
+        "tags": [
+          "ops_ux"
+        ],
+        "x-blueprint": "ops_ux_bp"
+      }
+    },
+    "/api/ops/print-payload/{template_type}/{entity_id}": {
+      "get": {
+        "operationId": "get_ops_ux_bp_get_ops_print_payload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_type",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardSuccessEnvelope"
+                }
+              }
+            },
+            "description": "Successful JSON response (Decimal values serialized as exact strings)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation or accounting invariant error"
+          }
+        },
+        "summary": "GET /api/ops/print-payload/{template_type}/{entity_id}",
+        "tags": [
+          "ops_ux"
+        ],
+        "x-blueprint": "ops_ux_bp"
+      }
+    },
     "/api/orders": {
       "get": {
         "operationId": "get_orders_bp_list_orders",
@@ -22478,7 +22826,7 @@
     },
     "/api/v1/accounting/accounts": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_accounts_570",
+        "operationId": "get_v1_accounting_bp_list_accounts_576",
         "responses": {
           "200": {
             "content": {
@@ -22528,7 +22876,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_accounting_bp_save_account_574",
+        "operationId": "post_v1_accounting_bp_save_account_580",
         "requestBody": {
           "content": {
             "application/json": {
@@ -22590,7 +22938,7 @@
     },
     "/api/v1/accounting/accounts/audit-log": {
       "get": {
-        "operationId": "get_v1_accounting_bp_accounts_audit_log_573",
+        "operationId": "get_v1_accounting_bp_accounts_audit_log_579",
         "responses": {
           "200": {
             "content": {
@@ -22642,7 +22990,7 @@
     },
     "/api/v1/accounting/accounts/clean-reset": {
       "post": {
-        "operationId": "post_v1_accounting_bp_clean_reset_accounts_577",
+        "operationId": "post_v1_accounting_bp_clean_reset_accounts_583",
         "requestBody": {
           "content": {
             "application/json": {
@@ -22704,7 +23052,7 @@
     },
     "/api/v1/accounting/accounts/delete": {
       "post": {
-        "operationId": "post_v1_accounting_bp_delete_account_576",
+        "operationId": "post_v1_accounting_bp_delete_account_582",
         "requestBody": {
           "content": {
             "application/json": {
@@ -22766,7 +23114,7 @@
     },
     "/api/v1/accounting/accounts/list": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_accounts_569",
+        "operationId": "get_v1_accounting_bp_list_accounts_575",
         "responses": {
           "200": {
             "content": {
@@ -22818,7 +23166,7 @@
     },
     "/api/v1/accounting/accounts/save": {
       "post": {
-        "operationId": "post_v1_accounting_bp_save_account_575",
+        "operationId": "post_v1_accounting_bp_save_account_581",
         "requestBody": {
           "content": {
             "application/json": {
@@ -22880,7 +23228,7 @@
     },
     "/api/v1/accounting/accounts/suggest-code": {
       "get": {
-        "operationId": "get_v1_accounting_bp_suggest_code_572",
+        "operationId": "get_v1_accounting_bp_suggest_code_578",
         "responses": {
           "200": {
             "content": {
@@ -22932,7 +23280,7 @@
     },
     "/api/v1/accounting/accounts/summary": {
       "get": {
-        "operationId": "get_v1_accounting_bp_accounts_summary_571",
+        "operationId": "get_v1_accounting_bp_accounts_summary_577",
         "responses": {
           "200": {
             "content": {
@@ -22984,7 +23332,7 @@
     },
     "/api/v1/accounting/accounts/tree": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_accounts_568",
+        "operationId": "get_v1_accounting_bp_list_accounts_574",
         "responses": {
           "200": {
             "content": {
@@ -23036,7 +23384,7 @@
     },
     "/api/v1/accounting/audit/integrity": {
       "get": {
-        "operationId": "get_v1_periods_bp_audit_integrity_670",
+        "operationId": "get_v1_periods_bp_audit_integrity_676",
         "responses": {
           "200": {
             "content": {
@@ -23088,7 +23436,7 @@
     },
     "/api/v1/accounting/branches": {
       "get": {
-        "operationId": "get_v1_intercompany_bp_list_branches_route_693",
+        "operationId": "get_v1_intercompany_bp_list_branches_route_699",
         "responses": {
           "200": {
             "content": {
@@ -23138,7 +23486,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_intercompany_bp_create_branch_route_694",
+        "operationId": "post_v1_intercompany_bp_create_branch_route_700",
         "requestBody": {
           "content": {
             "application/json": {
@@ -23200,7 +23548,7 @@
     },
     "/api/v1/accounting/consolidation/balance-sheet": {
       "get": {
-        "operationId": "get_v1_intercompany_bp_consolidation_bs_route_700",
+        "operationId": "get_v1_intercompany_bp_consolidation_bs_route_706",
         "responses": {
           "200": {
             "content": {
@@ -23252,7 +23600,7 @@
     },
     "/api/v1/accounting/consolidation/income-statement": {
       "get": {
-        "operationId": "get_v1_intercompany_bp_consolidation_is_route_699",
+        "operationId": "get_v1_intercompany_bp_consolidation_is_route_705",
         "responses": {
           "200": {
             "content": {
@@ -23304,7 +23652,7 @@
     },
     "/api/v1/accounting/consolidation/package": {
       "get": {
-        "operationId": "get_v1_intercompany_bp_consolidation_pkg_route_701",
+        "operationId": "get_v1_intercompany_bp_consolidation_pkg_route_707",
         "responses": {
           "200": {
             "content": {
@@ -23356,7 +23704,7 @@
     },
     "/api/v1/accounting/consolidation/trial-balance": {
       "get": {
-        "operationId": "get_v1_intercompany_bp_consolidation_tb_route_698",
+        "operationId": "get_v1_intercompany_bp_consolidation_tb_route_704",
         "responses": {
           "200": {
             "content": {
@@ -23408,7 +23756,7 @@
     },
     "/api/v1/accounting/cost-centers": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_cost_centers_605",
+        "operationId": "get_v1_accounting_bp_list_cost_centers_611",
         "responses": {
           "200": {
             "content": {
@@ -23460,7 +23808,7 @@
     },
     "/api/v1/accounting/expenses": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_expenses_595",
+        "operationId": "get_v1_accounting_bp_list_expenses_601",
         "responses": {
           "200": {
             "content": {
@@ -23510,7 +23858,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_accounting_bp_save_expense_599",
+        "operationId": "post_v1_accounting_bp_save_expense_605",
         "requestBody": {
           "content": {
             "application/json": {
@@ -23572,7 +23920,7 @@
     },
     "/api/v1/accounting/expenses/approve": {
       "post": {
-        "operationId": "post_v1_accounting_bp_approve_expense_603",
+        "operationId": "post_v1_accounting_bp_approve_expense_609",
         "requestBody": {
           "content": {
             "application/json": {
@@ -23634,7 +23982,7 @@
     },
     "/api/v1/accounting/expenses/create": {
       "post": {
-        "operationId": "post_v1_accounting_bp_save_expense_598",
+        "operationId": "post_v1_accounting_bp_save_expense_604",
         "requestBody": {
           "content": {
             "application/json": {
@@ -23696,7 +24044,7 @@
     },
     "/api/v1/accounting/expenses/delete": {
       "post": {
-        "operationId": "post_v1_accounting_bp_delete_expense_601",
+        "operationId": "post_v1_accounting_bp_delete_expense_607",
         "requestBody": {
           "content": {
             "application/json": {
@@ -23758,7 +24106,7 @@
     },
     "/api/v1/accounting/expenses/list": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_expenses_594",
+        "operationId": "get_v1_accounting_bp_list_expenses_600",
         "responses": {
           "200": {
             "content": {
@@ -23810,7 +24158,7 @@
     },
     "/api/v1/accounting/expenses/save": {
       "post": {
-        "operationId": "post_v1_accounting_bp_save_expense_597",
+        "operationId": "post_v1_accounting_bp_save_expense_603",
         "requestBody": {
           "content": {
             "application/json": {
@@ -23872,7 +24220,7 @@
     },
     "/api/v1/accounting/finance/expenses": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_expenses_596",
+        "operationId": "get_v1_accounting_bp_list_expenses_602",
         "responses": {
           "200": {
             "content": {
@@ -23922,7 +24270,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_accounting_bp_save_expense_600",
+        "operationId": "post_v1_accounting_bp_save_expense_606",
         "requestBody": {
           "content": {
             "application/json": {
@@ -23984,7 +24332,7 @@
     },
     "/api/v1/accounting/finance/expenses/approve": {
       "post": {
-        "operationId": "post_v1_accounting_bp_approve_expense_604",
+        "operationId": "post_v1_accounting_bp_approve_expense_610",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24046,7 +24394,7 @@
     },
     "/api/v1/accounting/finance/expenses/delete": {
       "post": {
-        "operationId": "post_v1_accounting_bp_delete_expense_602",
+        "operationId": "post_v1_accounting_bp_delete_expense_608",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24108,7 +24456,7 @@
     },
     "/api/v1/accounting/finance/vouchers": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_vouchers_585",
+        "operationId": "get_v1_accounting_bp_list_vouchers_591",
         "responses": {
           "200": {
             "content": {
@@ -24158,7 +24506,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_accounting_bp_save_voucher_589",
+        "operationId": "post_v1_accounting_bp_save_voucher_595",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24220,7 +24568,7 @@
     },
     "/api/v1/accounting/finance/vouchers/delete": {
       "post": {
-        "operationId": "post_v1_accounting_bp_delete_voucher_591",
+        "operationId": "post_v1_accounting_bp_delete_voucher_597",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24282,7 +24630,7 @@
     },
     "/api/v1/accounting/fx-revaluation/execute": {
       "post": {
-        "operationId": "post_v1_fx_revaluation_bp_execute_fx_revaluation_route_692",
+        "operationId": "post_v1_fx_revaluation_bp_execute_fx_revaluation_route_698",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24344,7 +24692,7 @@
     },
     "/api/v1/accounting/fx-revaluation/preview": {
       "get": {
-        "operationId": "get_v1_fx_revaluation_bp_preview_fx_revaluation_route_691",
+        "operationId": "get_v1_fx_revaluation_bp_preview_fx_revaluation_route_697",
         "responses": {
           "200": {
             "content": {
@@ -24394,7 +24742,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_fx_revaluation_bp_preview_fx_revaluation_route_691",
+        "operationId": "post_v1_fx_revaluation_bp_preview_fx_revaluation_route_697",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24456,7 +24804,7 @@
     },
     "/api/v1/accounting/fx-revaluation/runs": {
       "get": {
-        "operationId": "get_v1_fx_revaluation_bp_get_fx_revaluation_runs_route_690",
+        "operationId": "get_v1_fx_revaluation_bp_get_fx_revaluation_runs_route_696",
         "responses": {
           "200": {
             "content": {
@@ -24508,7 +24856,7 @@
     },
     "/api/v1/accounting/intercompany/transfers": {
       "get": {
-        "operationId": "get_v1_intercompany_bp_list_ic_transfers_route_695",
+        "operationId": "get_v1_intercompany_bp_list_ic_transfers_route_701",
         "responses": {
           "200": {
             "content": {
@@ -24558,7 +24906,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_intercompany_bp_post_ic_transfer_route_696",
+        "operationId": "post_v1_intercompany_bp_post_ic_transfer_route_702",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24620,7 +24968,7 @@
     },
     "/api/v1/accounting/intercompany/transfers/{transfer_id}/reverse": {
       "post": {
-        "operationId": "post_v1_intercompany_bp_reverse_ic_transfer_route_697",
+        "operationId": "post_v1_intercompany_bp_reverse_ic_transfer_route_703",
         "parameters": [
           {
             "in": "path",
@@ -24692,7 +25040,7 @@
     },
     "/api/v1/accounting/journal": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_journal_578",
+        "operationId": "get_v1_accounting_bp_list_journal_584",
         "responses": {
           "200": {
             "content": {
@@ -24742,7 +25090,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_accounting_bp_add_journal_581",
+        "operationId": "post_v1_accounting_bp_add_journal_587",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24804,7 +25152,7 @@
     },
     "/api/v1/accounting/journal/create": {
       "post": {
-        "operationId": "post_v1_accounting_bp_add_journal_580",
+        "operationId": "post_v1_accounting_bp_add_journal_586",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24866,7 +25214,7 @@
     },
     "/api/v1/accounting/journal/delete": {
       "post": {
-        "operationId": "post_v1_accounting_bp_delete_journal_582",
+        "operationId": "post_v1_accounting_bp_delete_journal_588",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24928,7 +25276,7 @@
     },
     "/api/v1/accounting/journal/reverse": {
       "post": {
-        "operationId": "post_v1_periods_bp_reverse_journal_route_676",
+        "operationId": "post_v1_periods_bp_reverse_journal_route_682",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24990,7 +25338,7 @@
     },
     "/api/v1/accounting/journal/save": {
       "post": {
-        "operationId": "post_v1_accounting_bp_add_journal_579",
+        "operationId": "post_v1_accounting_bp_add_journal_585",
         "requestBody": {
           "content": {
             "application/json": {
@@ -25052,7 +25400,7 @@
     },
     "/api/v1/accounting/periods": {
       "get": {
-        "operationId": "get_v1_periods_bp_list_periods_671",
+        "operationId": "get_v1_periods_bp_list_periods_677",
         "responses": {
           "200": {
             "content": {
@@ -25102,7 +25450,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_periods_bp_lock_period_673",
+        "operationId": "post_v1_periods_bp_lock_period_679",
         "requestBody": {
           "content": {
             "application/json": {
@@ -25164,7 +25512,7 @@
     },
     "/api/v1/accounting/periods/close-year": {
       "post": {
-        "operationId": "post_v1_periods_bp_close_fiscal_year_route_675",
+        "operationId": "post_v1_periods_bp_close_fiscal_year_route_681",
         "requestBody": {
           "content": {
             "application/json": {
@@ -25226,7 +25574,7 @@
     },
     "/api/v1/accounting/periods/lock": {
       "post": {
-        "operationId": "post_v1_periods_bp_lock_period_672",
+        "operationId": "post_v1_periods_bp_lock_period_678",
         "requestBody": {
           "content": {
             "application/json": {
@@ -25288,7 +25636,7 @@
     },
     "/api/v1/accounting/periods/unlock": {
       "post": {
-        "operationId": "post_v1_periods_bp_unlock_period_674",
+        "operationId": "post_v1_periods_bp_unlock_period_680",
         "requestBody": {
           "content": {
             "application/json": {
@@ -25350,7 +25698,7 @@
     },
     "/api/v1/accounting/reports/balance-sheet": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_balance_sheet_report_607",
+        "operationId": "get_v1_accounting_reports_bp_balance_sheet_report_613",
         "responses": {
           "200": {
             "content": {
@@ -25402,7 +25750,7 @@
     },
     "/api/v1/accounting/reports/cash-flow": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_cash_flow_report_610",
+        "operationId": "get_v1_accounting_reports_bp_cash_flow_report_616",
         "responses": {
           "200": {
             "content": {
@@ -25454,7 +25802,7 @@
     },
     "/api/v1/accounting/reports/financial-statements": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_balance_sheet_report_606",
+        "operationId": "get_v1_accounting_reports_bp_balance_sheet_report_612",
         "responses": {
           "200": {
             "content": {
@@ -25506,7 +25854,7 @@
     },
     "/api/v1/accounting/reports/general-ledger": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_general_ledger_report_611",
+        "operationId": "get_v1_accounting_reports_bp_general_ledger_report_617",
         "responses": {
           "200": {
             "content": {
@@ -25558,7 +25906,7 @@
     },
     "/api/v1/accounting/reports/income-statement": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_income_statement_report_609",
+        "operationId": "get_v1_accounting_reports_bp_income_statement_report_615",
         "responses": {
           "200": {
             "content": {
@@ -25610,7 +25958,7 @@
     },
     "/api/v1/accounting/reports/reconciliation": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_reconciliations_report_612",
+        "operationId": "get_v1_accounting_reports_bp_reconciliations_report_618",
         "responses": {
           "200": {
             "content": {
@@ -25662,7 +26010,7 @@
     },
     "/api/v1/accounting/reports/reconciliations": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_reconciliations_report_613",
+        "operationId": "get_v1_accounting_reports_bp_reconciliations_report_619",
         "responses": {
           "200": {
             "content": {
@@ -25714,7 +26062,7 @@
     },
     "/api/v1/accounting/reports/trial-balance": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_trial_balance_report_608",
+        "operationId": "get_v1_accounting_reports_bp_trial_balance_report_614",
         "responses": {
           "200": {
             "content": {
@@ -25766,7 +26114,7 @@
     },
     "/api/v1/accounting/reports/vat-return": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_vat_return_report_614",
+        "operationId": "get_v1_accounting_reports_bp_vat_return_report_620",
         "responses": {
           "200": {
             "content": {
@@ -25818,7 +26166,7 @@
     },
     "/api/v1/accounting/tax-notes": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_list_tax_notes_route_615",
+        "operationId": "get_v1_accounting_reports_bp_list_tax_notes_route_621",
         "responses": {
           "200": {
             "content": {
@@ -25868,7 +26216,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_accounting_reports_bp_create_tax_note_route_617",
+        "operationId": "post_v1_accounting_reports_bp_create_tax_note_route_623",
         "requestBody": {
           "content": {
             "application/json": {
@@ -25930,7 +26278,7 @@
     },
     "/api/v1/accounting/tax-notes/{note_id}": {
       "get": {
-        "operationId": "get_v1_accounting_reports_bp_get_tax_note_route_616",
+        "operationId": "get_v1_accounting_reports_bp_get_tax_note_route_622",
         "parameters": [
           {
             "in": "path",
@@ -25992,7 +26340,7 @@
     },
     "/api/v1/accounting/vouchers": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_vouchers_584",
+        "operationId": "get_v1_accounting_bp_list_vouchers_590",
         "responses": {
           "200": {
             "content": {
@@ -26042,7 +26390,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_accounting_bp_save_voucher_588",
+        "operationId": "post_v1_accounting_bp_save_voucher_594",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26104,7 +26452,7 @@
     },
     "/api/v1/accounting/vouchers/card-data": {
       "get": {
-        "operationId": "get_v1_accounting_bp_voucher_card_data_593",
+        "operationId": "get_v1_accounting_bp_voucher_card_data_599",
         "responses": {
           "200": {
             "content": {
@@ -26156,7 +26504,7 @@
     },
     "/api/v1/accounting/vouchers/create": {
       "post": {
-        "operationId": "post_v1_accounting_bp_save_voucher_587",
+        "operationId": "post_v1_accounting_bp_save_voucher_593",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26218,7 +26566,7 @@
     },
     "/api/v1/accounting/vouchers/delete": {
       "post": {
-        "operationId": "post_v1_accounting_bp_delete_voucher_590",
+        "operationId": "post_v1_accounting_bp_delete_voucher_596",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26280,7 +26628,7 @@
     },
     "/api/v1/accounting/vouchers/list": {
       "get": {
-        "operationId": "get_v1_accounting_bp_list_vouchers_583",
+        "operationId": "get_v1_accounting_bp_list_vouchers_589",
         "responses": {
           "200": {
             "content": {
@@ -26332,7 +26680,7 @@
     },
     "/api/v1/accounting/vouchers/reverse": {
       "post": {
-        "operationId": "post_v1_accounting_bp_reverse_voucher_592",
+        "operationId": "post_v1_accounting_bp_reverse_voucher_598",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26394,7 +26742,7 @@
     },
     "/api/v1/accounting/vouchers/save": {
       "post": {
-        "operationId": "post_v1_accounting_bp_save_voucher_586",
+        "operationId": "post_v1_accounting_bp_save_voucher_592",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26456,7 +26804,7 @@
     },
     "/api/v1/atelier/alterations": {
       "get": {
-        "operationId": "get_v1_atelier_bp_list_alterations_530",
+        "operationId": "get_v1_atelier_bp_list_alterations_536",
         "responses": {
           "200": {
             "content": {
@@ -26506,7 +26854,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_add_alteration_531",
+        "operationId": "post_v1_atelier_bp_add_alteration_537",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26568,7 +26916,7 @@
     },
     "/api/v1/atelier/alterations/update-status": {
       "post": {
-        "operationId": "post_v1_atelier_bp_update_alteration_status_532",
+        "operationId": "post_v1_atelier_bp_update_alteration_status_538",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26630,7 +26978,7 @@
     },
     "/api/v1/atelier/factory": {
       "get": {
-        "operationId": "get_v1_atelier_bp_list_factory_orders_524",
+        "operationId": "get_v1_atelier_bp_list_factory_orders_530",
         "responses": {
           "200": {
             "content": {
@@ -26680,7 +27028,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_update_factory_539",
+        "operationId": "post_v1_atelier_bp_update_factory_545",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26742,7 +27090,7 @@
     },
     "/api/v1/atelier/factory/alterations": {
       "get": {
-        "operationId": "get_v1_atelier_bp_list_alterations_529",
+        "operationId": "get_v1_atelier_bp_list_alterations_535",
         "responses": {
           "200": {
             "content": {
@@ -26794,7 +27142,7 @@
     },
     "/api/v1/atelier/factory/analytics": {
       "get": {
-        "operationId": "get_v1_atelier_bp_factory_analytics_526",
+        "operationId": "get_v1_atelier_bp_factory_analytics_532",
         "responses": {
           "200": {
             "content": {
@@ -26846,7 +27194,7 @@
     },
     "/api/v1/atelier/factory/delete": {
       "post": {
-        "operationId": "post_v1_atelier_bp_delete_factory_540",
+        "operationId": "post_v1_atelier_bp_delete_factory_546",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26908,7 +27256,7 @@
     },
     "/api/v1/atelier/factory/job-card/approve": {
       "post": {
-        "operationId": "post_v1_atelier_bp_approve_job_card_543",
+        "operationId": "post_v1_atelier_bp_approve_job_card_549",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26970,7 +27318,7 @@
     },
     "/api/v1/atelier/factory/job-card/rework": {
       "post": {
-        "operationId": "post_v1_atelier_bp_rework_job_card_544",
+        "operationId": "post_v1_atelier_bp_rework_job_card_550",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27032,7 +27380,7 @@
     },
     "/api/v1/atelier/factory/orders": {
       "get": {
-        "operationId": "get_v1_atelier_bp_list_factory_orders_523",
+        "operationId": "get_v1_atelier_bp_list_factory_orders_529",
         "responses": {
           "200": {
             "content": {
@@ -27082,7 +27430,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_update_factory_533",
+        "operationId": "post_v1_atelier_bp_update_factory_539",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27144,7 +27492,7 @@
     },
     "/api/v1/atelier/factory/stock-inflow": {
       "post": {
-        "operationId": "post_v1_atelier_bp_stock_inflow_541",
+        "operationId": "post_v1_atelier_bp_stock_inflow_547",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27206,7 +27554,7 @@
     },
     "/api/v1/atelier/factory/stock-inflow/reverse": {
       "post": {
-        "operationId": "post_v1_atelier_bp_reverse_stock_inflow_542",
+        "operationId": "post_v1_atelier_bp_reverse_stock_inflow_548",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27268,7 +27616,7 @@
     },
     "/api/v1/atelier/factory/update": {
       "post": {
-        "operationId": "post_v1_atelier_bp_update_factory_538",
+        "operationId": "post_v1_atelier_bp_update_factory_544",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27330,7 +27678,7 @@
     },
     "/api/v1/atelier/factory/watchdog": {
       "get": {
-        "operationId": "get_v1_atelier_bp_atelier_watchdog_527",
+        "operationId": "get_v1_atelier_bp_atelier_watchdog_533",
         "responses": {
           "200": {
             "content": {
@@ -27382,7 +27730,7 @@
     },
     "/api/v1/atelier/feedback": {
       "get": {
-        "operationId": "get_v1_atelier_bp_get_quality_feedback_route_545",
+        "operationId": "get_v1_atelier_bp_get_quality_feedback_route_551",
         "responses": {
           "200": {
             "content": {
@@ -27432,7 +27780,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_add_quality_feedback_route_547",
+        "operationId": "post_v1_atelier_bp_add_quality_feedback_route_553",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27494,7 +27842,7 @@
     },
     "/api/v1/atelier/job-orders": {
       "post": {
-        "operationId": "post_v1_atelier_bp_update_factory_534",
+        "operationId": "post_v1_atelier_bp_update_factory_540",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27556,7 +27904,7 @@
     },
     "/api/v1/atelier/material-custody": {
       "get": {
-        "operationId": "get_v1_material_custody_bp_list_material_custody_681",
+        "operationId": "get_v1_material_custody_bp_list_material_custody_687",
         "responses": {
           "200": {
             "content": {
@@ -27606,7 +27954,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_material_custody_bp_create_material_custody_682",
+        "operationId": "post_v1_material_custody_bp_create_material_custody_688",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27668,7 +28016,7 @@
     },
     "/api/v1/atelier/material-custody/{custody_id}": {
       "put": {
-        "operationId": "put_v1_material_custody_bp_update_material_custody_route_683",
+        "operationId": "put_v1_material_custody_bp_update_material_custody_route_689",
         "parameters": [
           {
             "in": "path",
@@ -27740,7 +28088,7 @@
     },
     "/api/v1/atelier/orders": {
       "post": {
-        "operationId": "post_v1_atelier_bp_update_factory_535",
+        "operationId": "post_v1_atelier_bp_update_factory_541",
         "requestBody": {
           "content": {
             "application/json": {
@@ -27802,7 +28150,7 @@
     },
     "/api/v1/atelier/production-orders/{po_id}/confirm-sizing": {
       "put": {
-        "operationId": "put_v1_tailoring_bp_confirm_sizing_route_687",
+        "operationId": "put_v1_tailoring_bp_confirm_sizing_route_693",
         "parameters": [
           {
             "in": "path",
@@ -27874,7 +28222,7 @@
     },
     "/api/v1/atelier/production-orders/{po_id}/promote-to-catalog": {
       "post": {
-        "operationId": "post_v1_tailoring_bp_promote_to_catalog_route_689",
+        "operationId": "post_v1_tailoring_bp_promote_to_catalog_route_695",
         "parameters": [
           {
             "in": "path",
@@ -27946,7 +28294,7 @@
     },
     "/api/v1/atelier/production/analytics": {
       "get": {
-        "operationId": "get_v1_atelier_bp_factory_analytics_525",
+        "operationId": "get_v1_atelier_bp_factory_analytics_531",
         "responses": {
           "200": {
             "content": {
@@ -27998,7 +28346,7 @@
     },
     "/api/v1/atelier/production/assign": {
       "post": {
-        "operationId": "post_v1_atelier_bp_update_factory_536",
+        "operationId": "post_v1_atelier_bp_update_factory_542",
         "requestBody": {
           "content": {
             "application/json": {
@@ -28060,7 +28408,7 @@
     },
     "/api/v1/atelier/production/pipeline": {
       "get": {
-        "operationId": "get_v1_atelier_bp_list_factory_orders_522",
+        "operationId": "get_v1_atelier_bp_list_factory_orders_528",
         "responses": {
           "200": {
             "content": {
@@ -28112,7 +28460,7 @@
     },
     "/api/v1/atelier/production/update-stage": {
       "post": {
-        "operationId": "post_v1_atelier_bp_update_factory_537",
+        "operationId": "post_v1_atelier_bp_update_factory_543",
         "requestBody": {
           "content": {
             "application/json": {
@@ -28174,7 +28522,7 @@
     },
     "/api/v1/atelier/quality/checkpoints": {
       "get": {
-        "operationId": "get_v1_atelier_bp_qa_get_checkpoints_562",
+        "operationId": "get_v1_atelier_bp_qa_get_checkpoints_568",
         "responses": {
           "200": {
             "content": {
@@ -28224,7 +28572,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_qa_post_checkpoints_563",
+        "operationId": "post_v1_atelier_bp_qa_post_checkpoints_569",
         "requestBody": {
           "content": {
             "application/json": {
@@ -28286,7 +28634,7 @@
     },
     "/api/v1/atelier/quality/complaints": {
       "get": {
-        "operationId": "get_v1_atelier_bp_qa_get_complaints_556",
+        "operationId": "get_v1_atelier_bp_qa_get_complaints_562",
         "responses": {
           "200": {
             "content": {
@@ -28336,7 +28684,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_qa_post_complaints_557",
+        "operationId": "post_v1_atelier_bp_qa_post_complaints_563",
         "requestBody": {
           "content": {
             "application/json": {
@@ -28398,7 +28746,7 @@
     },
     "/api/v1/atelier/quality/corrective_actions": {
       "get": {
-        "operationId": "get_v1_atelier_bp_qa_get_corrective_actions_560",
+        "operationId": "get_v1_atelier_bp_qa_get_corrective_actions_566",
         "responses": {
           "200": {
             "content": {
@@ -28448,7 +28796,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_qa_post_corrective_actions_561",
+        "operationId": "post_v1_atelier_bp_qa_post_corrective_actions_567",
         "requestBody": {
           "content": {
             "application/json": {
@@ -28510,7 +28858,7 @@
     },
     "/api/v1/atelier/quality/dashboard": {
       "get": {
-        "operationId": "get_v1_atelier_bp_get_quality_dashboard_route_549",
+        "operationId": "get_v1_atelier_bp_get_quality_dashboard_route_555",
         "responses": {
           "200": {
             "content": {
@@ -28562,7 +28910,7 @@
     },
     "/api/v1/atelier/quality/defects": {
       "get": {
-        "operationId": "get_v1_atelier_bp_qa_get_defects_554",
+        "operationId": "get_v1_atelier_bp_qa_get_defects_560",
         "responses": {
           "200": {
             "content": {
@@ -28612,7 +28960,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_qa_post_defects_555",
+        "operationId": "post_v1_atelier_bp_qa_post_defects_561",
         "requestBody": {
           "content": {
             "application/json": {
@@ -28674,7 +29022,7 @@
     },
     "/api/v1/atelier/quality/evaluations": {
       "get": {
-        "operationId": "get_v1_atelier_bp_qa_get_evaluations_566",
+        "operationId": "get_v1_atelier_bp_qa_get_evaluations_572",
         "responses": {
           "200": {
             "content": {
@@ -28724,7 +29072,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_qa_post_evaluations_567",
+        "operationId": "post_v1_atelier_bp_qa_post_evaluations_573",
         "requestBody": {
           "content": {
             "application/json": {
@@ -28786,7 +29134,7 @@
     },
     "/api/v1/atelier/quality/feedback": {
       "get": {
-        "operationId": "get_v1_atelier_bp_get_quality_feedback_route_546",
+        "operationId": "get_v1_atelier_bp_get_quality_feedback_route_552",
         "responses": {
           "200": {
             "content": {
@@ -28836,7 +29184,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_add_quality_feedback_route_548",
+        "operationId": "post_v1_atelier_bp_add_quality_feedback_route_554",
         "requestBody": {
           "content": {
             "application/json": {
@@ -28898,7 +29246,7 @@
     },
     "/api/v1/atelier/quality/inspections": {
       "get": {
-        "operationId": "get_v1_atelier_bp_qa_get_inspections_552",
+        "operationId": "get_v1_atelier_bp_qa_get_inspections_558",
         "responses": {
           "200": {
             "content": {
@@ -28948,7 +29296,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_qa_post_inspections_553",
+        "operationId": "post_v1_atelier_bp_qa_post_inspections_559",
         "requestBody": {
           "content": {
             "application/json": {
@@ -29010,7 +29358,7 @@
     },
     "/api/v1/atelier/quality/intelligence": {
       "get": {
-        "operationId": "get_v1_atelier_bp_get_quality_intelligence_route_551",
+        "operationId": "get_v1_atelier_bp_get_quality_intelligence_route_557",
         "responses": {
           "200": {
             "content": {
@@ -29062,7 +29410,7 @@
     },
     "/api/v1/atelier/quality/intelligence/{dimension}": {
       "get": {
-        "operationId": "get_v1_atelier_bp_get_quality_intelligence_route_550",
+        "operationId": "get_v1_atelier_bp_get_quality_intelligence_route_556",
         "parameters": [
           {
             "in": "path",
@@ -29124,7 +29472,7 @@
     },
     "/api/v1/atelier/quality/returns": {
       "get": {
-        "operationId": "get_v1_atelier_bp_qa_get_returns_558",
+        "operationId": "get_v1_atelier_bp_qa_get_returns_564",
         "responses": {
           "200": {
             "content": {
@@ -29174,7 +29522,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_qa_post_returns_559",
+        "operationId": "post_v1_atelier_bp_qa_post_returns_565",
         "requestBody": {
           "content": {
             "application/json": {
@@ -29236,7 +29584,7 @@
     },
     "/api/v1/atelier/quality/settings": {
       "get": {
-        "operationId": "get_v1_atelier_bp_qa_get_settings_564",
+        "operationId": "get_v1_atelier_bp_qa_get_settings_570",
         "responses": {
           "200": {
             "content": {
@@ -29286,7 +29634,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_atelier_bp_qa_post_settings_565",
+        "operationId": "post_v1_atelier_bp_qa_post_settings_571",
         "requestBody": {
           "content": {
             "application/json": {
@@ -29348,7 +29696,7 @@
     },
     "/api/v1/atelier/reports/order-profitability": {
       "get": {
-        "operationId": "get_v1_tailoring_bp_order_profitability_route_688",
+        "operationId": "get_v1_tailoring_bp_order_profitability_route_694",
         "responses": {
           "200": {
             "content": {
@@ -29400,7 +29748,7 @@
     },
     "/api/v1/atelier/size-matrices": {
       "get": {
-        "operationId": "get_v1_size_matrices_bp_list_size_matrices_677",
+        "operationId": "get_v1_size_matrices_bp_list_size_matrices_683",
         "responses": {
           "200": {
             "content": {
@@ -29450,7 +29798,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_size_matrices_bp_create_size_matrix_678",
+        "operationId": "post_v1_size_matrices_bp_create_size_matrix_684",
         "requestBody": {
           "content": {
             "application/json": {
@@ -29512,7 +29860,7 @@
     },
     "/api/v1/atelier/size-matrices/{matrix_id}": {
       "delete": {
-        "operationId": "delete_v1_size_matrices_bp_remove_size_matrix_680",
+        "operationId": "delete_v1_size_matrices_bp_remove_size_matrix_686",
         "parameters": [
           {
             "in": "path",
@@ -29572,7 +29920,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_size_matrices_bp_update_size_matrix_679",
+        "operationId": "put_v1_size_matrices_bp_update_size_matrix_685",
         "parameters": [
           {
             "in": "path",
@@ -29644,7 +29992,7 @@
     },
     "/api/v1/atelier/watchdog": {
       "get": {
-        "operationId": "get_v1_atelier_bp_atelier_watchdog_528",
+        "operationId": "get_v1_atelier_bp_atelier_watchdog_534",
         "responses": {
           "200": {
             "content": {
@@ -29802,7 +30150,7 @@
     },
     "/api/v1/hr/advances": {
       "get": {
-        "operationId": "get_v1_hr_bp_list_advances_629",
+        "operationId": "get_v1_hr_bp_list_advances_635",
         "responses": {
           "200": {
             "content": {
@@ -29852,7 +30200,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_hr_bp_save_advance_631",
+        "operationId": "post_v1_hr_bp_save_advance_637",
         "requestBody": {
           "content": {
             "application/json": {
@@ -29914,7 +30262,7 @@
     },
     "/api/v1/hr/commissions": {
       "get": {
-        "operationId": "get_v1_hr_bp_tailor_commissions_632",
+        "operationId": "get_v1_hr_bp_tailor_commissions_638",
         "responses": {
           "200": {
             "content": {
@@ -29966,7 +30314,7 @@
     },
     "/api/v1/hr/employees": {
       "get": {
-        "operationId": "get_v1_hr_bp_list_employees_618",
+        "operationId": "get_v1_hr_bp_list_employees_624",
         "responses": {
           "200": {
             "content": {
@@ -30016,7 +30364,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_hr_bp_save_employee_619",
+        "operationId": "post_v1_hr_bp_save_employee_625",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30078,7 +30426,7 @@
     },
     "/api/v1/hr/employees/advance": {
       "post": {
-        "operationId": "post_v1_hr_bp_save_advance_630",
+        "operationId": "post_v1_hr_bp_save_advance_636",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30140,7 +30488,7 @@
     },
     "/api/v1/hr/employees/delete": {
       "post": {
-        "operationId": "post_v1_hr_bp_delete_employee_620",
+        "operationId": "post_v1_hr_bp_delete_employee_626",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30202,7 +30550,7 @@
     },
     "/api/v1/hr/factory/piece-rates/liquidate": {
       "post": {
-        "operationId": "post_v1_hr_bp_liquidate_pieces_639",
+        "operationId": "post_v1_hr_bp_liquidate_pieces_645",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30264,7 +30612,7 @@
     },
     "/api/v1/hr/factory/piece-rates/pay": {
       "post": {
-        "operationId": "post_v1_hr_bp_tailor_payout_635",
+        "operationId": "post_v1_hr_bp_tailor_payout_641",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30326,7 +30674,7 @@
     },
     "/api/v1/hr/factory/piece-rates/post": {
       "post": {
-        "operationId": "post_v1_hr_bp_liquidate_pieces_638",
+        "operationId": "post_v1_hr_bp_liquidate_pieces_644",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30388,7 +30736,7 @@
     },
     "/api/v1/hr/job-roles": {
       "get": {
-        "operationId": "get_v1_hr_bp_list_job_roles_621",
+        "operationId": "get_v1_hr_bp_list_job_roles_627",
         "responses": {
           "200": {
             "content": {
@@ -30438,7 +30786,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_hr_bp_save_job_role_622",
+        "operationId": "post_v1_hr_bp_save_job_role_628",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30500,7 +30848,7 @@
     },
     "/api/v1/hr/liquidate-pieces": {
       "post": {
-        "operationId": "post_v1_hr_bp_liquidate_pieces_640",
+        "operationId": "post_v1_hr_bp_liquidate_pieces_646",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30562,7 +30910,7 @@
     },
     "/api/v1/hr/payroll": {
       "get": {
-        "operationId": "get_v1_hr_bp_get_payroll_623",
+        "operationId": "get_v1_hr_bp_get_payroll_629",
         "responses": {
           "200": {
             "content": {
@@ -30614,7 +30962,7 @@
     },
     "/api/v1/hr/payroll/batch": {
       "post": {
-        "operationId": "post_v1_hr_bp_save_payroll_batch_625",
+        "operationId": "post_v1_hr_bp_save_payroll_batch_631",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30676,7 +31024,7 @@
     },
     "/api/v1/hr/payroll/calculate": {
       "get": {
-        "operationId": "get_v1_hr_bp_calculate_payroll_624",
+        "operationId": "get_v1_hr_bp_calculate_payroll_630",
         "responses": {
           "200": {
             "content": {
@@ -30728,7 +31076,7 @@
     },
     "/api/v1/hr/payroll/disburse-bulk": {
       "post": {
-        "operationId": "post_v1_hr_bp_disburse_payroll_bulk_628",
+        "operationId": "post_v1_hr_bp_disburse_payroll_bulk_634",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30790,7 +31138,7 @@
     },
     "/api/v1/hr/payroll/post": {
       "post": {
-        "operationId": "post_v1_hr_bp_post_payroll_627",
+        "operationId": "post_v1_hr_bp_post_payroll_633",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30852,7 +31200,7 @@
     },
     "/api/v1/hr/payroll/runs/post": {
       "post": {
-        "operationId": "post_v1_hr_bp_post_payroll_626",
+        "operationId": "post_v1_hr_bp_post_payroll_632",
         "requestBody": {
           "content": {
             "application/json": {
@@ -30914,7 +31262,7 @@
     },
     "/api/v1/hr/piece-rate-logs": {
       "get": {
-        "operationId": "get_v1_hr_bp_piece_rate_logs_637",
+        "operationId": "get_v1_hr_bp_piece_rate_logs_643",
         "responses": {
           "200": {
             "content": {
@@ -30966,7 +31314,7 @@
     },
     "/api/v1/hr/tailor-payout": {
       "post": {
-        "operationId": "post_v1_hr_bp_tailor_payout_636",
+        "operationId": "post_v1_hr_bp_tailor_payout_642",
         "requestBody": {
           "content": {
             "application/json": {
@@ -31028,7 +31376,7 @@
     },
     "/api/v1/hr/tailor-pieces": {
       "get": {
-        "operationId": "get_v1_hr_bp_tailor_pieces_634",
+        "operationId": "get_v1_hr_bp_tailor_pieces_640",
         "responses": {
           "200": {
             "content": {
@@ -31080,7 +31428,7 @@
     },
     "/api/v1/hr/tailors-summary": {
       "get": {
-        "operationId": "get_v1_hr_bp_tailors_summary_633",
+        "operationId": "get_v1_hr_bp_tailors_summary_639",
         "responses": {
           "200": {
             "content": {
@@ -31132,7 +31480,7 @@
     },
     "/api/v1/identity/.well-known/jwks.json": {
       "get": {
-        "operationId": "get_v1_auth_bp_jwks_well_known_408",
+        "operationId": "get_v1_auth_bp_jwks_well_known_414",
         "responses": {
           "200": {
             "content": {
@@ -31184,7 +31532,7 @@
     },
     "/api/v1/identity/login": {
       "post": {
-        "operationId": "post_v1_auth_bp_login_409",
+        "operationId": "post_v1_auth_bp_login_415",
         "requestBody": {
           "content": {
             "application/json": {
@@ -31247,7 +31595,7 @@
     },
     "/api/v1/identity/me": {
       "get": {
-        "operationId": "get_v1_auth_bp_get_current_user_411",
+        "operationId": "get_v1_auth_bp_get_current_user_417",
         "responses": {
           "200": {
             "content": {
@@ -31299,7 +31647,7 @@
     },
     "/api/v1/identity/mfa/verify": {
       "post": {
-        "operationId": "post_v1_auth_bp_verify_mfa_login_410",
+        "operationId": "post_v1_auth_bp_verify_mfa_login_416",
         "requestBody": {
           "content": {
             "application/json": {
@@ -31361,7 +31709,7 @@
     },
     "/api/v1/identity/users": {
       "get": {
-        "operationId": "get_v1_auth_bp_list_users_413",
+        "operationId": "get_v1_auth_bp_list_users_419",
         "responses": {
           "200": {
             "content": {
@@ -31411,7 +31759,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_auth_bp_save_user_414",
+        "operationId": "post_v1_auth_bp_save_user_420",
         "requestBody": {
           "content": {
             "application/json": {
@@ -31473,7 +31821,7 @@
     },
     "/api/v1/identity/users/delete": {
       "post": {
-        "operationId": "post_v1_auth_bp_delete_user_417",
+        "operationId": "post_v1_auth_bp_delete_user_423",
         "requestBody": {
           "content": {
             "application/json": {
@@ -31535,7 +31883,7 @@
     },
     "/api/v1/identity/users/list": {
       "get": {
-        "operationId": "get_v1_auth_bp_list_users_412",
+        "operationId": "get_v1_auth_bp_list_users_418",
         "responses": {
           "200": {
             "content": {
@@ -31587,7 +31935,7 @@
     },
     "/api/v1/identity/users/save": {
       "post": {
-        "operationId": "post_v1_auth_bp_save_user_415",
+        "operationId": "post_v1_auth_bp_save_user_421",
         "requestBody": {
           "content": {
             "application/json": {
@@ -31649,7 +31997,7 @@
     },
     "/api/v1/identity/users/{user_id}": {
       "delete": {
-        "operationId": "delete_v1_auth_bp_delete_user_416",
+        "operationId": "delete_v1_auth_bp_delete_user_422",
         "parameters": [
           {
             "in": "path",
@@ -32125,7 +32473,7 @@
     },
     "/api/v1/sales/crm/customers": {
       "get": {
-        "operationId": "get_v1_customers_bp_list_customers_422",
+        "operationId": "get_v1_customers_bp_list_customers_428",
         "responses": {
           "200": {
             "content": {
@@ -32175,7 +32523,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_customers_bp_save_customer_429",
+        "operationId": "post_v1_customers_bp_save_customer_435",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32235,7 +32583,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_customers_bp_save_customer_429",
+        "operationId": "put_v1_customers_bp_save_customer_435",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32297,7 +32645,7 @@
     },
     "/api/v1/sales/crm/customers/confirm-fitting": {
       "post": {
-        "operationId": "post_v1_customers_bp_confirm_fitting_437",
+        "operationId": "post_v1_customers_bp_confirm_fitting_443",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32359,7 +32707,7 @@
     },
     "/api/v1/sales/crm/customers/delete": {
       "post": {
-        "operationId": "post_v1_customers_bp_delete_customer_434",
+        "operationId": "post_v1_customers_bp_delete_customer_440",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32421,7 +32769,7 @@
     },
     "/api/v1/sales/crm/customers/metadata": {
       "get": {
-        "operationId": "get_v1_customers_bp_customer_portal_metadata_418",
+        "operationId": "get_v1_customers_bp_customer_portal_metadata_424",
         "responses": {
           "200": {
             "content": {
@@ -32473,7 +32821,7 @@
     },
     "/api/v1/sales/crm/customers/stats": {
       "get": {
-        "operationId": "get_v1_customers_bp_customer_kpi_stats_420",
+        "operationId": "get_v1_customers_bp_customer_kpi_stats_426",
         "responses": {
           "200": {
             "content": {
@@ -32525,7 +32873,7 @@
     },
     "/api/v1/sales/crm/customers/{customer_id}": {
       "delete": {
-        "operationId": "delete_v1_customers_bp_delete_customer_432",
+        "operationId": "delete_v1_customers_bp_delete_customer_438",
         "parameters": [
           {
             "in": "path",
@@ -32585,7 +32933,7 @@
         "x-blueprint": "app"
       },
       "get": {
-        "operationId": "get_v1_customers_bp_get_customer_detail_425",
+        "operationId": "get_v1_customers_bp_get_customer_detail_431",
         "parameters": [
           {
             "in": "path",
@@ -32647,7 +32995,7 @@
     },
     "/api/v1/sales/crm/customers/{customer_id}/tracking": {
       "get": {
-        "operationId": "get_v1_customers_bp_customer_tracking_436",
+        "operationId": "get_v1_customers_bp_customer_tracking_442",
         "parameters": [
           {
             "in": "path",
@@ -32709,7 +33057,7 @@
     },
     "/api/v1/sales/customer/track": {
       "get": {
-        "operationId": "get_v1_orders_bp_track_order_449",
+        "operationId": "get_v1_orders_bp_track_order_455",
         "responses": {
           "200": {
             "content": {
@@ -32761,7 +33109,7 @@
     },
     "/api/v1/sales/customers": {
       "get": {
-        "operationId": "get_v1_customers_bp_list_customers_424",
+        "operationId": "get_v1_customers_bp_list_customers_430",
         "responses": {
           "200": {
             "content": {
@@ -32811,7 +33159,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_customers_bp_save_customer_430",
+        "operationId": "post_v1_customers_bp_save_customer_436",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32871,7 +33219,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_customers_bp_save_customer_430",
+        "operationId": "put_v1_customers_bp_save_customer_436",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32933,7 +33281,7 @@
     },
     "/api/v1/sales/customers/create": {
       "post": {
-        "operationId": "post_v1_customers_bp_save_customer_428",
+        "operationId": "post_v1_customers_bp_save_customer_434",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32993,7 +33341,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_customers_bp_save_customer_428",
+        "operationId": "put_v1_customers_bp_save_customer_434",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33055,7 +33403,7 @@
     },
     "/api/v1/sales/customers/delete": {
       "post": {
-        "operationId": "post_v1_customers_bp_delete_customer_433",
+        "operationId": "post_v1_customers_bp_delete_customer_439",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33117,7 +33465,7 @@
     },
     "/api/v1/sales/customers/list": {
       "get": {
-        "operationId": "get_v1_customers_bp_list_customers_423",
+        "operationId": "get_v1_customers_bp_list_customers_429",
         "responses": {
           "200": {
             "content": {
@@ -33169,7 +33517,7 @@
     },
     "/api/v1/sales/customers/metadata": {
       "get": {
-        "operationId": "get_v1_customers_bp_customer_portal_metadata_419",
+        "operationId": "get_v1_customers_bp_customer_portal_metadata_425",
         "responses": {
           "200": {
             "content": {
@@ -33221,7 +33569,7 @@
     },
     "/api/v1/sales/customers/stats": {
       "get": {
-        "operationId": "get_v1_customers_bp_customer_kpi_stats_421",
+        "operationId": "get_v1_customers_bp_customer_kpi_stats_427",
         "responses": {
           "200": {
             "content": {
@@ -33273,7 +33621,7 @@
     },
     "/api/v1/sales/customers/update": {
       "post": {
-        "operationId": "post_v1_customers_bp_save_customer_427",
+        "operationId": "post_v1_customers_bp_save_customer_433",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33333,7 +33681,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_customers_bp_save_customer_427",
+        "operationId": "put_v1_customers_bp_save_customer_433",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33395,7 +33743,7 @@
     },
     "/api/v1/sales/customers/{customer_id}": {
       "delete": {
-        "operationId": "delete_v1_customers_bp_delete_customer_431",
+        "operationId": "delete_v1_customers_bp_delete_customer_437",
         "parameters": [
           {
             "in": "path",
@@ -33455,7 +33803,7 @@
         "x-blueprint": "app"
       },
       "get": {
-        "operationId": "get_v1_customers_bp_get_customer_detail_426",
+        "operationId": "get_v1_customers_bp_get_customer_detail_432",
         "parameters": [
           {
             "in": "path",
@@ -33517,7 +33865,7 @@
     },
     "/api/v1/sales/customers/{customer_id}/tracking": {
       "get": {
-        "operationId": "get_v1_customers_bp_customer_tracking_435",
+        "operationId": "get_v1_customers_bp_customer_tracking_441",
         "parameters": [
           {
             "in": "path",
@@ -33579,7 +33927,7 @@
     },
     "/api/v1/sales/orders": {
       "get": {
-        "operationId": "get_v1_orders_bp_list_orders_438",
+        "operationId": "get_v1_orders_bp_list_orders_444",
         "responses": {
           "200": {
             "content": {
@@ -33629,7 +33977,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_orders_bp_create_order_442",
+        "operationId": "post_v1_orders_bp_create_order_448",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33691,7 +34039,7 @@
     },
     "/api/v1/sales/orders/create": {
       "post": {
-        "operationId": "post_v1_orders_bp_create_order_440",
+        "operationId": "post_v1_orders_bp_create_order_446",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33753,7 +34101,7 @@
     },
     "/api/v1/sales/orders/delete": {
       "post": {
-        "operationId": "post_v1_orders_bp_delete_order_446",
+        "operationId": "post_v1_orders_bp_delete_order_452",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33815,7 +34163,7 @@
     },
     "/api/v1/sales/orders/deliver": {
       "post": {
-        "operationId": "post_v1_orders_bp_deliver_and_settle_453",
+        "operationId": "post_v1_orders_bp_deliver_and_settle_459",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33877,7 +34225,7 @@
     },
     "/api/v1/sales/orders/deliver-and-settle": {
       "post": {
-        "operationId": "post_v1_orders_bp_deliver_and_settle_454",
+        "operationId": "post_v1_orders_bp_deliver_and_settle_460",
         "requestBody": {
           "content": {
             "application/json": {
@@ -33939,7 +34287,7 @@
     },
     "/api/v1/sales/orders/dress-card": {
       "get": {
-        "operationId": "get_v1_orders_bp_dress_card_451",
+        "operationId": "get_v1_orders_bp_dress_card_457",
         "responses": {
           "200": {
             "content": {
@@ -33991,7 +34339,7 @@
     },
     "/api/v1/sales/orders/list": {
       "get": {
-        "operationId": "get_v1_orders_bp_list_orders_439",
+        "operationId": "get_v1_orders_bp_list_orders_445",
         "responses": {
           "200": {
             "content": {
@@ -34043,7 +34391,7 @@
     },
     "/api/v1/sales/orders/reverse-delivery": {
       "post": {
-        "operationId": "post_v1_orders_bp_reverse_delivery_455",
+        "operationId": "post_v1_orders_bp_reverse_delivery_461",
         "requestBody": {
           "content": {
             "application/json": {
@@ -34105,7 +34453,7 @@
     },
     "/api/v1/sales/orders/save": {
       "post": {
-        "operationId": "post_v1_orders_bp_create_order_443",
+        "operationId": "post_v1_orders_bp_create_order_449",
         "requestBody": {
           "content": {
             "application/json": {
@@ -34167,7 +34515,7 @@
     },
     "/api/v1/sales/orders/update": {
       "post": {
-        "operationId": "post_v1_orders_bp_update_order_444",
+        "operationId": "post_v1_orders_bp_update_order_450",
         "requestBody": {
           "content": {
             "application/json": {
@@ -34229,7 +34577,7 @@
     },
     "/api/v1/sales/orders/{order_id}": {
       "delete": {
-        "operationId": "delete_v1_orders_bp_delete_order_445",
+        "operationId": "delete_v1_orders_bp_delete_order_451",
         "parameters": [
           {
             "in": "path",
@@ -34291,7 +34639,7 @@
     },
     "/api/v1/sales/orders/{order_id}/deliver": {
       "post": {
-        "operationId": "post_v1_orders_bp_deliver_and_settle_452",
+        "operationId": "post_v1_orders_bp_deliver_and_settle_458",
         "parameters": [
           {
             "in": "path",
@@ -34363,7 +34711,7 @@
     },
     "/api/v1/sales/pos/orders": {
       "post": {
-        "operationId": "post_v1_orders_bp_create_order_441",
+        "operationId": "post_v1_orders_bp_create_order_447",
         "requestBody": {
           "content": {
             "application/json": {
@@ -34425,7 +34773,7 @@
     },
     "/api/v1/sales/pricing/quick-quote": {
       "get": {
-        "operationId": "get_v1_orders_bp_quick_quote_447",
+        "operationId": "get_v1_orders_bp_quick_quote_453",
         "responses": {
           "200": {
             "content": {
@@ -34477,7 +34825,7 @@
     },
     "/api/v1/sales/scan-to-deliver": {
       "post": {
-        "operationId": "post_v1_orders_bp_scan_to_deliver_456",
+        "operationId": "post_v1_orders_bp_scan_to_deliver_462",
         "requestBody": {
           "content": {
             "application/json": {
@@ -34539,7 +34887,7 @@
     },
     "/api/v1/sales/tailoring/dress-card": {
       "get": {
-        "operationId": "get_v1_orders_bp_dress_card_450",
+        "operationId": "get_v1_orders_bp_dress_card_456",
         "responses": {
           "200": {
             "content": {
@@ -34591,7 +34939,7 @@
     },
     "/api/v1/sales/track": {
       "get": {
-        "operationId": "get_v1_orders_bp_track_order_448",
+        "operationId": "get_v1_orders_bp_track_order_454",
         "responses": {
           "200": {
             "content": {
@@ -34643,7 +34991,7 @@
     },
     "/api/v1/supply-chain/bom": {
       "get": {
-        "operationId": "get_v1_products_bp_list_products_465",
+        "operationId": "get_v1_products_bp_list_products_471",
         "responses": {
           "200": {
             "content": {
@@ -34695,7 +35043,7 @@
     },
     "/api/v1/supply-chain/categories": {
       "get": {
-        "operationId": "get_v1_products_bp_get_categories_457",
+        "operationId": "get_v1_products_bp_get_categories_463",
         "responses": {
           "200": {
             "content": {
@@ -34745,7 +35093,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_products_bp_add_category_459",
+        "operationId": "post_v1_products_bp_add_category_465",
         "requestBody": {
           "content": {
             "application/json": {
@@ -34807,7 +35155,7 @@
     },
     "/api/v1/supply-chain/inventory": {
       "get": {
-        "operationId": "get_v1_inventory_bp_list_inventory_473",
+        "operationId": "get_v1_inventory_bp_list_inventory_479",
         "responses": {
           "200": {
             "content": {
@@ -34857,7 +35205,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_inventory_bp_save_inventory_481",
+        "operationId": "post_v1_inventory_bp_save_inventory_487",
         "requestBody": {
           "content": {
             "application/json": {
@@ -34919,7 +35267,7 @@
     },
     "/api/v1/supply-chain/inventory/adjust": {
       "post": {
-        "operationId": "post_v1_inventory_bp_adjust_inventory_482",
+        "operationId": "post_v1_inventory_bp_adjust_inventory_488",
         "requestBody": {
           "content": {
             "application/json": {
@@ -34981,7 +35329,7 @@
     },
     "/api/v1/supply-chain/inventory/delete": {
       "post": {
-        "operationId": "post_v1_inventory_bp_delete_inventory_483",
+        "operationId": "post_v1_inventory_bp_delete_inventory_489",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35043,7 +35391,7 @@
     },
     "/api/v1/supply-chain/inventory/issue": {
       "post": {
-        "operationId": "post_v1_inventory_bp_issue_inventory_485",
+        "operationId": "post_v1_inventory_bp_issue_inventory_491",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35105,7 +35453,7 @@
     },
     "/api/v1/supply-chain/inventory/items": {
       "get": {
-        "operationId": "get_v1_warehouses_bp_list_inventory_items_alias_508",
+        "operationId": "get_v1_warehouses_bp_list_inventory_items_alias_514",
         "responses": {
           "200": {
             "content": {
@@ -35155,7 +35503,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_warehouses_bp_save_inventory_item_alias_511",
+        "operationId": "post_v1_warehouses_bp_save_inventory_item_alias_517",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35217,7 +35565,7 @@
     },
     "/api/v1/supply-chain/inventory/items/create": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_save_inventory_item_alias_510",
+        "operationId": "post_v1_warehouses_bp_save_inventory_item_alias_516",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35279,7 +35627,7 @@
     },
     "/api/v1/supply-chain/inventory/items/update": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_save_inventory_item_alias_509",
+        "operationId": "post_v1_warehouses_bp_save_inventory_item_alias_515",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35341,7 +35689,7 @@
     },
     "/api/v1/supply-chain/inventory/list": {
       "get": {
-        "operationId": "get_v1_inventory_bp_list_inventory_472",
+        "operationId": "get_v1_inventory_bp_list_inventory_478",
         "responses": {
           "200": {
             "content": {
@@ -35393,7 +35741,7 @@
     },
     "/api/v1/supply-chain/inventory/procurement": {
       "get": {
-        "operationId": "get_v1_warehouses_bp_list_procurement_alias_512",
+        "operationId": "get_v1_warehouses_bp_list_procurement_alias_518",
         "responses": {
           "200": {
             "content": {
@@ -35443,7 +35791,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_warehouses_bp_create_procurement_alias_513",
+        "operationId": "post_v1_warehouses_bp_create_procurement_alias_519",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35505,7 +35853,7 @@
     },
     "/api/v1/supply-chain/inventory/ready-products": {
       "post": {
-        "operationId": "post_v1_ready_products_bp_create_ready_product_route_516",
+        "operationId": "post_v1_ready_products_bp_create_ready_product_route_522",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35567,7 +35915,7 @@
     },
     "/api/v1/supply-chain/inventory/reconcile": {
       "post": {
-        "operationId": "post_v1_inventory_bp_reconcile_inventory_486",
+        "operationId": "post_v1_inventory_bp_reconcile_inventory_492",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35629,7 +35977,7 @@
     },
     "/api/v1/supply-chain/inventory/save": {
       "post": {
-        "operationId": "post_v1_inventory_bp_save_inventory_480",
+        "operationId": "post_v1_inventory_bp_save_inventory_486",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35691,7 +36039,7 @@
     },
     "/api/v1/supply-chain/inventory/transactions": {
       "get": {
-        "operationId": "get_v1_inventory_bp_inventory_transactions_484",
+        "operationId": "get_v1_inventory_bp_inventory_transactions_490",
         "responses": {
           "200": {
             "content": {
@@ -35743,7 +36091,7 @@
     },
     "/api/v1/supply-chain/inventory/transfer": {
       "post": {
-        "operationId": "post_v1_inventory_bp_transfer_inventory_479",
+        "operationId": "post_v1_inventory_bp_transfer_inventory_485",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35805,7 +36153,7 @@
     },
     "/api/v1/supply-chain/inventory/transfers/post": {
       "post": {
-        "operationId": "post_v1_inventory_bp_transfer_inventory_478",
+        "operationId": "post_v1_inventory_bp_transfer_inventory_484",
         "requestBody": {
           "content": {
             "application/json": {
@@ -35867,7 +36215,7 @@
     },
     "/api/v1/supply-chain/pos/barcode/{barcode}": {
       "get": {
-        "operationId": "get_v1_ready_products_bp_lookup_pos_barcode_route_518",
+        "operationId": "get_v1_ready_products_bp_lookup_pos_barcode_route_524",
         "parameters": [
           {
             "in": "path",
@@ -35929,7 +36277,7 @@
     },
     "/api/v1/supply-chain/pos/catalog": {
       "get": {
-        "operationId": "get_v1_ready_products_bp_get_pos_catalog_route_517",
+        "operationId": "get_v1_ready_products_bp_get_pos_catalog_route_523",
         "responses": {
           "200": {
             "content": {
@@ -35981,7 +36329,7 @@
     },
     "/api/v1/supply-chain/pos/exchange-size": {
       "post": {
-        "operationId": "post_v1_ready_products_bp_exchange_pos_size_route_520",
+        "operationId": "post_v1_ready_products_bp_exchange_pos_size_route_526",
         "requestBody": {
           "content": {
             "application/json": {
@@ -36043,7 +36391,7 @@
     },
     "/api/v1/supply-chain/pos/orders/{order_id}/return": {
       "post": {
-        "operationId": "post_v1_ready_products_bp_return_pos_order_route_521",
+        "operationId": "post_v1_ready_products_bp_return_pos_order_route_527",
         "parameters": [
           {
             "in": "path",
@@ -36115,7 +36463,7 @@
     },
     "/api/v1/supply-chain/pos/orders/{order_ref}/items": {
       "get": {
-        "operationId": "get_v1_ready_products_bp_get_pos_order_items_route_519",
+        "operationId": "get_v1_ready_products_bp_get_pos_order_items_route_525",
         "parameters": [
           {
             "in": "path",
@@ -36177,7 +36525,7 @@
     },
     "/api/v1/supply-chain/production-orders/{po_id}/bto-purchase": {
       "post": {
-        "operationId": "post_v1_bto_bp_bto_purchase_route_684",
+        "operationId": "post_v1_bto_bp_bto_purchase_route_690",
         "parameters": [
           {
             "in": "path",
@@ -36249,7 +36597,7 @@
     },
     "/api/v1/supply-chain/production-orders/{po_id}/bto-return-leftover": {
       "post": {
-        "operationId": "post_v1_bto_bp_bto_return_leftover_route_685",
+        "operationId": "post_v1_bto_bp_bto_return_leftover_route_691",
         "parameters": [
           {
             "in": "path",
@@ -36321,7 +36669,7 @@
     },
     "/api/v1/supply-chain/production-orders/{po_id}/issue-materials": {
       "post": {
-        "operationId": "post_v1_bto_bp_issue_materials_route_686",
+        "operationId": "post_v1_bto_bp_issue_materials_route_692",
         "parameters": [
           {
             "in": "path",
@@ -36393,7 +36741,7 @@
     },
     "/api/v1/supply-chain/products": {
       "get": {
-        "operationId": "get_v1_products_bp_list_products_467",
+        "operationId": "get_v1_products_bp_list_products_473",
         "responses": {
           "200": {
             "content": {
@@ -36443,7 +36791,7 @@
         "x-blueprint": "app"
       },
       "patch": {
-        "operationId": "patch_v1_products_bp_save_product_470",
+        "operationId": "patch_v1_products_bp_save_product_476",
         "requestBody": {
           "content": {
             "application/json": {
@@ -36503,7 +36851,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_products_bp_save_product_470",
+        "operationId": "post_v1_products_bp_save_product_476",
         "requestBody": {
           "content": {
             "application/json": {
@@ -36563,7 +36911,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_products_bp_save_product_470",
+        "operationId": "put_v1_products_bp_save_product_476",
         "requestBody": {
           "content": {
             "application/json": {
@@ -36625,7 +36973,7 @@
     },
     "/api/v1/supply-chain/products/bom": {
       "get": {
-        "operationId": "get_v1_products_bp_list_products_464",
+        "operationId": "get_v1_products_bp_list_products_470",
         "responses": {
           "200": {
             "content": {
@@ -36675,7 +37023,7 @@
         "x-blueprint": "app"
       },
       "patch": {
-        "operationId": "patch_v1_products_bp_save_product_469",
+        "operationId": "patch_v1_products_bp_save_product_475",
         "requestBody": {
           "content": {
             "application/json": {
@@ -36735,7 +37083,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_products_bp_save_product_469",
+        "operationId": "post_v1_products_bp_save_product_475",
         "requestBody": {
           "content": {
             "application/json": {
@@ -36795,7 +37143,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_products_bp_save_product_469",
+        "operationId": "put_v1_products_bp_save_product_475",
         "requestBody": {
           "content": {
             "application/json": {
@@ -36857,7 +37205,7 @@
     },
     "/api/v1/supply-chain/products/categories": {
       "get": {
-        "operationId": "get_v1_products_bp_get_categories_458",
+        "operationId": "get_v1_products_bp_get_categories_464",
         "responses": {
           "200": {
             "content": {
@@ -36907,7 +37255,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_products_bp_add_category_460",
+        "operationId": "post_v1_products_bp_add_category_466",
         "requestBody": {
           "content": {
             "application/json": {
@@ -36969,7 +37317,7 @@
     },
     "/api/v1/supply-chain/products/delete": {
       "post": {
-        "operationId": "post_v1_products_bp_delete_product_471",
+        "operationId": "post_v1_products_bp_delete_product_477",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37031,7 +37379,7 @@
     },
     "/api/v1/supply-chain/products/get": {
       "get": {
-        "operationId": "get_v1_products_bp_list_products_466",
+        "operationId": "get_v1_products_bp_list_products_472",
         "responses": {
           "200": {
             "content": {
@@ -37083,7 +37431,7 @@
     },
     "/api/v1/supply-chain/products/next-sku": {
       "get": {
-        "operationId": "get_v1_products_bp_get_next_sku_462",
+        "operationId": "get_v1_products_bp_get_next_sku_468",
         "responses": {
           "200": {
             "content": {
@@ -37135,7 +37483,7 @@
     },
     "/api/v1/supply-chain/products/{product_id}": {
       "get": {
-        "operationId": "get_v1_products_bp_list_products_463",
+        "operationId": "get_v1_products_bp_list_products_469",
         "parameters": [
           {
             "in": "path",
@@ -37195,7 +37543,7 @@
         "x-blueprint": "app"
       },
       "patch": {
-        "operationId": "patch_v1_products_bp_save_product_468",
+        "operationId": "patch_v1_products_bp_save_product_474",
         "parameters": [
           {
             "in": "path",
@@ -37265,7 +37613,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_products_bp_save_product_468",
+        "operationId": "post_v1_products_bp_save_product_474",
         "parameters": [
           {
             "in": "path",
@@ -37335,7 +37683,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_products_bp_save_product_468",
+        "operationId": "put_v1_products_bp_save_product_474",
         "parameters": [
           {
             "in": "path",
@@ -37407,7 +37755,7 @@
     },
     "/api/v1/supply-chain/purchases": {
       "get": {
-        "operationId": "get_v1_inventory_bp_list_purchases_488",
+        "operationId": "get_v1_inventory_bp_list_purchases_494",
         "responses": {
           "200": {
             "content": {
@@ -37457,7 +37805,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_inventory_bp_create_purchase_492",
+        "operationId": "post_v1_inventory_bp_create_purchase_498",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37519,7 +37867,7 @@
     },
     "/api/v1/supply-chain/purchases/create": {
       "post": {
-        "operationId": "post_v1_inventory_bp_create_purchase_491",
+        "operationId": "post_v1_inventory_bp_create_purchase_497",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37581,7 +37929,7 @@
     },
     "/api/v1/supply-chain/purchases/delete": {
       "post": {
-        "operationId": "post_v1_inventory_bp_delete_purchase_495",
+        "operationId": "post_v1_inventory_bp_delete_purchase_501",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37643,7 +37991,7 @@
     },
     "/api/v1/supply-chain/purchases/post": {
       "post": {
-        "operationId": "post_v1_inventory_bp_create_purchase_490",
+        "operationId": "post_v1_inventory_bp_create_purchase_496",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37705,7 +38053,7 @@
     },
     "/api/v1/supply-chain/purchases/return": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_return_purchase_route_514",
+        "operationId": "post_v1_warehouses_bp_return_purchase_route_520",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37767,7 +38115,7 @@
     },
     "/api/v1/supply-chain/purchases/save": {
       "post": {
-        "operationId": "post_v1_inventory_bp_create_purchase_489",
+        "operationId": "post_v1_inventory_bp_create_purchase_495",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37829,7 +38177,7 @@
     },
     "/api/v1/supply-chain/purchases/update": {
       "post": {
-        "operationId": "post_v1_inventory_bp_update_purchase_route_494",
+        "operationId": "post_v1_inventory_bp_update_purchase_route_500",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37889,7 +38237,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_inventory_bp_update_purchase_route_494",
+        "operationId": "put_v1_inventory_bp_update_purchase_route_500",
         "requestBody": {
           "content": {
             "application/json": {
@@ -37951,7 +38299,7 @@
     },
     "/api/v1/supply-chain/purchases/{purchase_id}": {
       "get": {
-        "operationId": "get_v1_inventory_bp_list_purchases_487",
+        "operationId": "get_v1_inventory_bp_list_purchases_493",
         "parameters": [
           {
             "in": "path",
@@ -38011,7 +38359,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_inventory_bp_update_purchase_route_493",
+        "operationId": "post_v1_inventory_bp_update_purchase_route_499",
         "parameters": [
           {
             "in": "path",
@@ -38081,7 +38429,7 @@
         "x-blueprint": "app"
       },
       "put": {
-        "operationId": "put_v1_inventory_bp_update_purchase_route_493",
+        "operationId": "put_v1_inventory_bp_update_purchase_route_499",
         "parameters": [
           {
             "in": "path",
@@ -38153,7 +38501,7 @@
     },
     "/api/v1/supply-chain/sequences/next-sku": {
       "get": {
-        "operationId": "get_v1_products_bp_get_next_sku_461",
+        "operationId": "get_v1_products_bp_get_next_sku_467",
         "responses": {
           "200": {
             "content": {
@@ -38205,7 +38553,7 @@
     },
     "/api/v1/supply-chain/suppliers": {
       "get": {
-        "operationId": "get_v1_inventory_bp_list_suppliers_497",
+        "operationId": "get_v1_inventory_bp_list_suppliers_503",
         "responses": {
           "200": {
             "content": {
@@ -38255,7 +38603,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_inventory_bp_save_supplier_500",
+        "operationId": "post_v1_inventory_bp_save_supplier_506",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38317,7 +38665,7 @@
     },
     "/api/v1/supply-chain/suppliers/create": {
       "post": {
-        "operationId": "post_v1_inventory_bp_save_supplier_499",
+        "operationId": "post_v1_inventory_bp_save_supplier_505",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38379,7 +38727,7 @@
     },
     "/api/v1/supply-chain/suppliers/delete": {
       "post": {
-        "operationId": "post_v1_inventory_bp_delete_supplier_501",
+        "operationId": "post_v1_inventory_bp_delete_supplier_507",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38441,7 +38789,7 @@
     },
     "/api/v1/supply-chain/suppliers/list": {
       "get": {
-        "operationId": "get_v1_inventory_bp_list_suppliers_496",
+        "operationId": "get_v1_inventory_bp_list_suppliers_502",
         "responses": {
           "200": {
             "content": {
@@ -38493,7 +38841,7 @@
     },
     "/api/v1/supply-chain/suppliers/save": {
       "post": {
-        "operationId": "post_v1_inventory_bp_save_supplier_498",
+        "operationId": "post_v1_inventory_bp_save_supplier_504",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38555,7 +38903,7 @@
     },
     "/api/v1/supply-chain/uploads/product-image": {
       "post": {
-        "operationId": "post_v1_ready_products_bp_upload_product_image_515",
+        "operationId": "post_v1_ready_products_bp_upload_product_image_521",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38617,7 +38965,7 @@
     },
     "/api/v1/supply-chain/warehouse/transfer": {
       "post": {
-        "operationId": "post_v1_inventory_bp_transfer_inventory_477",
+        "operationId": "post_v1_inventory_bp_transfer_inventory_483",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38679,7 +39027,7 @@
     },
     "/api/v1/supply-chain/warehouses": {
       "get": {
-        "operationId": "get_v1_inventory_bp_list_warehouses_474",
+        "operationId": "get_v1_inventory_bp_list_warehouses_480",
         "responses": {
           "200": {
             "content": {
@@ -38729,7 +39077,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_inventory_bp_create_warehouse_476",
+        "operationId": "post_v1_inventory_bp_create_warehouse_482",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38791,7 +39139,7 @@
     },
     "/api/v1/supply-chain/warehouses/create": {
       "post": {
-        "operationId": "post_v1_inventory_bp_create_warehouse_475",
+        "operationId": "post_v1_inventory_bp_create_warehouse_481",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38853,7 +39201,7 @@
     },
     "/api/v1/supply-chain/warehouses/delete": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_delete_warehouse_route_507",
+        "operationId": "post_v1_warehouses_bp_delete_warehouse_route_513",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38915,7 +39263,7 @@
     },
     "/api/v1/supply-chain/warehouses/edit": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_update_warehouse_route_502",
+        "operationId": "post_v1_warehouses_bp_update_warehouse_route_508",
         "requestBody": {
           "content": {
             "application/json": {
@@ -38977,7 +39325,7 @@
     },
     "/api/v1/supply-chain/warehouses/remove": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_delete_warehouse_route_506",
+        "operationId": "post_v1_warehouses_bp_delete_warehouse_route_512",
         "requestBody": {
           "content": {
             "application/json": {
@@ -39039,7 +39387,7 @@
     },
     "/api/v1/supply-chain/warehouses/status": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_toggle_warehouse_status_route_504",
+        "operationId": "post_v1_warehouses_bp_toggle_warehouse_status_route_510",
         "requestBody": {
           "content": {
             "application/json": {
@@ -39101,7 +39449,7 @@
     },
     "/api/v1/supply-chain/warehouses/toggle-status": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_toggle_warehouse_status_route_505",
+        "operationId": "post_v1_warehouses_bp_toggle_warehouse_status_route_511",
         "requestBody": {
           "content": {
             "application/json": {
@@ -39163,7 +39511,7 @@
     },
     "/api/v1/supply-chain/warehouses/update": {
       "post": {
-        "operationId": "post_v1_warehouses_bp_update_warehouse_route_503",
+        "operationId": "post_v1_warehouses_bp_update_warehouse_route_509",
         "requestBody": {
           "content": {
             "application/json": {
@@ -39833,7 +40181,7 @@
     },
     "/api/v1/system/audit-log": {
       "get": {
-        "operationId": "get_v1_system_bp_audit_logs_653",
+        "operationId": "get_v1_system_bp_audit_logs_659",
         "responses": {
           "200": {
             "content": {
@@ -39885,7 +40233,7 @@
     },
     "/api/v1/system/audit-logs": {
       "get": {
-        "operationId": "get_v1_system_bp_audit_logs_654",
+        "operationId": "get_v1_system_bp_audit_logs_660",
         "responses": {
           "200": {
             "content": {
@@ -39937,7 +40285,7 @@
     },
     "/api/v1/system/backup-now": {
       "post": {
-        "operationId": "post_v1_system_bp_backup_snapshot_666",
+        "operationId": "post_v1_system_bp_backup_snapshot_672",
         "requestBody": {
           "content": {
             "application/json": {
@@ -39999,7 +40347,7 @@
     },
     "/api/v1/system/backup/export": {
       "get": {
-        "operationId": "get_v1_system_bp_backup_export_663",
+        "operationId": "get_v1_system_bp_backup_export_669",
         "responses": {
           "200": {
             "content": {
@@ -40051,7 +40399,7 @@
     },
     "/api/v1/system/backup/list": {
       "get": {
-        "operationId": "get_v1_system_bp_backup_list_662",
+        "operationId": "get_v1_system_bp_backup_list_668",
         "responses": {
           "200": {
             "content": {
@@ -40103,7 +40451,7 @@
     },
     "/api/v1/system/backup/restore": {
       "post": {
-        "operationId": "post_v1_system_bp_backup_restore_664",
+        "operationId": "post_v1_system_bp_backup_restore_670",
         "requestBody": {
           "content": {
             "application/json": {
@@ -40165,7 +40513,7 @@
     },
     "/api/v1/system/backup/snapshot": {
       "post": {
-        "operationId": "post_v1_system_bp_backup_snapshot_665",
+        "operationId": "post_v1_system_bp_backup_snapshot_671",
         "requestBody": {
           "content": {
             "application/json": {
@@ -40227,7 +40575,7 @@
     },
     "/api/v1/system/backup/status": {
       "get": {
-        "operationId": "get_v1_system_bp_backup_status_661",
+        "operationId": "get_v1_system_bp_backup_status_667",
         "responses": {
           "200": {
             "content": {
@@ -40279,7 +40627,7 @@
     },
     "/api/v1/system/clear-all-data": {
       "post": {
-        "operationId": "post_v1_system_bp_clear_all_operational_data_669",
+        "operationId": "post_v1_system_bp_clear_all_operational_data_675",
         "requestBody": {
           "content": {
             "application/json": {
@@ -40341,7 +40689,7 @@
     },
     "/api/v1/system/currencies": {
       "get": {
-        "operationId": "get_v1_system_bp_get_currencies_647",
+        "operationId": "get_v1_system_bp_get_currencies_653",
         "responses": {
           "200": {
             "content": {
@@ -40393,7 +40741,7 @@
     },
     "/api/v1/system/currencies/list": {
       "get": {
-        "operationId": "get_v1_system_bp_get_currencies_646",
+        "operationId": "get_v1_system_bp_get_currencies_652",
         "responses": {
           "200": {
             "content": {
@@ -40445,7 +40793,7 @@
     },
     "/api/v1/system/dashboard/stats": {
       "get": {
-        "operationId": "get_v1_system_bp_dashboard_stats_643",
+        "operationId": "get_v1_system_bp_dashboard_stats_649",
         "responses": {
           "200": {
             "content": {
@@ -40497,7 +40845,7 @@
     },
     "/api/v1/system/exchange-rates": {
       "get": {
-        "operationId": "get_v1_system_bp_get_exchange_rates_649",
+        "operationId": "get_v1_system_bp_get_exchange_rates_655",
         "responses": {
           "200": {
             "content": {
@@ -40547,7 +40895,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_system_bp_update_exchange_rates_652",
+        "operationId": "post_v1_system_bp_update_exchange_rates_658",
         "requestBody": {
           "content": {
             "application/json": {
@@ -40609,7 +40957,7 @@
     },
     "/api/v1/system/health": {
       "get": {
-        "operationId": "get_v1_system_bp_health_check_641",
+        "operationId": "get_v1_system_bp_health_check_647",
         "responses": {
           "200": {
             "content": {
@@ -40661,7 +41009,7 @@
     },
     "/api/v1/system/number-sequences": {
       "get": {
-        "operationId": "get_v1_system_bp_list_number_sequences_655",
+        "operationId": "get_v1_system_bp_list_number_sequences_661",
         "responses": {
           "200": {
             "content": {
@@ -40713,7 +41061,7 @@
     },
     "/api/v1/system/number-sequences/next": {
       "get": {
-        "operationId": "get_v1_system_bp_next_sequence_658",
+        "operationId": "get_v1_system_bp_next_sequence_664",
         "responses": {
           "200": {
             "content": {
@@ -40763,7 +41111,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_system_bp_next_sequence_658",
+        "operationId": "post_v1_system_bp_next_sequence_664",
         "requestBody": {
           "content": {
             "application/json": {
@@ -40825,7 +41173,7 @@
     },
     "/api/v1/system/number-sequences/preview": {
       "get": {
-        "operationId": "get_v1_system_bp_preview_sequence_656",
+        "operationId": "get_v1_system_bp_preview_sequence_662",
         "responses": {
           "200": {
             "content": {
@@ -40875,7 +41223,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_system_bp_preview_sequence_656",
+        "operationId": "post_v1_system_bp_preview_sequence_662",
         "requestBody": {
           "content": {
             "application/json": {
@@ -40937,7 +41285,7 @@
     },
     "/api/v1/system/number-sequences/update": {
       "post": {
-        "operationId": "post_v1_system_bp_update_number_sequence_660",
+        "operationId": "post_v1_system_bp_update_number_sequence_666",
         "requestBody": {
           "content": {
             "application/json": {
@@ -40999,7 +41347,7 @@
     },
     "/api/v1/system/rates": {
       "get": {
-        "operationId": "get_v1_system_bp_get_exchange_rates_648",
+        "operationId": "get_v1_system_bp_get_exchange_rates_654",
         "responses": {
           "200": {
             "content": {
@@ -41049,7 +41397,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_system_bp_update_exchange_rates_651",
+        "operationId": "post_v1_system_bp_update_exchange_rates_657",
         "requestBody": {
           "content": {
             "application/json": {
@@ -41111,7 +41459,7 @@
     },
     "/api/v1/system/reset": {
       "post": {
-        "operationId": "post_v1_system_bp_clear_all_operational_data_668",
+        "operationId": "post_v1_system_bp_clear_all_operational_data_674",
         "requestBody": {
           "content": {
             "application/json": {
@@ -41173,7 +41521,7 @@
     },
     "/api/v1/system/sequences/next": {
       "get": {
-        "operationId": "get_v1_system_bp_next_sequence_659",
+        "operationId": "get_v1_system_bp_next_sequence_665",
         "responses": {
           "200": {
             "content": {
@@ -41223,7 +41571,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_system_bp_next_sequence_659",
+        "operationId": "post_v1_system_bp_next_sequence_665",
         "requestBody": {
           "content": {
             "application/json": {
@@ -41285,7 +41633,7 @@
     },
     "/api/v1/system/sequences/preview": {
       "get": {
-        "operationId": "get_v1_system_bp_preview_sequence_657",
+        "operationId": "get_v1_system_bp_preview_sequence_663",
         "responses": {
           "200": {
             "content": {
@@ -41335,7 +41683,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_system_bp_preview_sequence_657",
+        "operationId": "post_v1_system_bp_preview_sequence_663",
         "requestBody": {
           "content": {
             "application/json": {
@@ -41397,7 +41745,7 @@
     },
     "/api/v1/system/settings": {
       "get": {
-        "operationId": "get_v1_system_bp_get_settings_644",
+        "operationId": "get_v1_system_bp_get_settings_650",
         "responses": {
           "200": {
             "content": {
@@ -41447,7 +41795,7 @@
         "x-blueprint": "app"
       },
       "post": {
-        "operationId": "post_v1_system_bp_save_settings_645",
+        "operationId": "post_v1_system_bp_save_settings_651",
         "requestBody": {
           "content": {
             "application/json": {
@@ -41509,7 +41857,7 @@
     },
     "/api/v1/system/settings/fx-rates": {
       "post": {
-        "operationId": "post_v1_system_bp_update_exchange_rates_650",
+        "operationId": "post_v1_system_bp_update_exchange_rates_656",
         "requestBody": {
           "content": {
             "application/json": {
@@ -41571,7 +41919,7 @@
     },
     "/api/v1/system/stats": {
       "get": {
-        "operationId": "get_v1_system_bp_dashboard_stats_642",
+        "operationId": "get_v1_system_bp_dashboard_stats_648",
         "responses": {
           "200": {
             "content": {
@@ -41623,7 +41971,7 @@
     },
     "/api/v1/system/sync/status": {
       "get": {
-        "operationId": "get_v1_system_bp_sync_status_667",
+        "operationId": "get_v1_system_bp_sync_status_673",
         "responses": {
           "200": {
             "content": {

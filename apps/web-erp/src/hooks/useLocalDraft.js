@@ -20,9 +20,33 @@ export const DB_FIELD_MAX_LENGTHS = Object.freeze({
 
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 
-function buildDraftKey(formKey) {
+function buildDraftPrefix() {
   const tid = (typeof getActiveTenantId === 'function' ? getActiveTenantId() : 'default') || 'default';
-  return `lp_draft:${tid}:${formKey}`;
+  return `lp_draft:${tid}:`;
+}
+
+function buildDraftKey(formKey) {
+  return `${buildDraftPrefix()}${formKey}`;
+}
+
+function notifyDraftsChanged() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('erp:draftsChanged'));
+}
+
+export function countActiveLocalDrafts() {
+  try {
+    const prefix = buildDraftPrefix();
+    let count = 0;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(prefix)) continue;
+      const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+      if (parsed?.savedAt && (Date.now() - Number(parsed.savedAt)) <= DRAFT_TTL_MS) count += 1;
+    }
+    return count;
+  } catch {
+    return 0;
+  }
 }
 
 export function readLocalDraft(formKey) {
@@ -33,6 +57,7 @@ export function readLocalDraft(formKey) {
     if (!parsed || typeof parsed !== 'object' || !parsed.savedAt) return null;
     if (Date.now() - Number(parsed.savedAt) > DRAFT_TTL_MS) {
       localStorage.removeItem(buildDraftKey(formKey));
+    notifyDraftsChanged();
       return null;
     }
     return parsed.data ?? null;
@@ -44,6 +69,7 @@ export function readLocalDraft(formKey) {
 export function clearLocalDraft(formKey) {
   try {
     localStorage.removeItem(buildDraftKey(formKey));
+    notifyDraftsChanged();
   } catch {
     // ignore storage quota/privacy restrictions
   }
@@ -58,6 +84,7 @@ export function useLocalDraft(formKey, stateSnapshot, { enabled = true, isDirty 
     timerRef.current = setTimeout(() => {
       try {
         localStorage.setItem(buildDraftKey(formKey), JSON.stringify({ savedAt: Date.now(), data: stateSnapshot }));
+        notifyDraftsChanged();
       } catch {
         // ignore quota errors
       }

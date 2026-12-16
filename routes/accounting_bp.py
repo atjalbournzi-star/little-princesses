@@ -77,6 +77,9 @@ def clean_reset_accounts():
 @accounting_bp.route('/api/accounting/journal', methods=['GET'])
 @require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
 def list_journal():
+    from services.pg.pg_paginated_queries import try_paginated_response
+    pg_resp = try_paginated_response('journal_entries', request.args.to_dict())
+    if pg_resp is not None: return jsonify(pg_resp[0]), pg_resp[1]
     try: entries = pg_service.get_journal_entries(request.args.to_dict())
     except Exception: entries = []
     return jsonify({'success': True, 'data': entries, 'count': len(entries)}), 200

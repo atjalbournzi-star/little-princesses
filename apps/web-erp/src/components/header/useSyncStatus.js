@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { syncAPI } from '../../services/api/syncApi.js';
 import { ROLES, normalizeRole } from '../../config/rbac.js';
+import { countActiveLocalDrafts } from '../../hooks/useLocalDraft.js';
 
 const POLL_MS = 45000;
 
@@ -17,6 +18,14 @@ export function useSyncStatus(currentUser) {
   const [serverReachable, setServerReachable] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastActionMsg, setLastActionMsg] = useState('');
+  const [localDraftsCount, setLocalDraftsCount] = useState(() => countActiveLocalDrafts());
+
+  useEffect(() => {
+    const syncDrafts = () => setLocalDraftsCount(countActiveLocalDrafts());
+    window.addEventListener('erp:draftsChanged', syncDrafts);
+    window.addEventListener('storage', syncDrafts);
+    return () => { window.removeEventListener('erp:draftsChanged', syncDrafts); window.removeEventListener('storage', syncDrafts); };
+  }, []);
   const mountedRef = useRef(true);
   const failStreakRef = useRef(0);
 
@@ -110,6 +119,7 @@ export function useSyncStatus(currentUser) {
     deadLetterTotal,
     inboxPendingTotal,
     inboxReadyCount,
+    localDraftsCount,
     lastActionMsg,
     refresh,
     syncNow,

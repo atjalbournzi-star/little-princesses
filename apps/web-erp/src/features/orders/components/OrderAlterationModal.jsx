@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import AppModal from '../../../components/ui/AppModal.jsx';
 import { Header } from '../../../components/Header.jsx';
 import { getLocalTodayIso } from '../../../config/constants.js';
+import { FittingSlaBadge } from '../../../components/ui/FittingSlaBadge.jsx';
 
 // src/features/orders/components/OrderAlterationModal.jsx
 export function OrderAlterationModal({
@@ -67,9 +68,12 @@ export function OrderAlterationModal({
               <span className="font-bold text-slate-900 dark:text-slate-100">{order.product_name || 'فستان'}</span>
               <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block">للأميرة: {order.child_name || 'الأميرة'}</span>
             </div>
-            <span className="font-mono text-purple-700 dark:text-purple-300 font-bold bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
-              {order.order_no || order.id}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <FittingSlaBadge deliveryDate={alterationForm.target_date || order.delivery_date} status={order.status} />
+              <span className="font-mono text-purple-700 dark:text-purple-300 font-bold bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
+                {order.order_no || order.id}
+              </span>
+            </div>
           </div>
 
           {/* Reason */}
@@ -88,6 +92,18 @@ export function OrderAlterationModal({
           {/* Notes */}
           <div>
             <label className={labelCls}>ملاحظات التعديل الدقيقة للورشة والخياط <span className="text-rose-600 font-bold">*</span></label>
+            <div className="flex flex-wrap gap-1 mb-1.5">
+              {['تقصير الطول 2 سم', 'تضييق الخصر 1.5 سم', 'توسيع الصدر 2 سم', 'ضبط السحاب والبطانة'].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setAlterationForm((p) => ({ ...p, notes: p.notes ? `${p.notes}  ${preset}` : preset }))}
+                  className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-50 dark:bg-fuchsia-950/40 text-fuchsia-800 dark:text-fuchsia-200 border border-fuchsia-200 dark:border-fuchsia-800 hover:bg-fuchsia-100 cursor-pointer"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
             <textarea
               required
               rows="3"
