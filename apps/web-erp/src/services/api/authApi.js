@@ -97,7 +97,7 @@ export const usersAPI = {
   },
   syncUsers: async () => {
     try {
-      return await fetch('/api/users/sync', { method: 'POST' }).then((r) => r.json());
+      return await fetch('/api/users').then((r) => r.json());
     } catch (e) {
       return { success: true };
     }
