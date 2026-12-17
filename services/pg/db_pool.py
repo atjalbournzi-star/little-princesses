@@ -14,7 +14,7 @@ from db_client import get_db_cursor, execute_query, logger
 
 def generate_id(prefix="LP"):
     ts = int(time.time() % 10000000)
-    rand_suffix = uuid.uuid4().hex[:4].upper()
+    rand_suffix = uuid.uuid4().hex[:10].upper()
     return f"{prefix}-{ts}-{rand_suffix}"
 
 

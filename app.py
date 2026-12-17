@@ -60,7 +60,7 @@ def create_app():
             "Content-Type", "Authorization", "X-Tenant-ID",
             "X-Request-ID", "X-Correlation-ID", "X-User-Id", "X-User-Role", "Idempotency-Key",
         ],
-        expose_headers=["X-Request-ID", "X-Correlation-ID"],
+        expose_headers=["X-Request-ID", "X-Correlation-ID", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After"],
     )
 
     # Register Domain Blueprints & Unified /api/v1/{domain}/... Router
@@ -75,6 +75,8 @@ def create_app():
     from services.sync import sync_readiness_probe
     register_readiness_probe('sync_outbox', sync_readiness_probe)
     flask_app.before_request(enforce_api_authentication)
+    from services.security.distributed_rate_limit import init_distributed_rate_limiter
+    init_distributed_rate_limiter(flask_app)
 
     # 3. HTTP Compression (Gzip), Security & Cache-Control Headers
     from services.security.http_compression import init_http_compression

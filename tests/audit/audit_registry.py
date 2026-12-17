@@ -44,6 +44,7 @@ from tests.audit.test_hr3_accruals_payslip import run_hr3_eosb_leave_accruals_an
 from tests.audit.test_zatca_phase2 import run_zatca3_phase2_ubl_xml_ecdsa_and_clearance
 from tests.audit.test_api1_openapi_contract import run_api1_openapi_schema_contract_and_compatibility
 from tests.audit.test_ic1_intercompany import run_ic1_multi_branch_intercompany_and_consolidation
+from tests.audit.test_perf4_soak_and_limit import run_perf4_sustained_soak_load_and_distributed_limit
 from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
@@ -200,4 +201,5 @@ ALL_AUDIT_TESTS = [
     ("ZATCA3_PHASE2_UBL_XML_ECDSA_AND_CLEARANCE", run_zatca3_phase2_ubl_xml_ecdsa_and_clearance, False),
     ("API1_OPENAPI_SCHEMA_CONTRACT_AND_COMPATIBILITY", run_api1_openapi_schema_contract_and_compatibility, False),
     ("IC1_MULTI_BRANCH_INTERCOMPANY_AND_CONSOLIDATION", run_ic1_multi_branch_intercompany_and_consolidation, False),
+    ("PERF4_SUSTAINED_SOAK_LOAD_AND_DISTRIBUTED_LIMIT", run_perf4_sustained_soak_load_and_distributed_limit, False),
 ]
