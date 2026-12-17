@@ -40,6 +40,9 @@ def customer_kpi_stats():
 @customers_bp.route('/api/crm/customers', methods=['GET'])
 @require_roles(*ROLES_STAFF)
 def list_customers():
+    from services.pg.pg_paginated_queries import try_paginated_response
+    pg_resp = try_paginated_response('customers', request.args.to_dict())
+    if pg_resp is not None: return jsonify(pg_resp[0]), pg_resp[1]
     try: customers = pg_service.get_customers()
     except Exception: customers = []
     return jsonify({'success': True, 'data': customers, 'customers': customers, 'count': len(customers)}), 200

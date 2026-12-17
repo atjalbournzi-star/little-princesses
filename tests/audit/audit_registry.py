@@ -45,6 +45,7 @@ from tests.audit.test_perf4_soak_and_limit import run_perf4_sustained_soak_load_
 from tests.audit.test_dr2_pitr_zero_downtime import run_dr2_pitr_wal_recovery_and_zero_downtime_mig
 from tests.audit.test_scale1_partitioning_benchmark import run_scale1_long_term_partitioning_and_benchmark
 from tests.audit.test_sre1_ops_backup_alerts import run_sre1_ops_backup_alerts_cutover_ready
+from tests.audit.test_ops_ux1_pagination_pos_whatsapp import run_ops_ux1_pagination_pos_print_whatsapp
 from tests.audit.test_orders_and_manufacturing import (
     run_m1_order_wip_delivery_and_reversals,
     run_m2_mfg_guards_and_tailor_liquidation,
@@ -169,4 +170,5 @@ ALL_AUDIT_TESTS = [
     ("DR2_PITR_WAL_RECOVERY_AND_ZERO_DOWNTIME_MIG", run_dr2_pitr_wal_recovery_and_zero_downtime_mig, False),
     ("SCALE1_LONG_TERM_PARTITIONING_AND_BENCHMARK", run_scale1_long_term_partitioning_and_benchmark, False),
     ("SRE1_OPS_BACKUP_ALERTS_CUTOVER_READY", run_sre1_ops_backup_alerts_cutover_ready, False),
+    ("OPS_UX1_PAGINATION_POS_PRINT_WHATSAPP", run_ops_ux1_pagination_pos_print_whatsapp, False),
 ]

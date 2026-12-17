@@ -32,6 +32,7 @@ from routes.auth_mfa_bp import auth_mfa_bp
 from routes.hr_accruals_bp import hr_accruals_bp
 from routes.zatca_bp import zatca_bp
 from routes.intercompany_bp import intercompany_bp
+from routes.ops_ux_bp import ops_ux_bp
 
 ALL_BLUEPRINTS = [
     auth_bp,
@@ -65,6 +66,7 @@ ALL_BLUEPRINTS = [
     hr_accruals_bp,
     zatca_bp,
     intercompany_bp,
+    ops_ux_bp,
 ]
 
 

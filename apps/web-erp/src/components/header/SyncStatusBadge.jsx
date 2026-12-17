@@ -7,7 +7,7 @@ export function SyncStatusBadge({ currentUser, variant = 'suite' }) {
   const syncState = useSyncStatus(currentUser);
   const {
     isAdmin, canViewInbox, isOnline, isSyncing,
-    pendingTotal, deadLetterTotal, inboxPendingTotal,
+    pendingTotal, deadLetterTotal, inboxPendingTotal, localDraftsCount = 0,
     refresh, syncNow,
   } = syncState;
   const [modalOpen, setModalOpen] = useState(false);
@@ -34,8 +34,8 @@ export function SyncStatusBadge({ currentUser, variant = 'suite' }) {
         : 'bg-emerald-400';
 
   const tooltip = isOnline
-    ? `متصل  صادر معلق: ${pendingTotal}  وارد سحابي: ${inboxPendingTotal}`
-    : `أوفلاين (محلي-أولاً)  صادر محفوظ: ${pendingTotal}`;
+    ? `متصل  صادر معلق: ${pendingTotal}  وارد: ${inboxPendingTotal}  مسودات محلية: ${localDraftsCount}`
+    : `أوفلاين (محلي-أولاً)  صادر محفوظ: ${pendingTotal}  مسودات محلية: ${localDraftsCount}`;
 
   return (
     <React.Fragment>
@@ -57,6 +57,15 @@ export function SyncStatusBadge({ currentUser, variant = 'suite' }) {
               title="عمليات بانتظار الرفع للسحابة"
             >
               {pendingTotal}
+            </span>
+          )}
+          {localDraftsCount > 0 && (
+            <span
+              data-testid="sync-drafts-count"
+              className="px-1.5 py-0.2 rounded-full bg-fuchsia-600/90 text-white font-mono text-[9.5px] leading-tight"
+              title="مسودات نماذج محفوظة محلياً"
+            >
+              {localDraftsCount}
             </span>
           )}
           {inboxPendingTotal > 0 && (

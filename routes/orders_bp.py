@@ -16,6 +16,9 @@ orders_bp = Blueprint('orders_bp', __name__)
 @orders_bp.route('/api/sales/orders', methods=['GET'])
 @require_roles(*ROLES_ALL)
 def list_orders():
+    from services.pg.pg_paginated_queries import try_paginated_response
+    pg_resp = try_paginated_response('orders', request.args.to_dict())
+    if pg_resp is not None: return jsonify(pg_resp[0]), pg_resp[1]
     try:
         orders = pg_service.get_orders()
     except Exception:

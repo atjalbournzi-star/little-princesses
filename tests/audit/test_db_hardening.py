@@ -60,7 +60,7 @@ def _verify_migration_rollback_parity() -> int:
     ups = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_*.sql") if not p.name.endswith("_rollback.sql"))
     rbs = sorted(p.name[:3] for p in MIG_DIR.glob("[0-9][0-9][0-9]_rollback.sql"))
     missing = sorted(set(ups) - set(rbs))
-    assert not missing and {"029", "030", "031", "032", "033", "034", "035", "036", "037", "038", "039", "040", "041", "042", "043", "044", "045", "046", "047", "048", "049"}.issubset(ups), f"Migration rollback parity broken: missing={missing}"
+    assert not missing and {"029", "030", "031", "032", "033", "034", "035", "036", "037", "038", "039", "040", "041", "042", "043", "044", "045", "046", "047", "048", "049", "050"}.issubset(ups), f"Migration rollback parity broken: missing={missing}"
     return len(ups)
 
 

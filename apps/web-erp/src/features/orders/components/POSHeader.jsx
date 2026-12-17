@@ -15,6 +15,8 @@ export function POSHeader({
   isEditing = false,
   onCancelEdit,
   stats = {},
+  heldCount = 0,
+  onHoldOrResumeCart,
 }) {
   const [isZenMode, setIsZenMode] = useState(() => {
     try { return localStorage.getItem('erp_sidebar_collapsed') === 'true'; } catch { return false; }
@@ -46,6 +48,18 @@ export function POSHeader({
         <span className="lp-crm-kpi-chip text-[10.5px] bg-rose-50 text-rose-700 border-rose-200 dark:bg-pink-950/70 dark:text-pink-300 font-bold px-2.5 py-0.5 rounded-full border dark:border-pink-800/60 font-mono tabular-nums shrink-0">
           {totalOrders.toLocaleString('en-US')} طلب
         </span>
+        {normalizedMode === 'pos' && onHoldOrResumeCart && (
+          <button
+            type="button"
+            data-testid="pos-hold-resume-btn"
+            onClick={onHoldOrResumeCart}
+            title="اختصارات الكاشير: F2 بحث/باركود  F4 دفع  F8 تعليق/استرجاع  Esc إلغاء"
+            className="hidden lg:inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 text-[10px] font-bold cursor-pointer"
+          >
+            <span>F8 تعليق/استرجاع</span>
+            {heldCount > 0 && <span className="px-1.5 rounded-full bg-amber-600 text-white font-mono">{heldCount}</span>}
+          </button>
+        )}
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap shrink-0">
