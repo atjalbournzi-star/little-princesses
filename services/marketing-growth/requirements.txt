@@ -3,7 +3,7 @@ flask-cors>=4.0.0
 psycopg2-binary>=2.9.9
 python-dotenv>=1.0.0
 PyJWT>=2.9.0
-cryptography>=43.0.0
+cryptography>=43.0.3
 
 # Production WSGI Servers (Wave 19A: Windows Waitress + Linux/Docker Gunicorn)
 waitress>=3.0.2
