@@ -42,6 +42,8 @@ class ERPJSONProvider(DefaultJSONProvider):
 
 # 2. Application Factory & Bootstrap
 def create_app():
+    from services.observability.startup_validator import enforce_startup_config
+    enforce_startup_config()
     root_dir = os.path.abspath(os.path.dirname(__file__))
     flask_app = Flask(__name__, static_folder=None)
     flask_app.json = ERPJSONProvider(flask_app)
