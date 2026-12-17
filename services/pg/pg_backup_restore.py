@@ -17,9 +17,12 @@ TARGET_SCHEMAS = ("public", "studio", "marketing")
 
 def _fetch_schema_meta(cur):
     cur.execute(
-        "SELECT table_schema, table_name, column_name, data_type, is_generated "
-        "FROM information_schema.columns WHERE table_schema = ANY(%s) "
-        "ORDER BY table_schema, table_name, ordinal_position;",
+        "SELECT c.table_schema, c.table_name, c.column_name, c.data_type, c.is_generated "
+        "FROM information_schema.columns c "
+        "JOIN pg_catalog.pg_namespace n ON n.nspname = c.table_schema "
+        "JOIN pg_catalog.pg_class cl ON cl.relnamespace = n.oid AND cl.relname = c.table_name "
+        "WHERE c.table_schema = ANY(%s) AND cl.relkind IN ('r', 'p') AND NOT cl.relispartition "
+        "ORDER BY c.table_schema, c.table_name, c.ordinal_position;",
         (list(TARGET_SCHEMAS),),
     )
     meta = {}
