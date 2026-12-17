@@ -43,3 +43,6 @@
    - Never guess tables or columns; inspect real PostgreSQL schema first.
    - Frontend state and balances must strictly update from confirmed backend responses (Single Source of Truth).
 
+9. **Anti-Regression & Frozen Core Shield (Gate 2b)**:
+   - Enforced automatically by `scripts/audit_regression_guard.py` and `scripts/regression_guard_baseline.json` (CI + `.githooks/pre-push`).
+   - Never alter historical migrations, remove/skip `audit_registry.py` checks, raise `governance_baseline.json` ceilings, or edit locked Tier-A/Tier-B core files without explicit `--approve-core` owner sign-off.

@@ -126,6 +126,7 @@ try {
     $Gates.Add((Run-Gate 'audit_duplication_core.py' { & $Py -u 'scripts\audit_duplication_core.py' }))
     $Gates.Add((Run-Gate 'audit_standards.ps1'       { powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'scripts\audit_standards.ps1' }))
     $Gates.Add((Run-Gate 'audit_governance.ps1'      { powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'scripts\audit_governance.ps1' }))
+    $Gates.Add((Run-Gate 'audit_regression_guard.py' { & $Py -X utf8 -u 'scripts\audit_regression_guard.py' }))
     if ($Mode -eq 'Full') {
         $Gates.Add((Run-Gate 'web-erp npm run build'          { Push-Location 'apps\web-erp'; try { cmd.exe /c npm run build } finally { Pop-Location } }))
         $Gates.Add((Run-Gate 'test_domain_architecture.py'    { & $Py -u 'tests\test_domain_architecture.py' }))

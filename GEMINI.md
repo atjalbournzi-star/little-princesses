@@ -40,5 +40,9 @@
   - **التحقق من المخطط الفعلي (Schema Verification):** فحص المخطط الفعلي للجداول والأعمدة في Supabase PostgreSQL قبل كتابة أي استعلام أو تعديل.
   - **مصدر الحقيقة الواحد (Single Source of Truth):** تحديث حالة الشاشة والأرصدة حصراً من الاستجابة المؤكدة العائدة من الباك إند وقاعدة البيانات (`RETURNING *` / Response) بعد نجاح المعاملة.
 
+## 8.  حارس منع التضارب والنواة المقفلة (Anti-Regression & Frozen Core Shield  Gate 2b)
+* **يمنع منعاً باتاً:** تعديل أو حذف أي هجرة سابقة مدمجة، حذف أو تعطيل (`skip/xfail`) أي نقطة في `tests/audit/audit_registry.py`، رفع سقوف `scripts/governance_baseline.json`، أو تعديل ملفات النواة المحمية في `scripts/regression_guard_baseline.json` دون موافقة صريحة من المالك عبر `--approve-core`.
+* **الالتزام الإجباري:** إذا تعارض أي طلب جديد مع عمل سابق أو ملف محمي، توقّف فوراً ونبّه المالك بوضوح، وشغّل `python -X utf8 scripts/audit_regression_guard.py` قبل أي Commit/Push.
+
 ---
 *هذه التعليمات ملزمة لجميع وكلاء الذكاء الاصطناعي وتُطبق تلقائياً على كل المحادثات والمهام.*
