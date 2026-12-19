@@ -1,10 +1,14 @@
 import React from 'react';
+import { resolveRoleFlags } from '../../../config/rbac.js';
+import { getActiveStoredUser } from '../../../services/api/eco1Api.js';
 
 export function FactoryHeader({
-  factory = [], stages = [], activeMainTab = 'pipeline', setActiveMainTab,
+  currentUser, factory = [], stages = [], activeMainTab = 'pipeline', setActiveMainTab,
   alterationsList = [], fetchAlterations, onOpenScanModal,
   onToggleOrderForm, onOpenNewOrder, showOrderForm, stageFilter = 'الكل', setStageFilter
 }) {
+  const { isAdmin, isAccountant, isWorkshopMgr } = resolveRoleFlags(getActiveStoredUser(currentUser)?.role);
+  const canVariance = isAdmin || isAccountant || isWorkshopMgr;
   const activeAlt = (alterationsList || []).filter(a => a.status !== 'completed').length;
   const activeFactory = (factory || []).filter(f => {
     if (!f) return false;
@@ -71,6 +75,11 @@ export function FactoryHeader({
               <span>البروفات</span>
               {activeAlt > 0 && <span className="bg-rose-500 text-white px-1.5 rounded-full text-[9.5px] font-mono tabular-nums font-bold">{activeAlt}</span>}
             </button>
+            {canVariance && (
+              <button type="button" data-testid="factory-tab-variance" onClick={() => setActiveMainTab && setActiveMainTab('variance')} className={tabCls(activeMainTab === 'variance')}>
+                <span>الهالك والانحراف</span>
+              </button>
+            )}
           </div>
 
           <button type="button" onClick={onOpenScanModal} title="مسح باركود بطاقة الفستان" className="h-8 px-3 text-[11px] font-bold bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-full flex items-center gap-1.5 transition cursor-pointer shrink-0">

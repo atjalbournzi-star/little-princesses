@@ -5,6 +5,7 @@ import { ProductQrModal } from './products/components/ProductQrModal.jsx';
 import { ProductsFilterBar } from './products/components/ProductsFilterBar.jsx';
 import { ProductsHeader } from './products/components/ProductsHeader.jsx';
 import { KsaPricingWorkspace } from './eco1/KsaPricingWorkspace.jsx';
+import { MfgBomWorkspace } from './mfg/MfgBomWorkspace.jsx';
 import { ProductsTable } from './products/components/ProductsTable.jsx';
 import { useProductActions } from './products/hooks/useProductActions.js';
 import { useProductsData } from './products/hooks/useProductsData.js';
@@ -101,6 +102,8 @@ export function Products({
 
       {viewMode === "ksa_pricing" ? (
         <KsaPricingWorkspace products={products} currentUser={currentUser} showToast={showToast} />
+      ) : viewMode === "bom_standards" ? (
+        <MfgBomWorkspace products={products} inventory={inventory} currentUser={currentUser} showToast={showToast} />
       ) : (
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden p-3 space-y-2.5 shadow-xs">
         {FilterBarComp && (

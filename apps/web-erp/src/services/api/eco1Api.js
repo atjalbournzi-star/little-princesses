@@ -6,7 +6,7 @@ export function getActiveStoredUser(u) {
   try { return JSON.parse(localStorage.getItem('erp_active_user') || 'null'); } catch { return null; }
 }
 
-async function ecoReq(path, { method = 'GET', body, query, fallback = 'تعذر تنفيذ الطلب' } = {}) {
+export async function ecoReq(path, { method = 'GET', body, query, fallback = 'تعذر تنفيذ الطلب' } = {}) {
   let url = path;
   if (query && typeof query === 'object') {
     const qs = new URLSearchParams();
