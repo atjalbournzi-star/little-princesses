@@ -55,7 +55,6 @@ jobs:
           python -X utf8 scripts/smoke_post_deploy.py --base-url "${STAGING_URL}" ${EXTRA}
 
       - name: Run Read-Only DB Pre-Flight Checks (when STAGING_DATABASE_URL configured)
-        if: ${{ secrets.STAGING_DATABASE_URL != '' }}
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
           DB_MODE: cloud
@@ -64,5 +63,9 @@ jobs:
           TARGET_TENANT_ID: ${{ inputs.target_tenant_id }}
         run: |
           set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "STAGING_DATABASE_URL not configured; skipping DB pre-flight checks."
+            exit 0
+          fi
           python -X utf8 scripts/run_migrations.py --dry-run
           python -X utf8 scripts/golive_cutover_tool.py --tenant-id "${TARGET_TENANT_ID}"
