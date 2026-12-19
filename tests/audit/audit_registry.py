@@ -18,6 +18,9 @@ from tests.audit.test_appsec_pentest import (
 )
 from tests.audit.test_ar_aging_credit_alloc import run_ar1_aging_credit_limits_and_alloc
 from tests.audit.test_audit_hash_chain import run_aud2_hash_chained_audit_log_and_export
+from tests.audit.test_bi1_profitability_capacity_forecast import (
+    run_bi1_profitability_capacity_forecast_anomaly,
+)
 from tests.audit.test_budgets_variance import (
     run_bud1_budgets_variance_and_cost_center_control,
 )
@@ -211,4 +214,5 @@ ALL_AUDIT_TESTS = [
     ("OPS_UX1_PAGINATION_POS_PRINT_WHATSAPP", run_ops_ux1_pagination_pos_print_whatsapp, False),
     ("ECO1A_LIVE_ZATCA_ONBOARDING_AND_KSA_PRICING", run_eco1a_live_zatca_onboarding_and_ksa_pricing, False),
     ("ECO1B_SHIPPING_COD_PORTAL_AND_CAPI", run_eco1b_shipping_cod_portal_capi, False),
+    ("BI1_PROFITABILITY_CAPACITY_FORECAST_ANOMALY", run_bi1_profitability_capacity_forecast_anomaly, False),
 ]

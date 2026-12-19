@@ -1,12 +1,13 @@
 import React from 'react';
 
-export function ReportsHeader({ activeTab, setActiveTab, handleExportExcel, handlePrint }) {
+export function ReportsHeader({ activeTab, setActiveTab, handleExportExcel, handlePrint, canAccessBi = false }) {
   const tabs = [
     { id: 'financial', label: 'المالية والمحاسبية' },
     { id: 'orders', label: 'المبيعات والطلبات' },
     { id: 'production', label: 'إنتاجية المعمل' },
     { id: 'inventory', label: 'حركة المخزون' },
     { id: 'profitability', label: 'ربحية التشغيل والتفصيل' },
+    ...(canAccessBi ? [{ id: 'bi_executive', label: 'ذكاء الأعمال التنفيذي (BI)' }] : []),
   ];
   const secBtn = 'lp-crm-btn-secondary no-lift h-8 px-3 text-[11px] font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-full flex items-center gap-1.5 cursor-pointer transition';
 

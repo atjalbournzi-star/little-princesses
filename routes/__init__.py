@@ -8,6 +8,7 @@ from routes.atelier_bp import atelier_bp
 from routes.auditor_bp import auditor_bp
 from routes.auth_bp import auth_bp
 from routes.auth_mfa_bp import auth_mfa_bp
+from routes.bi_bp import bi_bp
 from routes.bto_bp import bto_bp
 from routes.budgets_bp import budgets_bp
 from routes.customers_bp import customers_bp
@@ -71,6 +72,7 @@ ALL_BLUEPRINTS = [
     ops_ux_bp,
     eco1a_bp,
     eco1b_bp,
+    bi_bp,
 ]
 
 
