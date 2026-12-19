@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { OrdersOpsDropdown } from './OrdersOpsDropdown.jsx';
+import { resolveRoleFlags } from '../../../config/rbac.js';
+import { getActiveStoredUser } from '../../../services/api/eco1Api.js';
 
 // src/features/orders/components/POSHeader.jsx
 // الشريط الموحّد لأوامر المبيعات ونقاط البيع بنفس مقاسات وتصميم شاشة العملاء
@@ -29,7 +31,9 @@ export function POSHeader({
   };
 
   const totalOrders = Number(stats.totalOrders ?? ordersCount ?? 0);
-  const normalizedMode = activeMode === 'pos' ? 'pos' : 'archive';
+  const normalizedMode = activeMode === 'pos' ? 'pos' : (activeMode === 'shipping' ? 'shipping' : 'archive');
+  const { isAdmin, isAccountant } = resolveRoleFlags(getActiveStoredUser()?.role);
+  const canShipping = isAdmin || isAccountant;
 
   return (
     <div
@@ -98,6 +102,20 @@ export function POSHeader({
                 {totalOrders.toLocaleString('en-US')}
               </span>
             </button>
+            {canShipping && (
+              <button
+                type="button"
+                data-testid="orders-tab-shipping"
+                onClick={() => setActiveMode('shipping')}
+                className={`no-lift h-7 px-3.5 text-[11px] font-bold rounded-full flex items-center gap-1.5 transition cursor-pointer shrink-0 border ${
+                  normalizedMode === 'shipping'
+                    ? 'lp-brand-active bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800/70 shadow-2xs'
+                    : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/70'
+                }`}
+              >
+                <span>الشحن وCOD</span>
+              </button>
+            )}
           </div>
         )}
 

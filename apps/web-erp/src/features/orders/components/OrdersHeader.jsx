@@ -43,7 +43,7 @@ export function OrdersHeader({
         stats={stats}
       />
 
-      {activeMode !== 'pos' && (
+      {activeMode === 'archive' && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           {kpis.map((k) => (
             <KpiCard

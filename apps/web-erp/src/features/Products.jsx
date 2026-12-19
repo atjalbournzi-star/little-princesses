@@ -4,6 +4,7 @@ import { ProductModal } from './products/components/ProductModal.jsx';
 import { ProductQrModal } from './products/components/ProductQrModal.jsx';
 import { ProductsFilterBar } from './products/components/ProductsFilterBar.jsx';
 import { ProductsHeader } from './products/components/ProductsHeader.jsx';
+import { KsaPricingWorkspace } from './eco1/KsaPricingWorkspace.jsx';
 import { ProductsTable } from './products/components/ProductsTable.jsx';
 import { useProductActions } from './products/hooks/useProductActions.js';
 import { useProductsData } from './products/hooks/useProductsData.js';
@@ -12,6 +13,7 @@ import { useProductsData } from './products/hooks/useProductsData.js';
 // المنسق العام والمجمع الرئيسي لوحدة إدارة المنتجات والموديلات (Layout Orchestrator)
 
 export function Products({
+  currentUser,
   products = [],
   setProducts,
   inventory = [],
@@ -89,6 +91,7 @@ export function Products({
       {/* 1. ترويسة استوديو الموديلات وبطاقات المؤشرات العليا */}
       {HeaderComp && (
         <HeaderComp
+          currentUser={currentUser}
           stats={stats}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
@@ -96,7 +99,9 @@ export function Products({
         />
       )}
 
-      {/* 2. حاوية السجل والفلاتر والجدول المتطابقة مع الهوية البصرية لشاشة السندات */}
+      {viewMode === "ksa_pricing" ? (
+        <KsaPricingWorkspace products={products} currentUser={currentUser} showToast={showToast} />
+      ) : (
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden p-3 space-y-2.5 shadow-xs">
         {FilterBarComp && (
           <FilterBarComp
@@ -155,6 +160,7 @@ export function Products({
           </div>
         )}
       </div>
+      )}
 
       {/* 5. نافذة إضافة وتعديل الموديل ومصفوفة التكاليف (BOM Studio Modal) */}
       {ModalComp && modalOpen && (

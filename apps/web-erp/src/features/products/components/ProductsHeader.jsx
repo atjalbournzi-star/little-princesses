@@ -1,7 +1,15 @@
 import React from 'react';
 import { CurrencyService } from '../../../services/currencyService.js';
+import { resolveRoleFlags } from '../../../config/rbac.js';
+import { getActiveStoredUser } from '../../../services/api/eco1Api.js';
 
-export function ProductsHeader({ stats = {}, onOpenAdd, viewMode = 'table', onViewModeChange }) {
+export function ProductsHeader({ currentUser, stats = {}, onOpenAdd, viewMode = 'table', onViewModeChange }) {
+  const { isAdmin, isAccountant } = resolveRoleFlags(getActiveStoredUser(currentUser)?.role);
+  const modeTabs = [
+    { id: 'table', label: 'جدول', d: 'M4 6h16M4 10h16M4 14h16M4 18h16' },
+    { id: 'grid', label: 'بطاقات', d: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
+    ...((isAdmin || isAccountant) ? [{ id: 'ksa_pricing', label: 'تسعير السعودية', d: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1' }] : []),
+  ];
   const currCode = CurrencyService.getActiveCurrencyDef(stats.currencyDisplay).code || '';
   const kpis = [
     { label: 'إجمالي الموديلات', val: `${(stats.totalModels || 0).toLocaleString('en-US')}`, unit: 'موديل', cls: 'text-slate-900 dark:text-white' },
@@ -25,7 +33,7 @@ export function ProductsHeader({ stats = {}, onOpenAdd, viewMode = 'table', onVi
 
         <div className="flex items-center gap-2 shrink-0">
           <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-full border border-slate-200 dark:border-slate-700">
-            {[{ id: 'table', label: 'جدول', d: 'M4 6h16M4 10h16M4 14h16M4 18h16' }, { id: 'grid', label: 'بطاقات', d: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' }].map((v) => (
+            {modeTabs.map((v) => (
               <button key={v.id} type="button" onClick={() => onViewModeChange(v.id)} className={`h-7 px-3 rounded-full text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer border ${viewMode === v.id ? 'lp-brand-active bg-rose-50 text-rose-800 border-rose-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800/70 shadow-2xs' : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/70'}`}>
                 <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={v.d} /></svg>
                 <span>{v.label}</span>

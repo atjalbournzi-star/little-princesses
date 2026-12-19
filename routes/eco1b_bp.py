@@ -10,7 +10,13 @@ from services.pg.pg_customer_portal import (
     resolve_public_tracking,
     revoke_tracking_tokens,
 )
-from services.pg.pg_shipping_cod import create_shipment, upsert_shipping_carrier
+from services.pg.pg_shipping_cod import (
+    create_shipment,
+    list_cod_settlement_batches,
+    list_shipments,
+    list_shipping_carriers,
+    upsert_shipping_carrier,
+)
 from services.pg.pg_shipping_cod_accounting import settle_cod_batch
 from services.pg.pg_shipping_webhook import process_carrier_webhook
 from services.security import ROLE_ACCOUNTANT, ROLE_ADMIN, idempotent_op, require_roles
@@ -96,3 +102,34 @@ def revoke_portal_tokens_route(order_id: str):
 def public_track_order_route(token: str):
     ip = get_trusted_client_ip(request)
     return _json_reply(lambda: resolve_public_tracking(token, client_ip=ip, enforce_rate_limit=True), 200)
+
+
+@eco1b_bp.route("/api/shipping/carriers", methods=["GET"])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
+def list_shipping_carriers_route():
+    tid, _ = _ctx_tid_actor()
+    return _json_reply(lambda: list_shipping_carriers(tid), 200)
+
+
+@eco1b_bp.route("/api/shipping/shipments", methods=["GET"])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
+def list_shipments_route():
+    tid, _ = _ctx_tid_actor()
+    cid = request.args.get("carrier_id")
+    return _json_reply(
+        lambda: list_shipments(
+            tid,
+            status=request.args.get("status"),
+            carrier_id=int(cid) if cid and cid.isdigit() else None,
+            order_id=request.args.get("order_id"),
+            limit=int(request.args.get("limit") or 100),
+        ),
+        200,
+    )
+
+
+@eco1b_bp.route("/api/shipping/cod-batches", methods=["GET"])
+@require_roles(ROLE_ADMIN, ROLE_ACCOUNTANT)
+def list_cod_batches_route():
+    tid, _ = _ctx_tid_actor()
+    return _json_reply(lambda: list_cod_settlement_batches(tid, limit=int(request.args.get("limit") or 50)), 200)

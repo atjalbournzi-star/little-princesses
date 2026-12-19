@@ -2,6 +2,7 @@ import React from 'react';
 import { Header } from '../../../components/Header.jsx';
 import { getCustomerName } from '../utils/orderUtils.js';
 import AppModal from '../../../components/ui/AppModal.jsx';
+import { OrderTrackingLinkBar } from '../../eco1/OrderTrackingLinkBar.jsx';
 
 // src/features/orders/components/OrderDetailModal.jsx
 
@@ -14,7 +15,8 @@ export function OrderDetailModal({
   onOpenCustomerMessage,
   onOpenPrint,
   onOpenAlteration,
-  onReturnPosOrder
+  onReturnPosOrder,
+  showToast
 }) {
   if (!order) return null;
   const getCustName = getCustomerName || ((c) => c?.name || '');
@@ -185,6 +187,7 @@ export function OrderDetailModal({
           </button>
         )}
       </div>
+      <OrderTrackingLinkBar order={order} showToast={showToast} />
     </AppModal>
   );
 }
