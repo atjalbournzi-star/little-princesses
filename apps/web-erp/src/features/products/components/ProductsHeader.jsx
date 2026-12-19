@@ -4,10 +4,11 @@ import { resolveRoleFlags } from '../../../config/rbac.js';
 import { getActiveStoredUser } from '../../../services/api/eco1Api.js';
 
 export function ProductsHeader({ currentUser, stats = {}, onOpenAdd, viewMode = 'table', onViewModeChange }) {
-  const { isAdmin, isAccountant } = resolveRoleFlags(getActiveStoredUser(currentUser)?.role);
+  const { isAdmin, isAccountant, isWorkshopMgr } = resolveRoleFlags(getActiveStoredUser(currentUser)?.role);
   const modeTabs = [
     { id: 'table', label: 'جدول', d: 'M4 6h16M4 10h16M4 14h16M4 18h16' },
     { id: 'grid', label: 'بطاقات', d: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
+    ...((isAdmin || isAccountant || isWorkshopMgr) ? [{ id: 'bom_standards', label: 'معايير BOM', d: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' }] : []),
     ...((isAdmin || isAccountant) ? [{ id: 'ksa_pricing', label: 'تسعير السعودية', d: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1' }] : []),
   ];
   const currCode = CurrencyService.getActiveCurrencyDef(stats.currencyDisplay).code || '';

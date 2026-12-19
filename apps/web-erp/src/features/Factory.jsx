@@ -16,6 +16,7 @@ import { WorkerAssignModal } from './factory/components/WorkerAssignModal.jsx';
 import { useFactoryActions } from './factory/hooks/useFactoryActions.js';
 import { useFactoryData } from './factory/hooks/useFactoryData.js';
 import { TailoringAPI } from '../services/api/tailoringApi.js';
+import { MfgVarianceWorkspace } from './mfg/MfgVarianceWorkspace.jsx';
 /**
  * Factory - المكون الرئيسي لإدارة المعمل والمشغل وخطوط الإنتاج الفاخرة
  * Orchestrator File (تجميع الـ Hooks والمكونات الفرعية)
@@ -92,12 +93,12 @@ export function Factory(props) {
   const Scan = ScanProgressModal || (typeof ScanProgressModal !== 'undefined' ? ScanProgressModal : null);
   const JobTicket = JobTicketPrintModal || (typeof JobTicketPrintModal !== 'undefined' ? JobTicketPrintModal : null);
   const ModelImage = ModelImageModal || (typeof ModelImageModal !== 'undefined' ? ModelImageModal : null);
-  const isPipeline = activeMainTab !== 'analytics' && activeMainTab !== 'alterations';
+  const isPipeline = activeMainTab !== 'analytics' && activeMainTab !== 'alterations' && activeMainTab !== 'variance';
   return (
     <div className="w-full flex-1 min-h-0 flex flex-col gap-2 select-none text-right overflow-hidden" dir="rtl">
       {Header && (
         <Header
-          factory={factory || []} stages={stages} activeMainTab={activeMainTab}
+          currentUser={props.currentUser} factory={factory || []} stages={stages} activeMainTab={activeMainTab}
           setActiveMainTab={setActiveMainTab} alterationsList={alterationsList}
           fetchAlterations={fetchAlterations} onOpenScanModal={() => setScanProgressModalOpen(true)}
           showOrderForm={showOrderForm} setShowOrderForm={setShowOrderForm}
@@ -160,6 +161,9 @@ export function Factory(props) {
       )}
       {activeMainTab === 'alterations' && Alterations && (
         <Alterations alterationsList={alterationsList} loadingAlterations={loadingAlterations} fetchAlterations={fetchAlterations} handleUpdateAlterationStatus={actions.handleUpdateAlterationStatus} />
+      )}
+      {activeMainTab === 'variance' && (
+        <MfgVarianceWorkspace factory={factory} products={products} inventory={inventory} currentUser={props.currentUser} showToast={showToast} />
       )}
       {Delivery && (
         <Delivery
