@@ -3,7 +3,7 @@ import { canAccessSettingsTab } from '../../../config/rbac.js';
 
 export const SETTINGS_HUBS = [
   { id: 'brand_fin', label: 'الهوية والمالية', tabs: [{ id: 'company', label: 'المؤسسة والمظهر' }, { id: 'currencies', label: 'العملات والصرف' }, { id: 'zatca', label: 'الفوترة ZATCA' }] },
-  { id: 'gov_rbac', label: 'المستخدمون والحوكمة', tabs: [{ id: 'users', label: 'المستخدمين والصلاحيات', badgeKey: 'users' }, { id: 'radar', label: 'رادار المطابقة والفترات' }] },
+  { id: 'gov_rbac', label: 'المستخدمون والحوكمة', tabs: [{ id: 'users', label: 'المستخدمين والصلاحيات', badgeKey: 'users' }, { id: 'security', label: 'الأمان والمصادقة MFA' }, { id: 'radar', label: 'رادار المطابقة والفترات' }] },
   { id: 'ops_tpl', label: 'التشغيل والقوالب', tabs: [{ id: 'templates', label: 'قوالب الطباعة' }, { id: 'size_matrices', label: 'مصفوفة المقاسات القياسية' }] },
   { id: 'int_dr', label: 'التكامل والنسخ الاحتياطي', tabs: [{ id: 'integrations', label: 'رسائل WhatsApp' }, { id: 'backup', label: 'النسخ الاحتياطي', badgeKey: 'backup' }] },
 ];

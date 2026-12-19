@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { canAccessSettingsTab } from '../config/rbac.js';
 import { SizeMatricesTab } from '../components/tailoring/SizeMatricesTab.jsx';
 import { AuditLogsModal } from './settings/components/AuditLogsModal.jsx';
@@ -8,13 +8,14 @@ import { CurrenciesSettingsTab } from './settings/components/CurrenciesSettingsT
 import { IntegrationsSettingsTab } from './settings/components/IntegrationsSettingsTab.jsx';
 import { IntegrityRadarTab } from './settings/components/IntegrityRadarTab.jsx';
 import { ZatcaWorkspace } from './eco1/ZatcaWorkspace.jsx';
+import { AccountSecurityTab } from './settings/components/AccountSecurityTab.jsx';
 import { PrintTemplatesTab } from './settings/components/PrintTemplatesTab.jsx';
 import { SettingsHeader } from './settings/components/SettingsHeader.jsx';
 import { UsersPermissionsTab } from './settings/components/UsersPermissionsTab.jsx';
 import { useSettingsActions } from './settings/hooks/useSettingsActions.js';
 import { useSettingsData } from './settings/hooks/useSettingsData.js';
 
-const ORDERED_TABS = ['company', 'currencies', 'zatca', 'users', 'radar', 'templates', 'size_matrices', 'integrations', 'backup'];
+const ORDERED_TABS = ['company', 'currencies', 'zatca', 'users', 'security', 'radar', 'templates', 'size_matrices', 'integrations', 'backup'];
 
 export function Settings({ currentUser, showToast, currency }) {
   const resolvedUser = useMemo(() => {
@@ -142,6 +143,10 @@ export function Settings({ currentUser, showToast, currency }) {
 
       {activeTab === 'zatca' && canTab('zatca') && (
         <ZatcaWorkspace currentUser={resolvedUser} showToast={showToast} />
+      )}
+
+      {activeTab === 'security' && canTab('security') && (
+        <AccountSecurityTab currentUser={resolvedUser} showToast={showToast} />
       )}
 
       {AuditModal && canTab('audit') && (
