@@ -23,6 +23,7 @@ import { syncRatesFromServer } from './services/currency/currencyRates.js';
 import { BrandService } from './services/brandService.js';
 import { ErrorBoundary } from './components/app/ErrorBoundary.jsx';
 import { App } from './App.jsx';
+import { CustomerTrackingPortal } from './features/portal/CustomerTrackingPortal.jsx';
 
 initThemeAndResetGuard();
 installNumeralLocalePolyfill();
@@ -33,10 +34,15 @@ if (typeof localStorage !== 'undefined' && localStorage.getItem('erp_auth_token'
   BrandService.syncFromBackend().catch(() => {});
 }
 
+const _trackMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/track\/([^/]+)\/?$/) : null;
 ReactDOM.createRoot(document.getElementById('root')).render(
   <ErrorBoundary>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    {_trackMatch ? (
+      <CustomerTrackingPortal token={decodeURIComponent(_trackMatch[1])} />
+    ) : (
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    )}
   </ErrorBoundary>
 );

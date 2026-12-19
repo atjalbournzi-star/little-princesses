@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_utc": "2026-12-16T18:23:31Z",
+  "updated_utc": "2026-12-16T18:34:09Z",
   "frozen_migrations": {
     "migrations/001_luxury_apparel_pos_matrix.sql": "c4249ca3d9962e6f9bd356b94a545ba558b65c3813f1f13e03dae124677b83f9",
     "migrations/001_rollback.sql": "b1b10be5c128ce102375cc5a942237f6981ec09c507810faa169c0c3b67b0913",
@@ -103,7 +103,9 @@
     "migrations/050_ops_ux1_notifications_and_search.sql": "b8c5e26437469be744b375db51bba2f25d068a68a292632529f65e94624b42f2",
     "migrations/050_rollback.sql": "422afc7e443e9779d3a0fce0bff5014738b828a8c5d4d61f1be155c2e96c106d",
     "migrations/051_eco1a_zatca_onboarding_and_ksa_pricing.sql": "2cdeda66bdbb0e90631d9590d12ad33eff56f21b5d14128c4b9ad73463d1be45",
-    "migrations/051_rollback.sql": "54ec1371df66853b00576f207f544b9296f0e078d043be69b942d81cf5c89731"
+    "migrations/051_rollback.sql": "54ec1371df66853b00576f207f544b9296f0e078d043be69b942d81cf5c89731",
+    "migrations/052_eco1b_shipping_cod_portal_capi.sql": "9f3d209228f2f14e7ab19400e99b638b057e4f0cd9d2c58b2f8eab2e3689e9e7",
+    "migrations/052_rollback.sql": "955f6de8d9f88c41f2ad3ffc4806f045e728ad194ac6051b39af7f1a0427afac"
   },
   "frozen_audit_tests": [
     "T1_PRECISION_AND_REPEATING_DECIMALS",
@@ -175,7 +177,8 @@
     "SCALE1_LONG_TERM_PARTITIONING_AND_BENCHMARK",
     "SRE1_OPS_BACKUP_ALERTS_CUTOVER_READY",
     "OPS_UX1_PAGINATION_POS_PRINT_WHATSAPP",
-    "ECO1A_LIVE_ZATCA_ONBOARDING_AND_KSA_PRICING"
+    "ECO1A_LIVE_ZATCA_ONBOARDING_AND_KSA_PRICING",
+    "ECO1B_SHIPPING_COD_PORTAL_AND_CAPI"
   ],
   "frozen_governance_ceilings": {
     "max_top_level_cycles": 0,
