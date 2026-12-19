@@ -1,5 +1,7 @@
 import React from 'react';
 import { OrderProfitabilityReportView } from '../components/tailoring/OrderProfitabilityReportView.jsx';
+import { ExecutiveCockpitView } from './bi/ExecutiveCockpitView.jsx';
+import { resolveRoleFlags } from '../config/rbac.js';
 import { ReportsPrintHeader as PrintHeader } from './reports/components/ReportsPrintHeader.jsx';
 import { ReportsHeader as HeaderComponent } from './reports/components/ReportsHeader.jsx';
 import { ReportsFilterBar as FilterBarComponent } from './reports/components/ReportsFilterBar.jsx';
@@ -18,9 +20,11 @@ import { CurrencyService } from '../services/currencyService.js';
 export function Reports({
   orders = [], expenses = [], vouchers = [], journal = [],
   accounts = [], purchases = [], customers = [], inventory = [],
-  products = [], setJournal, setAccounts, employees = [], initialFinancialSubTab = null, showToast, currency
+  products = [], setJournal, setAccounts, employees = [], initialFinancialSubTab = null, currentUser = null, showToast, currency
 }) {
   const brandProfile = BrandService.getProfile();
+  const { isAdmin, isAccountant } = resolveRoleFlags(currentUser?.role);
+  const canAccessBi = isAdmin || isAccountant;
   const activeCurrDef = CurrencyService.getActiveCurrencyDef(currency);
 
   const useData = useReportsData || (() => ({}));
@@ -73,6 +77,7 @@ export function Reports({
           handleExportExcel={handleExportExcel}
           handlePrint={handlePrint}
           brandProfile={brandProfile}
+          canAccessBi={canAccessBi}
         />
       )}
 
