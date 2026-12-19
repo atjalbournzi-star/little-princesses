@@ -23,23 +23,19 @@ def _classify_market(currency: str, city: str) -> str:
 
 
 def _fetch_gl_pnl_exact(cur, start_date: str, end_date: str) -> dict[str, Decimal]:
-    clauses, params = ["j.status IN ('Posted', 'Reversed')", "COALESCE(j.ref_type, '') <> 'YearEndClosing'"], []
-    if start_date:
-        clauses.append("j.entry_date >= %s::date")
-        params.append(start_date)
-    if end_date:
-        clauses.append("j.entry_date <= %s::date")
-        params.append(end_date)
+    sd, ed = start_date or None, end_date or None
     cur.execute(
-        f"WITH lt AS (SELECT l.account_id, COALESCE(SUM(l.debit_base),0) AS deb, COALESCE(SUM(l.credit_base),0) AS crd "
-        f"FROM public.journal_entry_lines l JOIN public.journal_entries j ON j.id=l.entry_id "
-        f"WHERE {' AND '.join(clauses)} GROUP BY l.account_id) "
-        f"SELECT a.account_code AS code, a.account_name AS name, a.account_type, a.account_category, "
-        f"COALESCE(lt.deb,0) AS deb, COALESCE(lt.crd,0) AS crd FROM public.chart_of_accounts a "
-        f"LEFT JOIN lt ON lt.account_id=a.id WHERE (a.is_group=FALSE OR a.is_group IS NULL) "
-        f"AND (a.account_code LIKE '4%%' OR a.account_code LIKE '5%%' "
-        f"OR a.account_type IN ('إيرادات','Revenue','مصروفات','Expenses','تكلفة المبيعات','COGS'));",
-        params,
+        "WITH lt AS (SELECT l.account_id, COALESCE(SUM(l.debit_base),0) AS deb, COALESCE(SUM(l.credit_base),0) AS crd "
+        "FROM public.journal_entry_lines l JOIN public.journal_entries j ON j.id=l.entry_id "
+        "WHERE j.status IN ('Posted', 'Reversed') AND COALESCE(j.ref_type, '') <> 'YearEndClosing' "
+        "AND (%s::date IS NULL OR j.entry_date >= %s::date) "
+        "AND (%s::date IS NULL OR j.entry_date <= %s::date) GROUP BY l.account_id) "
+        "SELECT a.account_code AS code, a.account_name AS name, a.account_type, a.account_category, "
+        "COALESCE(lt.deb,0) AS deb, COALESCE(lt.crd,0) AS crd FROM public.chart_of_accounts a "
+        "LEFT JOIN lt ON lt.account_id=a.id WHERE (a.is_group=FALSE OR a.is_group IS NULL) "
+        "AND (a.account_code LIKE '4%%' OR a.account_code LIKE '5%%' "
+        "OR a.account_type IN ('إيرادات','Revenue','مصروفات','Expenses','تكلفة المبيعات','COGS'));",
+        (sd, sd, ed, ed),
     )
     b = {"rev": DEC_0, "cogs": DEC_0, "opex": DEC_0}
     for r in cur.fetchall() or []:
@@ -80,14 +76,14 @@ def _fetch_cac_by_order(cur, tenant_id: str, order_ids: list[str], start_date: s
         if cac_map:
             cur.execute("RELEASE SAVEPOINT sp_bi1_cac;")
             return cac_map, "MARKETING_ATTRIBUTION"
-        conds, p = ["tenant_id = %s"], [tenant_id]
-        if start_date:
-            conds.append("COALESCE(end_date, start_date) >= %s::date")
-            p.append(start_date)
-        if end_date:
-            conds.append("COALESCE(start_date, end_date) <= %s::date")
-            p.append(end_date)
-        cur.execute(f"SELECT COALESCE(SUM(actual_spend), 0) AS tot FROM marketing.campaigns WHERE {' AND '.join(conds)};", p)
+        sd, ed = start_date or None, end_date or None
+        cur.execute(
+            "SELECT COALESCE(SUM(actual_spend), 0) AS tot FROM marketing.campaigns "
+            "WHERE tenant_id = %s "
+            "AND (%s::date IS NULL OR COALESCE(end_date, start_date) >= %s::date) "
+            "AND (%s::date IS NULL OR COALESCE(start_date, end_date) <= %s::date);",
+            (tenant_id, sd, sd, ed, ed),
+        )
         tot_spend = to_dec((cur.fetchone() or {}).get("tot"))
         cur.execute("RELEASE SAVEPOINT sp_bi1_cac;")
         if tot_spend <= DEC_0:
@@ -139,29 +135,25 @@ def get_unit_economics_report(tenant_id: str, params: dict | None = None, cur=No
     """Computes Decimal-exact garment unit economics with zero-diff GL P&L reconciliation."""
     p = params or {}
     start_date, end_date = str(p.get("start_date") or "").strip(), str(p.get("end_date") or "").strip()
+    sd, ed = start_date or None, end_date or None
     group_by = str(p.get("group_by") or "model").strip().lower()
     group_by = group_by if group_by in _VALID_GROUPS else "model"
     with (nullcontext(cur) if cur is not None else get_db_cursor(commit=False)) as cur:  # noqa: PLR1704
         cur.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tenant_id,))
-        clauses, qparams = ["1=1"], []
-        if start_date:
-            clauses.append("o.order_date >= %s::date")
-            qparams.append(start_date)
-        if end_date:
-            clauses.append("o.order_date <= %s::date")
-            qparams.append(end_date)
         cur.execute(
-            f"SELECT o.id, o.currency, COALESCE(o.exchange_rate,1) AS ex, COALESCE(o.subtotal,0) AS subtotal, "
-            f"COALESCE(o.discount,0) AS discount, COALESCE(o.delivery_fee,0) AS delivery_fee, "
-            f"COALESCE(o.gift_wrap_fee,0) AS gift_wrap_fee, COALESCE(o.quantity,1) AS qty, COALESCE(o.status,'') AS status, "
-            f"COALESCE(NULLIF(c.platform,''), NULLIF(o.payment_method,''), 'DIRECT') AS channel, COALESCE(c.city,'') AS city, "
-            f"COALESCE(NULLIF(p.model_name,''), NULLIF(oi.product_name,''), NULLIF(o.model_id,''), 'CUSTOM') AS model_name, "
-            f"COALESCE(NULLIF(oi.age_size,''), 'STANDARD') AS age_size, "
-            f"COALESCE(oi.cost_price, p.cost_price, 0) AS fallback_unit_cost, COALESCE(p.packaging_cost, 0) AS pkg_unit_cost "
-            f"FROM public.orders o LEFT JOIN public.customers c ON c.id=o.customer_id "
-            f"LEFT JOIN LATERAL (SELECT product_id, product_name, age_size, cost_price FROM public.order_items WHERE order_id=o.id ORDER BY id ASC LIMIT 1) oi ON TRUE "
-            f"LEFT JOIN public.products p ON p.id=COALESCE(oi.product_id, o.product_id) WHERE {' AND '.join(clauses)} ORDER BY o.order_date DESC, o.id ASC;",
-            qparams,
+            "SELECT o.id, o.currency, COALESCE(o.exchange_rate,1) AS ex, COALESCE(o.subtotal,0) AS subtotal, "
+            "COALESCE(o.discount,0) AS discount, COALESCE(o.delivery_fee,0) AS delivery_fee, "
+            "COALESCE(o.gift_wrap_fee,0) AS gift_wrap_fee, COALESCE(o.quantity,1) AS qty, COALESCE(o.status,'') AS status, "
+            "COALESCE(NULLIF(c.platform,''), NULLIF(o.payment_method,''), 'DIRECT') AS channel, COALESCE(c.city,'') AS city, "
+            "COALESCE(NULLIF(p.model_name,''), NULLIF(oi.product_name,''), NULLIF(o.model_id,''), 'CUSTOM') AS model_name, "
+            "COALESCE(NULLIF(oi.age_size,''), 'STANDARD') AS age_size, "
+            "COALESCE(oi.cost_price, p.cost_price, 0) AS fallback_unit_cost, COALESCE(p.packaging_cost, 0) AS pkg_unit_cost "
+            "FROM public.orders o LEFT JOIN public.customers c ON c.id=o.customer_id "
+            "LEFT JOIN LATERAL (SELECT product_id, product_name, age_size, cost_price FROM public.order_items WHERE order_id=o.id ORDER BY id ASC LIMIT 1) oi ON TRUE "
+            "LEFT JOIN public.products p ON p.id=COALESCE(oi.product_id, o.product_id) "
+            "WHERE (%s::date IS NULL OR o.order_date >= %s::date) "
+            "AND (%s::date IS NULL OR o.order_date <= %s::date) ORDER BY o.order_date DESC, o.id ASC;",
+            (sd, sd, ed, ed),
         )
         orders = cur.fetchall() or []
         order_ids = [str(o["id"]) for o in orders]
