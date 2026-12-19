@@ -33,6 +33,7 @@ export function useReportExport({
     if (activeTab === 'orders') return 'تقرير حركة المبيعات والتحصيل وربحية الموديلات';
     if (activeTab === 'production') return 'تقرير إنتاجية المعمل وأجور ومستحقات الفنيين';
     if (activeTab === 'inventory') return 'تقرير حركة واستهلاك المخزون وتنبيهات النواقص';
+    if (activeTab === 'bi_executive') return 'تقرير ذكاء الأعمال التنفيذي (BI)';
     return 'التقرير الشامل للمؤسسة';
   }, [activeTab, financialSubTab, statementType, selectedLedgerAcc, accounts]);
 
