@@ -241,6 +241,10 @@
     "settings:audit": [
       "admin",
       "accountant"
+    ],
+    "settings:zatca": [
+      "admin",
+      "accountant"
     ]
   }
 }

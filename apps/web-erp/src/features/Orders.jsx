@@ -2,7 +2,7 @@ import { apiFetch } from '../services/api/apiClient.js';
 import React, { useState, useCallback } from 'react';
 import { PrintModal } from '../components/PrintModal.jsx';
 import { getLocalTodayIso } from '../config/constants.js';
-import { POSHeader } from './orders/components/POSHeader.jsx';
+import { ShippingCodWorkspace } from './eco1/ShippingCodWorkspace.jsx';
 import {
   OrdersHeader as HeaderComp, OrdersFilterBar as FilterBarComp, OrdersTable as TableComp,
   OrderFormModal as FormModalComp, OrdersPosStudio as PosStudioComp, OrderDeliveryModal as DeliveryModalComp,
@@ -19,7 +19,7 @@ import { CurrencyService } from '../services/currencyService.js';
 import AppModal from '../components/ui/AppModal';
 
 // src/features/Orders.jsx
-export function Orders({ orders = [], setOrders, customers = [], products = [], campaigns = [], showToast, currency }) {
+export function Orders({ currentUser, orders = [], setOrders, customers = [], products = [], campaigns = [], showToast, currency }) {
   const [activeMode, setActiveMode] = useState('pos');
   const [cart, setCart] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
@@ -27,7 +27,6 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
   const [editingOrder, setEditingOrder] = useState(null);
   const [showFormModal, setShowFormModal] = useState(false);
 
-  // Modals state
   const [selectedOrderDetail, setSelectedOrderDetail] = useState(null);
   const [deliveryModalOrder, setDeliveryModalOrder] = useState(null);
   const [scanDeliverModalOpen, setScanDeliverModalOpen] = useState(false);
@@ -38,7 +37,6 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
   const [showQuoteModal, setShowQuoteModal] = useState(false);
   const [quoteText, setQuoteText] = useState('');
 
-  // Subcomponents & Hooks Resolution
   const useData = useOrdersData || (() => ({ filteredOrders: orders, stats: {} }));
   const useActions = useOrderActions || (() => ({}));
 
@@ -162,7 +160,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
         <div className="space-y-2.5">
           {HeaderComp && (
             <HeaderComp
-              activeMode="archive"
+              activeMode={activeMode}
               setActiveMode={setActiveMode}
               cartCount={cart.reduce((s, i) => s + (i.qty || 1), 0)}
               ordersCount={orders.length}
@@ -174,6 +172,9 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
               currencyDisplay={currencyDisplay}
             />
           )}
+          {activeMode === 'shipping' ? (
+            <ShippingCodWorkspace orders={orders} currentUser={currentUser} showToast={showToast} />
+          ) : (
           <div className="lp-crm-portal-card bg-white dark:bg-slate-900 rounded-[24px] border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-2xs">
             {FilterBarComp && (
               <FilterBarComp
@@ -194,9 +195,9 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
               />
             )}
           </div>
+          )}
         </div>
       )}
-      {/* Modals */}
       {(showFormModal || isEditing) && FormModalComp && (
         <AppModal onClose={handleCancelEdit} variant="bare" backdropClassName="bg-black/60 backdrop-blur-xs items-start pt-16 pb-4 px-4 overflow-hidden erp-modal-backdrop">
           <div className="w-full max-w-4xl mx-auto erp-modal-enter">
@@ -204,7 +205,7 @@ export function Orders({ orders = [], setOrders, customers = [], products = [], 
           </div>
         </AppModal>
       )}
-      {DetailModalComp && selectedOrderDetail && <DetailModalComp order={selectedOrderDetail} onClose={() => setSelectedOrderDetail(null)} customers={customers} currencyDisplay={currencyDisplay} onOpenDelivery={setDeliveryModalOrder} onOpenCustomerMessage={openCustomerMessageModal} onOpenPrint={openPrintModal} onOpenAlteration={setAlterationModalOrder} onReturnPosOrder={handleReturnPosOrder} />}
+      {DetailModalComp && selectedOrderDetail && <DetailModalComp order={selectedOrderDetail} onClose={() => setSelectedOrderDetail(null)} customers={customers} currencyDisplay={currencyDisplay} onOpenDelivery={setDeliveryModalOrder} onOpenCustomerMessage={openCustomerMessageModal} onOpenPrint={openPrintModal} onOpenAlteration={setAlterationModalOrder} onReturnPosOrder={handleReturnPosOrder} showToast={showToast} />}
       {DeliveryModalComp && deliveryModalOrder && <DeliveryModalComp order={deliveryModalOrder} onClose={() => setDeliveryModalOrder(null)} customers={customers} currencyDisplay={currencyDisplay} onConfirmDelivery={handleConfirmDelivery} submittingDelivery={submittingDelivery} onPrintInvoice={(ord) => { setDeliveryModalOrder(null); openPrintModal(ord, 'thermal'); }} />}
       {ScanDeliverModalComp && scanDeliverModalOpen && <ScanDeliverModalComp isOpen={scanDeliverModalOpen} onClose={() => setScanDeliverModalOpen(false)} orders={orders} currencyDisplay={currencyDisplay} onConfirmScanDelivery={handleConfirmScanDelivery} scanDeliveryLoading={scanDeliveryLoading} showToast={showToast} />}
       {AlterationModalComp && alterationModalOrder && <AlterationModalComp order={alterationModalOrder} onClose={() => setAlterationModalOrder(null)} onSaveAlteration={handleSaveAlteration} submittingAlteration={submittingAlteration} />}

@@ -118,3 +118,79 @@ def create_shipment(tenant_id: str, payload: dict, *, actor: str | None = None, 
         for k in ("cod_amount", "shipping_fee", "rto_fee"):
             row[k] = str(row[k])
         return row
+
+
+def list_shipping_carriers(tenant_id: str, *, cur=None) -> list[dict]:
+    with (nullcontext(cur) if cur is not None else get_db_cursor(commit=False, tenant_id=tenant_id)) as c:
+        c.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tenant_id,))
+        c.execute(
+            "SELECT id, code, name_ar, adapter_type, cod_clearing_account_id, shipping_expense_account_id, "
+            "default_fee, currency, is_active, (webhook_secret_enc IS NOT NULL) AS has_webhook_secret, updated_at "
+            "FROM public.shipping_carriers WHERE tenant_id = %s ORDER BY id DESC;",
+            (tenant_id,),
+        )
+        out = []
+        for r in c.fetchall() or []:
+            row = dict(r)
+            row["default_fee"] = str(row["default_fee"])
+            row["has_webhook_secret"] = bool(row["has_webhook_secret"])
+            if row.get("updated_at"):
+                row["updated_at"] = row["updated_at"].isoformat()
+            out.append(row)
+        return out
+
+
+def list_shipments(tenant_id: str, *, status: str | None = None, carrier_id: int | None = None, order_id: str | None = None, limit: int = 100, cur=None) -> list[dict]:
+    st = str(status or "").strip().upper() or None
+    oid = str(order_id or "").strip() or None
+    cid = int(carrier_id) if carrier_id else None
+    lim = max(1, min(int(limit or 100), 250))
+    with (nullcontext(cur) if cur is not None else get_db_cursor(commit=False, tenant_id=tenant_id)) as c:
+        c.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tenant_id,))
+        c.execute(
+            "SELECT s.id, s.order_id, s.carrier_id, sc.code AS carrier_code, sc.name_ar AS carrier_name_ar, "
+            "s.tracking_no, s.waybill_url, s.status, s.garment_type, s.is_cod, s.cod_amount, s.shipping_fee, "
+            "s.rto_fee, s.currency, s.cod_collected_at, s.settled_at, s.settlement_batch_id, "
+            "s.cod_journal_entry_id, s.rto_journal_entry_id, s.created_at "
+            "FROM public.shipments s JOIN public.shipping_carriers sc ON sc.id = s.carrier_id "
+            "WHERE s.tenant_id = %s "
+            "AND (%s::text IS NULL OR s.status = %s) "
+            "AND (%s::bigint IS NULL OR s.carrier_id = %s) "
+            "AND (%s::text IS NULL OR s.order_id = %s) "
+            "ORDER BY s.id DESC LIMIT %s;",
+            (tenant_id, st, st, cid, cid, oid, oid, lim),
+        )
+        out = []
+        for r in c.fetchall() or []:
+            row = dict(r)
+            for k in ("cod_amount", "shipping_fee", "rto_fee"):
+                row[k] = str(row[k])
+            for k in ("cod_collected_at", "settled_at", "created_at"):
+                if row.get(k):
+                    row[k] = row[k].isoformat()
+            out.append(row)
+        return out
+
+
+def list_cod_settlement_batches(tenant_id: str, *, limit: int = 50, cur=None) -> list[dict]:
+    lim = max(1, min(int(limit or 50), 200))
+    with (nullcontext(cur) if cur is not None else get_db_cursor(commit=False, tenant_id=tenant_id)) as c:
+        c.execute("SELECT set_config('app.current_tenant_id', %s, true);", (tenant_id,))
+        c.execute(
+            "SELECT b.id, b.batch_no, b.carrier_id, sc.name_ar AS carrier_name_ar, b.settlement_date, "
+            "b.bank_account_id, b.currency, b.shipment_count, b.total_cod_collected, b.total_shipping_fees, "
+            "b.net_bank_amount, b.journal_entry_id, b.bank_reference, b.status, b.created_at "
+            "FROM public.cod_settlement_batches b JOIN public.shipping_carriers sc ON sc.id = b.carrier_id "
+            "WHERE b.tenant_id = %s ORDER BY b.id DESC LIMIT %s;",
+            (tenant_id, lim),
+        )
+        out = []
+        for r in c.fetchall() or []:
+            row = dict(r)
+            for k in ("total_cod_collected", "total_shipping_fees", "net_bank_amount"):
+                row[k] = str(row[k])
+            for k in ("settlement_date", "created_at"):
+                if row.get(k):
+                    row[k] = row[k].isoformat()
+            out.append(row)
+        return out

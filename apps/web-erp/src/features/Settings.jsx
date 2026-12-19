@@ -7,13 +7,14 @@ import { CompanyProfileTab } from './settings/components/CompanyProfileTab.jsx';
 import { CurrenciesSettingsTab } from './settings/components/CurrenciesSettingsTab.jsx';
 import { IntegrationsSettingsTab } from './settings/components/IntegrationsSettingsTab.jsx';
 import { IntegrityRadarTab } from './settings/components/IntegrityRadarTab.jsx';
+import { ZatcaWorkspace } from './eco1/ZatcaWorkspace.jsx';
 import { PrintTemplatesTab } from './settings/components/PrintTemplatesTab.jsx';
 import { SettingsHeader } from './settings/components/SettingsHeader.jsx';
 import { UsersPermissionsTab } from './settings/components/UsersPermissionsTab.jsx';
 import { useSettingsActions } from './settings/hooks/useSettingsActions.js';
 import { useSettingsData } from './settings/hooks/useSettingsData.js';
 
-const ORDERED_TABS = ['company', 'currencies', 'users', 'radar', 'templates', 'size_matrices', 'integrations', 'backup'];
+const ORDERED_TABS = ['company', 'currencies', 'zatca', 'users', 'radar', 'templates', 'size_matrices', 'integrations', 'backup'];
 
 export function Settings({ currentUser, showToast, currency }) {
   const resolvedUser = useMemo(() => {
@@ -137,6 +138,10 @@ export function Settings({ currentUser, showToast, currency }) {
 
       {activeTab === 'size_matrices' && canTab('size_matrices') && SizeMatricesTab && (
         <SizeMatricesTab showToast={showToast} />
+      )}
+
+      {activeTab === 'zatca' && canTab('zatca') && (
+        <ZatcaWorkspace currentUser={resolvedUser} showToast={showToast} />
       )}
 
       {AuditModal && canTab('audit') && (
