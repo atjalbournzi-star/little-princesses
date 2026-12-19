@@ -30,6 +30,7 @@ export function HRHeader({
     { key: 'commissions', label: 'أجور وإنتاج القطع', count: unliquidatedPiecesCount },
     { key: 'advances', label: 'السلف والعهد النقدية', count: openAdvances.length },
     { key: 'payroll', label: 'مسير الرواتب المدمج', count: pendingPayrollRecords.length },
+    { key: 'accruals', label: 'المخصصات والتصفية (IAS 19)', count: 0 },
   ];
 
 

@@ -14,11 +14,12 @@ import { useHRActions } from './hr/hooks/useHRActions.js';
 import { useHRData } from './hr/hooks/useHRData.js';
 import { CurrencyService } from '../services/currencyService.js';
 import { getLocalTodayIso, getLocalMonthIso } from '../config/constants.js';
+import { HrAccrualsWorkspace } from './hr/components/HrAccrualsWorkspace.jsx';
 // HR.jsx - المنسق والمجمع الرئيسي لإدارة الموارد البشرية والرواتب
 export function HR({
   employees = [], setEmployees, payroll = [], setPayroll,
   accounts = [], journal = [], setJournal, factory = [], showToast, currency,
-  jobRoles = [], setJobRoles = null
+  jobRoles = [], setJobRoles = null, currentUser = null
 }) {
   const [activeTab, setActiveTab] = useState('employees');
   const [payrollMonth, setPayrollMonth] = useState(() => getLocalMonthIso());
@@ -174,6 +175,7 @@ export function HR({
             }, showToast)}
           />
         )}
+        {activeTab === 'accruals' && <HrAccrualsWorkspace payroll={payroll} currentUser={currentUser} currencyDisplay={currencyDisplay} showToast={showToast} />}
       </div>
       <EmployeeModal
         isOpen={employeeModalOpen} onClose={() => setEmployeeModalOpen(false)}
