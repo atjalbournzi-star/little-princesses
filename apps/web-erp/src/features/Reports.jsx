@@ -134,6 +134,8 @@ export function Reports({
           customers={customers}
           purchases={purchases}
           employees={employees}
+          vouchers={vouchers}
+          currentUser={currentUser}
           showToast={showToast}
         />
       )}

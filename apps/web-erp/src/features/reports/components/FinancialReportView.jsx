@@ -4,6 +4,11 @@ import { FinancialStatementsView } from './FinancialStatementsView.jsx';
 import { FinancialJournalRegisterView } from './FinancialJournalRegisterView.jsx';
 import { FinancialCashFlowView } from './FinancialCashFlowView.jsx';
 import { FinancialVatReturnView } from './FinancialVatReturnView.jsx';
+import { ArApAgingWorkspace } from './ArApAgingWorkspace.jsx';
+import { BudgetVarianceWorkspace } from './BudgetVarianceWorkspace.jsx';
+import { FxRevaluationWorkspace } from './FxRevaluationWorkspace.jsx';
+import { IntercompanyWorkspace } from './IntercompanyWorkspace.jsx';
+import { AuditorPackageWorkspace } from './AuditorPackageWorkspace.jsx';
 import KpiCard from '../../../components/ui/KpiCard';
 import DataTable from '../../../components/ui/DataTable.jsx';
 
@@ -13,7 +18,7 @@ export function FinancialReportView({
   generalLedgerRows, cashBankReconciliation, statementData, statementType, cashFlowData, isCFLoading, dateRange,
   reportCurrency, fmtMoney, targetCode, isTBLoading, isGLLoading,
   selectedLedgerAcc, setSelectedLedgerAcc, accounts = [],
-  filteredJournal = [], setJournal, setAccounts, customers = [], purchases = [], employees = [], showToast
+  filteredJournal = [], setJournal, setAccounts, customers = [], purchases = [], employees = [], vouchers = [], currentUser = null, showToast
 }) {
   const subTabs = [
     { id: 'pnl', label: 'قائمة الدخل والأرباح (P&L)' },
@@ -24,6 +29,11 @@ export function FinancialReportView({
     { id: 'general_ledger', label: 'دفتر الأستاذ العام' },
     { id: 'statements', label: 'كشوفات المطابقات والذمم' },
     { id: 'journal_register', label: 'سجل القيود اليومية' },
+    { id: 'ar_ap_aging', label: 'أعمار الذمم والائتمان' },
+    { id: 'budgets', label: 'الموازنات التقديرية' },
+    { id: 'fx_revaluation', label: 'إعادة تقييم العملات FX' },
+    { id: 'intercompany', label: 'الفروع والتوحيد البيني' },
+    { id: 'auditor_pkg', label: 'حزمة المدقق وHash Chain' },
   ];
 
 
@@ -145,6 +155,11 @@ export function FinancialReportView({
       {financialSubTab === 'journal_register' && (
         <FinancialJournalRegisterView filteredJournal={filteredJournal} accounts={accounts} setJournal={setJournal} setAccounts={setAccounts} customers={customers} purchases={purchases} employees={employees} showToast={showToast} reportCurrency={reportCurrency} fmtMoney={fmtMoney} targetCode={targetCode} />
       )}
+      {financialSubTab === 'ar_ap_aging' && <ArApAgingWorkspace dateRange={dateRange} vouchers={vouchers} currentUser={currentUser} showToast={showToast} />}
+      {financialSubTab === 'budgets' && <BudgetVarianceWorkspace accounts={accounts} currentUser={currentUser} showToast={showToast} />}
+      {financialSubTab === 'fx_revaluation' && <FxRevaluationWorkspace dateRange={dateRange} currentUser={currentUser} showToast={showToast} />}
+      {financialSubTab === 'intercompany' && <IntercompanyWorkspace accounts={accounts} dateRange={dateRange} currentUser={currentUser} showToast={showToast} />}
+      {financialSubTab === 'auditor_pkg' && <AuditorPackageWorkspace dateRange={dateRange} currentUser={currentUser} showToast={showToast} />}
     </div>
   );
 }
