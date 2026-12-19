@@ -175,6 +175,11 @@ export function Reports({
         <OrderProfitabilityReportView dateRange={dateRange} fmtMoney={fmtMoney} />
       )}
 
+      {/* العرض 6: ذكاء الأعمال التنفيذي (BI) */}
+      {activeTab === 'bi_executive' && canAccessBi && ExecutiveCockpitView && (
+        <ExecutiveCockpitView currentUser={currentUser} dateRange={dateRange} showToast={showToast} />
+      )}
+
       {/* صندوق الاعتماد والتدقيق المالي والتوقيعات الرسمية */}
       {AuditFooter && <AuditFooter brandProfile={brandProfile} />}
     </div>
