@@ -245,6 +245,10 @@
     "settings:zatca": [
       "admin",
       "accountant"
+    ],
+    "settings:security": [
+      "admin",
+      "accountant"
     ]
   }
 }
